@@ -333,6 +333,20 @@ returns the requested energy, field and torque outputs. Polarization
 is evaluated on demand for the requested state. Use ``--profile`` to
 see CUDA flexo time inside energy worker setup.
 
+Compare separate and shared spin uploads for CUDA demag and CUDA flexo:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cpu --flexo cuda --share-spins both --time-ns 1.92
+
+The shared run reports how many flexo uploads were avoided. Set
+``cuda_share_spins 1`` in both demag and flexo MIF blocks to opt in.
+Demag must use CUDA packing and CUDA postprocessing so its device
+input stays intact. Flexo uses its own upload when no compatible
+spin buffer is available for the current energy evaluation.
+
 Extensions
 ----------
 

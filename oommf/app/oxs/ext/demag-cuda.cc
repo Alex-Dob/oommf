@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "demag-cuda-api.h"
+#include "cuda-spin-scope.h"
 #include "oxsthread.h"
 
 OC_USE_STRING;
@@ -47,7 +48,7 @@ public:
   }
 
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
-               Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing)
+               Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing, bool share_spins)
   {
     using Clock = std::chrono::steady_clock;
     auto start = timing ? Clock::now() : Clock::time_point{};
@@ -95,6 +96,12 @@ public:
                            -0.5*MU0,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
+    }
+
+    if(share_spins) {
+      Oxs_CudaSpinScope::View view;
+      view.spins = Oxs_CudaDemagDeviceSpins(plan.get(),view.device);
+      Oxs_CudaSpinScope::Publish(state,view);
     }
 
     if(timing) {
@@ -169,6 +176,8 @@ private:
 void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
                                  Oxs_ComputeEnergyData& oced) const
 {
+  // Applying demag may overwrite or free the previously published storage.
+  if(cuda_share_spins) Oxs_CudaSpinScope::Invalidate();
   const OC_INDEX size = state.Ms->Size();
   if(size == 0) {
     oced.energy_sum = 0.0;
@@ -211,7 +220,8 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
                                                    cuda_pack_on_gpu,cuda_post_on_gpu);
   }
   cuda_demag->Compute(this,state,oced,
-                      profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);
+                      profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
+                      cuda_share_spins);
 }
 
 #else

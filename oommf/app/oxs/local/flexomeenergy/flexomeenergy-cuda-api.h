@@ -16,7 +16,9 @@ FlexoMECudaPlan* FlexoMECudaCreate(size_t cells, const void* electric,
 void FlexoMECudaDestroy(FlexoMECudaPlan*);
 bool FlexoMECudaSetMaterial(FlexoMECudaPlan*, const void* ms, const void* inverse,
                            char* error, size_t error_size);
-const double* FlexoMECudaApply(FlexoMECudaPlan*, const void* spin, FlexoMECudaGrid,
-                              Oxs_CudaDemagOutput, char* error, size_t error_size);
+const double* FlexoMECudaApply(FlexoMECudaPlan*, const void* spin,
+                              const void* shared_spin, int shared_device, bool& reused,
+                              FlexoMECudaGrid, Oxs_CudaDemagOutput,
+                              char* error, size_t error_size);
 
 #endif

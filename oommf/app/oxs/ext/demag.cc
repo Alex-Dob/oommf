@@ -158,6 +158,7 @@ Oxs_Demag::Oxs_Demag(
   cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
   cuda_pack_on_gpu = GetIntInitValue("cuda_pack_on_gpu",0) != 0;
   cuda_post_on_gpu = GetIntInitValue("cuda_post_on_gpu",0) != 0;
+  cuda_share_spins = GetIntInitValue("cuda_share_spins",0) != 0;
   cuda_host_threads = GetIntInitValue("cuda_host_threads",1);
   if(cuda_host_threads < 1) {
     throw Oxs_ExtError(this,"cuda_host_threads must be positive.");
@@ -166,6 +167,9 @@ Oxs_Demag::Oxs_Demag(
   if(backend == "cuda") {
     if(cuda_post_on_gpu && !cuda_pack_on_gpu) {
       throw Oxs_ExtError(this,"cuda_post_on_gpu requires cuda_pack_on_gpu.");
+    }
+    if(cuda_share_spins && !cuda_post_on_gpu) {
+      throw Oxs_ExtError(this,"cuda_share_spins requires cuda_post_on_gpu and cuda_pack_on_gpu.");
     }
     use_cuda = true;
   } else if(backend != "cpu") {

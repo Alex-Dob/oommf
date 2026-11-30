@@ -97,6 +97,7 @@ __global__ void FlexoKernel(CellView spins, CellView electric, const double* ms,
 
 struct FlexoMECudaPlan {
   size_t cells = 0;
+  int device = -1;
   Vector* spin = nullptr;
   Vector* electric = nullptr;
   double* ms = nullptr;
@@ -124,7 +125,7 @@ FlexoMECudaPlan* FlexoMECudaCreate(size_t n, const void* electric, char* error, 
   }
   p->cells = n;
   const Oxs_CudaDemagOutput full(n,true,true,true);
-  if(!Check(Allocate(p->spin,n),"Allocating flexo spins",error,bytes)
+  if(!Check(cudaGetDevice(&p->device),"Selecting flexo CUDA device",error,bytes)
      || !Check(Allocate(p->electric,n),"Allocating electric field",error,bytes)
      || !Check(Allocate(p->ms,n),"Allocating flexo Ms",error,bytes)
      || !Check(Allocate(p->inverse,n),"Allocating inverse flexo Ms",error,bytes)
@@ -147,13 +148,23 @@ bool FlexoMECudaSetMaterial(FlexoMECudaPlan* p, const void* ms, const void* inve
                "Uploading inverse flexo Ms",error,bytes);
 }
 
-const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin, FlexoMECudaGrid grid,
-                              Oxs_CudaDemagOutput layout, char* error, size_t bytes)
+const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin,
+                              const void* shared_spin, int shared_device, bool& reused,
+                              FlexoMECudaGrid grid, Oxs_CudaDemagOutput layout,
+                              char* error, size_t bytes)
 {
-  if(!Check(cudaMemcpy(p->spin,spin,p->cells*sizeof(Vector),cudaMemcpyHostToDevice),
-            "Uploading flexo spins",error,bytes)) return nullptr;
+  reused = shared_spin && shared_device == p->device;
+  const Vector* gpu_spin = static_cast<const Vector*>(shared_spin);
+  if(!reused) {
+    if(!p->spin && !Check(Allocate(p->spin,p->cells),"Allocating flexo spins",error,bytes)) {
+      return nullptr;
+    }
+    if(!Check(cudaMemcpy(p->spin,spin,p->cells*sizeof(Vector),cudaMemcpyHostToDevice),
+              "Uploading flexo spins",error,bytes)) return nullptr;
+    gpu_spin = p->spin;
+  }
   FlexoKernel<<<layout.count-layout.partial,block_size>>>(
-      CellView{p->spin},CellView{p->electric},p->ms,p->inverse,p->output,p->cells,grid,layout);
+      CellView{gpu_spin},CellView{p->electric},p->ms,p->inverse,p->output,p->cells,grid,layout);
   if(!Check(cudaGetLastError(),"Computing flexomagnetoelectric energy",error,bytes)
      || !Check(cudaMemcpy(p->host,p->output,layout.count*sizeof(double),cudaMemcpyDeviceToHost),
                "Downloading flexo outputs",error,bytes)) return nullptr;

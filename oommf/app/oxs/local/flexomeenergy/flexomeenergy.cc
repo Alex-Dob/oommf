@@ -39,6 +39,7 @@ FlexoMEEnergy::FlexoMEEnergy(
   }
   use_cuda = backend == "cuda";
   profile = GetIntInitValue("profile",0) != 0;
+  share_spins = GetIntInitValue("cuda_share_spins",0) != 0;
   VerifyAllInitArgsUsed();
 
   // Настройка выходных данных
@@ -65,6 +66,10 @@ FlexoMEEnergy::FlexoMEEnergy(
 
 FlexoMEEnergy::~FlexoMEEnergy()
 {
+  if(use_cuda && share_spins) {
+    fprintf(stderr,"OXS_FLEXO_SHARED_SPINS %llu %llu\n",
+            reused_spin_uploads,shared_spin_calls);
+  }
   if(profile && cuda_calls) {
     fprintf(stderr,"OXS_FLEXO_CUDA %llu %.17g\n",cuda_calls,cuda_seconds);
   }

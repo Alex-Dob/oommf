@@ -26,6 +26,9 @@ private:
   mutable OC_UINT4m mesh_id;
   bool use_cuda = false;
   bool profile = false;
+  bool share_spins = false;
+  mutable unsigned long long shared_spin_calls = 0;
+  mutable unsigned long long reused_spin_uploads = 0;
   mutable double cuda_seconds = 0.0;
   mutable unsigned long long cuda_calls = 0;
   mutable OC_UINT4m polarization_state = 0;

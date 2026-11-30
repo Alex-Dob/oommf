@@ -179,6 +179,7 @@ __global__ void Convolve(cufftDoubleComplex* spectrum,
 struct Oxs_CudaDemagPlan {
   Oxs_CudaDemagGrid mesh, fft, freq;
   size_t mesh_size, fft_size, freq_size;
+  int device = -1;
   double* compact = nullptr;
   double* ms = nullptr;
   double* output = nullptr;
@@ -234,7 +235,8 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
   int complex_embed[] = {fft.z, fft.y, plan->freq.x};
   const int real_distance = static_cast<int>(plan->fft_size);
   const int complex_distance = static_cast<int>(plan->freq_size);
-  if(!Check(Allocate(plan->compact, 3 * plan->mesh_size),
+  if(!Check(cudaGetDevice(&plan->device),"Selecting demag CUDA device",error,error_size)
+     || !Check(Allocate(plan->compact, 3 * plan->mesh_size),
             "Allocating compact mesh", error, error_size)
      || !Check(Allocate(plan->padded, 3 * plan->fft_size),
                "Allocating padded mesh", error, error_size)
@@ -363,6 +365,12 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
     }
   }
   return 1;
+}
+
+const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device)
+{
+  device = plan->device;
+  return plan->ms && plan->output ? plan->compact : nullptr;
 }
 
 double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan)

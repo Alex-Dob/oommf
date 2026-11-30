@@ -58,6 +58,9 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
                        const Oxs_CudaDemagOutput* layout, double energy_factor,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
+// Available only after a successful apply with GPU packing and postprocessing.
+const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device);
+
 double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan);
 
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan);

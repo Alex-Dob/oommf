@@ -303,6 +303,7 @@ private:
   bool cuda_pinned = false;
   bool cuda_pack_on_gpu = false;
   bool cuda_post_on_gpu = false;
+  bool cuda_share_spins = false;
   int cuda_host_threads = 1;
   bool benchmark;
   bool profile;

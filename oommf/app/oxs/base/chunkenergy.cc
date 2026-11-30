@@ -11,11 +11,14 @@
 #include <chrono>
 
 #include "chunkenergy.h"
+#include "cuda-spin-scope.h"
 #include "director.h"
 #include "energy.h"
 #include "mesh.h"
 
 OC_USE_STRING;
+
+thread_local Oxs_CudaSpinScope* Oxs_CudaSpinScope::current = nullptr;
 
 /* End includes */
 
@@ -489,6 +492,7 @@ void Oxs_ComputeEnergies
   // Shortcuts to import info.
   const Oxs_Director &director             = ocei.director;
   const Oxs_SimState &state                = ocei.state;
+  Oxs_CudaSpinScope cuda_spins(state);
   const std::vector<Oxs_Energy*> &energies = ocei.energies;
 
   if(state.Id()==0) {
