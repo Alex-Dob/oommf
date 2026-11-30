@@ -157,12 +157,16 @@ Oxs_Demag::Oxs_Demag(
   benchmark = GetIntInitValue("benchmark",0) != 0 || profile;
   cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
   cuda_pack_on_gpu = GetIntInitValue("cuda_pack_on_gpu",0) != 0;
+  cuda_post_on_gpu = GetIntInitValue("cuda_post_on_gpu",0) != 0;
   cuda_host_threads = GetIntInitValue("cuda_host_threads",1);
   if(cuda_host_threads < 1) {
     throw Oxs_ExtError(this,"cuda_host_threads must be positive.");
   }
   const String backend = GetStringInitValue("backend","cpu");
   if(backend == "cuda") {
+    if(cuda_post_on_gpu && !cuda_pack_on_gpu) {
+      throw Oxs_ExtError(this,"cuda_post_on_gpu requires cuda_pack_on_gpu.");
+    }
     use_cuda = true;
   } else if(backend != "cpu") {
     throw Oxs_ExtError(this,"Demag backend must be cpu or cuda.");

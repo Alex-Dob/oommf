@@ -64,10 +64,10 @@ def report_profile(backend, elapsed, logfile):
         phases = profile_values(console, "OXS_DEMAG_CUDA_PROFILE", 10)
         groups = (
             ("Demag host wall time",
-             ("Pack magnetization", "CUDA call and waits", "Energy and torque"), phases[:3]),
+             ("Pack magnetization", "CUDA call and waits", "CPU postprocessing"), phases[:3]),
             ("CUDA timeline within the CUDA call",
              ("Upload", "Prepare FFT mesh", "Forward cuFFT", "Spectral multiply",
-              "Inverse cuFFT", "Crop", "Download"), phases[3:]),
+              "Inverse cuFFT", "GPU output kernel", "Download"), phases[3:]),
         )
         for title, labels, seconds in groups:
             print(f"  {title}:")
@@ -75,7 +75,7 @@ def report_profile(backend, elapsed, logfile):
                 print(f"    {label:<23} {value:8.3f} s  {1e3 * value / calls:8.4f} ms/call")
 
 
-def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu"):
+def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu", post="cpu"):
     directory.mkdir()
     parameters = f"demag_backend {backend} checkpoint_interval -1"
     if args.profile:
@@ -89,8 +89,10 @@ def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu"
         parameters += f" cuda_host_threads {host_threads}"
         if packing == "gpu":
             parameters += " cuda_pack_on_gpu 1"
+        if post == "gpu":
+            parameters += " cuda_post_on_gpu 1"
         buffer = "pinned" if pinned else "pageable"
-        label += f" ({buffer}, {host_threads} demag host threads, {packing.upper()} packing)"
+        label += f" ({buffer}, {host_threads} demag host threads, {packing.upper()} packing, {post.upper()} post)"
     console = directory / "console.log"
     print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
@@ -177,6 +179,8 @@ def main():
                         help="demag host thread counts to compare (default: 1)")
     parser.add_argument("--cuda-pack", choices=("cpu", "gpu", "both"), default="cpu",
                         help="where to prepare magnetization for CUDA demag (default: cpu)")
+    parser.add_argument("--cuda-post", choices=("cpu", "gpu", "both"), default="cpu",
+                        help="where to calculate energy and torque (default: cpu)")
     parser.add_argument("--profile", action="store_true",
                         help="report demag phases using instrumented runs")
     args = parser.parse_args()
@@ -184,6 +188,8 @@ def main():
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
     if any(not 1 <= count <= args.threads for count in args.cuda_host_threads):
         parser.error("CUDA host thread counts must be between 1 and --threads")
+    if args.cuda_post != "cpu" and args.cuda_pack != "gpu" and not args.cpu_only:
+        parser.error("GPU postprocessing requires --cuda-pack gpu")
     host_counts = list(dict.fromkeys(args.cuda_host_threads))
     output = Path(tempfile.mkdtemp(prefix="oommf-stdprob4-", dir=Path.cwd()))
     print(f"Results: {output}", flush=True)
@@ -196,36 +202,47 @@ def main():
         return
     buffers = ("pageable", "pinned") if args.cuda_buffer == "both" else (args.cuda_buffer,)
     packing_modes = ("cpu", "gpu") if args.cuda_pack == "both" else (args.cuda_pack,)
-    results = {}
-    for packing in packing_modes:
-        for buffer in buffers:
-            for count in host_counts:
-                directory = output / f"cuda-{buffer}-host{count}-pack-{packing}"
-                cuda = run(directory, "cuda", args, pinned=(buffer == "pinned"),
-                           host_threads=count, packing=packing)
-                compare(cpu, cuda, profile=args.profile)
-                results[packing, buffer, count] = cuda[0]
-
-    if not args.profile:
+    post_modes = ("cpu", "gpu") if args.cuda_post == "both" else (args.cuda_post,)
+    by_post = {}
+    for post in post_modes:
+        results = {}
         for packing in packing_modes:
-            for count in host_counts:
-                if len(buffers) == 2:
-                    speedup = results[packing, "pageable", count] / results[packing, "pinned", count]
-                    print(f"Pinned-buffer speedup ({packing} packing, {count} host threads): "
-                          f"{speedup:.2f}x pageable/pinned")
-            if 1 in host_counts:
-                for buffer in buffers:
-                    for count in host_counts:
-                        if count != 1:
-                            speedup = results[packing, buffer, 1] / results[packing, buffer, count]
-                            print(f"Demag host threading speedup ({packing} packing, "
-                                  f"{buffer}, 1 vs {count}): {speedup:.2f}x")
-        if len(packing_modes) == 2:
             for buffer in buffers:
                 for count in host_counts:
-                    speedup = results["cpu", buffer, count] / results["gpu", buffer, count]
-                    print(f"GPU packing speedup ({buffer}, {count} host threads): "
-                          f"{speedup:.2f}x CPU/GPU packing")
+                    directory = output / f"cuda-{buffer}-host{count}-pack-{packing}-post-{post}"
+                    cuda = run(directory, "cuda", args, pinned=(buffer == "pinned"),
+                               host_threads=count, packing=packing, post=post)
+                    compare(cpu, cuda, profile=args.profile)
+                    results[packing, buffer, count] = cuda[0]
+
+        if not args.profile:
+            for packing in packing_modes:
+                for count in host_counts:
+                    if len(buffers) == 2:
+                        speedup = results[packing, "pageable", count] / results[packing, "pinned", count]
+                        print(f"Pinned-buffer speedup ({packing} packing, {post} post, {count} host threads): "
+                              f"{speedup:.2f}x pageable/pinned")
+                if 1 in host_counts:
+                    for buffer in buffers:
+                        for count in host_counts:
+                            if count != 1:
+                                speedup = results[packing, buffer, 1] / results[packing, buffer, count]
+                                print(f"Demag host threading speedup ({packing} packing, {post} post, "
+                                      f"{buffer}, 1 vs {count}): {speedup:.2f}x")
+            if len(packing_modes) == 2:
+                for buffer in buffers:
+                    for count in host_counts:
+                        speedup = results["cpu", buffer, count] / results["gpu", buffer, count]
+                        print(f"GPU packing speedup ({buffer}, {count} host threads): "
+                              f"{speedup:.2f}x CPU/GPU packing")
+        by_post[post] = results
+    if len(post_modes) == 2 and not args.profile:
+        for buffer in buffers:
+            for count in host_counts:
+                key = ("gpu", buffer, count)
+                speedup = by_post["cpu"][key] / by_post["gpu"][key]
+                print(f"GPU postprocessing speedup ({buffer}, {count} host threads): "
+                      f"{speedup:.2f}x CPU/GPU post")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare double-precision CPU and CUDA demag fields and energy densities."""
 
+import argparse
 import math
 from pathlib import Path
 import subprocess
@@ -22,11 +23,11 @@ def read_ovf(output_dir, extension, count):
     return values
 
 
-def run_case(outdir, backend, nx, ny, nz, periodic, zero_self):
+def run_case(outdir, backend, nx, ny, nz, periodic, zero_self, *, gpu_post=False):
     outdir.mkdir()
     parameters = (
         f"backend {backend} nx {nx} ny {ny} nz {nz} "
-        f"periodic {periodic} zero_self_demag {zero_self}"
+        f"periodic {periodic} zero_self_demag {zero_self} gpu_post {int(gpu_post)}"
     )
     subprocess.run(
         [
@@ -50,16 +51,20 @@ def compare(name, reference, actual):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gpu-post", action="store_true",
+                        help="check CUDA with GPU packing and postprocessing enabled")
+    args = parser.parse_args()
     cases = {
         "3d": (3, 4, 2, "none", 0),
         "periodic-y": (3, 4, 1, "y", 0),
         "singleton-x": (1, 4, 3, "none", 1),
     }
     with TemporaryDirectory(prefix="oommf-cuda-demag-") as temp:
-        for name, args in cases.items():
+        for name, case in cases.items():
             root = Path(temp)
-            cpu = run_case(root / f"{name}-cpu", "cpu", *args)
-            cuda = run_case(root / f"{name}-cuda", "cuda", *args)
+            cpu = run_case(root / f"{name}-cpu", "cpu", *case)
+            cuda = run_case(root / f"{name}-cuda", "cuda", *case, gpu_post=args.gpu_post)
             for label, reference, actual in zip(("field", "energy density"), cpu, cuda):
                 compare(f"{name} {label}", reference, actual)
 

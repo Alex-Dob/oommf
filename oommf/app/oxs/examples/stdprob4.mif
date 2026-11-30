@@ -77,9 +77,10 @@ Parameter demag_backend cpu
 Parameter cuda_pinned 0
 Parameter cuda_host_threads 1
 Parameter cuda_pack_on_gpu 0
+Parameter cuda_post_on_gpu 0
 Specify Oxs_Demag [list backend $demag_backend profile $demag_profile \
                         cuda_pinned $cuda_pinned cuda_host_threads $cuda_host_threads \
-                        cuda_pack_on_gpu $cuda_pack_on_gpu]
+                        cuda_pack_on_gpu $cuda_pack_on_gpu cuda_post_on_gpu $cuda_post_on_gpu]
 
 if {$initproblem} {
     Specify Oxs_CGEvolve {}

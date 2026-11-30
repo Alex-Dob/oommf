@@ -10,7 +10,7 @@
 
 namespace {
 
-constexpr int block_size = 256;
+constexpr int block_size = Oxs_CudaDemagOutput::BlockSize;
 
 size_t CellCount(Oxs_CudaDemagGrid grid)
 {
@@ -98,6 +98,48 @@ __global__ void PackSpins(double* padded, const double* spin, const double* ms,
   padded[2*plane+i] = mz;
 }
 
+__global__ void DemagOutputs(const double* padded, const double* spin,
+                             const double* ms, double* result,
+                             Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
+                             size_t cells, size_t fft_size, double energy_factor,
+                             Oxs_CudaDemagOutput layout)
+{
+  __shared__ double sums[block_size];
+  const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x + threadIdx.x;
+  double energy = 0.0;
+  if(i < cells) {
+    const size_t j = PaddedIndex(i,mesh,fft);
+    const double hx = padded[j];
+    const double hy = padded[fft_size+j];
+    const double hz = padded[2*fft_size+j];
+    const double mx = spin[3*i];
+    const double my = spin[3*i+1];
+    const double mz = spin[3*i+2];
+
+    energy = energy_factor*ms[i]*(mx*hx + my*hy + mz*hz);
+    if(layout.field != Oxs_CudaDemagOutput::Absent) {
+      result[layout.field+i] = hx;
+      result[layout.field+cells+i] = hy;
+      result[layout.field+2*cells+i] = hz;
+    }
+    if(layout.energy != Oxs_CudaDemagOutput::Absent) {
+      result[layout.energy+i] = energy;
+    }
+    if(layout.torque != Oxs_CudaDemagOutput::Absent) {
+      result[layout.torque+i] = my*hz-mz*hy;
+      result[layout.torque+cells+i] = mz*hx-mx*hz;
+      result[layout.torque+2*cells+i] = mx*hy-my*hx;
+    }
+  }
+
+  sums[threadIdx.x] = energy;
+  for(unsigned stride = block_size/2; stride > 0; stride /= 2) {
+    __syncthreads();
+    if(threadIdx.x < stride) sums[threadIdx.x] += sums[threadIdx.x+stride];
+  }
+  if(threadIdx.x == 0) result[layout.partial+blockIdx.x] = sums[0];
+}
+
 __global__ void Convolve(cufftDoubleComplex* spectrum,
                          const Oxs_CudaDemagTensor* coefficients,
                          Oxs_CudaDemagGrid freq, size_t freq_size)
@@ -139,6 +181,7 @@ struct Oxs_CudaDemagPlan {
   size_t mesh_size, fft_size, freq_size;
   double* compact = nullptr;
   double* ms = nullptr;
+  double* output = nullptr;
   double* pinned_buffer = nullptr;
   double* padded = nullptr;
   cufftDoubleComplex* spectrum = nullptr;
@@ -157,6 +200,7 @@ struct Oxs_CudaDemagPlan {
     if(padded) cudaFree(padded);
     if(compact) cudaFree(compact);
     if(ms) cudaFree(ms);
+    if(output) cudaFree(output);
     if(pinned_buffer) cudaFreeHost(pinned_buffer);
   }
 };
@@ -164,7 +208,7 @@ struct Oxs_CudaDemagPlan {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
-    bool pack_on_gpu,
+    bool pack_on_gpu, bool post_on_gpu,
     char* error, size_t error_size)
 {
   if(!FitsPlan(fft) || !FitsPlan(mesh)
@@ -216,8 +260,14 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
                           "Allocating GPU saturation magnetization", error, error_size)) {
     return nullptr;
   }
+  const size_t host_count = post_on_gpu
+    ? Oxs_CudaDemagOutput(plan->mesh_size,true,true,true).count : 3*plan->mesh_size;
+  if(post_on_gpu && !Check(Allocate(plan->output,host_count),
+                          "Allocating GPU demag outputs", error, error_size)) {
+    return nullptr;
+  }
   if(pinned && !Check(cudaMallocHost(reinterpret_cast<void**>(&plan->pinned_buffer),
-                                    3 * plan->mesh_size * sizeof(double)),
+                                    host_count * sizeof(double)),
                        "Allocating pinned host buffer", error, error_size)) {
     return nullptr;
   }
@@ -239,7 +289,8 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
                "Uploading saturation magnetization", error, error_size);
 }
 
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* field,
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
@@ -283,14 +334,23 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* field
                "Transforming demag field", error, error_size)
      || !record(Stage::Crop)) return 0;
 
-  CopyMesh<false><<<mesh_blocks, block_size>>>(
-      plan->padded, plan->compact, plan->mesh, plan->fft,
-      plan->mesh_size, plan->fft_size);
-  if(!Check(cudaGetLastError(), "Cropping demag field", error, error_size)
+  const double* download = plan->compact;
+  size_t download_bytes = compact_bytes;
+  if(layout) {
+    DemagOutputs<<<mesh_blocks, block_size>>>(
+        plan->padded, plan->compact, plan->ms, plan->output, plan->mesh,
+        plan->fft, plan->mesh_size, plan->fft_size, energy_factor, *layout);
+    download = plan->output;
+    download_bytes = layout->count * sizeof(double);
+  } else {
+    CopyMesh<false><<<mesh_blocks, block_size>>>(
+        plan->padded, plan->compact, plan->mesh, plan->fft,
+        plan->mesh_size, plan->fft_size);
+  }
+  if(!Check(cudaGetLastError(), "Preparing demag outputs", error, error_size)
      || !record(Stage::Download)
-     || !Check(cudaMemcpy(field, plan->compact, compact_bytes,
-                          cudaMemcpyDeviceToHost),
-               "Downloading demag field", error, error_size)) return 0;
+     || !Check(cudaMemcpy(result, download, download_bytes, cudaMemcpyDeviceToHost),
+               "Downloading demag outputs", error, error_size)) return 0;
   if(timing) {
     if(!record(Stage::Count)
        || !Check(cudaEventSynchronize(plan->events[Stage::Count]),

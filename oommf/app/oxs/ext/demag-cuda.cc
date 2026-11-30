@@ -42,11 +42,14 @@ public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
-                bool profile, bool pinned, int requested_threads, bool gpu_pack)
-    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(pinned ? 0 : 3*size),
+                bool profile, bool pinned, int requested_threads,
+                bool gpu_pack, bool gpu_post)
+    : plan(nullptr,Oxs_CudaDemagDestroy),
+      buffer(pinned ? 0 : (gpu_post ? Oxs_CudaDemagOutput(size,true,true,true).count : 3*size)),
       host_threads(static_cast<int>(std::min<size_t>(
           size,std::min(requested_threads,Oc_GetMaxThreadCount())))),
-      energy_sums(host_threads), pack_on_gpu(gpu_pack), pinned_buffer(pinned)
+      energy_sums(host_threads), pack_on_gpu(gpu_pack), post_on_gpu(gpu_post),
+      pinned_buffer(pinned)
   {
     if(pack_on_gpu && (!std::is_same<OC_REAL8m,double>::value
                        || !std::is_standard_layout<ThreeVector>::value
@@ -58,7 +61,7 @@ public:
     }
     char error[512] = {};
     plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,
-                                  pack_on_gpu,error,sizeof(error)));
+                                  pack_on_gpu,post_on_gpu,error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -107,7 +110,11 @@ public:
       }
       cached_ms = state.Ms;
     }
-    if(!Oxs_CudaDemagApply(plan.get(),input,x,timing,error,sizeof(error))) {
+    const Oxs_CudaDemagOutput layout(size,oced.H || oced.H_accum,
+                                      oced.energy || oced.energy_accum,
+                                      oced.mxH || oced.mxH_accum);
+    if(!Oxs_CudaDemagApply(plan.get(),input,x,post_on_gpu ? &layout : nullptr,
+                           -0.5*MU0,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
     }
@@ -117,25 +124,52 @@ public:
       timing->apply_seconds += std::chrono::duration<double>(now - start).count();
       start = now;
     }
-    RunHostRanges(size,[&](int thread, OC_INDEX first, OC_INDEX last) {
-      Oxs_Energy::SUMTYPE sum = 0.0;
-      for(OC_INDEX i=first; i<last; ++i) {
-        const ThreeVector field(x[i],y[i],z[i]);
-        const ThreeVector torque = spin[i]^field;
-        const OC_REAL8m energy = -0.5 * MU0 * Ms[i] * (spin[i]*field);
-        sum += energy;
-        if(oced.H)                 (*oced.H)[i] = field;
-        if(oced.H_accum)     (*oced.H_accum)[i] += field;
-        if(oced.energy)       (*oced.energy)[i] = energy;
-        if(oced.energy_accum) (*oced.energy_accum)[i] += energy;
-        if(oced.mxH)             (*oced.mxH)[i] = torque;
-        if(oced.mxH_accum) (*oced.mxH_accum)[i] += torque;
-      }
-      energy_sums[thread] = sum;
-    });
-    // Combine compensated sums in fixed block order.
-    Oxs_Energy::SUMTYPE sum = energy_sums.front();
-    for(int thread=1; thread<host_threads; ++thread) sum += energy_sums[thread];
+    Oxs_Energy::SUMTYPE sum = 0.0;
+    if(post_on_gpu) {
+      const auto absent = Oxs_CudaDemagOutput::Absent;
+      RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
+        for(OC_INDEX i=first; i<last; ++i) {
+          if(layout.field != absent) {
+            const double* h = x + layout.field + i;
+            const ThreeVector field(h[0],h[size],h[2*size]);
+            if(oced.H) (*oced.H)[i] = field;
+            if(oced.H_accum) (*oced.H_accum)[i] += field;
+          }
+          if(layout.energy != absent) {
+            const double energy = x[layout.energy+i];
+            if(oced.energy) (*oced.energy)[i] = energy;
+            if(oced.energy_accum) (*oced.energy_accum)[i] += energy;
+          }
+          if(layout.torque != absent) {
+            const double* t = x + layout.torque + i;
+            const ThreeVector torque(t[0],t[size],t[2*size]);
+            if(oced.mxH) (*oced.mxH)[i] = torque;
+            if(oced.mxH_accum) (*oced.mxH_accum)[i] += torque;
+          }
+        }
+      });
+      for(size_t i=layout.partial; i<layout.count; ++i) sum += x[i];
+    } else {
+      RunHostRanges(size,[&](int thread, OC_INDEX first, OC_INDEX last) {
+        Oxs_Energy::SUMTYPE local_sum = 0.0;
+        for(OC_INDEX i=first; i<last; ++i) {
+          const ThreeVector field(x[i],y[i],z[i]);
+          const ThreeVector torque = spin[i]^field;
+          const OC_REAL8m energy = -0.5 * MU0 * Ms[i] * (spin[i]*field);
+          local_sum += energy;
+          if(oced.H)                 (*oced.H)[i] = field;
+          if(oced.H_accum)     (*oced.H_accum)[i] += field;
+          if(oced.energy)       (*oced.energy)[i] = energy;
+          if(oced.energy_accum) (*oced.energy_accum)[i] += energy;
+          if(oced.mxH)             (*oced.mxH)[i] = torque;
+          if(oced.mxH_accum) (*oced.mxH_accum)[i] += torque;
+        }
+        energy_sums[thread] = local_sum;
+      });
+      // Combine compensated sums in fixed block order.
+      sum = energy_sums.front();
+      for(int thread=1; thread<host_threads; ++thread) sum += energy_sums[thread];
+    }
     oced.energy_sum = sum * state.mesh->Volume(0);
     oced.pE_pt = 0.0;
     if(timing) {
@@ -161,6 +195,7 @@ private:
   std::vector<Oxs_Energy::SUMTYPE> energy_sums;
   Oxs_ThreadTree host_tree;
   const bool pack_on_gpu;
+  const bool post_on_gpu;
   const bool pinned_buffer;
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cached_ms;
 };
@@ -207,7 +242,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
     }
     cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,
                                                    profile,cuda_pinned,cuda_host_threads,
-                                                   cuda_pack_on_gpu);
+                                                   cuda_pack_on_gpu,cuda_post_on_gpu);
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);

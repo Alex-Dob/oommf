@@ -14,6 +14,21 @@ struct Oxs_CudaDemagGrid {
 
 struct Oxs_CudaDemagPlan;
 
+struct Oxs_CudaDemagOutput {
+  static constexpr size_t Absent = static_cast<size_t>(-1);
+  static constexpr unsigned BlockSize = 256;
+
+  size_t field, energy, torque, partial, count;
+
+  Oxs_CudaDemagOutput(size_t cells, bool need_field, bool need_energy,
+                      bool need_torque)
+    : field(need_field ? 0 : Absent),
+      energy(need_energy ? 3*cells*need_field : Absent),
+      torque(need_torque ? cells*(3*need_field + need_energy) : Absent),
+      partial(cells*(3*need_field + need_energy + 3*need_torque)),
+      count(partial + (cells+BlockSize-1)/BlockSize) {}
+};
+
 struct Oxs_CudaDemagTiming {
   // CUDA event intervals, in order from upload to download.
   enum Stage { Upload, Pad, Forward, Convolve, Inverse, Crop, Download, Count };
@@ -28,7 +43,7 @@ struct Oxs_CudaDemagTiming {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
-    bool pack_on_gpu,
+    bool pack_on_gpu, bool post_on_gpu,
     char* error, size_t error_size);
 
 // Upload the immutable saturation magnetization for GPU packing.
@@ -36,9 +51,11 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
                        char* error, size_t error_size);
 
 // Input is Ms*m in three component planes, or interleaved unit spins when
-// packing on GPU. Output is H in three component planes in either mode.
-// Input and output may share a buffer.
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* field,
+// packing on GPU. Input and output may share a buffer. Without a layout,
+// output is H in three component planes. With a layout, each requested
+// field or torque occupies three planes followed by block sums at partial.
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
 double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan);

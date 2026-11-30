@@ -1,6 +1,7 @@
 # MIF 2.2
 
 Parameter backend cpu
+Parameter gpu_post 0
 Parameter nx 3
 Parameter ny 4
 Parameter nz 2
@@ -31,6 +32,8 @@ if {$periodic eq "none"} {
 set benchmark [expr {$iterations > 0}]
 Specify Oxs_Demag [subst {
   backend $backend
+  cuda_pack_on_gpu $gpu_post
+  cuda_post_on_gpu $gpu_post
   zero_self_demag $zero_self_demag
   benchmark $benchmark
 }]

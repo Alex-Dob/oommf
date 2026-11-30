@@ -217,6 +217,28 @@ magnetization until the simulation supplies a different array. Select
 ``cuda_pack_on_gpu 1`` in an ``Oxs_Demag`` block to opt in. CPU packing
 remains the default.
 
+With GPU packing enabled, compare CPU and GPU calculation of demag
+energy and torque:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer pinned --cuda-pack gpu --cuda-post both
+
+GPU postprocessing downloads the requested outputs and block energy sums.
+Oxs still combines energy terms on the CPU. Add ``--profile`` to see the GPU
+output kernel, download and CPU postprocessing times. To check the final
+demag field and energy density separately on the small regression meshes,
+run:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/compare-demag.py --gpu-post
+
+Use ``cuda_pack_on_gpu 1`` and ``cuda_post_on_gpu 1`` in an
+``Oxs_Demag`` block to select GPU postprocessing outside the benchmark.
+CPU postprocessing remains the default.
+
 Extensions
 ----------
 
