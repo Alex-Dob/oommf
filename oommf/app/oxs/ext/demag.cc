@@ -158,6 +158,7 @@ Oxs_Demag::Oxs_Demag(
   cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
   cuda_pack_on_gpu = GetIntInitValue("cuda_pack_on_gpu",0) != 0;
   cuda_direct_spin_upload = GetIntInitValue("cuda_direct_spin_upload",0) != 0;
+  cuda_registered_spin_mib = GetIntInitValue("cuda_registered_spin_mib",0);
   cuda_post_on_gpu = GetIntInitValue("cuda_post_on_gpu",0) != 0;
   cuda_share_spins = GetIntInitValue("cuda_share_spins",0) != 0;
   cuda_sum_outputs = GetIntInitValue("cuda_sum_outputs",0) != 0;
@@ -166,6 +167,13 @@ Oxs_Demag::Oxs_Demag(
     throw Oxs_ExtError(this,"cuda_host_threads must be positive.");
   }
   const String backend = GetStringInitValue("backend","cpu");
+  if(cuda_registered_spin_mib < 0
+     || static_cast<size_t>(cuda_registered_spin_mib) > static_cast<size_t>(-1)/(1024*1024)) {
+    throw Oxs_ExtError(this,"cuda_registered_spin_mib is outside the supported range.");
+  }
+  if(cuda_registered_spin_mib && !cuda_direct_spin_upload) {
+    throw Oxs_ExtError(this,"cuda_registered_spin_mib requires cuda_direct_spin_upload.");
+  }
   if(cuda_direct_spin_upload && (backend != "cuda" || !cuda_pack_on_gpu)) {
     throw Oxs_ExtError(this,"cuda_direct_spin_upload requires backend cuda and cuda_pack_on_gpu.");
   }
@@ -193,9 +201,11 @@ Oxs_Demag::Oxs_Demag(
   }
 #endif // REPORT_TIME
   VerifyAllInitArgsUsed();
+  if(cuda_registered_spin_mib) Oxs_StripedArray<ThreeVector>::RequestPageAlignment();
 }
 
 Oxs_Demag::~Oxs_Demag() {
+  if(cuda_registered_spin_mib) Oxs_StripedArray<ThreeVector>::ReleasePageAlignment();
   if(benchmark && benchmark_calls > 0) {
     fprintf(stderr,"OXS_DEMAG_BENCHMARK %llu %.17g\n",
             benchmark_calls,benchmark_seconds);

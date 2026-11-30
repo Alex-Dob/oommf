@@ -28,7 +28,7 @@ def replace_one(source, pattern, replacement):
 
 def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None, flexo="cpu",
                   share_spins=False, share_exchange=False, sum_outputs=False,
-                  direct_spin_upload=False):
+                  direct_spin_upload=False, registered_spin_mib=0):
     demag_options = []
     if demag == "cuda":
         demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
@@ -38,6 +38,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
         demag_options.append("cuda_sum_outputs 1")
     if direct_spin_upload:
         demag_options.append("cuda_direct_spin_upload 1")
+    if registered_spin_mib:
+        demag_options.append(f"cuda_registered_spin_mib {registered_spin_mib}")
     if profile:
         demag_options.append("profile 1")
     if demag_options:
@@ -80,12 +82,13 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
 
 
 def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False,
-        share_exchange=False, sum_outputs=False, direct_spin_upload=False):
+        share_exchange=False, sum_outputs=False, direct_spin_upload=False, registered_spin_mib=0):
     directory.mkdir()
     model = directory / args.model.name
     model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
                                    args.profile, args.stop_time, flexo, share_spins,
-                                   share_exchange, sum_outputs, direct_spin_upload))
+                                   share_exchange, sum_outputs, direct_spin_upload,
+                                   registered_spin_mib))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}, flexo {flexo.upper()}"
     if share_spins:
@@ -94,7 +97,9 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
         label += ", shared exchange spins"
     if sum_outputs:
         label += ", summed GPU outputs"
-    if direct_spin_upload:
+    if registered_spin_mib:
+        label += f", registered spin upload ({registered_spin_mib} MiB limit)"
+    elif direct_spin_upload:
         label += ", direct spin upload"
     print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
@@ -159,6 +164,12 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
             raise RuntimeError(f"No combined output downloads measured for both terms. See {console}")
         print(f"  Full downloads avoided: {int(flexo_sums)} flexo + "
               f"{int(exchange_sums)} exchange", flush=True)
+    if registered_spin_mib:
+        pinned, total = profile_values(console.read_text(), "OXS_DEMAG_REGISTERED_SPINS", 2)
+        if not 0 <= pinned <= total or total <= 0:
+            raise RuntimeError(f"Invalid registered spin upload counts. See {console}")
+        print(f"  Registered spin uploads: {int(pinned)}/{int(total)} "
+              f"({100 * pinned / total:.1f}%)", flush=True)
     if args.profile:
         report_profile(demag, elapsed, console)
     return elapsed, data, spin
@@ -183,8 +194,12 @@ def main():
                         help="also reuse CUDA demag spin uploads in CUDA exchange")
     parser.add_argument("--sum-outputs", choices=("off", "on", "both"), default="off",
                         help="sum demag, exchange and flexo outputs before copying to the CPU")
-    parser.add_argument("--direct-spin-upload", choices=("off", "on", "both"), default="off",
-                        help="upload from the Oxs spin array while keeping pinned downloads")
+    parser.add_argument("--direct-spin-upload",
+                        choices=("off", "on", "both", "registered", "compare-registered"),
+                        default="off",
+                        help="compare-registered tests pageable and registered direct uploads")
+    parser.add_argument("--registered-spin-mib", type=int, default=64,
+                        help="cap on registered spin pages in MiB (default: 64)")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
                         help="show FFT dimensions and instrumented phase timings")
@@ -197,6 +212,9 @@ def main():
         parser.error("--share-exchange on or both requires --exchange cuda --share-spins on")
     if args.sum_outputs != "off" and args.share_exchange != "on":
         parser.error("--sum-outputs on or both requires --share-exchange on")
+    if args.direct_spin_upload in ("registered", "compare-registered") and not (
+            0 < args.registered_spin_mib <= 2**31 - 1):
+        parser.error("--registered-spin-mib must be a positive integer that fits in int")
     if args.cpu_only and args.direct_spin_upload != "off":
         parser.error("--direct-spin-upload requires a CUDA run")
     args.stop_time = None
@@ -222,20 +240,24 @@ def main():
     shared_modes = (False, True) if args.share_spins == "both" else (args.share_spins == "on",)
     exchange_shared_modes = (False, True) if args.share_exchange == "both" else (args.share_exchange == "on",)
     sum_modes = (False, True) if args.sum_outputs == "both" else (args.sum_outputs == "on",)
-    upload_modes = (False, True) if args.direct_spin_upload == "both" else (args.direct_spin_upload == "on",)
+    upload_modes = {
+        "both": ("off", "on"),
+        "compare-registered": ("on", "registered"),
+    }.get(args.direct_spin_upload, (args.direct_spin_upload,))
     results = {}
-    for exchange, flexo, shared, shared_exchange, summed, direct in product(
+    for exchange, flexo, shared, shared_exchange, summed, upload in product(
             exchanges, flexo_modes, shared_modes, exchange_shared_modes, sum_modes, upload_modes):
         name = f"cuda-exchange-{exchange}-flexo-{flexo}" + ("-shared" if shared else "")
         if shared_exchange:
             name += "-exchange-shared"
         if summed:
             name += "-summed"
-        if direct:
-            name += "-direct-upload"
+        if upload != "off":
+            name += f"-upload-{upload}"
         cuda = run(output / name, source, "cuda", exchange, args,
                    flexo=flexo, share_spins=shared, share_exchange=shared_exchange,
-                   sum_outputs=summed, direct_spin_upload=direct)
+                   sum_outputs=summed, direct_spin_upload=upload != "off",
+                   registered_spin_mib=args.registered_spin_mib if upload == "registered" else 0)
         if args.iterations:
             cpu_time = cpu[1][DRIVER + "Simulation time"]
             cuda_time = cuda[1][DRIVER + "Simulation time"]
@@ -246,31 +268,32 @@ def main():
         compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
                 profile=args.profile,
                 extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
-        results[exchange, flexo, shared, shared_exchange, summed, direct] = cuda[0]
-        if direct and len(upload_modes) == 2 and not args.profile:
-            staged_time = results[exchange, flexo, shared, shared_exchange, summed, False]
-            print(f"Direct spin upload speedup: {staged_time / cuda[0]:.2f}x")
+        results[exchange, flexo, shared, shared_exchange, summed, upload] = cuda[0]
+        if upload != upload_modes[0] and not args.profile:
+            baseline = results[exchange, flexo, shared, shared_exchange, summed, upload_modes[0]]
+            label = "Registered" if upload == "registered" else "Direct"
+            print(f"{label} spin upload speedup: {baseline / cuda[0]:.2f}x")
     if not args.profile:
-        direct = upload_modes[0]
+        upload = upload_modes[0]
         if len(exchanges) == 2:
             for flexo, shared in product(flexo_modes, shared_modes):
                 suffix = ", shared spins" if shared else ""
                 print(f"CUDA exchange speedup (flexo {flexo.upper()}{suffix}): "
-                      f"{results['cpu', flexo, shared, False, False, direct] / results['cuda', flexo, shared, False, False, direct]:.2f}x")
+                      f"{results['cpu', flexo, shared, False, False, upload] / results['cuda', flexo, shared, False, False, upload]:.2f}x")
         if len(flexo_modes) == 2:
             for exchange in exchanges:
                 print(f"CUDA flexo speedup (exchange {exchange.upper()}): "
-                      f"{results[exchange, 'cpu', False, False, False, direct] / results[exchange, 'cuda', False, False, False, direct]:.2f}x")
+                      f"{results[exchange, 'cpu', False, False, False, upload] / results[exchange, 'cuda', False, False, False, upload]:.2f}x")
         if len(shared_modes) == 2:
             for exchange in exchanges:
                 print(f"Shared spin speedup (exchange {exchange.upper()}): "
-                      f"{results[exchange, 'cuda', False, False, False, direct] / results[exchange, 'cuda', True, False, False, direct]:.2f}x")
+                      f"{results[exchange, 'cuda', False, False, False, upload] / results[exchange, 'cuda', True, False, False, upload]:.2f}x")
         if len(exchange_shared_modes) == 2:
             print("Shared exchange spin speedup: "
-                  f"{results['cuda', 'cuda', True, False, False, direct] / results['cuda', 'cuda', True, True, False, direct]:.2f}x")
+                  f"{results['cuda', 'cuda', True, False, False, upload] / results['cuda', 'cuda', True, True, False, upload]:.2f}x")
         if len(sum_modes) == 2:
             print("GPU output sum speedup: "
-                  f"{results['cuda', 'cuda', True, True, False, direct] / results['cuda', 'cuda', True, True, True, direct]:.2f}x")
+                  f"{results['cuda', 'cuda', True, True, False, upload] / results['cuda', 'cuda', True, True, True, upload]:.2f}x")
 
 
 if __name__ == "__main__":

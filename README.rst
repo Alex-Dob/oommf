@@ -392,6 +392,22 @@ CUDA may stage the pageable source internally. Downloads still use
 the pinned buffer. In a MIF file, enable this mode with
 ``cuda_direct_spin_upload 1`` in CUDA demag with ``cuda_pack_on_gpu 1``.
 
+Compare pageable direct upload with CUDA registration of the existing Oxs
+spin arrays::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --direct-spin-upload compare-registered \
+       --registered-spin-mib 64 --time-ns 1.92
+
+The benchmark reports the fraction of uploads using registered pages.
+In a MIF file, ``cuda_registered_spin_mib`` enables registration and sets
+the spin page budget in MiB. It requires ``cuda_direct_spin_upload 1``.
+If a block cannot be registered, uploads from it still use the existing
+direct copy. The budget covers registered spin pages, including any
+retained in the mesh pool. The pinned output buffer is separate.
+
 Extensions
 ----------
 

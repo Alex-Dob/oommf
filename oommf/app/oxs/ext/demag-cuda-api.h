@@ -73,6 +73,9 @@ const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device)
 
 double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan);
 
+bool Oxs_CudaDemagRegisterHost(void* ptr, size_t bytes);
+void Oxs_CudaDemagUnregisterHost(void* ptr);
+
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan);
 
 #endif

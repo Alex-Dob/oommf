@@ -16,6 +16,22 @@
 
 OC_USE_STRING;
 
+namespace {
+// Includes all still-registered arrays, including blocks kept in the mesh pool.
+size_t registered_spin_bytes = 0;
+
+struct RegisteredSpinPages {
+  void* address = nullptr;
+  size_t bytes = 0;
+  ~RegisteredSpinPages() {
+    if(address) {
+      Oxs_CudaDemagUnregisterHost(address);
+      registered_spin_bytes -= bytes;
+    }
+  }
+};
+}
+
 class Oxs_DemagCuda {
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
@@ -49,7 +65,8 @@ public:
 
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
                Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing,
-               bool share_spins, bool sum_outputs, bool direct_spin_upload)
+               bool share_spins, bool sum_outputs, bool direct_spin_upload,
+               size_t registration_limit)
   {
     using Clock = std::chrono::steady_clock;
     auto start = timing ? Clock::now() : Clock::time_point{};
@@ -63,6 +80,10 @@ public:
     const void* input = x;
     if(pack_on_gpu) {
       input = spin.GetPtr();
+      if(registration_limit) {
+        ++spin_uploads;
+        if(RegisterSpinPages(spin,registration_limit)) ++registered_uploads;
+      }
       // Oxs_CudaDemagApply copies the contiguous spin array using cudaMemcpy.
       // Keep the pinned buffer available for downloads in either upload mode.
       if(pinned_buffer && !direct_spin_upload) {
@@ -174,7 +195,38 @@ public:
     }
   }
 
+  ~Oxs_DemagCuda() {
+    if(spin_uploads) {
+      fprintf(stderr,"OXS_DEMAG_REGISTERED_SPINS %llu %llu\n",
+              registered_uploads,spin_uploads);
+    }
+  }
+
 private:
+  bool RegisterSpinPages(const Oxs_MeshValue<ThreeVector>& spin, size_t limit) {
+    const auto* block = spin.GetArrayBlock();
+    if(block->PageRegistration()) return true;
+    if(registration_failed || registered_spin_bytes >= limit) return false;
+
+    const size_t bytes = block->RegisterableBytes();
+    if(!bytes || bytes > limit-registered_spin_bytes) return false;
+
+    auto registration = std::make_shared<RegisteredSpinPages>();
+    void* address = const_cast<ThreeVector*>(spin.GetPtr());
+    if(!Oxs_CudaDemagRegisterHost(address,bytes)) {
+      registration_failed = true;
+      return false;
+    }
+    registration->address = address;
+    registration->bytes = bytes;
+    registered_spin_bytes += bytes;
+    block->SetPageRegistration(std::move(registration));
+    return true;
+  }
+
+  unsigned long long spin_uploads = 0;
+  unsigned long long registered_uploads = 0;
+  bool registration_failed = false;
   std::unique_ptr<Oxs_CudaDemagPlan,decltype(&Oxs_CudaDemagDestroy)> plan;
   std::vector<double> buffer;
   const int host_threads;
@@ -233,7 +285,8 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
-                      cuda_share_spins,cuda_sum_outputs,cuda_direct_spin_upload);
+                      cuda_share_spins,cuda_sum_outputs,cuda_direct_spin_upload,
+                      static_cast<size_t>(cuda_registered_spin_mib)*1024*1024);
 }
 
 #else

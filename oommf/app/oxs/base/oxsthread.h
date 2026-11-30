@@ -46,6 +46,7 @@
 #define _OXS_THREAD
 
 #include <cassert>
+#include <memory>
 #include <cstring> // For memset
 #include <unordered_map> // Used for thread local storage
 #include <vector>
@@ -784,6 +785,12 @@ template<class T> class Oxs_StripedArray
 {
 private:
   char* datablock;
+  OC_UINDEX allocated_bytes = 0;
+  mutable std::shared_ptr<void> page_registration;
+  static unsigned& PageAlignmentUsers() {
+    static unsigned count = 0;
+    return count;
+  }
   T* const arr;
   OC_INDEX arr_size;
   OC_INDEX strip_count;   // Number of strips
@@ -798,7 +805,25 @@ private:
   Oxs_StripedArray(const Oxs_StripedArray<T>&);
   Oxs_StripedArray<T>& operator=(const Oxs_StripedArray<T>&);
 public:
+  // Allocation and registration take place on the Oxs controlling thread.
+  static void RequestPageAlignment() { ++PageAlignmentUsers(); }
+  static void ReleasePageAlignment() { --PageAlignmentUsers(); }
+  const std::shared_ptr<void>& PageRegistration() const { return page_registration; }
+  void SetPageRegistration(std::shared_ptr<void> registration) const {
+    page_registration = std::move(registration);
+  }
+  size_t RegisterableBytes() const {
+    const size_t bytes = static_cast<size_t>(arr_size)*sizeof(T);
+    const size_t page = OC_PAGESIZE;
+    if(!arr || reinterpret_cast<OC_UINDEX>(arr)%page != 0) return 0;
+    const size_t rounded = bytes + (page-bytes%page)%page;
+    const auto offset = reinterpret_cast<const char*>(arr)-datablock;
+    return rounded >= bytes && rounded <= allocated_bytes-offset ? rounded : 0;
+  }
+
   void Free() {
+    page_registration.reset();
+    allocated_bytes = 0;
     if(datablock) {
 #if _OXS_THREAD_TRACK_MEMORY
       fprintf(stderr,"--- Oxs_StripedArray at %p deleted\n",datablock);
@@ -828,6 +853,8 @@ public:
     char* tdb = datablock;
     datablock = other.datablock;
     other.datablock=tdb;
+    std::swap(allocated_bytes,other.allocated_bytes);
+    page_registration.swap(other.page_registration);
 
     T* tarr = arr;
     const_cast<T*&>(arr) = other.arr;
@@ -968,6 +995,7 @@ template<class T> void Oxs_StripedArray<T>::SetSize
   OC_UINDEX blocksize = newsize*sizeof(T);
   if(blocksize>=OXS_STRIPE_BLOCKSIZE) alignment = OXS_STRIPE_BLOCKSIZE;
   else                                alignment = OC_CACHE_LINESIZE;
+  if(PageAlignmentUsers()) alignment = OC_PAGESIZE;
   blocksize += 2*(alignment - 1);
 
   // Overflow check
@@ -982,6 +1010,7 @@ template<class T> void Oxs_StripedArray<T>::SetSize
   }
 
   datablock = new char[blocksize];
+  allocated_bytes = blocksize;
   if(!datablock) {
     // Handling for case where "new" is old broken kind that
     // doesn't throw an exception on error.

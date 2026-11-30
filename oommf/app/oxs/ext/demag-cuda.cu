@@ -396,3 +396,16 @@ void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan)
 {
   delete plan;
 }
+
+bool Oxs_CudaDemagRegisterHost(void* ptr, size_t bytes)
+{
+  if(cudaHostRegister(ptr,bytes,cudaHostRegisterPortable) == cudaSuccess) return true;
+  // Registration is optional. Clear its error before continuing on the normal path.
+  cudaGetLastError();
+  return false;
+}
+
+void Oxs_CudaDemagUnregisterHost(void* ptr)
+{
+  cudaHostUnregister(ptr);
+}
