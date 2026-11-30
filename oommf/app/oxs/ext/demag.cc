@@ -157,6 +157,7 @@ Oxs_Demag::Oxs_Demag(
   benchmark = GetIntInitValue("benchmark",0) != 0 || profile;
   cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
   cuda_pack_on_gpu = GetIntInitValue("cuda_pack_on_gpu",0) != 0;
+  cuda_direct_spin_upload = GetIntInitValue("cuda_direct_spin_upload",0) != 0;
   cuda_post_on_gpu = GetIntInitValue("cuda_post_on_gpu",0) != 0;
   cuda_share_spins = GetIntInitValue("cuda_share_spins",0) != 0;
   cuda_sum_outputs = GetIntInitValue("cuda_sum_outputs",0) != 0;
@@ -165,6 +166,9 @@ Oxs_Demag::Oxs_Demag(
     throw Oxs_ExtError(this,"cuda_host_threads must be positive.");
   }
   const String backend = GetStringInitValue("backend","cpu");
+  if(cuda_direct_spin_upload && (backend != "cuda" || !cuda_pack_on_gpu)) {
+    throw Oxs_ExtError(this,"cuda_direct_spin_upload requires backend cuda and cuda_pack_on_gpu.");
+  }
   if(backend == "cuda") {
     if(cuda_post_on_gpu && !cuda_pack_on_gpu) {
       throw Oxs_ExtError(this,"cuda_post_on_gpu requires cuda_pack_on_gpu.");

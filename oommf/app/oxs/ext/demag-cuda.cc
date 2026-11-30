@@ -49,7 +49,7 @@ public:
 
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
                Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing,
-               bool share_spins, bool sum_outputs)
+               bool share_spins, bool sum_outputs, bool direct_spin_upload)
   {
     using Clock = std::chrono::steady_clock;
     auto start = timing ? Clock::now() : Clock::time_point{};
@@ -63,7 +63,9 @@ public:
     const void* input = x;
     if(pack_on_gpu) {
       input = spin.GetPtr();
-      if(pinned_buffer) {
+      // Oxs_CudaDemagApply copies the contiguous spin array using cudaMemcpy.
+      // Keep the pinned buffer available for downloads in either upload mode.
+      if(pinned_buffer && !direct_spin_upload) {
         std::memcpy(x,input,3*size*sizeof(double));
         input = x;
       }
@@ -231,7 +233,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
-                      cuda_share_spins,cuda_sum_outputs);
+                      cuda_share_spins,cuda_sum_outputs,cuda_direct_spin_upload);
 }
 
 #else

@@ -379,6 +379,19 @@ path. In a MIF file, add ``cuda_sum_outputs 1`` to CUDA demag when spin
 sharing is active. The combined download occurs inside chunk setup
 in ``--profile`` output.
 
+To compare direct upload from the Oxs spin array with the default pinned
+staging copy, keep GPU output summation enabled::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --direct-spin-upload both --time-ns 1.92
+
+Direct upload skips the explicit host copy into the pinned buffer.
+CUDA may stage the pageable source internally. Downloads still use
+the pinned buffer. In a MIF file, enable this mode with
+``cuda_direct_spin_upload 1`` in CUDA demag with ``cuda_pack_on_gpu 1``.
+
 Extensions
 ----------
 
