@@ -104,6 +104,9 @@ foreach fn $rules {
    }
 }
 set lcllibs [lsort -unique $lcllibs]
+if {[string match linux-* [Platform Name]]} {
+    lappend lcllibs dl
+}
 
 set psrcs [lsort [glob -nocomplain -- [file join preisach *.cc]]]
 set pobjs {}

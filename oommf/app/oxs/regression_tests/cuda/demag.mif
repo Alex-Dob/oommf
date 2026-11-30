@@ -1,0 +1,43 @@
+# MIF 2.2
+
+Parameter backend cpu
+Parameter nx 3
+Parameter ny 4
+Parameter nz 2
+Parameter periodic none
+Parameter zero_self_demag 0
+
+RandomSeed 7
+SetOptions {
+  basename demag
+  vector_field_output_format {text %.17g}
+  scalar_field_output_format {text %.17g}
+}
+
+Specify Oxs_BoxAtlas:atlas [subst {
+  xrange {0 [expr {$nx*2e-9}]}
+  yrange {0 [expr {$ny*3e-9}]}
+  zrange {0 [expr {$nz*4e-9}]}
+}]
+
+set mesh_args {cellsize {2e-9 3e-9 4e-9} atlas :atlas}
+if {$periodic eq "none"} {
+  Specify Oxs_RectangularMesh:mesh $mesh_args
+} else {
+  Specify Oxs_PeriodicRectangularMesh:mesh [concat $mesh_args [list periodic $periodic]]
+}
+
+Specify Oxs_Demag [subst {backend $backend zero_self_demag $zero_self_demag}]
+Specify Oxs_CGEvolve:evolve {}
+Specify Oxs_MinDriver {
+  evolver :evolve
+  mesh :mesh
+  Ms {Oxs_RandomScalarField {range_min 0 range_max 8e5 cache_grid :mesh}}
+  m0 {Oxs_RandomVectorField {min_norm 1 max_norm 1 cache_grid :mesh}}
+  stopping_mxHxm 1e20
+  checkpoint_interval -1
+}
+
+Destination archive mmArchive
+Schedule Oxs_Demag::Field archive Done
+Schedule {Oxs_Demag::Energy density} archive Done

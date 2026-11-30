@@ -1,0 +1,223 @@
+#include "demag-cuda-api.h"
+
+#include <cuda_runtime.h>
+#include <cufft.h>
+
+#include <climits>
+#include <cstdio>
+#include <memory>
+#include <new>
+
+namespace {
+
+constexpr int block_size = 256;
+
+size_t CellCount(Oxs_CudaDemagGrid grid)
+{
+  return static_cast<size_t>(grid.x) * grid.y * grid.z;
+}
+
+bool FitsPlan(Oxs_CudaDemagGrid grid)
+{
+  // cuFFT's batched interface takes int distances between planes.
+  return grid.x > 0 && grid.y > 0 && grid.z > 0
+      && INT_MAX / grid.x / grid.y >= grid.z;
+}
+
+template <typename T>
+cudaError_t Allocate(T*& ptr, size_t count)
+{
+  return cudaMalloc(reinterpret_cast<void**>(&ptr), count * sizeof(T));
+}
+
+bool Check(cudaError_t status, const char* action, char* error,
+           size_t error_size)
+{
+  if(status == cudaSuccess) return true;
+  std::snprintf(error, error_size, "%s: %s", action,
+                cudaGetErrorString(status));
+  return false;
+}
+
+bool Check(cufftResult status, const char* action, char* error,
+           size_t error_size)
+{
+  if(status == CUFFT_SUCCESS) return true;
+  std::snprintf(error, error_size, "%s: cuFFT error %d", action,
+                static_cast<int>(status));
+  return false;
+}
+
+__device__ size_t PaddedIndex(size_t i, Oxs_CudaDemagGrid mesh,
+                              Oxs_CudaDemagGrid fft)
+{
+  const size_t x = i % mesh.x;
+  const size_t y = (i / mesh.x) % mesh.y;
+  const size_t z = i / mesh.x / mesh.y;
+  return (z * fft.y + y) * fft.x + x;
+}
+
+template <bool pad>
+__global__ void CopyMesh(double* padded, double* compact,
+                         Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
+                         size_t mesh_size, size_t fft_size)
+{
+  const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+  if(i >= mesh_size) return;
+  const size_t j = PaddedIndex(i, mesh, fft);
+  for(int component = 0; component < 3; ++component) {
+    double& p = padded[component * fft_size + j];
+    double& c = compact[component * mesh_size + i];
+    if(pad) p = c;
+    else c = p;
+  }
+}
+
+__global__ void Convolve(cufftDoubleComplex* spectrum,
+                         const Oxs_CudaDemagTensor* coefficients,
+                         Oxs_CudaDemagGrid freq, size_t freq_size)
+{
+  const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+  if(i >= freq_size) return;
+
+  const int x = i % freq.x;
+  int y = (i / freq.x) % freq.y;
+  int z = i / freq.x / freq.y;
+  const bool negative_y = y > freq.y / 2;
+  const bool negative_z = z > freq.z / 2;
+  if(negative_y) y = freq.y - y;
+  if(negative_z) z = freq.z - z;
+  const size_t tensor_index
+    = (static_cast<size_t>(z) * (freq.y / 2 + 1) + y) * freq.x + x;
+  Oxs_CudaDemagTensor a = coefficients[tensor_index];
+  if(negative_y) a.xy = -a.xy;
+  if(negative_z) a.xz = -a.xz;
+  if(negative_y != negative_z) a.yz = -a.yz;
+
+  const cufftDoubleComplex mx = spectrum[i];
+  const cufftDoubleComplex my = spectrum[freq_size + i];
+  const cufftDoubleComplex mz = spectrum[2 * freq_size + i];
+  spectrum[i] = make_cuDoubleComplex(a.xx * mx.x + a.xy * my.x + a.xz * mz.x,
+                                    a.xx * mx.y + a.xy * my.y + a.xz * mz.y);
+  spectrum[freq_size + i]
+    = make_cuDoubleComplex(a.xy * mx.x + a.yy * my.x + a.yz * mz.x,
+                           a.xy * mx.y + a.yy * my.y + a.yz * mz.y);
+  spectrum[2 * freq_size + i]
+    = make_cuDoubleComplex(a.xz * mx.x + a.yz * my.x + a.zz * mz.x,
+                           a.xz * mx.y + a.yz * my.y + a.zz * mz.y);
+}
+
+}  // namespace
+
+struct Oxs_CudaDemagPlan {
+  Oxs_CudaDemagGrid mesh, fft, freq;
+  size_t mesh_size, fft_size, freq_size;
+  double* compact = nullptr;
+  double* padded = nullptr;
+  cufftDoubleComplex* spectrum = nullptr;
+  Oxs_CudaDemagTensor* coefficients = nullptr;
+  cufftHandle forward = 0;
+  cufftHandle inverse = 0;
+
+  ~Oxs_CudaDemagPlan()
+  {
+    if(inverse) cufftDestroy(inverse);
+    if(forward) cufftDestroy(forward);
+    if(coefficients) cudaFree(coefficients);
+    if(spectrum) cudaFree(spectrum);
+    if(padded) cudaFree(padded);
+    if(compact) cudaFree(compact);
+  }
+};
+
+Oxs_CudaDemagPlan* Oxs_CudaDemagCreate_v1(
+    Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
+    const Oxs_CudaDemagTensor* coefficients, char* error, size_t error_size)
+{
+  if(!FitsPlan(fft) || !FitsPlan(mesh)
+     || mesh.x > fft.x || mesh.y > fft.y || mesh.z > fft.z) {
+    std::snprintf(error, error_size, "Mesh exceeds cuFFT plan dimensions");
+    return nullptr;
+  }
+  std::unique_ptr<Oxs_CudaDemagPlan> plan(new(std::nothrow) Oxs_CudaDemagPlan);
+  if(!plan) {
+    std::snprintf(error, error_size, "Unable to allocate cuFFT plan state");
+    return nullptr;
+  }
+  plan->mesh = mesh;
+  plan->fft = fft;
+  plan->freq = {fft.x / 2 + 1, fft.y, fft.z};
+  plan->mesh_size = CellCount(mesh);
+  plan->fft_size = CellCount(fft);
+  plan->freq_size = CellCount(plan->freq);
+  const size_t tensor_size
+    = CellCount({plan->freq.x, fft.y / 2 + 1, fft.z / 2 + 1});
+  int dims[] = {fft.z, fft.y, fft.x};
+  int real_embed[] = {fft.z, fft.y, fft.x};
+  int complex_embed[] = {fft.z, fft.y, plan->freq.x};
+  const int real_distance = static_cast<int>(plan->fft_size);
+  const int complex_distance = static_cast<int>(plan->freq_size);
+  if(!Check(Allocate(plan->compact, 3 * plan->mesh_size),
+            "Allocating compact mesh", error, error_size)
+     || !Check(Allocate(plan->padded, 3 * plan->fft_size),
+               "Allocating padded mesh", error, error_size)
+     || !Check(Allocate(plan->spectrum, 3 * plan->freq_size),
+               "Allocating spectrum", error, error_size)
+     || !Check(Allocate(plan->coefficients, tensor_size),
+               "Allocating demag tensor", error, error_size)
+     || !Check(cudaMemcpy(plan->coefficients, coefficients,
+                          tensor_size * sizeof(*coefficients),
+                          cudaMemcpyHostToDevice),
+               "Uploading demag tensor", error, error_size)
+     || !Check(cufftPlanMany(&plan->forward, 3, dims, real_embed, 1,
+                            real_distance, complex_embed, 1, complex_distance,
+                            CUFFT_D2Z, 3),
+               "Creating forward transform", error, error_size)
+     || !Check(cufftPlanMany(&plan->inverse, 3, dims, complex_embed, 1,
+                            complex_distance, real_embed, 1, real_distance,
+                            CUFFT_Z2D, 3),
+               "Creating inverse transform", error, error_size)) {
+    return nullptr;
+  }
+  return plan.release();
+}
+
+int Oxs_CudaDemagApply_v1(Oxs_CudaDemagPlan* plan, double* magnetization_field,
+                          char* error, size_t error_size)
+{
+  const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
+  const size_t mesh_blocks = (plan->mesh_size + block_size - 1) / block_size;
+  const size_t freq_blocks = (plan->freq_size + block_size - 1) / block_size;
+
+  if(!Check(cudaMemcpy(plan->compact, magnetization_field, compact_bytes,
+                       cudaMemcpyHostToDevice),
+            "Uploading magnetization", error, error_size)
+     || !Check(cudaMemset(plan->padded, 0, 3 * plan->fft_size * sizeof(double)),
+               "Clearing padded mesh", error, error_size)) return 0;
+
+  CopyMesh<true><<<mesh_blocks, block_size>>>(
+      plan->padded, plan->compact, plan->mesh, plan->fft,
+      plan->mesh_size, plan->fft_size);
+  if(!Check(cudaGetLastError(), "Padding magnetization", error, error_size)
+     || !Check(cufftExecD2Z(plan->forward, plan->padded, plan->spectrum),
+               "Transforming magnetization", error, error_size)) return 0;
+
+  Convolve<<<freq_blocks, block_size>>>(plan->spectrum, plan->coefficients,
+                                       plan->freq, plan->freq_size);
+  if(!Check(cudaGetLastError(), "Applying demag tensor", error, error_size)
+     || !Check(cufftExecZ2D(plan->inverse, plan->spectrum, plan->padded),
+               "Transforming demag field", error, error_size)) return 0;
+
+  CopyMesh<false><<<mesh_blocks, block_size>>>(
+      plan->padded, plan->compact, plan->mesh, plan->fft,
+      plan->mesh_size, plan->fft_size);
+  return Check(cudaGetLastError(), "Cropping demag field", error, error_size)
+      && Check(cudaMemcpy(magnetization_field, plan->compact, compact_bytes,
+                          cudaMemcpyDeviceToHost),
+               "Downloading demag field", error, error_size);
+}
+
+void Oxs_CudaDemagDestroy_v1(Oxs_CudaDemagPlan* plan)
+{
+  delete plan;
+}

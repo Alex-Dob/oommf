@@ -22,6 +22,8 @@
 #ifndef _OXS_DEMAG
 #define _OXS_DEMAG
 
+#include <memory>
+
 #include "oc.h"  // Includes OOMMF_THREADS macro in ocport.h
 #include "energy.h"
 #include "fft3v.h"
@@ -37,6 +39,8 @@
 #endif
 
 /* End includes */
+
+class Oxs_DemagCuda;
 
 class Oxs_Demag
   : public Oxs_Energy, public Oxs_EnergyPreconditionerSupport {
@@ -293,6 +297,11 @@ private:
   /// OVF 2.0 file, with order Nxx Nxy Nxz Nyy Nyz Nzz.
 
   String saveN_fmt;  // File format for saveN
+
+  bool use_cuda;
+  mutable std::shared_ptr<Oxs_DemagCuda> cuda_demag;
+  void ComputeEnergyCuda(const Oxs_SimState& state,
+                         Oxs_ComputeEnergyData& oced) const;
 
   void FillCoefficientArrays(const Oxs_Mesh* mesh) const;
 

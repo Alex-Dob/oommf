@@ -86,6 +86,40 @@ and 4 as a test of your build by running:
 
    make test-all
 
+CUDA demagnetizing field on Linux
+---------------------------------
+
+With an NVIDIA GPU, a compatible driver and a CUDA toolkit that includes
+cuFFT, build Oxs and its optional CUDA library from the repository root.
+
+::
+
+   make build
+   make cuda-demag CUDA_HOME=/usr/local/cuda
+   export OOMMF_DEMAG_CUDA_LIBRARY="$PWD/oommf/liboommf_cuda_demag.so"
+
+Set ``CUDA_LIBDIR`` if the toolkit libraries live outside
+``$CUDA_HOME/lib64``. Set ``CUDA_ARCH`` to target a specific architecture,
+for example ``sm_86``.
+
+Select the CUDA backend in the existing demag block in your MIF file.
+
+::
+
+   Specify Oxs_Demag {
+      backend cuda
+   }
+
+The default is ``backend cpu``. With CUDA selected, Oxs builds the demag
+tensor on the CPU and reuses it on the GPU for double-precision FFTs and
+spectral convolution. The field returns to the CPU for the energy and
+torque calculation. A missing library, driver, or compatible GPU causes
+the CUDA calculation to report an error.
+
+Run ``make test-cuda-demag`` to compare field and energy-density outputs
+with the CPU backend for a 3D mesh, a periodic film, and a mesh with a
+singleton x dimension.
+
 Extensions
 ----------
 

@@ -84,7 +84,7 @@ Oxs_Demag::Oxs_Demag(
 #else
     MaxThreadCount(Oc_GetMaxThreadCount()),
 #endif
-    embed_block_size(0)
+    embed_block_size(0), use_cuda(false)
 {
   // Asymptotic_order is the order of the absolute error in the
   // asymptotic approximation.  Supported values are 5, 7, 9, and 11,
@@ -152,6 +152,13 @@ Oxs_Demag::Oxs_Demag(
   /// fmt is an optional printf-style format; the default value for fmt
   /// is %.16e.
 
+  const String backend = GetStringInitValue("backend","cpu");
+  if(backend == "cuda") {
+    use_cuda = true;
+  } else if(backend != "cpu") {
+    throw Oxs_ExtError(this,"Demag backend must be cpu or cuda.");
+  }
+
 #if REPORT_TIME
   // Set default names for development timers
   char buf[256];
@@ -213,6 +220,7 @@ OC_BOOL Oxs_Demag::Init()
 
 void Oxs_Demag::ReleaseMemory() const
 { // Conceptually const
+  cuda_demag.reset();
   A.Free();
 #if OOMMF_THREADS
   Hxfrm_base.Free();
@@ -1170,6 +1178,10 @@ void Oxs_Demag::ComputeEnergy
       *(log(double(cdimx))+log(double(cdimy))+log(double(cdimz)))/log(2.);
   }
   oced.energy_density_error_estimate = energy_density_error_estimate;
+  if(use_cuda) {
+    ComputeEnergyCuda(state,oced);
+    return;
+  }
 
   const Oxs_MeshValue<ThreeVector>& spin = state.spin;
   const Oxs_MeshValue<OC_REAL8m>& Ms = *(state.Ms);

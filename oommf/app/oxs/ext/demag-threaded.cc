@@ -2947,6 +2947,10 @@ void Oxs_Demag::ComputeEnergy
       *(log(double(cdimx))+log(double(cdimy))+log(double(cdimz)))/log(2.);
   }
   oced.energy_density_error_estimate = energy_density_error_estimate;
+  if(use_cuda) {
+    ComputeEnergyCuda(state,oced);
+    return;
+  }
 
   const Oxs_MeshValue<ThreeVector>& spin = state.spin;
   const Oxs_MeshValue<OC_REAL8m>& Ms = *(state.Ms);
