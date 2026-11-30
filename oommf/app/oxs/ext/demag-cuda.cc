@@ -48,7 +48,8 @@ public:
   }
 
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
-               Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing, bool share_spins)
+               Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing,
+               bool share_spins, bool sum_outputs)
   {
     using Clock = std::chrono::steady_clock;
     auto start = timing ? Clock::now() : Clock::time_point{};
@@ -92,10 +93,19 @@ public:
     const Oxs_CudaDemagOutput layout(size,oced.H || oced.H_accum,
                                       oced.energy || oced.energy_accum,
                                       oced.mxH || oced.mxH_accum);
+    const bool defer = sum_outputs && layout.partial > 0 && Oxs_CudaSpinScope::CanStartSum(state);
     if(!Oxs_CudaDemagApply(plan.get(),input,x,post_on_gpu ? &layout : nullptr,
-                           -0.5*MU0,timing,error,sizeof(error))) {
+                           -0.5*MU0,defer,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
+    }
+
+    if(defer) {
+      Oxs_CudaSpinScope::SumView sum;
+      sum.device_output = Oxs_CudaDemagDeviceOutput(plan.get());
+      sum.values = layout.partial;
+      sum.mask = layout.Mask();
+      Oxs_CudaSpinScope::PublishSum(state,sum,x,Oxs_CudaDemagDownloadOutput);
     }
 
     if(share_spins) {
@@ -112,7 +122,7 @@ public:
     Oxs_Energy::SUMTYPE sum = 0.0;
     if(post_on_gpu) {
       const auto absent = Oxs_CudaDemagOutput::Absent;
-      Oxs_RunStaticThreaded(size,host_threads,[&](int, OC_INDEX first, OC_INDEX last) {
+      if(!defer) Oxs_RunStaticThreaded(size,host_threads,[&](int, OC_INDEX first, OC_INDEX last) {
         for(OC_INDEX i=first; i<last; ++i) {
           if(layout.field != absent) {
             const double* h = x + layout.field + i;
@@ -221,7 +231,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
-                      cuda_share_spins);
+                      cuda_share_spins,cuda_sum_outputs);
 }
 
 #else

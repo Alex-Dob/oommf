@@ -48,6 +48,7 @@ private:
   bool share_spins = false;
   mutable unsigned long long shared_spin_calls = 0;
   mutable unsigned long long reused_spin_uploads = 0;
+  mutable unsigned long long summed_output_calls = 0;
   mutable std::shared_ptr<Oxs_UniformExchangeCuda> cuda_exchange;
   mutable double profile_cuda_seconds = 0.0;
   void PrepareCuda(const Oxs_SimState&, const Oxs_CommonRectangularMesh&,

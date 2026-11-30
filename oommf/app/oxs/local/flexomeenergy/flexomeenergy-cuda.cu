@@ -64,8 +64,15 @@ __device__ void ComputeCell(size_t i, CellView spins, CellView electric,
   torque = CellVector(m.y*h.z-m.z*h.y,m.z*h.x-m.x*h.z,m.x*h.y-m.y*h.x);
 }
 
+__device__ void StoreOutput(double* out, size_t index, double value, bool add)
+{
+  if(add) out[index] += value;
+  else out[index] = value;
+}
+
 __global__ void FlexoKernel(CellView spins, CellView electric, const double* ms,
-                           const double* inverse, double* out, size_t cells,
+                           const double* inverse, double* out, double* block_sums,
+                           bool add, size_t cells,
                            FlexoMECudaGrid grid, Oxs_CudaDemagOutput layout)
 {
   __shared__ double sum[block_size];
@@ -74,16 +81,16 @@ __global__ void FlexoKernel(CellView spins, CellView electric, const double* ms,
   if(i < cells) {
     CellVector h(0,0,0), torque(0,0,0);
     ComputeCell(i,spins,electric,ms,inverse,grid,energy,h,torque);
-    if(layout.energy != Oxs_CudaDemagOutput::Absent) out[layout.energy+i] = energy;
+    if(layout.energy != Oxs_CudaDemagOutput::Absent) StoreOutput(out,layout.energy+i,energy,add);
     if(layout.field != Oxs_CudaDemagOutput::Absent) {
-      out[layout.field+i] = h.x;
-      out[layout.field+cells+i] = h.y;
-      out[layout.field+2*cells+i] = h.z;
+      StoreOutput(out,layout.field+i,h.x,add);
+      StoreOutput(out,layout.field+cells+i,h.y,add);
+      StoreOutput(out,layout.field+2*cells+i,h.z,add);
     }
     if(layout.torque != Oxs_CudaDemagOutput::Absent) {
-      out[layout.torque+i] = torque.x;
-      out[layout.torque+cells+i] = torque.y;
-      out[layout.torque+2*cells+i] = torque.z;
+      StoreOutput(out,layout.torque+i,torque.x,add);
+      StoreOutput(out,layout.torque+cells+i,torque.y,add);
+      StoreOutput(out,layout.torque+2*cells+i,torque.z,add);
     }
   }
   sum[threadIdx.x] = energy;
@@ -91,7 +98,7 @@ __global__ void FlexoKernel(CellView spins, CellView electric, const double* ms,
     __syncthreads();
     if(threadIdx.x < stride) sum[threadIdx.x] += sum[threadIdx.x+stride];
   }
-  if(threadIdx.x == 0) out[layout.partial+blockIdx.x] = sum[0];
+  if(threadIdx.x == 0) block_sums[blockIdx.x] = sum[0];
 }
 } // namespace
 
@@ -150,6 +157,7 @@ bool FlexoMECudaSetMaterial(FlexoMECudaPlan* p, const void* ms, const void* inve
 
 const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin,
                               const void* shared_spin, int shared_device, bool& reused,
+                              double* sum_output, bool& deferred,
                               FlexoMECudaGrid grid, Oxs_CudaDemagOutput layout,
                               char* error, size_t bytes)
 {
@@ -163,10 +171,14 @@ const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin,
               "Uploading flexo spins",error,bytes)) return nullptr;
     gpu_spin = p->spin;
   }
+  deferred = reused && sum_output;
+  double* out = deferred ? sum_output : p->output;
   FlexoKernel<<<layout.count-layout.partial,block_size>>>(
-      CellView{gpu_spin},CellView{p->electric},p->ms,p->inverse,p->output,p->cells,grid,layout);
+      CellView{gpu_spin},CellView{p->electric},p->ms,p->inverse,out,
+      p->output+layout.partial,deferred,p->cells,grid,layout);
+  const size_t offset = deferred ? layout.partial : 0;
   if(!Check(cudaGetLastError(),"Computing flexomagnetoelectric energy",error,bytes)
-     || !Check(cudaMemcpy(p->host,p->output,layout.count*sizeof(double),cudaMemcpyDeviceToHost),
+     || !Check(cudaMemcpy(p->host+offset,p->output+offset,(layout.count-offset)*sizeof(double),cudaMemcpyDeviceToHost),
                "Downloading flexo outputs",error,bytes)) return nullptr;
   return p->host;
 }

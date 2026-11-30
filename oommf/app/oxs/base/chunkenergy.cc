@@ -67,6 +67,10 @@ public:
   const std::vector<OC_INDEX>* fixed_spins;
   std::vector<OC_REAL8m> max_mxH;
 
+  const double* cuda_sum = nullptr;
+  Oxs_MeshValue<OC_REAL8m>* cuda_energy = nullptr;
+  Oxs_MeshValue<ThreeVector>* cuda_H = nullptr;
+
   OC_INDEX cache_blocksize;
 
   OC_BOOL accums_initialized;
@@ -131,6 +135,18 @@ Oxs_ComputeEnergiesChunkThread::Cmd
         icache_start<index_stop; icache_start+=cache_blocksize) {
       OC_INDEX icache_stop = icache_start + cache_blocksize;
       if(icache_stop>index_stop) icache_stop = index_stop;
+
+      if(cuda_sum) {
+        const OC_INDEX n = state->mesh->Size();
+        const double* h = cuda_sum;
+        const double* e = h + (cuda_H ? 3*n : 0);
+        const double* t = e + (cuda_energy ? n : 0);
+        for(OC_INDEX i=icache_start;i<icache_stop;++i) {
+          if(cuda_H) (*cuda_H)[i] = ThreeVector(h[i],h[n+i],h[2*n+i]);
+          if(cuda_energy) (*cuda_energy)[i] = e[i];
+          if(mxH_accum) (*mxH_accum)[i] = ThreeVector(t[i],t[n+i],t[2*n+i]);
+        }
+      }
 
       // Process chunk
       OC_INDEX energy_item = 0;
@@ -687,6 +703,10 @@ void Oxs_ComputeEnergies
   // initialization.
   OC_BOOL accums_initialized = 0;
 
+  cuda_spins.AllowSum(nonchunk.size() == 1
+      && nonchunk.front()->energy_density_output.GetCacheRequestCount() == 0
+      && nonchunk.front()->field_output.GetCacheRequestCount() == 0);
+
   finish_phase(&Oxs_EnergyPhaseProfile::setup);
 
   // Non-chunk energies //////////////////////////////////////
@@ -832,6 +852,19 @@ void Oxs_ComputeEnergies
       thread_ocedtaux = itc->thread_ocedtaux;
     eterm.ComputeEnergyChunkInitialize(state,ocedt,thread_ocedtaux,
                                        thread_count);
+  }
+
+  if(cuda_spins.SummedOutput()) {
+    if(cuda_spins.SumOverwritten()) {
+      throw Oxs_ExtError("Nested energy evaluation invalidated the CUDA output sum.");
+    }
+    char error[512] = {};
+    if(!cuda_spins.FinishSum(error,sizeof(error))) {
+      throw Oxs_ExtError(String("Downloading CUDA energy sum failed: ") + error);
+    }
+    chunk_thread.cuda_sum = cuda_spins.SummedOutput();
+    chunk_thread.cuda_energy = energy;
+    chunk_thread.cuda_H = H;
   }
 
   // Run threads to compute chunk energy computations

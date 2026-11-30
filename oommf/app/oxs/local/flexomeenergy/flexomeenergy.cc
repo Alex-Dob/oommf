@@ -69,6 +69,9 @@ FlexoMEEnergy::~FlexoMEEnergy()
   if(use_cuda && share_spins) {
     fprintf(stderr,"OXS_FLEXO_SHARED_SPINS %llu %llu\n",
             reused_spin_uploads,shared_spin_calls);
+    if(summed_output_calls) {
+      fprintf(stderr,"OXS_FLEXO_SUM_OUTPUTS %llu\n",summed_output_calls);
+    }
   }
   if(profile && cuda_calls) {
     fprintf(stderr,"OXS_FLEXO_CUDA %llu %.17g\n",cuda_calls,cuda_seconds);

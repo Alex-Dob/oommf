@@ -292,7 +292,7 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
 }
 
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
-                       const Oxs_CudaDemagOutput* layout, double energy_factor,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
@@ -349,6 +349,11 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
         plan->padded, plan->compact, plan->mesh, plan->fft,
         plan->mesh_size, plan->fft_size);
   }
+  if(defer_outputs) {
+    result += layout->partial;
+    download += layout->partial;
+    download_bytes -= layout->partial*sizeof(double);
+  }
   if(!Check(cudaGetLastError(), "Preparing demag outputs", error, error_size)
      || !record(Stage::Download)
      || !Check(cudaMemcpy(result, download, download_bytes, cudaMemcpyDeviceToHost),
@@ -365,6 +370,15 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
     }
   }
   return 1;
+}
+
+double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan) { return plan->output; }
+
+bool Oxs_CudaDemagDownloadOutput(const double* device, double* host, size_t count,
+                                 char* error, size_t error_size)
+{
+  return Check(cudaMemcpy(host,device,count*sizeof(double),cudaMemcpyDeviceToHost),
+               "Downloading combined CUDA outputs",error,error_size);
 }
 
 const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device)

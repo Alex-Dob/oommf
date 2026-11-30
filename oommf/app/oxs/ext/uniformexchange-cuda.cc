@@ -20,6 +20,7 @@ public:
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cached_ms_inverse;
   Oxs_CudaDemagOutput layout;
   const double* output = nullptr;
+  bool deferred = false;
 
   Oxs_UniformExchangeCuda(OC_INDEX size, char* error, size_t error_size)
     : cells(size), plan(Oxs_CudaExchangeCreate(size,error,error_size),
@@ -73,14 +74,19 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
                                     data.energy || data.energy_accum,
                                     data.mxH || data.mxH_accum);
   const auto view = share_spins ? Oxs_CudaSpinScope::Get(state) : Oxs_CudaSpinScope::View{};
+  const auto sum = share_spins ? Oxs_CudaSpinScope::GetSum(state) : Oxs_CudaSpinScope::SumView{};
+  const bool can_sum = !data.H && !data.energy && !data.mxH
+                       && sum.mask == cuda.layout.Mask() && sum.values == cuda.layout.partial;
+  double* sum_output = can_sum ? sum.device_output : nullptr;
   bool reused = false;
   cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),
-                                    view.spins,view.device,reused,grid,
+                                    view.spins,view.device,reused,sum_output,cuda.deferred,grid,
                                     -2.0/MU0,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,String("CUDA exchange calculation failed: ") + error);
   if(share_spins) {
     ++shared_spin_calls;
     if(reused) ++reused_spin_uploads;
+    if(cuda.deferred) ++summed_output_calls;
   }
 }
 
@@ -88,6 +94,7 @@ void Oxs_UniformExchange::CopyCudaRange(Oxs_ComputeEnergyDataThreaded& data,
                                        OC_INDEX first, OC_INDEX last) const
 {
   const auto& cuda = *cuda_exchange;
+  if(cuda.deferred) return;
   const auto& layout = cuda.layout;
   const OC_INDEX n = cuda.cells;
   if(layout.energy != Oxs_CudaDemagOutput::Absent) {

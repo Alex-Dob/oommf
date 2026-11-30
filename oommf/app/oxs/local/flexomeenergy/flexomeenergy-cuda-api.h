@@ -18,6 +18,7 @@ bool FlexoMECudaSetMaterial(FlexoMECudaPlan*, const void* ms, const void* invers
                            char* error, size_t error_size);
 const double* FlexoMECudaApply(FlexoMECudaPlan*, const void* spin,
                               const void* shared_spin, int shared_device, bool& reused,
+                              double* sum_output, bool& deferred,
                               FlexoMECudaGrid, Oxs_CudaDemagOutput,
                               char* error, size_t error_size);
 

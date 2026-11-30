@@ -20,6 +20,12 @@ struct Oxs_CudaDemagOutput {
 
   size_t field, energy, torque, partial, count;
 
+  unsigned Mask() const
+  {
+    return (field != Absent ? 1u : 0u) | (energy != Absent ? 2u : 0u)
+           | (torque != Absent ? 4u : 0u);
+  }
+
   Oxs_CudaDemagOutput(size_t cells, bool need_field, bool need_energy,
                       bool need_torque)
     : field(need_field ? 0 : Absent),
@@ -55,8 +61,12 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
 // output is H in three component planes. With a layout, each requested
 // field or torque occupies three planes followed by block sums at partial.
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
-                       const Oxs_CudaDemagOutput* layout, double energy_factor,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
+
+double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan);
+bool Oxs_CudaDemagDownloadOutput(const double* device, double* host, size_t count,
+                                 char* error, size_t error_size);
 
 // Available only after a successful apply with GPU packing and postprocessing.
 const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device);

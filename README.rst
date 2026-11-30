@@ -361,6 +361,24 @@ The shared exchange run reports its own avoided uploads. In a MIF file,
 enable it with ``cuda_share_spins 1`` in the CUDA ``Oxs_UniformExchange``
 block and the same option in CUDA demag.
 
+Compare separate output downloads with GPU accumulation while all three
+CUDA terms share spins:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on \
+       --share-exchange on --sum-outputs both --time-ns 1.92
+
+The combined mode adds the exchange and flexo arrays directly into the
+demag device arrays and downloads the sum once per energy evaluation.
+Each term still returns its own block energy sums and diagnostics.
+Requests for individual fields or energy densities use the separate
+path. In a MIF file, add ``cuda_sum_outputs 1`` to CUDA demag when spin
+sharing is active. The combined download occurs inside chunk setup
+in ``--profile`` output.
+
 Extensions
 ----------
 

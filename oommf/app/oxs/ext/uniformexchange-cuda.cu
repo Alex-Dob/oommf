@@ -66,8 +66,15 @@ __device__ void ExchangeCell(size_t i, const double* spin, const double* ms_inve
   torque[2] = m[0]*field[1]-m[1]*field[0];
 }
 
+__device__ void StoreOutput(double* out, size_t index, double value, bool add)
+{
+  if(add) out[index] += value;
+  else out[index] = value;
+}
+
 __global__ void ExchangeKernel(const double* spin, const double* ms_inverse,
-                                double* out, size_t cells, Oxs_CudaExchangeMesh mesh,
+                                double* out, double* block_sums, bool add,
+                                size_t cells, Oxs_CudaExchangeMesh mesh,
                                 double field_factor, Oxs_CudaDemagOutput layout)
 {
   __shared__ double energy_sum[block_size];
@@ -77,10 +84,10 @@ __global__ void ExchangeKernel(const double* spin, const double* ms_inverse,
   if(i < cells) {
     double field[3] = {}, torque[3] = {};
     ExchangeCell(i,spin,ms_inverse,mesh,field_factor,energy,maxdiff,field,torque);
-    if(layout.energy != Oxs_CudaDemagOutput::Absent) out[layout.energy+i] = energy;
+    if(layout.energy != Oxs_CudaDemagOutput::Absent) StoreOutput(out,layout.energy+i,energy,add);
     for(int c=0;c<3;++c) {
-      if(layout.field != Oxs_CudaDemagOutput::Absent) out[layout.field+c*cells+i] = field[c];
-      if(layout.torque != Oxs_CudaDemagOutput::Absent) out[layout.torque+c*cells+i] = torque[c];
+      if(layout.field != Oxs_CudaDemagOutput::Absent) StoreOutput(out,layout.field+c*cells+i,field[c],add);
+      if(layout.torque != Oxs_CudaDemagOutput::Absent) StoreOutput(out,layout.torque+c*cells+i,torque[c],add);
     }
   }
   energy_sum[threadIdx.x] = energy;
@@ -93,8 +100,8 @@ __global__ void ExchangeKernel(const double* spin, const double* ms_inverse,
     }
   }
   if(threadIdx.x == 0) {
-    out[layout.partial+blockIdx.x] = energy_sum[0];
-    out[layout.count+blockIdx.x] = max_spin_diff[0];
+    block_sums[blockIdx.x] = energy_sum[0];
+    block_sums[gridDim.x+blockIdx.x] = max_spin_diff[0];
   }
 }
 
@@ -152,6 +159,7 @@ bool Oxs_CudaExchangeSetMsInverse(Oxs_CudaExchangePlan* plan, const void* values
 
 const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin,
                                    const void* shared_spin, int shared_device, bool& reused,
+                              double* sum_output, bool& deferred,
                                    Oxs_CudaExchangeMesh mesh, double field_factor,
                                    Oxs_CudaDemagOutput layout, char* error, size_t error_size)
 {
@@ -164,11 +172,14 @@ const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin
               "Uploading exchange spins",error,error_size)) return nullptr;
     device_spin = plan->spin;
   }
-  ExchangeKernel<<<plan->blocks,block_size>>>(device_spin,plan->ms_inverse,plan->output,
-                                              plan->cells,mesh,field_factor,layout);
+  deferred = reused && sum_output;
+  double* out = deferred ? sum_output : plan->output;
+  ExchangeKernel<<<plan->blocks,block_size>>>(device_spin,plan->ms_inverse,out,
+      plan->output+layout.partial,deferred,plan->cells,mesh,field_factor,layout);
+  const size_t offset = deferred ? layout.partial : 0;
   if(!Check(cudaGetLastError(),"Computing six-neighbor exchange",error,error_size)
-     || !Check(cudaMemcpy(plan->host_output,plan->output,
-                          (layout.count+plan->blocks)*sizeof(double),cudaMemcpyDeviceToHost),
+     || !Check(cudaMemcpy(plan->host_output+offset,plan->output+offset,
+                          (layout.count+plan->blocks-offset)*sizeof(double),cudaMemcpyDeviceToHost),
                "Downloading exchange outputs",error,error_size)) return nullptr;
   return plan->host_output;
 }
