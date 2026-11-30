@@ -347,6 +347,20 @@ Demag must use CUDA packing and CUDA postprocessing so its device
 input stays intact. Flexo uses its own upload when no compatible
 spin buffer is available for the current energy evaluation.
 
+To measure the incremental benefit of sharing the same spin upload with
+CUDA six-neighbor exchange, keep sharing enabled for flexo:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on \
+       --share-exchange both --time-ns 1.92
+
+The shared exchange run reports its own avoided uploads. In a MIF file,
+enable it with ``cuda_share_spins 1`` in the CUDA ``Oxs_UniformExchange``
+block and the same option in CUDA demag.
+
 Extensions
 ----------
 

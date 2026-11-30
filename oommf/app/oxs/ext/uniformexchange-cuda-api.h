@@ -19,6 +19,7 @@ bool Oxs_CudaExchangeSetMsInverse(Oxs_CudaExchangePlan* plan, const void* values
 // Spin is interleaved. Field and torque are returned in component planes.
 // Block angle maxima follow the energy block sums described by layout.
 const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin,
+                                   const void* shared_spin, int shared_device, bool& reused,
                                    Oxs_CudaExchangeMesh mesh, double field_factor,
                                    Oxs_CudaDemagOutput layout, char* error, size_t error_size);
 

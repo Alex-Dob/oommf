@@ -102,6 +102,7 @@ __global__ void ExchangeKernel(const double* spin, const double* ms_inverse,
 
 struct Oxs_CudaExchangePlan {
   size_t cells = 0;
+  int device = -1;
   size_t blocks = 0;
   double* spin = nullptr;
   double* ms_inverse = nullptr;
@@ -128,7 +129,7 @@ Oxs_CudaExchangePlan* Oxs_CudaExchangeCreate(size_t cells, char* error, size_t e
   const Oxs_CudaDemagOutput full(cells,true,true,true);
   p->blocks = full.count-full.partial;
   const size_t output_values = full.count+p->blocks;
-  if(!Check(Allocate(p->spin,3*cells),"Allocating exchange spins",error,error_size)
+  if(!Check(cudaGetDevice(&p->device),"Selecting exchange CUDA device",error,error_size)
      || !Check(Allocate(p->ms_inverse,cells),"Allocating inverse Ms",error,error_size)
      || !Check(Allocate(p->output,output_values),"Allocating exchange outputs",error,error_size)
      || !Check(cudaMallocHost(reinterpret_cast<void**>(&p->host_output),
@@ -150,12 +151,20 @@ bool Oxs_CudaExchangeSetMsInverse(Oxs_CudaExchangePlan* plan, const void* values
 }
 
 const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin,
+                                   const void* shared_spin, int shared_device, bool& reused,
                                    Oxs_CudaExchangeMesh mesh, double field_factor,
                                    Oxs_CudaDemagOutput layout, char* error, size_t error_size)
 {
-  if(!Check(cudaMemcpy(plan->spin,spin,3*plan->cells*sizeof(double),cudaMemcpyHostToDevice),
-            "Uploading exchange spins",error,error_size)) return nullptr;
-  ExchangeKernel<<<plan->blocks,block_size>>>(plan->spin,plan->ms_inverse,plan->output,
+  reused = shared_spin && shared_device == plan->device;
+  const double* device_spin = static_cast<const double*>(shared_spin);
+  if(!reused) {
+    if(!plan->spin && !Check(Allocate(plan->spin,3*plan->cells),
+                             "Allocating exchange spins",error,error_size)) return nullptr;
+    if(!Check(cudaMemcpy(plan->spin,spin,3*plan->cells*sizeof(double),cudaMemcpyHostToDevice),
+              "Uploading exchange spins",error,error_size)) return nullptr;
+    device_spin = plan->spin;
+  }
+  ExchangeKernel<<<plan->blocks,block_size>>>(device_spin,plan->ms_inverse,plan->output,
                                               plan->cells,mesh,field_factor,layout);
   if(!Check(cudaGetLastError(),"Computing six-neighbor exchange",error,error_size)
      || !Check(cudaMemcpy(plan->host_output,plan->output,

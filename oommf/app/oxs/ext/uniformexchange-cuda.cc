@@ -4,6 +4,7 @@
 #ifdef OOMMF_OXS_CUDA
 
 #include "uniformexchange-cuda-api.h"
+#include "cuda-spin-scope.h"
 
 #include <algorithm>
 #include <climits>
@@ -71,9 +72,16 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
   cuda.layout = Oxs_CudaDemagOutput(cells,data.H || data.H_accum,
                                     data.energy || data.energy_accum,
                                     data.mxH || data.mxH_accum);
-  cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),grid,
+  const auto view = share_spins ? Oxs_CudaSpinScope::Get(state) : Oxs_CudaSpinScope::View{};
+  bool reused = false;
+  cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),
+                                    view.spins,view.device,reused,grid,
                                     -2.0/MU0,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,String("CUDA exchange calculation failed: ") + error);
+  if(share_spins) {
+    ++shared_spin_calls;
+    if(reused) ++reused_spin_uploads;
+  }
 }
 
 void Oxs_UniformExchange::CopyCudaRange(Oxs_ComputeEnergyDataThreaded& data,

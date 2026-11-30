@@ -122,6 +122,7 @@ Oxs_UniformExchange::Oxs_UniformExchange(
     throw Oxs_ExtError(this,"Exchange backend must be cpu or cuda.");
   }
   profile = GetIntInitValue("profile",0) != 0;
+  share_spins = GetIntInitValue("cuda_share_spins",0) != 0;
   VerifyAllInitArgsUsed();
 
   // Setup outputs
@@ -138,6 +139,10 @@ Oxs_UniformExchange::Oxs_UniformExchange(
 
 Oxs_UniformExchange::~Oxs_UniformExchange()
 {
+  if(use_cuda && share_spins) {
+    fprintf(stderr,"OXS_EXCHANGE_SHARED_SPINS %llu %llu\n",
+            reused_spin_uploads,shared_spin_calls);
+  }
   if(profile_calls) {
     if(use_cuda) fprintf(stderr,"OXS_EXCHANGE_CUDA %.17g\n",profile_cuda_seconds);
     fprintf(stderr,"OXS_EXCHANGE_PROFILE %llu %.17g\n",profile_calls,profile_seconds);

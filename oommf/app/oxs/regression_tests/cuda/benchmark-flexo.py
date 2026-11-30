@@ -27,7 +27,7 @@ def replace_one(source, pattern, replacement):
 
 
 def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None, flexo="cpu",
-                  share_spins=False):
+                  share_spins=False, share_exchange=False):
     demag_options = []
     if demag == "cuda":
         demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
@@ -41,6 +41,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
     exchange_options = []
     if exchange == "cuda":
         exchange_options.append("  backend cuda")
+        if share_exchange:
+            exchange_options.append("  cuda_share_spins 1")
     if profile:
         exchange_options.append("  profile 1")
         source = replace_one(source, r"^[ \t]*Specify Oxs_RungeKuttaEvolve:evolve \{",
@@ -72,15 +74,17 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
     )
 
 
-def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False):
+def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False, share_exchange=False):
     directory.mkdir()
     model = directory / args.model.name
     model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
-                                   args.profile, args.stop_time, flexo, share_spins))
+                                   args.profile, args.stop_time, flexo, share_spins, share_exchange))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}, flexo {flexo.upper()}"
     if share_spins:
-        label += ", shared spins"
+        label += ", shared flexo spins"
+    if share_exchange:
+        label += ", shared exchange spins"
     print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
         start = time.perf_counter()
@@ -124,12 +128,19 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
         raise RuntimeError(f"{label} did not reach 0.1 deg/ns: {rate:g} deg/ns")
     print(f"{label}: {elapsed:.3f} s wall | {steps:.0f} steps | "
           f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
-    if share_spins:
-        reused, calls = profile_values(console.read_text(), "OXS_FLEXO_SHARED_SPINS", 2)
-        if not 0 < reused <= calls or not reused.is_integer() or not calls.is_integer():
-            raise RuntimeError(f"No valid spin upload reuse measured. See {console}")
-        print(f"  Flexo reused {int(reused)}/{int(calls)} spin uploads "
-              f"({100 * reused / calls:.1f}%)", flush=True)
+    if share_spins or share_exchange:
+        log_text = console.read_text()
+        for enabled, term, marker in (
+            (share_spins, "Flexo", "OXS_FLEXO_SHARED_SPINS"),
+            (share_exchange, "Exchange", "OXS_EXCHANGE_SHARED_SPINS"),
+        ):
+            if not enabled:
+                continue
+            reused, calls = profile_values(log_text, marker, 2)
+            if not 0 < reused <= calls or not reused.is_integer() or not calls.is_integer():
+                raise RuntimeError(f"No valid {term} spin upload reuse measured. See {console}")
+            print(f"  {term} reused {int(reused)}/{int(calls)} spin uploads "
+                  f"({100 * reused / calls:.1f}%)", flush=True)
     if args.profile:
         report_profile(demag, elapsed, console)
     return elapsed, data, spin
@@ -150,6 +161,8 @@ def main():
                         help="FlexoMEEnergy backend (default: cpu)")
     parser.add_argument("--share-spins", choices=("off", "on", "both"), default="off",
                         help="reuse CUDA demag spin uploads in CUDA flexo")
+    parser.add_argument("--share-exchange", choices=("off", "on", "both"), default="off",
+                        help="also reuse CUDA demag spin uploads in CUDA exchange")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
                         help="show FFT dimensions and instrumented phase timings")
@@ -158,6 +171,8 @@ def main():
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
     if args.share_spins != "off" and (args.flexo != "cuda" or args.cpu_only):
         parser.error("--share-spins on or both requires --flexo cuda")
+    if args.share_exchange != "off" and (args.exchange != "cuda" or args.share_spins != "on"):
+        parser.error("--share-exchange on or both requires --exchange cuda --share-spins on")
     args.stop_time = None
     if args.time_ns is not None:
         args.stop_time = args.time_ns * 1e-9
@@ -179,11 +194,15 @@ def main():
     exchanges = ("cpu", "cuda") if args.exchange == "both" else (args.exchange,)
     flexo_modes = ("cpu", "cuda") if args.flexo == "both" else (args.flexo,)
     shared_modes = (False, True) if args.share_spins == "both" else (args.share_spins == "on",)
+    exchange_shared_modes = (False, True) if args.share_exchange == "both" else (args.share_exchange == "on",)
     results = {}
-    for exchange, flexo, shared in product(exchanges, flexo_modes, shared_modes):
+    for exchange, flexo, shared, shared_exchange in product(
+            exchanges, flexo_modes, shared_modes, exchange_shared_modes):
         name = f"cuda-exchange-{exchange}-flexo-{flexo}" + ("-shared" if shared else "")
+        if shared_exchange:
+            name += "-exchange-shared"
         cuda = run(output / name, source, "cuda", exchange, args,
-                   flexo=flexo, share_spins=shared)
+                   flexo=flexo, share_spins=shared, share_exchange=shared_exchange)
         if args.iterations:
             cpu_time = cpu[1][DRIVER + "Simulation time"]
             cuda_time = cuda[1][DRIVER + "Simulation time"]
@@ -194,21 +213,24 @@ def main():
         compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
                 profile=args.profile,
                 extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
-        results[exchange, flexo, shared] = cuda[0]
+        results[exchange, flexo, shared, shared_exchange] = cuda[0]
     if not args.profile:
         if len(exchanges) == 2:
             for flexo, shared in product(flexo_modes, shared_modes):
                 suffix = ", shared spins" if shared else ""
                 print(f"CUDA exchange speedup (flexo {flexo.upper()}{suffix}): "
-                      f"{results['cpu', flexo, shared] / results['cuda', flexo, shared]:.2f}x")
+                      f"{results['cpu', flexo, shared, False] / results['cuda', flexo, shared, False]:.2f}x")
         if len(flexo_modes) == 2:
             for exchange in exchanges:
                 print(f"CUDA flexo speedup (exchange {exchange.upper()}): "
-                      f"{results[exchange, 'cpu', False] / results[exchange, 'cuda', False]:.2f}x")
+                      f"{results[exchange, 'cpu', False, False] / results[exchange, 'cuda', False, False]:.2f}x")
         if len(shared_modes) == 2:
             for exchange in exchanges:
                 print(f"Shared spin speedup (exchange {exchange.upper()}): "
-                      f"{results[exchange, 'cuda', False] / results[exchange, 'cuda', True]:.2f}x")
+                      f"{results[exchange, 'cuda', False, False] / results[exchange, 'cuda', True, False]:.2f}x")
+        if len(exchange_shared_modes) == 2:
+            print("Shared exchange spin speedup: "
+                  f"{results['cuda', 'cuda', True, False] / results['cuda', 'cuda', True, True]:.2f}x")
 
 
 if __name__ == "__main__":
