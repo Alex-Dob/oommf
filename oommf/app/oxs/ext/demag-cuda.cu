@@ -140,6 +140,29 @@ __global__ void DemagOutputs(const double* padded, const double* spin,
   if(threadIdx.x == 0) result[layout.partial+blockIdx.x] = sums[0];
 }
 
+__device__ void InterleaveVector(const double* src, double* dst, size_t n, size_t i)
+{
+  dst[3*i]   = src[i];
+  dst[3*i+1] = src[n+i];
+  dst[3*i+2] = src[2*n+i];
+}
+
+__global__ void PackCombinedOutputs(const double* src, double* dst, size_t n,
+                                    Oxs_CudaDemagOutput layout)
+{
+  const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x + threadIdx.x;
+  if(i >= n) return;
+  if(layout.field != Oxs_CudaDemagOutput::Absent) {
+    InterleaveVector(src+layout.field,dst+layout.field,n,i);
+  }
+  if(layout.energy != Oxs_CudaDemagOutput::Absent) {
+    dst[layout.energy+i] = src[layout.energy+i];
+  }
+  if(layout.torque != Oxs_CudaDemagOutput::Absent) {
+    InterleaveVector(src+layout.torque,dst+layout.torque,n,i);
+  }
+}
+
 __global__ void Convolve(cufftDoubleComplex* spectrum,
                          const Oxs_CudaDemagTensor* coefficients,
                          Oxs_CudaDemagGrid freq, size_t freq_size)
@@ -374,9 +397,22 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
 
 double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan) { return plan->output; }
 
-bool Oxs_CudaDemagDownloadOutput(const double* device, double* host, size_t count,
-                                 char* error, size_t error_size)
+bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t count,
+                                unsigned mask, bool& packed, char* error,
+                                size_t error_size)
 {
+  auto* plan = static_cast<Oxs_CudaDemagPlan*>(context);
+  const double* device = plan->output;
+  // The inverse FFT workspace is idle after demag has produced its outputs.
+  packed = packed && (mask & 5u) && count <= 3*plan->fft_size;
+  if(packed) {
+    const size_t n = plan->mesh_size;
+    const Oxs_CudaDemagOutput layout(n,mask & 1u,mask & 2u,mask & 4u);
+    PackCombinedOutputs<<<(n+block_size-1)/block_size,block_size>>>(
+        device,plan->padded,n,layout);
+    if(!Check(cudaGetLastError(),"Packing combined CUDA outputs",error,error_size)) return false;
+    device = plan->padded;
+  }
   return Check(cudaMemcpy(host,device,count*sizeof(double),cudaMemcpyDeviceToHost),
                "Downloading combined CUDA outputs",error,error_size);
 }

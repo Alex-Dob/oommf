@@ -9,6 +9,7 @@
 #include <string>
 
 #include <chrono>
+#include <cstring>
 
 #include "chunkenergy.h"
 #include "cuda-spin-scope.h"
@@ -68,6 +69,7 @@ public:
   std::vector<OC_REAL8m> max_mxH;
 
   const double* cuda_sum = nullptr;
+  bool cuda_sum_packed = false;
   Oxs_MeshValue<OC_REAL8m>* cuda_energy = nullptr;
   Oxs_MeshValue<ThreeVector>* cuda_H = nullptr;
 
@@ -141,10 +143,21 @@ Oxs_ComputeEnergiesChunkThread::Cmd
         const double* h = cuda_sum;
         const double* e = h + (cuda_H ? 3*n : 0);
         const double* t = e + (cuda_energy ? n : 0);
-        for(OC_INDEX i=icache_start;i<icache_stop;++i) {
-          if(cuda_H) (*cuda_H)[i] = ThreeVector(h[i],h[n+i],h[2*n+i]);
-          if(cuda_energy) (*cuda_energy)[i] = e[i];
-          if(mxH_accum) (*mxH_accum)[i] = ThreeVector(t[i],t[n+i],t[2*n+i]);
+        if(cuda_sum_packed) {
+          const size_t count = icache_stop - icache_start;
+          // CUDA demag requires ThreeVector to be three contiguous doubles.
+          if(cuda_H) std::memcpy(cuda_H->GetPtr()+icache_start,h+3*icache_start,
+                                 count*sizeof(ThreeVector));
+          if(cuda_energy) std::memcpy(cuda_energy->GetPtr()+icache_start,e+icache_start,
+                                      count*sizeof(double));
+          if(mxH_accum) std::memcpy(mxH_accum->GetPtr()+icache_start,t+3*icache_start,
+                                    count*sizeof(ThreeVector));
+        } else {
+          for(OC_INDEX i=icache_start;i<icache_stop;++i) {
+            if(cuda_H) (*cuda_H)[i] = ThreeVector(h[i],h[n+i],h[2*n+i]);
+            if(cuda_energy) (*cuda_energy)[i] = e[i];
+            if(mxH_accum) (*mxH_accum)[i] = ThreeVector(t[i],t[n+i],t[2*n+i]);
+          }
         }
       }
 
@@ -859,8 +872,14 @@ void Oxs_ComputeEnergies
       throw Oxs_ExtError("Nested energy evaluation invalidated the CUDA output sum.");
     }
     char error[512] = {};
-    if(!cuda_spins.FinishSum(error,sizeof(error))) {
+    const auto download_start = profile ? Clock::now() : Clock::time_point{};
+    if(!cuda_spins.FinishSum(chunk_thread.cuda_sum_packed,error,sizeof(error))) {
       throw Oxs_ExtError(String("Downloading CUDA energy sum failed: ") + error);
+    }
+    if(profile) {
+      profile->cuda_sum_seconds += std::chrono::duration<double>(Clock::now()-download_start).count();
+      ++profile->cuda_sum_calls;
+      if(chunk_thread.cuda_sum_packed) ++profile->cuda_sum_packed_calls;
     }
     chunk_thread.cuda_sum = cuda_spins.SummedOutput();
     chunk_thread.cuda_energy = energy;

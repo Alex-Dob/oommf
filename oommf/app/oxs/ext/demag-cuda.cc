@@ -48,6 +48,7 @@ public:
   {
     if(pack_on_gpu && (!std::is_same<OC_REAL8m,double>::value
                        || !std::is_standard_layout<ThreeVector>::value
+                       || !std::is_trivially_copyable<ThreeVector>::value
                        || sizeof(ThreeVector) != 3*sizeof(double)
                        || offsetof(ThreeVector,x) != 0
                        || offsetof(ThreeVector,y) != sizeof(double)
@@ -66,7 +67,7 @@ public:
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
                Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing,
                bool share_spins, bool sum_outputs, bool direct_spin_upload,
-               size_t registration_limit)
+               size_t registration_limit, bool pack_sum_outputs)
   {
     using Clock = std::chrono::steady_clock;
     auto start = timing ? Clock::now() : Clock::time_point{};
@@ -128,7 +129,8 @@ public:
       sum.device_output = Oxs_CudaDemagDeviceOutput(plan.get());
       sum.values = layout.partial;
       sum.mask = layout.Mask();
-      Oxs_CudaSpinScope::PublishSum(state,sum,x,Oxs_CudaDemagDownloadOutput);
+      Oxs_CudaSpinScope::PublishSum(state,sum,x,plan.get(),Oxs_CudaDemagDownloadOutput,
+                                   pack_sum_outputs);
     }
 
     if(share_spins) {
@@ -286,7 +288,8 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
                       cuda_share_spins,cuda_sum_outputs,cuda_direct_spin_upload,
-                      static_cast<size_t>(cuda_registered_spin_mib)*1024*1024);
+                      static_cast<size_t>(cuda_registered_spin_mib)*1024*1024,
+                      cuda_pack_sum_outputs);
 }
 
 #else

@@ -409,6 +409,10 @@ Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
     fprintf(stderr,"OXS_ENERGY_PHASES %.17g %.17g %.17g %.17g %.17g\n",
             phases.setup,phases.nonchunk,phases.chunk_setup,
             phases.chunk_workers,phases.chunk_finalize);
+    if(phases.cuda_sum_calls) {
+      fprintf(stderr,"OXS_CUDA_SUM_DOWNLOAD %.17g %llu %llu\n",
+              phases.cuda_sum_seconds,phases.cuda_sum_calls,phases.cuda_sum_packed_calls);
+    }
   }
 #if REPORT_TIME_RKDEVEL
   Oc_TimeVal cpu,wall;

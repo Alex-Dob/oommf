@@ -107,6 +107,10 @@ def report_profile(backend, elapsed, logfile):
     print(f"    Non-chunk energy terms (including demag): {nonchunk:.3f} s")
     print(f"    Chunk phase: {chunk_setup + chunk_workers + chunk_finalize:.3f} s wall")
     print(f"      Prepare worker data: {chunk_setup:.3f} s")
+    if "OXS_CUDA_SUM_DOWNLOAD " in console:
+        download, calls, packed = profile_values(console, "OXS_CUDA_SUM_DOWNLOAD", 3)
+        print(f"        Combined CUDA download and optional packing: {download:.3f} s "
+              f"({int(calls)} calls, {int(packed)} GPU-packed)")
     print(f"      Parallel work and join: {chunk_workers:.3f} s "
           f"({100 * chunk_workers / elapsed:.1f}% of simulation wall)")
     print(f"      Reduce and publish outputs: {chunk_finalize:.3f} s")

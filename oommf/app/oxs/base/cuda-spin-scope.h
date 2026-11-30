@@ -19,7 +19,7 @@ public:
     size_t values = 0;
     unsigned mask = 0;
   };
-  using Download = bool (*)(const double*, double*, size_t, char*, size_t);
+  using Download = bool (*)(void*, double*, size_t, unsigned, bool&, char*, size_t);
 
   explicit Oxs_CudaSpinScope(const Oxs_SimState& state)
     : previous(current), evaluation_state(&state)
@@ -42,22 +42,25 @@ public:
       && !current->sum_overwritten;
   }
   static void PublishSum(const Oxs_SimState& state, SumView sum,
-                         double* host, Download download)
+                         double* host, void* context, Download download, bool pack)
   {
     if(CanStartSum(state)) {
       current->sum = sum;
       current->host_output = host;
       current->download_sum = download;
+      current->download_context = context;
+      current->pack_sum = pack;
     }
   }
   static SumView GetSum(const Oxs_SimState& state)
   {
     return CanStartSum(state) ? current->sum : SumView{};
   }
-  bool FinishSum(char* error, size_t error_size) const
+  bool FinishSum(bool& packed, char* error, size_t error_size) const
   {
-    return !sum.device_output ||
-      download_sum(sum.device_output,host_output,sum.values,error,error_size);
+    packed = pack_sum;
+    return download_sum(download_context,host_output,sum.values,sum.mask,
+                        packed,error,error_size);
   }
   bool SumOverwritten() const { return sum_overwritten; }
   const double* SummedOutput() const { return host_output; }
@@ -88,6 +91,8 @@ private:
   SumView sum;
   double* host_output = nullptr;
   Download download_sum = nullptr;
+  void* download_context = nullptr;
+  bool pack_sum = false;
 };
 
 #endif

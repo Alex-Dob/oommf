@@ -438,6 +438,10 @@ struct Oxs_EnergyPhaseProfile {
   double chunk_setup = 0.0;
   double chunk_workers = 0.0;
   double chunk_finalize = 0.0;
+  // Subset of chunk_setup, including optional packing and synchronization.
+  double cuda_sum_seconds = 0.0;
+  unsigned long long cuda_sum_calls = 0;
+  unsigned long long cuda_sum_packed_calls = 0;
 };
 
 struct Oxs_ComputeEnergiesImports {

@@ -65,8 +65,10 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
 double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan);
-bool Oxs_CudaDemagDownloadOutput(const double* device, double* host, size_t count,
-                                 char* error, size_t error_size);
+// packed requests interleaved vectors and reports the layout actually returned.
+bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t count,
+                                unsigned mask, bool& packed, char* error,
+                                size_t error_size);
 
 // Available only after a successful apply with GPU packing and postprocessing.
 const void* Oxs_CudaDemagDeviceSpins(const Oxs_CudaDemagPlan* plan, int& device);

@@ -408,6 +408,19 @@ If a block cannot be registered, uploads from it still use the existing
 direct copy. The budget covers registered spin pages, including any
 retained in the mesh pool. The pinned output buffer is separate.
 
+Compare interleaving the combined field and torque on the CPU or GPU::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --direct-spin-upload registered \
+       --pack-sum-outputs both --time-ns 1.92
+
+In a MIF file, set ``cuda_pack_sum_outputs 1`` in CUDA demag with
+``cuda_sum_outputs 1``. Packing reuses the FFT workspace when it can
+hold the combined output. With ``--profile``, the combined download
+timer includes optional GPU packing and reports how often it ran.
+
 Extensions
 ----------
 

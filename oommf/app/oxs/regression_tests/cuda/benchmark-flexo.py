@@ -28,7 +28,7 @@ def replace_one(source, pattern, replacement):
 
 def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None, flexo="cpu",
                   share_spins=False, share_exchange=False, sum_outputs=False,
-                  direct_spin_upload=False, registered_spin_mib=0):
+                  direct_spin_upload=False, registered_spin_mib=0, pack_sum_outputs=False):
     demag_options = []
     if demag == "cuda":
         demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
@@ -36,6 +36,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
         demag_options.append("cuda_share_spins 1")
     if sum_outputs:
         demag_options.append("cuda_sum_outputs 1")
+        if pack_sum_outputs:
+            demag_options.append("cuda_pack_sum_outputs 1")
     if direct_spin_upload:
         demag_options.append("cuda_direct_spin_upload 1")
     if registered_spin_mib:
@@ -82,13 +84,14 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
 
 
 def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False,
-        share_exchange=False, sum_outputs=False, direct_spin_upload=False, registered_spin_mib=0):
+        share_exchange=False, sum_outputs=False, direct_spin_upload=False,
+        registered_spin_mib=0, pack_sum_outputs=False):
     directory.mkdir()
     model = directory / args.model.name
     model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
                                    args.profile, args.stop_time, flexo, share_spins,
                                    share_exchange, sum_outputs, direct_spin_upload,
-                                   registered_spin_mib))
+                                   registered_spin_mib, pack_sum_outputs))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}, flexo {flexo.upper()}"
     if share_spins:
@@ -97,6 +100,8 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
         label += ", shared exchange spins"
     if sum_outputs:
         label += ", summed GPU outputs"
+    if pack_sum_outputs:
+        label += ", GPU-packed combined output"
     if registered_spin_mib:
         label += f", registered spin upload ({registered_spin_mib} MiB limit)"
     elif direct_spin_upload:
@@ -194,6 +199,8 @@ def main():
                         help="also reuse CUDA demag spin uploads in CUDA exchange")
     parser.add_argument("--sum-outputs", choices=("off", "on", "both"), default="off",
                         help="sum demag, exchange and flexo outputs before copying to the CPU")
+    parser.add_argument("--pack-sum-outputs", choices=("off", "on", "both"), default="off",
+                        help="interleave the combined field and torque on the GPU before copying")
     parser.add_argument("--direct-spin-upload",
                         choices=("off", "on", "both", "registered", "compare-registered"),
                         default="off",
@@ -212,6 +219,8 @@ def main():
         parser.error("--share-exchange on or both requires --exchange cuda --share-spins on")
     if args.sum_outputs != "off" and args.share_exchange != "on":
         parser.error("--sum-outputs on or both requires --share-exchange on")
+    if args.pack_sum_outputs != "off" and args.sum_outputs == "off":
+        parser.error("--pack-sum-outputs requires --sum-outputs on or both")
     if args.direct_spin_upload in ("registered", "compare-registered") and not (
             0 < args.registered_spin_mib <= 2**31 - 1):
         parser.error("--registered-spin-mib must be a positive integer that fits in int")
@@ -244,35 +253,45 @@ def main():
         "both": ("off", "on"),
         "compare-registered": ("on", "registered"),
     }.get(args.direct_spin_upload, (args.direct_spin_upload,))
+    pack_modes = (False, True) if args.pack_sum_outputs == "both" else (args.pack_sum_outputs == "on",)
     results = {}
     for exchange, flexo, shared, shared_exchange, summed, upload in product(
             exchanges, flexo_modes, shared_modes, exchange_shared_modes, sum_modes, upload_modes):
-        name = f"cuda-exchange-{exchange}-flexo-{flexo}" + ("-shared" if shared else "")
-        if shared_exchange:
-            name += "-exchange-shared"
-        if summed:
-            name += "-summed"
-        if upload != "off":
-            name += f"-upload-{upload}"
-        cuda = run(output / name, source, "cuda", exchange, args,
-                   flexo=flexo, share_spins=shared, share_exchange=shared_exchange,
-                   sum_outputs=summed, direct_spin_upload=upload != "off",
-                   registered_spin_mib=args.registered_spin_mib if upload == "registered" else 0)
-        if args.iterations:
-            cpu_time = cpu[1][DRIVER + "Simulation time"]
-            cuda_time = cuda[1][DRIVER + "Simulation time"]
-            if not math.isclose(cpu_time, cuda_time, rel_tol=1e-12):
-                print(f"Iteration-limited endpoints differ by "
-                      f"{abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
-                      "Use --time-ns for a comparison at the same physical time.", flush=True)
-        compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
-                profile=args.profile,
-                extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
-        results[exchange, flexo, shared, shared_exchange, summed, upload] = cuda[0]
-        if upload != upload_modes[0] and not args.profile:
-            baseline = results[exchange, flexo, shared, shared_exchange, summed, upload_modes[0]]
-            label = "Registered" if upload == "registered" else "Direct"
-            print(f"{label} spin upload speedup: {baseline / cuda[0]:.2f}x")
+        active_pack_modes = pack_modes if summed else (False,)
+        for packed in active_pack_modes:
+            name = f"cuda-exchange-{exchange}-flexo-{flexo}" + ("-shared" if shared else "")
+            if shared_exchange:
+                name += "-exchange-shared"
+            if summed:
+                name += "-summed"
+            if packed:
+                name += "-packed"
+            if upload != "off":
+                name += f"-upload-{upload}"
+            cuda = run(output / name, source, "cuda", exchange, args,
+                       flexo=flexo, share_spins=shared, share_exchange=shared_exchange,
+                       sum_outputs=summed, direct_spin_upload=upload != "off",
+                       registered_spin_mib=args.registered_spin_mib if upload == "registered" else 0,
+                       pack_sum_outputs=packed)
+            if args.iterations:
+                cpu_time = cpu[1][DRIVER + "Simulation time"]
+                cuda_time = cuda[1][DRIVER + "Simulation time"]
+                if not math.isclose(cpu_time, cuda_time, rel_tol=1e-12):
+                    print(f"Iteration-limited endpoints differ by "
+                          f"{abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
+                          "Use --time-ns for a comparison at the same physical time.", flush=True)
+            compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+                    profile=args.profile,
+                    extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
+            key = (exchange, flexo, shared, shared_exchange, summed, upload)
+            if not args.profile and packed and len(active_pack_modes) == 2:
+                print(f"GPU output packing speedup: {results[key] / cuda[0]:.2f}x")
+            if packed == active_pack_modes[0]:
+                results[key] = cuda[0]
+                if upload != upload_modes[0] and not args.profile:
+                    baseline = results[exchange, flexo, shared, shared_exchange, summed, upload_modes[0]]
+                    label = "Registered" if upload == "registered" else "Direct"
+                    print(f"{label} spin upload speedup: {baseline / cuda[0]:.2f}x")
     if not args.profile:
         upload = upload_modes[0]
         if len(exchanges) == 2:
