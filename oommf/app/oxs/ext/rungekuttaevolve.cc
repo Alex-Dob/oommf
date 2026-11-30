@@ -332,6 +332,7 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
   mxH_output.CacheRequestIncrement(1);
 
   profile = GetIntInitValue("profile",0) != 0;
+  skip_rkf_stage_energy_density = GetIntInitValue("skip_rkf_stage_energy_density",0) != 0;
   vector_threads = GetIntInitValue("vector_threads",0);
   if(vector_threads < 0) {
     throw Oxs_ExtError(this,"vector_threads must be nonnegative.");
@@ -412,6 +413,7 @@ Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
     if(phases.cuda_sum_calls) {
       fprintf(stderr,"OXS_CUDA_SUM_DOWNLOAD %.17g %llu %llu\n",
               phases.cuda_sum_seconds,phases.cuda_sum_calls,phases.cuda_sum_packed_calls);
+      fprintf(stderr,"OXS_CUDA_SUM_BYTES %llu\n",phases.cuda_sum_bytes);
     }
   }
 #if REPORT_TIME_RKDEVEL
@@ -2284,8 +2286,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
               next_state_key.GetWriteReference());
   RKTIME_STOP(3,"RKF54 step 1",(cstate->mesh->Size())*9*sizeof(OC_REAL8m));
 
-  GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
-                   &vtmpA,NULL,pE_pt);
+  GetRkfStageTorque(next_state_key.GetReadReference(),vtmpA);
 
   // Steps 1 and 2
   RKTIME_START(4);
@@ -2314,8 +2315,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
               (cstate->mesh->Size())*(11+3*4)*sizeof(OC_REAL8m));
 
   // Steps 3 and 4
-  GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
-                   &vtmpB,NULL,pE_pt);
+  GetRkfStageTorque(next_state_key.GetReadReference(),vtmpB);
   RKTIME_START(5);
   {
     DMDT dmdt(this,next_state_key.GetReadReference(),vtmpB,vtmpB);
@@ -2343,8 +2343,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
               (cstate->mesh->Size())*(11+3*5)*sizeof(OC_REAL8m));
 
   // Steps 5 and 6
-  GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
-                   &vtmpC,NULL,pE_pt);
+  GetRkfStageTorque(next_state_key.GetReadReference(),vtmpC);
   RKTIME_START(6);
   {
     DMDT dmdt(this,next_state_key.GetReadReference(),vtmpC,vtmpC);
@@ -2373,8 +2372,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
               (cstate->mesh->Size())*(11+3*6)*sizeof(OC_REAL8m));
 
   // Steps 7 and 8
-  GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
-                   &vtmpD,NULL,pE_pt);
+  GetRkfStageTorque(next_state_key.GetReadReference(),vtmpD);
 
   RKTIME_START(7);
   {
@@ -2404,8 +2402,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
               (cstate->mesh->Size())*(11+3*7)*sizeof(OC_REAL8m));
 
   // Steps 9-11
-  GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
-                   &vtmpA,NULL,pE_pt);
+  GetRkfStageTorque(next_state_key.GetReadReference(),vtmpA);
   RKTIME_START(8);
   {
     DMDT dmdt(this,next_state_key.GetReadReference(),vtmpA,vtmpA);
@@ -2840,8 +2837,18 @@ Oxs_RungeKuttaEvolve::InitNewStage
   return 1;
 }
 
+void Oxs_RungeKuttaEvolve::GetRkfStageTorque(
+    const Oxs_SimState& state, Oxs_MeshValue<ThreeVector>& mxH)
+{
+  OC_REAL8m pE_pt, total_E;
+  // Only the torque is consumed by these five stages. The endpoint still
+  // needs the per-cell energy for the step acceptance check.
+  GetEnergyDensity(state,skip_rkf_stage_energy_density ? nullptr : &temp_energy,
+                   &mxH,nullptr,pE_pt,total_E);
+}
+
 void Oxs_RungeKuttaEvolve::GetEnergyDensity(
-    const Oxs_SimState& state, Oxs_MeshValue<OC_REAL8m>& energy,
+    const Oxs_SimState& state, Oxs_MeshValue<OC_REAL8m>* energy,
     Oxs_MeshValue<ThreeVector>* mxH, Oxs_MeshValue<ThreeVector>* H,
     OC_REAL8m& pE_pt, OC_REAL8m& total_E)
 {

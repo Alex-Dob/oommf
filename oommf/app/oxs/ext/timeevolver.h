@@ -67,6 +67,14 @@ protected:
 
   // The following GetEnergyDensity routines are deprecated in favor
   // of the GetEnergies call above.
+  // A null energy pointer omits the cell array unless an output requests it.
+  void GetEnergyDensity(const Oxs_SimState& state,
+                        Oxs_MeshValue<OC_REAL8m>* energy,
+                        Oxs_MeshValue<ThreeVector>* mxH_req,
+                        Oxs_MeshValue<ThreeVector>* H_req,
+                        OC_REAL8m& pE_pt, OC_REAL8m& total_E,
+                        Oxs_EnergyPhaseProfile* phase_profile);
+
   void GetEnergyDensity(const Oxs_SimState& state,
                         Oxs_MeshValue<OC_REAL8m>& energy,
                         Oxs_MeshValue<ThreeVector>* mxH_req,

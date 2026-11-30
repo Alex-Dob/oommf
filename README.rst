@@ -421,6 +421,22 @@ In a MIF file, set ``cuda_pack_sum_outputs 1`` in CUDA demag with
 hold the combined output. With ``--profile``, the combined download
 timer includes optional GPU packing and reports how often it ran.
 
+Compare downloading cell energy density at every RKF54 evaluation with
+omitting it at the five intermediate stages that only consume torque::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --direct-spin-upload registered \
+       --skip-rkf-stage-energy both --time-ns 1.92
+
+Set ``skip_rkf_stage_energy_density 1`` in ``Oxs_RungeKuttaEvolve`` to
+enable this mode for ``rkf54``, ``rkf54m`` and ``rkf54s``. The candidate
+endpoint still requests cell energy density for step acceptance.
+Intermediate evaluations still compute scalar energies and honor output
+and derived-data requests. With ``--profile``, compare the combined CUDA
+output volume between the two runs.
+
 Extensions
 ----------
 

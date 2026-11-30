@@ -28,7 +28,7 @@ def replace_one(source, pattern, replacement):
 
 def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None, flexo="cpu",
                   share_spins=False, share_exchange=False, sum_outputs=False,
-                  direct_spin_upload=False, registered_spin_mib=0, pack_sum_outputs=False):
+                  direct_spin_upload=False, registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False):
     demag_options = []
     if demag == "cuda":
         demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
@@ -54,8 +54,14 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
             exchange_options.append("  cuda_share_spins 1")
     if profile:
         exchange_options.append("  profile 1")
+    evolver_options = []
+    if profile:
+        evolver_options.append("  profile 1")
+    if skip_stage_energy:
+        evolver_options.append("  skip_rkf_stage_energy_density 1")
+    if evolver_options:
         source = replace_one(source, r"^[ \t]*Specify Oxs_RungeKuttaEvolve:evolve \{",
-                             "Specify Oxs_RungeKuttaEvolve:evolve {\n  profile 1")
+                             "Specify Oxs_RungeKuttaEvolve:evolve {\n" + "\n".join(evolver_options))
     if exchange_options:
         source = replace_one(source, r"^[ \t]*Specify Oxs_UniformExchange:exch \{",
                              "Specify Oxs_UniformExchange:exch {\n" + "\n".join(exchange_options))
@@ -85,13 +91,13 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
 
 def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False,
         share_exchange=False, sum_outputs=False, direct_spin_upload=False,
-        registered_spin_mib=0, pack_sum_outputs=False):
+        registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False):
     directory.mkdir()
     model = directory / args.model.name
     model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
                                    args.profile, args.stop_time, flexo, share_spins,
                                    share_exchange, sum_outputs, direct_spin_upload,
-                                   registered_spin_mib, pack_sum_outputs))
+                                   registered_spin_mib, pack_sum_outputs, skip_stage_energy))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}, flexo {flexo.upper()}"
     if share_spins:
@@ -102,6 +108,8 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
         label += ", summed GPU outputs"
     if pack_sum_outputs:
         label += ", GPU-packed combined output"
+    if skip_stage_energy:
+        label += ", no RKF stage energy arrays"
     if registered_spin_mib:
         label += f", registered spin upload ({registered_spin_mib} MiB limit)"
     elif direct_spin_upload:
@@ -207,6 +215,8 @@ def main():
                         help="compare-registered tests pageable and registered direct uploads")
     parser.add_argument("--registered-spin-mib", type=int, default=64,
                         help="cap on registered spin pages in MiB (default: 64)")
+    parser.add_argument("--skip-rkf-stage-energy", choices=("off", "on", "both"), default="off",
+                        help="skip unneeded cell energy arrays at five intermediate RKF54 stages")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
                         help="show FFT dimensions and instrumented phase timings")
@@ -224,6 +234,8 @@ def main():
     if args.direct_spin_upload in ("registered", "compare-registered") and not (
             0 < args.registered_spin_mib <= 2**31 - 1):
         parser.error("--registered-spin-mib must be a positive integer that fits in int")
+    if args.cpu_only and args.skip_rkf_stage_energy != "off":
+        parser.error("--skip-rkf-stage-energy requires a CUDA benchmark run")
     if args.cpu_only and args.direct_spin_upload != "off":
         parser.error("--direct-spin-upload requires a CUDA run")
     args.stop_time = None
@@ -254,11 +266,13 @@ def main():
         "compare-registered": ("on", "registered"),
     }.get(args.direct_spin_upload, (args.direct_spin_upload,))
     pack_modes = (False, True) if args.pack_sum_outputs == "both" else (args.pack_sum_outputs == "on",)
+    stage_modes = (False, True) if args.skip_rkf_stage_energy == "both" else (args.skip_rkf_stage_energy == "on",)
     results = {}
     for exchange, flexo, shared, shared_exchange, summed, upload in product(
             exchanges, flexo_modes, shared_modes, exchange_shared_modes, sum_modes, upload_modes):
         active_pack_modes = pack_modes if summed else (False,)
-        for packed in active_pack_modes:
+        timings = {}
+        for packed, skip_stage_energy in product(active_pack_modes, stage_modes):
             name = f"cuda-exchange-{exchange}-flexo-{flexo}" + ("-shared" if shared else "")
             if shared_exchange:
                 name += "-exchange-shared"
@@ -266,13 +280,15 @@ def main():
                 name += "-summed"
             if packed:
                 name += "-packed"
+            if skip_stage_energy:
+                name += "-skip-stage-energy"
             if upload != "off":
                 name += f"-upload-{upload}"
             cuda = run(output / name, source, "cuda", exchange, args,
                        flexo=flexo, share_spins=shared, share_exchange=shared_exchange,
                        sum_outputs=summed, direct_spin_upload=upload != "off",
                        registered_spin_mib=args.registered_spin_mib if upload == "registered" else 0,
-                       pack_sum_outputs=packed)
+                       pack_sum_outputs=packed, skip_stage_energy=skip_stage_energy)
             if args.iterations:
                 cpu_time = cpu[1][DRIVER + "Simulation time"]
                 cuda_time = cuda[1][DRIVER + "Simulation time"]
@@ -284,9 +300,13 @@ def main():
                     profile=args.profile,
                     extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
             key = (exchange, flexo, shared, shared_exchange, summed, upload)
-            if not args.profile and packed and len(active_pack_modes) == 2:
-                print(f"GPU output packing speedup: {results[key] / cuda[0]:.2f}x")
-            if packed == active_pack_modes[0]:
+            timings[packed, skip_stage_energy] = cuda[0]
+            if not args.profile:
+                if packed and len(active_pack_modes) == 2:
+                    print(f"GPU output packing speedup: {timings[False, skip_stage_energy] / cuda[0]:.2f}x")
+                if skip_stage_energy and len(stage_modes) == 2:
+                    print(f"RKF stage energy omission speedup: {timings[packed, False] / cuda[0]:.2f}x")
+            if packed == active_pack_modes[0] and skip_stage_energy == stage_modes[0]:
                 results[key] = cuda[0]
                 if upload != upload_modes[0] and not args.profile:
                     baseline = results[exchange, flexo, shared, shared_exchange, summed, upload_modes[0]]

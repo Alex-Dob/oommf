@@ -879,6 +879,7 @@ void Oxs_ComputeEnergies
     if(profile) {
       profile->cuda_sum_seconds += std::chrono::duration<double>(Clock::now()-download_start).count();
       ++profile->cuda_sum_calls;
+      profile->cuda_sum_bytes += cuda_spins.SummedOutputBytes();
       if(chunk_thread.cuda_sum_packed) ++profile->cuda_sum_packed_calls;
     }
     chunk_thread.cuda_sum = cuda_spins.SummedOutput();
@@ -959,7 +960,7 @@ void Oxs_ComputeEnergies
 
   // Honor attachment requests
   // NB: SharedCopy() marks *H as read-only.
-  if(director.WellKnownQuantityRequestStatus(wkq::total_energy_density)) {
+  if(energy && director.WellKnownQuantityRequestStatus(wkq::total_energy_density)) {
     state.AddDerivedData(energy_density_name,std::move(energy->SharedCopy()));
   }
   if(director.WellKnownQuantityRequestStatus(wkq::total_H)) {

@@ -64,6 +64,7 @@ public:
   }
   bool SumOverwritten() const { return sum_overwritten; }
   const double* SummedOutput() const { return host_output; }
+  size_t SummedOutputBytes() const { return sum.values*sizeof(double); }
 
   static void Invalidate()
   {

@@ -68,6 +68,7 @@
 class Oxs_RungeKuttaEvolve:public Oxs_TimeEvolver {
 private:
   bool profile = false;
+  bool skip_rkf_stage_energy_density = false;
   int vector_threads = 0;
   int VectorThreadCount() const;
 
@@ -87,7 +88,17 @@ private:
                         Oxs_MeshValue<OC_REAL8m>& energy,
                         Oxs_MeshValue<ThreeVector>* mxH,
                         Oxs_MeshValue<ThreeVector>* H,
+                        OC_REAL8m& pE_pt, OC_REAL8m& total_E)
+  {
+    GetEnergyDensity(state,&energy,mxH,H,pE_pt,total_E);
+  }
+  void GetEnergyDensity(const Oxs_SimState& state,
+                        Oxs_MeshValue<OC_REAL8m>* energy,
+                        Oxs_MeshValue<ThreeVector>* mxH,
+                        Oxs_MeshValue<ThreeVector>* H,
                         OC_REAL8m& pE_pt, OC_REAL8m& total_E);
+  void GetRkfStageTorque(const Oxs_SimState& state,
+                         Oxs_MeshValue<ThreeVector>& mxH);
   void GetEnergyDensity(const Oxs_SimState& state,
                         Oxs_MeshValue<OC_REAL8m>& energy,
                         Oxs_MeshValue<ThreeVector>* mxH,

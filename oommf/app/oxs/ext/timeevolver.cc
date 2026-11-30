@@ -147,6 +147,17 @@ void Oxs_TimeEvolver::GetEnergyDensity
  OC_REAL8m& total_E,
  Oxs_EnergyPhaseProfile* phase_profile)
 {
+  GetEnergyDensity(state,&energy,mxH_req,H_req,pE_pt,total_E,phase_profile);
+}
+
+void Oxs_TimeEvolver::GetEnergyDensity
+(const Oxs_SimState& state,
+ Oxs_MeshValue<OC_REAL8m>* energy,
+ Oxs_MeshValue<ThreeVector>* mxH_req,
+ Oxs_MeshValue<ThreeVector>* H_req,
+ OC_REAL8m& pE_pt, OC_REAL8m& total_E,
+ Oxs_EnergyPhaseProfile* phase_profile)
+{
   // Update call count
   ++energy_calc_count;
 
@@ -168,7 +179,9 @@ void Oxs_TimeEvolver::GetEnergyDensity
                                   &temp_energy,&temp_field);
   ocei.phase_profile = phase_profile;
   Oxs_ComputeEnergiesExports ocee;
-  ocee.energy   = &energy;
+  const bool cache_energy = total_energy_density_output.GetCacheRequestCount()>0;
+  Oxs_MeshValue<OC_REAL8m> cache_energy_storage;
+  ocee.energy = energy ? energy : (cache_energy ? &cache_energy_storage : nullptr);
   ocee.H        = H_fill;
   ocee.mxH      = mxH_req;
   ocee.mxHxm    = nullptr;
@@ -176,11 +189,9 @@ void Oxs_TimeEvolver::GetEnergyDensity
 
   GetEnergies(ocei,ocee);
 
-  if(total_energy_density_output.GetCacheRequestCount()>0) {
-    // Energy density field output requested.  Copy results
-    // to output cache.
+  if(cache_energy) {
     total_energy_density_output.cache.state_id=0;
-    total_energy_density_output.cache.value = energy;
+    total_energy_density_output.cache.value = *ocee.energy;
     total_energy_density_output.cache.state_id=state.Id();
   }
 
