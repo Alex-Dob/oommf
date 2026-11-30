@@ -130,7 +130,7 @@ struct Oxs_CudaDemagPlan {
   }
 };
 
-Oxs_CudaDemagPlan* Oxs_CudaDemagCreate_v1(
+Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, char* error, size_t error_size)
 {
@@ -182,7 +182,7 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate_v1(
   return plan.release();
 }
 
-int Oxs_CudaDemagApply_v1(Oxs_CudaDemagPlan* plan, double* magnetization_field,
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
                           char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
@@ -217,7 +217,7 @@ int Oxs_CudaDemagApply_v1(Oxs_CudaDemagPlan* plan, double* magnetization_field,
                "Downloading demag field", error, error_size);
 }
 
-void Oxs_CudaDemagDestroy_v1(Oxs_CudaDemagPlan* plan)
+void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan)
 {
   delete plan;
 }

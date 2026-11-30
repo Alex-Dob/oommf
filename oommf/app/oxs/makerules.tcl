@@ -104,8 +104,62 @@ foreach fn $rules {
    }
 }
 set lcllibs [lsort -unique $lcllibs]
-if {[string match linux-* [Platform Name]]} {
-    lappend lcllibs dl
+
+set cuda_settings {}
+set cuda_objects {}
+set cuda_link_options {}
+set cuda_compile_options {}
+if {[info exists env(OOMMF_CUDA_HOME)] && $env(OOMMF_CUDA_HOME) ne ""} {
+    if {![string match linux-* [Platform Name]]} {
+        error "The Oxs CUDA build requires Linux."
+    }
+    set cuda_home [file normalize $env(OOMMF_CUDA_HOME)]
+    set cuda_libdir [file join $cuda_home lib64]
+    if {[info exists env(OOMMF_CUDA_LIBDIR)]} {
+        set cuda_libdir [file normalize $env(OOMMF_CUDA_LIBDIR)]
+    }
+    set cuda_arch all-major
+    if {[info exists env(OOMMF_CUDA_ARCH)]} {
+        set cuda_arch $env(OOMMF_CUDA_ARCH)
+    }
+    set cuda_nvcc [file join $cuda_home bin nvcc]
+    set cuda_settings [list $cuda_nvcc $cuda_libdir $cuda_arch]
+    set cuda_objects demag-cuda-kernels
+    set cuda_compile_options [list -[Platform Name] {-DOOMMF_DEMAG_CUDA}]
+    set cuda_link_options [list -[Platform Name] \
+        [list -L$cuda_libdir -Wl,-rpath,$cuda_libdir -lcufft -lcudart]]
+
+    set cuda_source [file join ext demag-cuda.cu]
+    set cuda_target [Platform Objects $cuda_objects]
+    MakeRule Define {
+        -targets $cuda_target
+        -dependencies [list [Platform Name] $cuda_source \
+                            [file join ext demag-cuda-api.h] makerules.tcl]
+        -script [list Oc_Exec Foreground $cuda_nvcc --std=c++14 -O2 \
+                 -arch=$cuda_arch -c $cuda_source -o $cuda_target]
+    }
+}
+
+# pimake tracks source timestamps but not compiler or linker options.
+# Invalidate just the affected artifacts when the build settings change.
+set cuda_stamp [file join [Platform Name] demag-cuda.settings]
+set previous_cuda_settings {}
+if {[file exists $cuda_stamp]} {
+    set chan [open $cuda_stamp r]
+    set previous_cuda_settings [read $chan]
+    close $chan
+}
+if {$cuda_settings ne $previous_cuda_settings} {
+    DeleteFiles {*}[Platform Objects {demag-cuda demag-cuda-kernels}] \
+                {*}[Platform Executables oxs]
+    if {[llength $cuda_settings]} {
+        file mkdir [Platform Name]
+        set chan [open $cuda_stamp w]
+        puts -nonewline $chan $cuda_settings
+        close $chan
+    } else {
+        DeleteFiles $cuda_stamp
+    }
 }
 
 set psrcs [lsort [glob -nocomplain -- [file join preisach *.cc]]]
@@ -158,15 +212,16 @@ MakeRule Define {
     -targets		[Platform Executables oxs]
     -dependencies	[concat [Platform Objects $objects] \
 				[Platform Objects extinit] \
-				[Platform Objects $extobjs] \
+				[Platform Objects [concat $extobjs $cuda_objects]] \
 				[Platform Objects $lclobjs] \
 			        [Platform StaticLibraries $oxslibs] \
 				[file join base tclIndex]]
     -script		[format {
 			    Platform Link -obj {%s %s %s extinit} \
 			            -lib {%s %s tk tcl} \
-			            -sub CONSOLE -out oxs
-			} $objects $extobjs $lclobjs $oxslibs $lcllibs]
+			            -sub CONSOLE -out oxs %s
+			} $objects [concat $extobjs $cuda_objects] $lclobjs \
+                          $oxslibs $lcllibs $cuda_link_options]
 }
 
 set dtobjs [list demagtensor demagcoef oxswarn oxsthread oxsexcept]
@@ -220,14 +275,18 @@ unset obj src
 set path base
 foreach src $extsrcs {
     set obj [file rootname [file tail $src]]
+    set compile_options {}
+    if {$obj eq "demag-cuda"} {
+        set compile_options $cuda_compile_options
+    }
     MakeRule Define {
         -targets      [Platform Objects $obj]
         -dependencies [concat [list [Platform Name]] \
 		[[CSourceFile New _ $src -inc $path] Dependencies]]
         -script       [format {Platform Compile C++ -opt 1 \
 		-inc [[CSourceFile New _ %s -inc {%s}] DepPath] \
-		-out %s -src %s
-			} $src $path $obj $src]
+		-out %s -src %s %s
+			} $src $path $obj $src $compile_options]
     }
     unset obj
 }
@@ -355,7 +414,7 @@ MakeRule Define {
     -targets            objclean
     -dependencies       {}
     -script             [format {
-       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit}]
+       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit demag-cuda-kernels}]
        eval DeleteFiles [Platform Intermediate {%s %s %s %s %s extinit}]
     } $objects $extobjs $lclobjs $pobjs \
       $objects $extobjs $lclobjs $pobjs $executables]

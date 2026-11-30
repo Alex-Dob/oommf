@@ -26,20 +26,17 @@ test-all:
 
 # Optional Linux CUDA backend for Oxs_Demag
 CUDA_HOME ?= /usr/local/cuda
-NVCC ?= $(CUDA_HOME)/bin/nvcc
 CUDA_LIBDIR ?= $(CUDA_HOME)/lib64
 CUDA_ARCH ?= all-major
-CUDA_DEMAG_LIBRARY ?= $(CURDIR)/oommf/liboommf_cuda_demag.so
 
 .PHONY: cuda-demag test-cuda-demag
 cuda-demag:
-	"$(NVCC)" --std=c++14 -arch="$(CUDA_ARCH)" --shared -Xcompiler=-fPIC \
-	    oommf/app/oxs/ext/demag-cuda.cu -L"$(CUDA_LIBDIR)" -lcufft \
-	    -Xlinker -rpath -Xlinker "$(CUDA_LIBDIR)" -o "$(CUDA_DEMAG_LIBRARY)"
+	cd $(OOMMF_ROOT) && OOMMF_CUDA_HOME="$(CUDA_HOME)" \
+	    OOMMF_CUDA_LIBDIR="$(CUDA_LIBDIR)" OOMMF_CUDA_ARCH="$(CUDA_ARCH)" \
+	    tclsh oommf.tcl pimake
 
 test-cuda-demag:
-	OOMMF_DEMAG_CUDA_LIBRARY="$(abspath $(CUDA_DEMAG_LIBRARY))" \
-	    python3 oommf/app/oxs/regression_tests/cuda/compare-demag.py
+	python3 oommf/app/oxs/regression_tests/cuda/compare-demag.py
 
 # Carry out the above steps in a container (for better reproducibility)
 in-docker:

@@ -1,72 +1,23 @@
 #include "demag.h"
 
-#ifdef __linux__
+#ifdef OOMMF_DEMAG_CUDA
 
 #include <climits>
-#include <cstdlib>
-#include <dlfcn.h>
 #include <vector>
 
 #include "demag-cuda-api.h"
 
 OC_USE_STRING;
 
-namespace {
-
-class DemagCudaLibrary {
-public:
-  explicit DemagCudaLibrary(const Oxs_Demag* owner)
-  {
-    const char* path = std::getenv("OOMMF_DEMAG_CUDA_LIBRARY");
-    if(!path || path[0] != '/') {
-      throw Oxs_ExtError(owner,
-                         "Set OOMMF_DEMAG_CUDA_LIBRARY to the absolute path"
-                         " of the Demag CUDA library.");
-    }
-    handle = dlopen(path,RTLD_NOW | RTLD_LOCAL);
-    if(!handle) {
-      throw Oxs_ExtError(owner,String("Unable to load Demag CUDA library: ")
-                         + dlerror());
-    }
-  }
-
-  ~DemagCudaLibrary() { dlclose(handle); }
-
-  template <typename Function>
-  Function* Load(const Oxs_Demag* owner, const char* name) const
-  {
-    void* address = dlsym(handle,name);
-    if(!address) {
-      throw Oxs_ExtError(owner,String("Demag CUDA library is missing ") + name);
-    }
-    return reinterpret_cast<Function*>(address);
-  }
-
-  DemagCudaLibrary(const DemagCudaLibrary&) = delete;
-  DemagCudaLibrary& operator=(const DemagCudaLibrary&) = delete;
-
-private:
-  void* handle;
-};
-
-} // namespace
-
 class Oxs_DemagCuda {
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size)
-    : library(owner),
-      apply(library.Load<decltype(Oxs_CudaDemagApply_v1)>(
-                owner,"Oxs_CudaDemagApply_v1")),
-      plan(nullptr,library.Load<decltype(Oxs_CudaDemagDestroy_v1)>(
-                       owner,"Oxs_CudaDemagDestroy_v1")),
-      buffer(3*size)
+    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(3*size)
   {
-    const auto create = library.Load<decltype(Oxs_CudaDemagCreate_v1)>(
-        owner,"Oxs_CudaDemagCreate_v1");
     char error[512] = {};
-    plan.reset(create(mesh,fft,tensor.data(),error,sizeof(error)));
+    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -89,7 +40,7 @@ public:
     }
 
     char error[512] = {};
-    if(!apply(plan.get(),x,error,sizeof(error))) {
+    if(!Oxs_CudaDemagApply(plan.get(),x,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
     }
@@ -112,9 +63,7 @@ public:
   }
 
 private:
-  DemagCudaLibrary library;
-  decltype(&Oxs_CudaDemagApply_v1) apply;
-  std::unique_ptr<Oxs_CudaDemagPlan,decltype(&Oxs_CudaDemagDestroy_v1)> plan;
+  std::unique_ptr<Oxs_CudaDemagPlan,decltype(&Oxs_CudaDemagDestroy)> plan;
   std::vector<double> buffer;
 };
 
@@ -168,7 +117,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
 void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState&,
                                  Oxs_ComputeEnergyData&) const
 {
-  throw Oxs_ExtError(this,"The Demag CUDA backend requires Linux.");
+  throw Oxs_ExtError(this,"This Oxs executable was built without CUDA support. Rebuild with make cuda-demag.");
 }
 
 #endif
