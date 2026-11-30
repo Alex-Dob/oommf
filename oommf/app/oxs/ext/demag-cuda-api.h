@@ -14,16 +14,25 @@ struct Oxs_CudaDemagGrid {
 
 struct Oxs_CudaDemagPlan;
 
+struct Oxs_CudaDemagTiming {
+  // CUDA event intervals, in order from upload to download.
+  enum Stage { Upload, Pad, Forward, Convolve, Inverse, Crop, Download, Count };
+  double gpu_ms[Count] = {};
+  double pack_seconds = 0.0;
+  double apply_seconds = 0.0;
+  double post_seconds = 0.0;
+};
+
 // Tensor coefficients are ordered x-fastest over the nonnegative
 // frequencies. They include the normalization for the inverse cuFFT.
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
-    const Oxs_CudaDemagTensor* coefficients, char* error, size_t error_size);
+    const Oxs_CudaDemagTensor* coefficients, bool profile, char* error, size_t error_size);
 
 // Input M and output H share a host buffer with three component planes.
 // Each plane contains the unpadded mesh in x-fastest order.
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
-                          char* error, size_t error_size);
+                       Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan);
 

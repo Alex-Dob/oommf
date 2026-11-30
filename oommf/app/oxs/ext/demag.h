@@ -23,6 +23,7 @@
 #define _OXS_DEMAG
 
 #include <memory>
+#include "demag-cuda-api.h"
 
 #include "oc.h"  // Includes OOMMF_THREADS macro in ocport.h
 #include "energy.h"
@@ -300,6 +301,8 @@ private:
 
   bool use_cuda;
   bool benchmark;
+  bool profile;
+  mutable Oxs_CudaDemagTiming cuda_timing;
   mutable unsigned int benchmark_warmup = 0;
   mutable unsigned long long benchmark_calls = 0;
   mutable double benchmark_seconds = 0.0;

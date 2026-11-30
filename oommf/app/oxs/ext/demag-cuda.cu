@@ -118,9 +118,11 @@ struct Oxs_CudaDemagPlan {
   Oxs_CudaDemagTensor* coefficients = nullptr;
   cufftHandle forward = 0;
   cufftHandle inverse = 0;
+  cudaEvent_t events[Oxs_CudaDemagTiming::Count + 1] = {};
 
   ~Oxs_CudaDemagPlan()
   {
+    for(auto event : events) if(event) cudaEventDestroy(event);
     if(inverse) cufftDestroy(inverse);
     if(forward) cufftDestroy(forward);
     if(coefficients) cudaFree(coefficients);
@@ -132,7 +134,7 @@ struct Oxs_CudaDemagPlan {
 
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
-    const Oxs_CudaDemagTensor* coefficients, char* error, size_t error_size)
+    const Oxs_CudaDemagTensor* coefficients, bool profile, char* error, size_t error_size)
 {
   if(!FitsPlan(fft) || !FitsPlan(mesh)
      || mesh.x > fft.x || mesh.y > fft.y || mesh.z > fft.z) {
@@ -179,19 +181,34 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
                "Creating inverse transform", error, error_size)) {
     return nullptr;
   }
+  if(profile) {
+    for(auto& event : plan->events) {
+      if(!Check(cudaEventCreate(&event), "Creating profile event", error, error_size)) {
+        return nullptr;
+      }
+    }
+  }
   return plan.release();
 }
 
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
-                          char* error, size_t error_size)
+                       Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
   const size_t mesh_blocks = (plan->mesh_size + block_size - 1) / block_size;
   const size_t freq_blocks = (plan->freq_size + block_size - 1) / block_size;
 
-  if(!Check(cudaMemcpy(plan->compact, magnetization_field, compact_bytes,
+  using Stage = Oxs_CudaDemagTiming;
+  const auto record = [&](int boundary) {
+    return !timing || Check(cudaEventRecord(plan->events[boundary]),
+                            "Recording profile event", error, error_size);
+  };
+
+  if(!record(Stage::Upload)
+     || !Check(cudaMemcpy(plan->compact, magnetization_field, compact_bytes,
                        cudaMemcpyHostToDevice),
             "Uploading magnetization", error, error_size)
+     || !record(Stage::Pad)
      || !Check(cudaMemset(plan->padded, 0, 3 * plan->fft_size * sizeof(double)),
                "Clearing padded mesh", error, error_size)) return 0;
 
@@ -199,22 +216,39 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
       plan->padded, plan->compact, plan->mesh, plan->fft,
       plan->mesh_size, plan->fft_size);
   if(!Check(cudaGetLastError(), "Padding magnetization", error, error_size)
+     || !record(Stage::Forward)
      || !Check(cufftExecD2Z(plan->forward, plan->padded, plan->spectrum),
-               "Transforming magnetization", error, error_size)) return 0;
+               "Transforming magnetization", error, error_size)
+     || !record(Stage::Convolve)) return 0;
 
   Convolve<<<freq_blocks, block_size>>>(plan->spectrum, plan->coefficients,
                                        plan->freq, plan->freq_size);
   if(!Check(cudaGetLastError(), "Applying demag tensor", error, error_size)
+     || !record(Stage::Inverse)
      || !Check(cufftExecZ2D(plan->inverse, plan->spectrum, plan->padded),
-               "Transforming demag field", error, error_size)) return 0;
+               "Transforming demag field", error, error_size)
+     || !record(Stage::Crop)) return 0;
 
   CopyMesh<false><<<mesh_blocks, block_size>>>(
       plan->padded, plan->compact, plan->mesh, plan->fft,
       plan->mesh_size, plan->fft_size);
-  return Check(cudaGetLastError(), "Cropping demag field", error, error_size)
-      && Check(cudaMemcpy(magnetization_field, plan->compact, compact_bytes,
+  if(!Check(cudaGetLastError(), "Cropping demag field", error, error_size)
+     || !record(Stage::Download)
+     || !Check(cudaMemcpy(magnetization_field, plan->compact, compact_bytes,
                           cudaMemcpyDeviceToHost),
-               "Downloading demag field", error, error_size);
+               "Downloading demag field", error, error_size)) return 0;
+  if(timing) {
+    if(!record(Stage::Count)
+       || !Check(cudaEventSynchronize(plan->events[Stage::Count]),
+                 "Waiting for profile events", error, error_size)) return 0;
+    for(int i = 0; i < Stage::Count; ++i) {
+      float milliseconds = 0.0f;
+      if(!Check(cudaEventElapsedTime(&milliseconds, plan->events[i], plan->events[i+1]),
+                "Reading profile interval", error, error_size)) return 0;
+      timing->gpu_ms[i] += milliseconds;
+    }
+  }
+  return 1;
 }
 
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan)

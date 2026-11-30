@@ -85,7 +85,7 @@ Oxs_Demag::Oxs_Demag(
 #else
     MaxThreadCount(Oc_GetMaxThreadCount()),
 #endif
-    embed_block_size(0), use_cuda(false), benchmark(false)
+    embed_block_size(0), use_cuda(false), benchmark(false), profile(false)
 {
   // Asymptotic_order is the order of the absolute error in the
   // asymptotic approximation.  Supported values are 5, 7, 9, and 11,
@@ -153,7 +153,8 @@ Oxs_Demag::Oxs_Demag(
   /// fmt is an optional printf-style format; the default value for fmt
   /// is %.16e.
 
-  benchmark = GetIntInitValue("benchmark",0) != 0;
+  profile = GetIntInitValue("profile",0) != 0;
+  benchmark = GetIntInitValue("benchmark",0) != 0 || profile;
   const String backend = GetStringInitValue("backend","cpu");
   if(backend == "cuda") {
     use_cuda = true;
@@ -176,6 +177,13 @@ Oxs_Demag::~Oxs_Demag() {
   if(benchmark && benchmark_calls > 0) {
     fprintf(stderr,"OXS_DEMAG_BENCHMARK %llu %.17g\n",
             benchmark_calls,benchmark_seconds);
+  }
+  if(profile && use_cuda && benchmark_calls > 0) {
+    fprintf(stderr,"OXS_DEMAG_CUDA_PROFILE %.17g %.17g %.17g",
+            cuda_timing.pack_seconds,cuda_timing.apply_seconds,
+            cuda_timing.post_seconds);
+    for(double ms : cuda_timing.gpu_ms) fprintf(stderr," %.17g",ms * 1e-3);
+    fputc('\n',stderr);
   }
 #if REPORT_TIME
   const char* prefix="      subtime ...";

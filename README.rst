@@ -151,6 +151,22 @@ Use the script directly to select the CPU thread count for your job.
 
    python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py --threads 8
 
+Add ``--profile`` to measure where time goes in the same model.
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --profile
+
+The profile reports total demag time after three warm-up calls and the
+remaining simulation time, including startup, warm-up, other energy terms
+and integration. The CUDA profile shows host packing, the CUDA call with
+waits, and host energy and torque calculations. CUDA events break down
+the CUDA call into transfers, padding, cuFFT, spectral multiplication
+and cropping. The event intervals are nested inside the CUDA call's host
+wall time and can include scheduling gaps. Use the run without
+``--profile`` to measure end-to-end speedup.
+
 Extensions
 ----------
 

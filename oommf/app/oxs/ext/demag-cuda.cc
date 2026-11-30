@@ -2,6 +2,7 @@
 
 #ifdef OOMMF_DEMAG_CUDA
 
+#include <chrono>
 #include <climits>
 #include <vector>
 
@@ -13,11 +14,12 @@ class Oxs_DemagCuda {
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
-                const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size)
+                const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
+                bool profile)
     : plan(nullptr,Oxs_CudaDemagDestroy), buffer(3*size)
   {
     char error[512] = {};
-    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),error,sizeof(error)));
+    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -25,8 +27,10 @@ public:
   }
 
   void Compute(const Oxs_Demag* owner, const Oxs_SimState& state,
-               Oxs_ComputeEnergyData& oced)
+               Oxs_ComputeEnergyData& oced, Oxs_CudaDemagTiming* timing)
   {
+    using Clock = std::chrono::steady_clock;
+    auto start = timing ? Clock::now() : Clock::time_point{};
     const Oxs_MeshValue<ThreeVector>& spin = state.spin;
     const Oxs_MeshValue<OC_REAL8m>& Ms = *state.Ms;
     const OC_INDEX size = Ms.Size();
@@ -39,12 +43,22 @@ public:
       z[i] = Ms[i]*spin[i].z;
     }
 
+    if(timing) {
+      const auto now = Clock::now();
+      timing->pack_seconds += std::chrono::duration<double>(now - start).count();
+      start = now;
+    }
     char error[512] = {};
-    if(!Oxs_CudaDemagApply(plan.get(),x,error,sizeof(error))) {
+    if(!Oxs_CudaDemagApply(plan.get(),x,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
     }
 
+    if(timing) {
+      const auto now = Clock::now();
+      timing->apply_seconds += std::chrono::duration<double>(now - start).count();
+      start = now;
+    }
     Oxs_Energy::SUMTYPE sum = 0.0;
     for(OC_INDEX i=0; i<size; ++i) {
       const ThreeVector field(x[i],y[i],z[i]);
@@ -60,6 +74,9 @@ public:
     }
     oced.energy_sum = sum * state.mesh->Volume(0);
     oced.pE_pt = 0.0;
+    if(timing) {
+      timing->post_seconds += std::chrono::duration<double>(Clock::now() - start).count();
+    }
   }
 
 private:
@@ -107,9 +124,10 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
         }
       }
     }
-    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size);
+    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,profile);
   }
-  cuda_demag->Compute(this,state,oced);
+  cuda_demag->Compute(this,state,oced,
+                      profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);
 }
 
 #else

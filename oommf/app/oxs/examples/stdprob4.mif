@@ -72,7 +72,8 @@ Specify Oxs_UniformExchange [subst {
 }]
 
 Parameter demag_backend cpu
-Specify Oxs_Demag [list backend $demag_backend]
+Parameter demag_profile 0
+Specify Oxs_Demag [list backend $demag_backend profile $demag_profile]
 
 if {$initproblem} {
     Specify Oxs_CGEvolve {}

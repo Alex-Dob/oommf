@@ -30,9 +30,45 @@ def final_row(path):
     return dict(zip(columns, values))
 
 
+def profile_values(console, marker, count):
+    lines = [line for line in console.splitlines() if line.startswith(marker + " ")]
+    if len(lines) != 1:
+        raise RuntimeError(f"Expected one {marker} timing summary, got {len(lines)}")
+    values = list(map(float, lines[0].split()[1:]))
+    if len(values) != count or not all(math.isfinite(v) and v >= 0 for v in values):
+        raise RuntimeError(f"Invalid {marker} timing data")
+    return values
+
+
+def report_profile(backend, elapsed, logfile):
+    console = logfile.read_text()
+    calls, demag = profile_values(console, "OXS_DEMAG_BENCHMARK", 2)
+    if calls < 1 or not calls.is_integer() or not 0 < demag <= elapsed:
+        raise RuntimeError(f"Invalid total demag timing in {logfile}")
+
+    print(f"  Steady-state demag: {demag:.3f} s ({100 * demag / elapsed:.1f}% of wall, "
+          f"{int(calls)} calls)")
+    print(f"  Other wall time (including setup and warm-up): {elapsed - demag:.3f} s")
+    if backend == "cuda":
+        phases = profile_values(console, "OXS_DEMAG_CUDA_PROFILE", 10)
+        groups = (
+            ("Demag host wall time",
+             ("Pack magnetization", "CUDA call and waits", "Energy and torque"), phases[:3]),
+            ("CUDA timeline within the CUDA call",
+             ("Upload", "Zero-pad", "Forward cuFFT", "Spectral multiply",
+              "Inverse cuFFT", "Crop", "Download"), phases[3:]),
+        )
+        for title, labels, seconds in groups:
+            print(f"  {title}:")
+            for label, value in zip(labels, seconds):
+                print(f"    {label:<23} {value:8.3f} s  {1e3 * value / calls:8.4f} ms/call")
+
+
 def run(directory, backend, args):
     directory.mkdir()
     parameters = f"demag_backend {backend} checkpoint_interval -1"
+    if args.profile:
+        parameters += " demag_profile 1"
     if args.iterations:
         parameters += f" til {args.iterations}"
     console = directory / "console.log"
@@ -64,10 +100,12 @@ def run(directory, backend, args):
         raise RuntimeError(f"{backend} did not reach the relaxation criterion: {rate:g} deg/ns")
     print(f"{backend.upper():4} {elapsed:.3f} s wall | {iteration:.0f} steps | "
           f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
+    if args.profile:
+        report_profile(backend, elapsed, console)
     return elapsed, data, spin
 
 
-def compare(cpu, cuda):
+def compare(cpu, cuda, *, profile=False):
     cpu_time, cpu_data, cpu_spin = cpu
     cuda_time, cuda_data, cuda_spin = cuda
     result = subprocess.run(
@@ -96,7 +134,8 @@ def compare(cpu, cuda):
         checks.append((f"Mean m{axis} absolute error",
                        abs(cuda_data[key] - cpu_data[key]), REL_TOL))
 
-    print(f"End-to-end speedup: {cpu_time / cuda_time:.2f}x CPU/CUDA")
+    if not profile:
+        print(f"End-to-end speedup: {cpu_time / cuda_time:.2f}x CPU/CUDA")
     print("Final-state comparison:")
     for label, value, limit in checks:
         status = "PASS" if 0 <= value <= limit else "FAIL"
@@ -112,6 +151,8 @@ def main():
     parser.add_argument("--iterations", type=int, default=0,
                         help="cap iterations for a short check (default: run to convergence)")
     parser.add_argument("--cpu-only", action="store_true")
+    parser.add_argument("--profile", action="store_true",
+                        help="report demag phases using instrumented runs")
     args = parser.parse_args()
     if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
@@ -119,9 +160,11 @@ def main():
     print(f"Results: {output}", flush=True)
     if args.iterations:
         print(f"Short run with at most {args.iterations} iterations", flush=True)
+    if args.profile:
+        print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
     cpu = run(output / "cpu", "cpu", args)
     if not args.cpu_only:
-        compare(cpu, run(output / "cuda", "cuda", args))
+        compare(cpu, run(output / "cuda", "cuda", args), profile=args.profile)
 
 
 if __name__ == "__main__":
