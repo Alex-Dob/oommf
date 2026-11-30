@@ -8,6 +8,8 @@
 #include <cassert>
 #include <string>
 
+#include <chrono>
+
 #include "chunkenergy.h"
 #include "director.h"
 #include "energy.h"
@@ -473,6 +475,17 @@ void Oxs_ComputeEnergies
   //       verify that the newly computed values agree with the old.
   //       So, what to do???
 
+  using Clock = std::chrono::steady_clock;
+  auto* profile = ocei.phase_profile;
+  auto phase_start = profile ? Clock::now() : Clock::time_point{};
+  const auto finish_phase = [&](double Oxs_EnergyPhaseProfile::*member) {
+    if(profile) {
+      const auto end = Clock::now();
+      profile->*member += std::chrono::duration<double>(end-phase_start).count();
+      phase_start = end;
+    }
+  };
+
   // Shortcuts to import info.
   const Oxs_Director &director             = ocei.director;
   const Oxs_SimState &state                = ocei.state;
@@ -670,6 +683,8 @@ void Oxs_ComputeEnergies
   // initialization.
   OC_BOOL accums_initialized = 0;
 
+  finish_phase(&Oxs_EnergyPhaseProfile::setup);
+
   // Non-chunk energies //////////////////////////////////////
   for(std::vector<Oxs_Energy*>::const_iterator ncit = nonchunk.begin();
       ncit != nonchunk.end() ; ++ncit ) {
@@ -760,6 +775,8 @@ void Oxs_ComputeEnergies
   }
 
 
+  finish_phase(&Oxs_EnergyPhaseProfile::nonchunk);
+
   // Chunk energies ///////////////////////////////////////////
   // Note: The ChunkThread command is run even if there are no chunk
   //       energies. This is needed for mxHxm compution.
@@ -815,7 +832,9 @@ void Oxs_ComputeEnergies
 
   // Run threads to compute chunk energy computations
   static Oxs_ThreadTree threadtree;
+  finish_phase(&Oxs_EnergyPhaseProfile::chunk_setup);
   threadtree.LaunchTree(chunk_thread,0);
+  finish_phase(&Oxs_EnergyPhaseProfile::chunk_workers);
 
   // Note: If chunk.size()>0, then we are guaranteed that accums are
   // initialized.  If accums_initialized is ever needed someplace
@@ -896,6 +915,8 @@ void Oxs_ComputeEnergies
   if(director.WellKnownQuantityRequestStatus(wkq::total_mxHxm)) {
     state.AddDerivedData(total_mxHxm_name,std::move(mxHxm->SharedCopy()));
   }
+
+  finish_phase(&Oxs_EnergyPhaseProfile::chunk_finalize);
 
 #if REPORT_TIME
   Oxs_ChunkEnergy::chunktime.Stop();

@@ -76,6 +76,7 @@ private:
   double profile_step_seconds = 0.0;
   double profile_step_energy_seconds = 0.0;
   double profile_energy_seconds = 0.0;
+  Oxs_EnergyPhaseProfile profile_energy_phases;
   unsigned long long profile_steps = 0;
   unsigned long long profile_energy_calls = 0;
 

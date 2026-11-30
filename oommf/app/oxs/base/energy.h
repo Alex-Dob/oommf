@@ -431,6 +431,15 @@ private:
 };
 
 ////////////////////////////////////////////////////////////////////////
+// Disjoint wall times within Oxs_ComputeEnergies, accumulated by the caller.
+struct Oxs_EnergyPhaseProfile {
+  double setup = 0.0;
+  double nonchunk = 0.0;
+  double chunk_setup = 0.0;
+  double chunk_workers = 0.0;
+  double chunk_finalize = 0.0;
+};
+
 struct Oxs_ComputeEnergiesImports {
 public:
   const Oxs_Director& director; // Access to state attach requests
@@ -451,6 +460,8 @@ public:
 
   Oxs_MeshValue<OC_REAL8m>* scratch_energy;
   Oxs_MeshValue<ThreeVector>* scratch_H;
+
+  Oxs_EnergyPhaseProfile* phase_profile = nullptr;
 
   struct AttachRequests {
     OC_BOOL attach_H;

@@ -144,7 +144,8 @@ void Oxs_TimeEvolver::GetEnergyDensity
  Oxs_MeshValue<ThreeVector>* mxH_req,
  Oxs_MeshValue<ThreeVector>* H_req,
  OC_REAL8m& pE_pt,
- OC_REAL8m& total_E)
+ OC_REAL8m& total_E,
+ Oxs_EnergyPhaseProfile* phase_profile)
 {
   // Update call count
   ++energy_calc_count;
@@ -165,6 +166,7 @@ void Oxs_TimeEvolver::GetEnergyDensity
                                   director->GetEnergyObjects(),
                                   GetFixedSpinList(),
                                   &temp_energy,&temp_field);
+  ocei.phase_profile = phase_profile;
   Oxs_ComputeEnergiesExports ocee;
   ocee.energy   = &energy;
   ocee.H        = H_fill;

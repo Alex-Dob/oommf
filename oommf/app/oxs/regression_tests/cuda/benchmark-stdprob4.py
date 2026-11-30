@@ -51,13 +51,25 @@ def report_profile(backend, elapsed, logfile):
     print(f"  Other wall time (including setup and warm-up): {elapsed - demag:.3f} s")
     steps, rk, energy_calls, energy, step_energy = profile_values(console, "OXS_RK_PROFILE", 5)
     exchange_calls, exchange = profile_values(console, "OXS_EXCHANGE_PROFILE", 2)
+    phases = profile_values(console, "OXS_ENERGY_PHASES", 5)
+    setup, nonchunk, chunk_setup, chunk_workers, chunk_finalize = phases
     if min(steps, energy_calls, exchange_calls) < 1 or not 0 <= step_energy <= min(rk, energy):
         raise RuntimeError(f"Invalid Runge–Kutta or exchange timing in {logfile}")
+    if sum(phases) > energy + 1e-6:
+        raise RuntimeError(f"Energy phase times exceed total energy time in {logfile}")
     print(f"  Runge–Kutta step attempts: {rk:.3f} s ({int(steps)} attempts, "
           f"{step_energy:.3f} s in energy evaluations)")
     print(f"  Runge–Kutta steps excluding energy evaluations: {rk - step_energy:.3f} s")
     print(f"  Energy evaluations: {energy:.3f} s ({int(energy_calls)} calls, "
           "includes demag and exchange)")
+    print(f"    Energy setup and term dispatch: {setup:.3f} s")
+    print(f"    Non-chunk energy terms (including demag): {nonchunk:.3f} s")
+    print(f"    Chunk phase: {chunk_setup + chunk_workers + chunk_finalize:.3f} s wall")
+    print(f"      Prepare worker data: {chunk_setup:.3f} s")
+    print(f"      Parallel work and join: {chunk_workers:.3f} s "
+          f"({100 * chunk_workers / elapsed:.1f}% of simulation wall)")
+    print(f"      Reduce and publish outputs: {chunk_finalize:.3f} s")
+    print(f"    Remaining energy evaluation time: {max(0, energy - sum(phases)):.3f} s")
     print(f"  Exchange kernel: {exchange:.3f} worker-s ({int(exchange_calls)} evaluations, "
           "sum across threads)")
     if backend == "cuda":

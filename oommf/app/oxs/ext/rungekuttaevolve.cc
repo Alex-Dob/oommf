@@ -405,6 +405,10 @@ Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
     fprintf(stderr,"OXS_RK_PROFILE %llu %.17g %llu %.17g %.17g\n",
             profile_steps,profile_step_seconds,profile_energy_calls,
             profile_energy_seconds,profile_step_energy_seconds);
+    const auto& phases = profile_energy_phases;
+    fprintf(stderr,"OXS_ENERGY_PHASES %.17g %.17g %.17g %.17g %.17g\n",
+            phases.setup,phases.nonchunk,phases.chunk_setup,
+            phases.chunk_workers,phases.chunk_finalize);
   }
 #if REPORT_TIME_RKDEVEL
   Oc_TimeVal cpu,wall;
@@ -2840,7 +2844,8 @@ void Oxs_RungeKuttaEvolve::GetEnergyDensity(
   double seconds = 0.0;
   {
     Oxs_ScopedProfile timer(profile ? &seconds : nullptr);
-    Oxs_TimeEvolver::GetEnergyDensity(state,energy,mxH,H,pE_pt,total_E);
+    Oxs_TimeEvolver::GetEnergyDensity(state,energy,mxH,H,pE_pt,total_E,
+                                      profile ? &profile_energy_phases : nullptr);
   }
   if(profile) {
     ++profile_energy_calls;

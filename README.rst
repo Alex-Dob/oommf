@@ -172,6 +172,12 @@ energy evaluations. The exchange kernel is measured in worker-seconds
 summed across participating threads. That number overlaps the energy
 evaluation timing and cannot be added to the wall time.
 
+The energy wall times distinguish term setup, non-chunk terms such as
+demag, and the chunk phase. The chunk phase separates worker setup,
+parallel work and joining, and final reduction and output handling.
+The parallel interval covers all participating local energy terms,
+including exchange, plus the chunk-loop torque work.
+
 To compare the standard host buffer with a reusable page-locked CUDA
 host buffer, run the same model in both modes:
 
