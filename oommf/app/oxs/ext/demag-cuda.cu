@@ -148,9 +148,10 @@ __device__ void InterleaveVector(const double* src, double* dst, size_t n, size_
 }
 
 __global__ void PackCombinedOutputs(const double* src, double* dst, size_t n,
-                                    Oxs_CudaDemagOutput layout)
+                                    Oxs_CudaDemagOutput layout, size_t count)
 {
   const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x + threadIdx.x;
+  if(i < count-layout.partial) dst[layout.partial+i] = src[layout.partial+i];
   if(i >= n) return;
   if(layout.field != Oxs_CudaDemagOutput::Absent) {
     InterleaveVector(src+layout.field,dst+layout.field,n,i);
@@ -232,7 +233,7 @@ struct Oxs_CudaDemagPlan {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
-    bool pack_on_gpu, bool post_on_gpu,
+    bool pack_on_gpu, bool post_on_gpu, bool merge_partials,
     char* error, size_t error_size)
 {
   if(!FitsPlan(fft) || !FitsPlan(mesh)
@@ -285,8 +286,9 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
                           "Allocating GPU saturation magnetization", error, error_size)) {
     return nullptr;
   }
-  const size_t host_count = post_on_gpu
-    ? Oxs_CudaDemagOutput(plan->mesh_size,true,true,true).count : 3*plan->mesh_size;
+  const Oxs_CudaDemagOutput full(plan->mesh_size,true,true,true);
+  size_t host_count = 3*plan->mesh_size;
+  if(post_on_gpu) host_count = merge_partials ? full.partial+full.MergedPartialCapacity() : full.count;
   if(post_on_gpu && !Check(Allocate(plan->output,host_count),
                           "Allocating GPU demag outputs", error, error_size)) {
     return nullptr;
@@ -315,7 +317,7 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
 }
 
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
-                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs, bool defer_partials,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
@@ -379,8 +381,9 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
   }
   if(!Check(cudaGetLastError(), "Preparing demag outputs", error, error_size)
      || !record(Stage::Download)
-     || !Check(cudaMemcpy(result, download, download_bytes, cudaMemcpyDeviceToHost),
-               "Downloading demag outputs", error, error_size)) return 0;
+     || (!defer_partials
+         && !Check(cudaMemcpy(result,download,download_bytes,cudaMemcpyDeviceToHost),
+                   "Downloading demag outputs",error,error_size))) return 0;
   if(timing) {
     if(!record(Stage::Count)
        || !Check(cudaEventSynchronize(plan->events[Stage::Count]),
@@ -409,7 +412,7 @@ bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t count,
     const size_t n = plan->mesh_size;
     const Oxs_CudaDemagOutput layout(n,mask & 1u,mask & 2u,mask & 4u);
     PackCombinedOutputs<<<(n+block_size-1)/block_size,block_size>>>(
-        device,plan->padded,n,layout);
+        device,plan->padded,n,layout,count);
     if(!Check(cudaGetLastError(),"Packing combined CUDA outputs",error,error_size)) return false;
     device = plan->padded;
   }

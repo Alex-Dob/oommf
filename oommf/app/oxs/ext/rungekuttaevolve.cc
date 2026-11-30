@@ -414,6 +414,7 @@ Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
       fprintf(stderr,"OXS_CUDA_SUM_DOWNLOAD %.17g %llu %llu\n",
               phases.cuda_sum_seconds,phases.cuda_sum_calls,phases.cuda_sum_packed_calls);
       fprintf(stderr,"OXS_CUDA_SUM_BYTES %llu\n",phases.cuda_sum_bytes);
+      fprintf(stderr,"OXS_CUDA_SUM_MERGED %llu\n",phases.cuda_merged_transfers);
     }
   }
 #if REPORT_TIME_RKDEVEL

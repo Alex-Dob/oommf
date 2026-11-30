@@ -18,6 +18,12 @@ public:
     double* device_output = nullptr;
     size_t values = 0;
     unsigned mask = 0;
+    size_t producer_partials = 0;
+    size_t partial_capacity = 0;
+  };
+  struct Partials {
+    double* device = nullptr;
+    const double* host = nullptr;
   };
   using Download = bool (*)(void*, double*, size_t, unsigned, bool&, char*, size_t);
 
@@ -46,6 +52,8 @@ public:
   {
     if(CanStartSum(state)) {
       current->sum = sum;
+      current->partial_count = sum.producer_partials;
+      current->merged_transfers = sum.producer_partials ? 1 : 0;
       current->host_output = host;
       current->download_sum = download;
       current->download_context = context;
@@ -56,15 +64,38 @@ public:
   {
     return CanStartSum(state) ? current->sum : SumView{};
   }
+  static Partials ReservePartials(const Oxs_SimState& state, size_t count)
+  {
+    if(!CanStartSum(state) || count > current->sum.partial_capacity-current->partial_count) {
+      return {};
+    }
+    const size_t offset = current->sum.values + current->partial_count;
+    current->partial_count += count;
+    ++current->merged_transfers;
+    Partials result;
+    result.device = current->sum.device_output+offset;
+    result.host = current->host_output+offset;
+    return result;
+  }
+  static void CancelPartials(const Oxs_SimState& state, size_t count)
+  {
+    if(CanStartSum(state)) {
+      current->partial_count -= count;
+      --current->merged_transfers;
+    }
+  }
   bool FinishSum(bool& packed, char* error, size_t error_size) const
   {
     packed = pack_sum;
-    return download_sum(download_context,host_output,sum.values,sum.mask,
+    return download_sum(download_context,host_output,sum.values+partial_count,sum.mask,
                         packed,error,error_size);
   }
   bool SumOverwritten() const { return sum_overwritten; }
   const double* SummedOutput() const { return host_output; }
-  size_t SummedOutputBytes() const { return sum.values*sizeof(double); }
+  size_t SummedOutputBytes() const { return (sum.values+partial_count)*sizeof(double); }
+  unsigned MergedTransfers() const { return merged_transfers; }
+  size_t ProducerPartials() const { return sum.producer_partials; }
+  const double* ProducerPartialsData() const { return host_output+sum.values; }
 
   static void Invalidate()
   {
@@ -90,6 +121,8 @@ private:
   bool can_sum = false;
   bool sum_overwritten = false;
   SumView sum;
+  size_t partial_count = 0;
+  unsigned merged_transfers = 0;
   double* host_output = nullptr;
   Download download_sum = nullptr;
   void* download_context = nullptr;

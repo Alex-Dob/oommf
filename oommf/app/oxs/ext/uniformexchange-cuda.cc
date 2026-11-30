@@ -21,6 +21,7 @@ public:
   Oxs_CudaDemagOutput layout;
   const double* output = nullptr;
   bool deferred = false;
+  const double* partials = nullptr;
 
   Oxs_UniformExchangeCuda(OC_INDEX size, char* error, size_t error_size)
     : cells(size), plan(Oxs_CudaExchangeCreate(size,error,error_size),
@@ -78,11 +79,16 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
   const bool can_sum = !data.H && !data.energy && !data.mxH
                        && sum.mask == cuda.layout.Mask() && sum.values == cuda.layout.partial;
   double* sum_output = can_sum ? sum.device_output : nullptr;
+  const size_t partial_count = 2*(cuda.layout.count-cuda.layout.partial);
+  const auto partials = sum_output
+    ? Oxs_CudaSpinScope::ReservePartials(state,partial_count) : Oxs_CudaSpinScope::Partials{};
   bool reused = false;
   cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),
-                                    view.spins,view.device,reused,sum_output,cuda.deferred,grid,
+                                    view.spins,view.device,reused,sum_output,partials.device,cuda.deferred,grid,
                                     -2.0/MU0,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,String("CUDA exchange calculation failed: ") + error);
+  if(partials.device && !cuda.deferred) Oxs_CudaSpinScope::CancelPartials(state,partial_count);
+  cuda.partials = cuda.deferred && partials.host ? partials.host : cuda.output+cuda.layout.partial;
   if(share_spins) {
     ++shared_spin_calls;
     if(reused) ++reused_spin_uploads;
@@ -131,8 +137,8 @@ void Oxs_UniformExchange::FinalizeCuda(const Oxs_SimState& state,
   Oxs_Energy::SUMTYPE energy = 0.0;
   double maxdiff = 0.0;
   for(size_t i=0;i<blocks;++i) {
-    energy += cuda.output[layout.partial+i];
-    maxdiff = std::max(maxdiff,cuda.output[layout.count+i]);
+    energy += cuda.partials[i];
+    maxdiff = std::max(maxdiff,cuda.partials[blocks+i]);
   }
   data.energy_total_accum += energy * state.mesh->Volume(0);
   maxdot[0] = maxdiff;

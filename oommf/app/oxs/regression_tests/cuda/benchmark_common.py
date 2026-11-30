@@ -114,6 +114,9 @@ def report_profile(backend, elapsed, logfile):
     if "OXS_CUDA_SUM_BYTES " in console:
         (download_bytes,) = profile_values(console, "OXS_CUDA_SUM_BYTES", 1)
         print(f"        Combined CUDA output volume: {download_bytes / 2**20:.3f} MiB")
+    if "OXS_CUDA_SUM_MERGED " in console:
+        (merged,) = profile_values(console, "OXS_CUDA_SUM_MERGED", 1)
+        print(f"        Separate partial downloads eliminated: {int(merged)}")
     print(f"      Parallel work and join: {chunk_workers:.3f} s "
           f"({100 * chunk_workers / elapsed:.1f}% of simulation wall)")
     print(f"      Reduce and publish outputs: {chunk_finalize:.3f} s")

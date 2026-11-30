@@ -157,7 +157,7 @@ bool FlexoMECudaSetMaterial(FlexoMECudaPlan* p, const void* ms, const void* inve
 
 const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin,
                               const void* shared_spin, int shared_device, bool& reused,
-                              double* sum_output, bool& deferred,
+                              double* sum_output, double* merged_partials, bool& deferred,
                               FlexoMECudaGrid grid, Oxs_CudaDemagOutput layout,
                               char* error, size_t bytes)
 {
@@ -175,10 +175,11 @@ const double* FlexoMECudaApply(FlexoMECudaPlan* p, const void* spin,
   double* out = deferred ? sum_output : p->output;
   FlexoKernel<<<layout.count-layout.partial,block_size>>>(
       CellView{gpu_spin},CellView{p->electric},p->ms,p->inverse,out,
-      p->output+layout.partial,deferred,p->cells,grid,layout);
+      deferred && merged_partials ? merged_partials : p->output+layout.partial,
+      deferred,p->cells,grid,layout);
   const size_t offset = deferred ? layout.partial : 0;
   if(!Check(cudaGetLastError(),"Computing flexomagnetoelectric energy",error,bytes)
-     || !Check(cudaMemcpy(p->host+offset,p->output+offset,(layout.count-offset)*sizeof(double),cudaMemcpyDeviceToHost),
-               "Downloading flexo outputs",error,bytes)) return nullptr;
+     || (!(deferred && merged_partials) && !Check(cudaMemcpy(p->host+offset,p->output+offset,(layout.count-offset)*sizeof(double),cudaMemcpyDeviceToHost),
+               "Downloading flexo outputs",error,bytes))) return nullptr;
   return p->host;
 }

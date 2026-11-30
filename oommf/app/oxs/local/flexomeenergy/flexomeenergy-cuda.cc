@@ -19,6 +19,7 @@ public:
   Oxs_CudaDemagOutput layout;
   const double* output = nullptr;
   bool deferred = false;
+  const double* partials = nullptr;
 
   FlexoMECuda(size_t n, const void* electric, char* error, size_t bytes)
     : plan(FlexoMECudaCreate(n,electric,error,bytes),FlexoMECudaDestroy),
@@ -65,10 +66,15 @@ void FlexoMEEnergy::PrepareCuda(const Oxs_SimState& state,
   const bool can_sum = !data.H && !data.energy && !data.mxH
                        && sum.mask == cuda.layout.Mask() && sum.values == cuda.layout.partial;
   double* sum_output = can_sum ? sum.device_output : nullptr;
+  const size_t partial_count = cuda.layout.count-cuda.layout.partial;
+  const auto partials = sum_output
+    ? Oxs_CudaSpinScope::ReservePartials(state,partial_count) : Oxs_CudaSpinScope::Partials{};
   bool reused = false;
   cuda.output = FlexoMECudaApply(cuda.plan.get(),state.spin.GetPtr(),view.spins,view.device,
-                                reused,sum_output,cuda.deferred,grid,cuda.layout,error,sizeof(error));
+                                reused,sum_output,partials.device,cuda.deferred,grid,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,String("CUDA FlexoMEEnergy failed: ") + error);
+  if(partials.device && !cuda.deferred) Oxs_CudaSpinScope::CancelPartials(state,partial_count);
+  cuda.partials = cuda.deferred && partials.host ? partials.host : cuda.output+cuda.layout.partial;
   if(share_spins) {
     ++shared_spin_calls;
     if(reused) ++reused_spin_uploads;
@@ -110,7 +116,7 @@ void FlexoMEEnergy::FinalizeCuda(const Oxs_SimState& state,
 {
   const auto& cuda = *cuda_plan;
   Oxs_Energy::SUMTYPE energy = 0.0;
-  for(size_t i=cuda.layout.partial;i<cuda.layout.count;++i) energy += cuda.output[i];
+  for(size_t i=0;i<cuda.layout.count-cuda.layout.partial;++i) energy += cuda.partials[i];
   data.energy_total_accum += energy * state.mesh->Volume(0);
 }
 

@@ -159,7 +159,7 @@ bool Oxs_CudaExchangeSetMsInverse(Oxs_CudaExchangePlan* plan, const void* values
 
 const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin,
                                    const void* shared_spin, int shared_device, bool& reused,
-                              double* sum_output, bool& deferred,
+                              double* sum_output, double* merged_partials, bool& deferred,
                                    Oxs_CudaExchangeMesh mesh, double field_factor,
                                    Oxs_CudaDemagOutput layout, char* error, size_t error_size)
 {
@@ -175,11 +175,12 @@ const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin
   deferred = reused && sum_output;
   double* out = deferred ? sum_output : plan->output;
   ExchangeKernel<<<plan->blocks,block_size>>>(device_spin,plan->ms_inverse,out,
-      plan->output+layout.partial,deferred,plan->cells,mesh,field_factor,layout);
+      deferred && merged_partials ? merged_partials : plan->output+layout.partial,
+      deferred,plan->cells,mesh,field_factor,layout);
   const size_t offset = deferred ? layout.partial : 0;
   if(!Check(cudaGetLastError(),"Computing six-neighbor exchange",error,error_size)
-     || !Check(cudaMemcpy(plan->host_output+offset,plan->output+offset,
+     || (!(deferred && merged_partials) && !Check(cudaMemcpy(plan->host_output+offset,plan->output+offset,
                           (layout.count+plan->blocks-offset)*sizeof(double),cudaMemcpyDeviceToHost),
-               "Downloading exchange outputs",error,error_size)) return nullptr;
+               "Downloading exchange outputs",error,error_size))) return nullptr;
   return plan->host_output;
 }

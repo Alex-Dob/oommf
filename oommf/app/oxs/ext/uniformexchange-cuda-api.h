@@ -20,7 +20,7 @@ bool Oxs_CudaExchangeSetMsInverse(Oxs_CudaExchangePlan* plan, const void* values
 // Block angle maxima follow the energy block sums described by layout.
 const double* Oxs_CudaExchangeApply(Oxs_CudaExchangePlan* plan, const void* spin,
                                    const void* shared_spin, int shared_device, bool& reused,
-                              double* sum_output, bool& deferred,
+                              double* sum_output, double* merged_partials, bool& deferred,
                                    Oxs_CudaExchangeMesh mesh, double field_factor,
                                    Oxs_CudaDemagOutput layout, char* error, size_t error_size);
 

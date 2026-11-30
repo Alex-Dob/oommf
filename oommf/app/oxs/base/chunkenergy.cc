@@ -722,6 +722,7 @@ void Oxs_ComputeEnergies
 
   finish_phase(&Oxs_EnergyPhaseProfile::setup);
 
+  OC_REAL8m deferred_error_estimate = 0.0;
   // Non-chunk energies //////////////////////////////////////
   for(std::vector<Oxs_Energy*>::const_iterator ncit = nonchunk.begin();
       ncit != nonchunk.end() ; ++ncit ) {
@@ -771,7 +772,9 @@ void Oxs_ComputeEnergies
     if(eterm.energy_density_output.GetCacheRequestCount()>0) {
       eterm.energy_density_output.cache.state_id=state.Id();
     }
-    if(eterm.energy_sum_output.GetCacheRequestCount()>0) {
+    const bool deferred_partials = cuda_spins.ProducerPartials() != 0;
+    if(deferred_partials) deferred_error_estimate = term_oced.energy_density_error_estimate;
+    if(!deferred_partials && eterm.energy_sum_output.GetCacheRequestCount()>0) {
       eterm.energy_sum_output.cache.value=term_oced.energy_sum;
       eterm.energy_sum_output.cache.state_id=state.Id();
     }
@@ -800,11 +803,13 @@ void Oxs_ComputeEnergies
     }
 
     ocee.pE_pt += term_oced.pE_pt;
-    ocee.energy_sum += term_oced.energy_sum;
-    ocee.energy_density_error_estimate
-      += Oxs_ComputeEnergiesErrorEstimate(state,
-                                term_oced.energy_density_error_estimate,
-                                term_oced.energy_sum.GetValue());
+    if(!deferred_partials) {
+      ocee.energy_sum += term_oced.energy_sum;
+      ocee.energy_density_error_estimate
+        += Oxs_ComputeEnergiesErrorEstimate(state,
+                                  term_oced.energy_density_error_estimate,
+                                  term_oced.energy_sum.GetValue());
+    }
 
 #if REPORT_TIME
     eterm.energytime.Stop();
@@ -880,7 +885,22 @@ void Oxs_ComputeEnergies
       profile->cuda_sum_seconds += std::chrono::duration<double>(Clock::now()-download_start).count();
       ++profile->cuda_sum_calls;
       profile->cuda_sum_bytes += cuda_spins.SummedOutputBytes();
+      profile->cuda_merged_transfers += cuda_spins.MergedTransfers();
       if(chunk_thread.cuda_sum_packed) ++profile->cuda_sum_packed_calls;
+    }
+    if(cuda_spins.ProducerPartials()) {
+      Oxs_Energy::SUMTYPE sum = 0.0;
+      const double* partials = cuda_spins.ProducerPartialsData();
+      for(size_t i=0;i<cuda_spins.ProducerPartials();++i) sum += partials[i];
+      sum = sum * state.mesh->Volume(0);
+      ocee.energy_sum += sum;
+      ocee.energy_density_error_estimate +=
+        Oxs_ComputeEnergiesErrorEstimate(state,deferred_error_estimate,sum.GetValue());
+      auto& output = nonchunk.front()->energy_sum_output;
+      if(output.GetCacheRequestCount()>0) {
+        output.cache.value = sum;
+        output.cache.state_id = state.Id();
+      }
     }
     chunk_thread.cuda_sum = cuda_spins.SummedOutput();
     chunk_thread.cuda_energy = energy;

@@ -437,6 +437,14 @@ Intermediate evaluations still compute scalar energies and honor output
 and derived-data requests. With ``--profile``, compare the combined CUDA
 output volume between the two runs.
 
+Add ``--merge-partials both`` with ``--sum-outputs on`` to compare separate
+downloads of the demag, exchange and flexo diagnostics with one combined
+download. The MIF option is ``cuda_merge_partials 1`` in CUDA demag.
+With ``--profile``, the benchmark reports how many separate downloads
+were eliminated. The combined buffer accommodates demag plus one
+exchange and one flexo term. Contributions that exceed its capacity
+retain their own diagnostic downloads.
+
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as
 ``nsys.nsys-rep`` in the corresponding run directories. Correctness checks

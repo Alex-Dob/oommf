@@ -20,6 +20,9 @@ struct Oxs_CudaDemagOutput {
 
   size_t field, energy, torque, partial, count;
 
+  // Reserve one energy array per producer, plus exchange angle maxima.
+  size_t MergedPartialCapacity() const { return 4*(count-partial); }
+
   unsigned Mask() const
   {
     return (field != Absent ? 1u : 0u) | (energy != Absent ? 2u : 0u)
@@ -49,7 +52,7 @@ struct Oxs_CudaDemagTiming {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
-    bool pack_on_gpu, bool post_on_gpu,
+    bool pack_on_gpu, bool post_on_gpu, bool merge_partials,
     char* error, size_t error_size);
 
 // Upload the immutable saturation magnetization for GPU packing.
@@ -61,7 +64,7 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
 // output is H in three component planes. With a layout, each requested
 // field or torque occupies three planes followed by block sums at partial.
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
-                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs,
+                       const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs, bool defer_partials,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
 double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan);

@@ -443,6 +443,7 @@ struct Oxs_EnergyPhaseProfile {
   unsigned long long cuda_sum_calls = 0;
   unsigned long long cuda_sum_packed_calls = 0;
   unsigned long long cuda_sum_bytes = 0;
+  unsigned long long cuda_merged_transfers = 0;
 };
 
 struct Oxs_ComputeEnergiesImports {

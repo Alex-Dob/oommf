@@ -33,18 +33,24 @@ struct RegisteredSpinPages {
 }
 
 class Oxs_DemagCuda {
+  static size_t OutputCapacity(size_t size, bool post, bool merge)
+  {
+    if(!post) return 3*size;
+    const Oxs_CudaDemagOutput full(size,true,true,true);
+    return merge ? full.partial+full.MergedPartialCapacity() : full.count;
+  }
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
                 bool profile, bool pinned, int requested_threads,
-                bool gpu_pack, bool gpu_post)
+                bool gpu_pack, bool gpu_post, bool merge_partials)
     : plan(nullptr,Oxs_CudaDemagDestroy),
-      buffer(pinned ? 0 : (gpu_post ? Oxs_CudaDemagOutput(size,true,true,true).count : 3*size)),
+      buffer(pinned ? 0 : OutputCapacity(size,gpu_post,merge_partials)),
       host_threads(static_cast<int>(std::min<size_t>(
           size,std::min(requested_threads,Oc_GetMaxThreadCount())))),
       energy_sums(host_threads), pack_on_gpu(gpu_pack), post_on_gpu(gpu_post),
-      pinned_buffer(pinned)
+      pinned_buffer(pinned), merge_partials(merge_partials)
   {
     if(pack_on_gpu && (!std::is_same<OC_REAL8m,double>::value
                        || !std::is_standard_layout<ThreeVector>::value
@@ -57,7 +63,7 @@ public:
     }
     char error[512] = {};
     plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,
-                                  pack_on_gpu,post_on_gpu,error,sizeof(error)));
+                                  pack_on_gpu,post_on_gpu,merge_partials,error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -118,8 +124,9 @@ public:
                                       oced.energy || oced.energy_accum,
                                       oced.mxH || oced.mxH_accum);
     const bool defer = sum_outputs && layout.partial > 0 && Oxs_CudaSpinScope::CanStartSum(state);
+    const bool defer_partials = defer && merge_partials;
     if(!Oxs_CudaDemagApply(plan.get(),input,x,post_on_gpu ? &layout : nullptr,
-                           -0.5*MU0,defer,timing,error,sizeof(error))) {
+                           -0.5*MU0,defer,defer_partials,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
     }
@@ -129,6 +136,10 @@ public:
       sum.device_output = Oxs_CudaDemagDeviceOutput(plan.get());
       sum.values = layout.partial;
       sum.mask = layout.Mask();
+      if(defer_partials) {
+        sum.producer_partials = layout.count-layout.partial;
+        sum.partial_capacity = layout.MergedPartialCapacity();
+      }
       Oxs_CudaSpinScope::PublishSum(state,sum,x,plan.get(),Oxs_CudaDemagDownloadOutput,
                                    pack_sum_outputs);
     }
@@ -168,7 +179,7 @@ public:
           }
         }
       });
-      for(size_t i=layout.partial; i<layout.count; ++i) sum += x[i];
+      if(!defer_partials) for(size_t i=layout.partial; i<layout.count; ++i) sum += x[i];
     } else {
       Oxs_RunStaticThreaded(size,host_threads,[&](int thread, OC_INDEX first, OC_INDEX last) {
         Oxs_Energy::SUMTYPE local_sum = 0.0;
@@ -236,6 +247,7 @@ private:
   const bool pack_on_gpu;
   const bool post_on_gpu;
   const bool pinned_buffer;
+  const bool merge_partials;
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cached_ms;
 };
 
@@ -283,7 +295,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
     }
     cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,
                                                    profile,cuda_pinned,cuda_host_threads,
-                                                   cuda_pack_on_gpu,cuda_post_on_gpu);
+                                                   cuda_pack_on_gpu,cuda_post_on_gpu,cuda_merge_partials);
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr,
