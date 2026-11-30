@@ -1,6 +1,6 @@
 #include "demag.h"
 
-#ifdef OOMMF_DEMAG_CUDA
+#ifdef OOMMF_OXS_CUDA
 
 #include <algorithm>
 #include <chrono>

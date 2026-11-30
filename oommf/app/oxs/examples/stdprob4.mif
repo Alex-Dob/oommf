@@ -67,9 +67,11 @@ Parameter Akernel 6ngbr
 ## 12ngbrmirror, or 26ngbr
 
 Parameter demag_profile 0
+Parameter exchange_backend cpu
 Specify Oxs_UniformExchange [subst {
   A  13E-12
   kernel $Akernel
+  backend $exchange_backend
   profile $demag_profile
 }]
 

@@ -23,11 +23,12 @@ def read_ovf(output_dir, extension, count):
     return values
 
 
-def run_case(outdir, backend, nx, ny, nz, periodic, zero_self, *, gpu_post=False):
+def run_case(outdir, backend, nx, ny, nz, periodic, zero_self, *, gpu_post=False, exchange=False):
     outdir.mkdir()
     parameters = (
         f"backend {backend} nx {nx} ny {ny} nz {nz} "
-        f"periodic {periodic} zero_self_demag {zero_self} gpu_post {int(gpu_post)}"
+        f"periodic {periodic} zero_self_demag {zero_self} gpu_post {int(gpu_post)} "
+        f"exchange_only {int(exchange)}"
     )
     subprocess.run(
         [
@@ -52,7 +53,10 @@ def compare(name, reference, actual):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gpu-post", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--exchange", action="store_true",
+                       help="check six-neighbor exchange instead of demag")
+    modes.add_argument("--gpu-post", action="store_true",
                         help="check CUDA with GPU packing and postprocessing enabled")
     args = parser.parse_args()
     cases = {
@@ -60,11 +64,14 @@ def main():
         "periodic-y": (3, 4, 1, "y", 0),
         "singleton-x": (1, 4, 3, "none", 1),
     }
+    if args.exchange:
+        cases["periodic-xyz"] = (3, 4, 2, "xyz", 0)
     with TemporaryDirectory(prefix="oommf-cuda-demag-") as temp:
         for name, case in cases.items():
             root = Path(temp)
-            cpu = run_case(root / f"{name}-cpu", "cpu", *case)
-            cuda = run_case(root / f"{name}-cuda", "cuda", *case, gpu_post=args.gpu_post)
+            cpu = run_case(root / f"{name}-cpu", "cpu", *case, exchange=args.exchange)
+            cuda = run_case(root / f"{name}-cuda", "cuda", *case, gpu_post=args.gpu_post,
+                            exchange=args.exchange)
             for label, reference, actual in zip(("field", "energy density"), cpu, cuda):
                 compare(f"{name} {label}", reference, actual)
 

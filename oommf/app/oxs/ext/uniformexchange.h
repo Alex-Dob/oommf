@@ -8,6 +8,8 @@
 #ifndef _OXS_UNIFORMEXCHANGE
 #define _OXS_UNIFORMEXCHANGE
 
+#include <memory>
+
 #include "oc.h"
 #include "director.h"
 #include "chunkenergy.h"
@@ -18,6 +20,8 @@
 #include "util.h"
 
 /* End includes */
+
+class Oxs_UniformExchangeCuda;
 
 class Oxs_UniformExchange
   : public Oxs_ChunkEnergy, public Oxs_EnergyPreconditionerSupport {
@@ -39,6 +43,15 @@ private:
   /// is defined for error detection.
   /// NOTE: "kernel" is set inside the constructor, and should
   ///  be fixed thereafter.
+
+  bool use_cuda = false;
+  mutable std::shared_ptr<Oxs_UniformExchangeCuda> cuda_exchange;
+  mutable double profile_cuda_seconds = 0.0;
+  void PrepareCuda(const Oxs_SimState&, const Oxs_CommonRectangularMesh&,
+                   const Oxs_ComputeEnergyDataThreaded&) const;
+  void CopyCudaRange(Oxs_ComputeEnergyDataThreaded&, OC_INDEX first,
+                     OC_INDEX last) const;
+  void FinalizeCuda(const Oxs_SimState&, Oxs_ComputeEnergyDataThreadedAux&) const;
 
   // Periodic boundaries?
   mutable int xperiodic;

@@ -2,6 +2,7 @@
 
 Parameter backend cpu
 Parameter gpu_post 0
+Parameter exchange_only 0
 Parameter nx 3
 Parameter ny 4
 Parameter nz 2
@@ -30,18 +31,30 @@ if {$periodic eq "none"} {
 }
 
 set benchmark [expr {$iterations > 0}]
-Specify Oxs_Demag [subst {
-  backend $backend
-  cuda_pack_on_gpu $gpu_post
-  cuda_post_on_gpu $gpu_post
-  zero_self_demag $zero_self_demag
-  benchmark $benchmark
-}]
+set ms_field {Oxs_RandomScalarField {range_min 0 range_max 8e5 cache_grid :mesh}}
+if {$exchange_only} {
+  Specify Oxs_UniformExchange [list A 13e-12 backend $backend]
+  set term Oxs_UniformExchange
+  proc ExchangeMs {x y z} {
+    if {$x < 2e-9 && $y < 3e-9 && $z < 4e-9} { return 0.0 }
+    return [expr {6e5 + 1e13*$x + 2e13*$y + 3e13*$z}]
+  }
+  set ms_field {Oxs_ScriptScalarField {atlas :atlas script ExchangeMs script_args rawpt}}
+} else {
+  Specify Oxs_Demag [subst {
+    backend $backend
+    cuda_pack_on_gpu $gpu_post
+    cuda_post_on_gpu $gpu_post
+    zero_self_demag $zero_self_demag
+    benchmark $benchmark
+  }]
+  set term Oxs_Demag
+}
 Specify Oxs_CGEvolve:evolve {}
 Specify Oxs_MinDriver [subst {
   evolver :evolve
   mesh :mesh
-  Ms {Oxs_RandomScalarField {range_min 0 range_max 8e5 cache_grid :mesh}}
+  Ms {$ms_field}
   m0 {Oxs_RandomVectorField {min_norm 1 max_norm 1 cache_grid :mesh}}
   stopping_mxHxm [expr {$benchmark ? 0 : 1e20}]
   total_iteration_limit $iterations
@@ -50,6 +63,6 @@ Specify Oxs_MinDriver [subst {
 
 if {!$benchmark} {
   Destination archive mmArchive
-  Schedule Oxs_Demag::Field archive Done
-  Schedule {Oxs_Demag::Energy density} archive Done
+  Schedule ${term}::Field archive Done
+  Schedule "${term}::Energy density" archive Done
 }

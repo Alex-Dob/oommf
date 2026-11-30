@@ -112,6 +112,15 @@ Oxs_UniformExchange::Oxs_UniformExchange(
 			 " only supported using 6ngbr kernel.");
   }
 
+  const String backend = GetStringInitValue("backend","cpu");
+  if(backend == "cuda") {
+    if(kernel != NGBR_6_MIRROR || excoeftype != A_TYPE) {
+      throw Oxs_ExtError(this,"CUDA exchange requires kernel 6ngbr and coefficient A.");
+    }
+    use_cuda = true;
+  } else if(backend != "cpu") {
+    throw Oxs_ExtError(this,"Exchange backend must be cpu or cuda.");
+  }
   profile = GetIntInitValue("profile",0) != 0;
   VerifyAllInitArgsUsed();
 
@@ -130,12 +139,14 @@ Oxs_UniformExchange::Oxs_UniformExchange(
 Oxs_UniformExchange::~Oxs_UniformExchange()
 {
   if(profile_calls) {
+    if(use_cuda) fprintf(stderr,"OXS_EXCHANGE_CUDA %.17g\n",profile_cuda_seconds);
     fprintf(stderr,"OXS_EXCHANGE_PROFILE %llu %.17g\n",profile_calls,profile_seconds);
   }
 }
 
 OC_BOOL Oxs_UniformExchange::Init()
 {
+  cuda_exchange.reset();
   mesh_id = 0;
   xcoef.Free();
   ycoef.Free();
@@ -2976,18 +2987,26 @@ void Oxs_UniformExchange::ComputeEnergyChunkInitialize
     // error is probably smaller.
   }
   ocedt.energy_density_error_estimate = energy_density_error_estimate;
+  if(use_cuda && mesh->Size() > 0) {
+    Oxs_ScopedProfile timer(profile ? &profile_cuda_seconds : nullptr);
+    PrepareCuda(state,*mesh,ocedt);
+  }
 }
 
 void Oxs_UniformExchange::ComputeEnergyChunkFinalize
 (const Oxs_SimState& state,
  Oxs_ComputeEnergyDataThreaded& /* ocedt */,
  Oc_AlignedVector<Oxs_ComputeEnergyDataThreadedAux>&
-    /* thread_ocedtaux */,
+    thread_ocedtaux,
  int number_of_threads) const
 {
   if(profile) {
     for(double seconds : profile_worker_seconds) profile_seconds += seconds;
     ++profile_calls;
+  }
+
+  if(use_cuda && state.mesh->Size() > 0) {
+    FinalizeCuda(state,thread_ocedtaux[0]);
   }
 
   // Set max angle data
@@ -3094,6 +3113,11 @@ void Oxs_UniformExchange::ComputeEnergyChunk
   Oxs_ScopedProfile timer(profile ? &profile_worker_seconds[threadnumber] : nullptr);
   const OC_INDEX size = state.mesh->Size();
   if(size<1) {
+    return;
+  }
+
+  if(use_cuda) {
+    CopyCudaRange(ocedt,node_start,node_stop);
     return;
   }
 

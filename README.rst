@@ -263,6 +263,44 @@ energy evaluations, or ``--cpu-only`` to compare the limits on a CPU
 build. Set ``vector_threads`` in an ``Oxs_RungeKuttaEvolve`` block to
 apply a measured limit in another model.
 
+``Oxs_UniformExchange`` also supports ``backend cuda`` for the
+``6ngbr`` kernel with exchange stiffness ``A`` on rectangular meshes.
+The CUDA implementation handles open and periodic boundaries and
+skips cells with zero saturation magnetization. The default is
+``backend cpu``. The experimental CUDA path transfers spins and
+requested outputs separately from CUDA demag.
+
+Compare both exchange backends in problem 4b with identical demag
+and integrator settings:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer pinned --cuda-pack gpu --cuda-post gpu \
+       --rk-threads 16 --exchange both
+
+Add ``--profile`` to see CUDA exchange time within chunk setup and
+the remaining CPU chunk work. Check the exchange field and energy
+density on the small regression meshes with:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/compare-demag.py --exchange
+
+The FlexoMEEnergy model benchmark uses your original MIF as input.
+Use an Oxs build that includes the ``FlexoMEEnergy`` extension:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32
+
+It times CPU, CUDA with CPU exchange, and CUDA with CUDA exchange.
+Copies of the input use a single final archive write and disable
+checkpoints. Each CUDA run is compared against the CPU on final spins,
+simulated time and the energy outputs, including flexomagnetoelectric
+energy. The original MIF is left untouched.
+
 Extensions
 ----------
 

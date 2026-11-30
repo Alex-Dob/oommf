@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Time and compare CPU/CUDA runs of the supplied FlexoMEEnergy model."""
+
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+from benchmark_common import OOMMF, compare, final_row
+
+
+DRIVER = "Oxs_TimeDriver:td:"
+EVOLVER = "Oxs_RungeKuttaEvolve:evolve:"
+EXCHANGE = "Oxs_UniformExchange:exch:"
+FLEXO = "FlexoMEEnergy:flexo:Energy"
+
+
+def replace_one(source, pattern, replacement):
+    result, count = re.subn(pattern, replacement, source, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError(f"Expected one matching block in the supplied model: {pattern}")
+    return result
+
+
+def benchmark_mif(source, demag, exchange, iterations):
+    demag_options = "backend cpu"
+    if demag == "cuda":
+        demag_options = "backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1"
+    source = replace_one(source, r"^[ \t]*Specify Oxs_Demag \{[ \t]*\}[ \t]*$",
+                         "Specify Oxs_Demag {" + demag_options + "}")
+    source = replace_one(source, r"^[ \t]*Specify Oxs_UniformExchange:exch \{",
+                         "Specify Oxs_UniformExchange:exch {\n  backend " + exchange)
+    source = replace_one(source, r'^[ \t]*basename [^\n]+$', "   basename flexo")
+    driver_options = "Specify Oxs_TimeDriver:td {\n   checkpoint_interval -1"
+    if iterations:
+        driver_options += f"\n   total_iteration_limit {iterations}"
+    source = replace_one(source, r"^[ \t]*Specify Oxs_TimeDriver:td \{", driver_options)
+
+    # One archive write per output, identical across variants.
+    source = re.sub(r"^[ \t]*Schedule [^\n]*\n?", "", source, flags=re.MULTILINE)
+    return source.rstrip() + (
+        "\nSchedule DataTable archive Done\n"
+        "Schedule Oxs_TimeDriver:td:Spin archive Done\n"
+    )
+
+
+def run(directory, source, demag, exchange, args):
+    directory.mkdir()
+    model = directory / args.model.name
+    model.write_text(benchmark_mif(source, demag, exchange, args.iterations))
+    console = directory / "console.log"
+    label = f"Demag {demag.upper()}, exchange {exchange.upper()}"
+    print(f"Running {label} with {args.threads} threads...", flush=True)
+    with console.open("w") as log:
+        start = time.perf_counter()
+        result = subprocess.run(
+            ["tclsh", str(OOMMF), "boxsi", "+fg", str(model),
+             "-outdir", str(directory), "-logfile", str(directory / "boxsi.log"),
+             "-threads", str(args.threads), "-exitondone", "1"],
+            cwd=directory, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout,
+        )
+        elapsed = time.perf_counter() - start
+    if result.returncode:
+        log_text = console.read_text()
+        if re.search(r"Unrecognized Specify Block:\s+FlexoMEEnergy:", log_text):
+            raise RuntimeError(f"Oxs does not recognize FlexoMEEnergy. See {console}")
+        raise RuntimeError(f"{label} failed. See {console}")
+
+    (table,) = directory.glob("*.odt")
+    (spin,) = directory.glob("*-Spin-*.omf")
+    data = final_row(table)
+    steps = data[DRIVER + "Iteration"]
+    simulated_time = data[DRIVER + "Simulation time"]
+    rate = data[EVOLVER + "Max dm/dt"]
+    if steps <= 0 or simulated_time <= 0 or FLEXO not in data or not spin.stat().st_size:
+        raise RuntimeError(f"Incomplete results in {directory}")
+    if not args.iterations and not 0 <= rate <= 0.1:
+        raise RuntimeError(f"{label} did not reach 0.1 deg/ns: {rate:g} deg/ns")
+    print(f"{label}: {elapsed:.3f} s wall | {steps:.0f} steps | "
+          f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
+    return elapsed, data, spin
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path, help="path to flexo_test_4nm_E_5e6.mif")
+    parser.add_argument("--threads", type=int, default=32)
+    parser.add_argument("--timeout", type=int, default=3600, help="seconds per run")
+    parser.add_argument("--iterations", type=int, default=0,
+                        help="cap iterations for a short check (default: run to convergence)")
+    parser.add_argument("--exchange", choices=("cpu", "cuda", "both"), default="both")
+    parser.add_argument("--cpu-only", action="store_true")
+    args = parser.parse_args()
+    if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
+        parser.error("threads and timeout must be positive, iterations must be nonnegative")
+
+    source = args.model.read_text(encoding="utf-8-sig")
+    output = Path(tempfile.mkdtemp(prefix="oommf-flexo-", dir=Path.cwd()))
+    print(f"Results: {output}", flush=True)
+    if args.iterations:
+        print(f"Short run with at most {args.iterations} iterations", flush=True)
+    cpu = run(output / "cpu", source, "cpu", "cpu", args)
+    if args.cpu_only:
+        return
+    exchanges = ("cpu", "cuda") if args.exchange == "both" else (args.exchange,)
+    results = {}
+    for exchange in exchanges:
+        cuda = run(output / f"cuda-exchange-{exchange}", source, "cuda", exchange, args)
+        compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+                extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
+        results[exchange] = cuda[0]
+    if len(results) == 2:
+        print(f"CUDA exchange speedup: {results['cpu'] / results['cuda']:.2f}x")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        raise SystemExit(str(error))
