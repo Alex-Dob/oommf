@@ -141,6 +141,21 @@ if {[info exists env(OOMMF_CUDA_HOME)] && $env(OOMMF_CUDA_HOME) ne ""} {
                     -arch=$cuda_arch -c $cuda_source -o $cuda_target]
         }
     }
+    set flexo_dir [file join local flexomeenergy]
+    set flexo_source [file join $flexo_dir flexomeenergy-cuda.cu]
+    if {[file isfile $flexo_source]} {
+        lappend cuda_objects flexomeenergy-cuda-kernels
+        set cuda_target [Platform Objects flexomeenergy-cuda-kernels]
+        MakeRule Define {
+            -targets $cuda_target
+            -dependencies [list [Platform Name] $flexo_source \
+                            [file join $flexo_dir flexomeenergy-cuda-api.h] \
+                            [file join $flexo_dir flexomeenergy-cell.h] \
+                            [file join ext demag-cuda-api.h] makerules.tcl]
+            -script [list Oc_Exec Foreground $cuda_nvcc --std=c++14 -O2 -Iext \
+                    -arch=$cuda_arch -c $flexo_source -o $cuda_target]
+        }
+    }
 }
 
 # pimake tracks source timestamps but not compiler or linker options.
@@ -153,7 +168,7 @@ if {[file exists $cuda_stamp]} {
     close $chan
 }
 if {$cuda_settings ne $previous_cuda_settings} {
-    DeleteFiles {*}[Platform Objects {demag-cuda demag-cuda-kernels uniformexchange-cuda uniformexchange-cuda-kernels}] \
+    DeleteFiles {*}[Platform Objects {demag-cuda demag-cuda-kernels uniformexchange-cuda uniformexchange-cuda-kernels local_flexomeenergy_flexomeenergy-cuda flexomeenergy-cuda-kernels}] \
                 {*}[Platform Executables oxs]
     if {[llength $cuda_settings]} {
         file mkdir [Platform Name]
@@ -298,14 +313,18 @@ unset path
 
 set path [list base ext]
 foreach src $lclsrcs obj $lclobjs {
+    set compile_options {}
+    if {$obj eq "local_flexomeenergy_flexomeenergy-cuda"} {
+        set compile_options $cuda_compile_options
+    }
     MakeRule Define {
         -targets      [Platform Objects $obj]
         -dependencies [concat [list [Platform Name]] \
 		[[CSourceFile New _ $src -inc $path] Dependencies]]
         -script       [format {Platform Compile C++ -opt 1 \
 		-inc [[CSourceFile New _ %s -inc {%s}] DepPath] \
-		-out %s -src %s
-			} $src $path $obj $src]
+		-out %s -src %s %s
+			} $src $path $obj $src $compile_options]
     }
     unset obj
 }
@@ -417,7 +436,7 @@ MakeRule Define {
     -targets            objclean
     -dependencies       {}
     -script             [format {
-       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit demag-cuda-kernels uniformexchange-cuda-kernels}]
+       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit demag-cuda-kernels uniformexchange-cuda-kernels flexomeenergy-cuda-kernels}]
        eval DeleteFiles [Platform Intermediate {%s %s %s %s %s extinit}]
     } $objects $extobjs $lclobjs $pobjs \
       $objects $extobjs $lclobjs $pobjs $executables]

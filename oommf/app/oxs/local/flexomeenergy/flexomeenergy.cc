@@ -1,6 +1,8 @@
 #include <string>
 #include <cstdio>
 #include "flexomeenergy.h"
+#include "flexomeenergy-cell.h"
+#include "oxsprofile.h"
 #include "director.h"
 #include "key.h"
 #include "mesh.h"
@@ -31,6 +33,12 @@ FlexoMEEnergy::FlexoMEEnergy(
     throw Oxs_ExtError(this, "E_field object not found or invalid.");
   }
 
+  const String backend = GetStringInitValue("backend","cpu");
+  if(backend != "cpu" && backend != "cuda") {
+    throw Oxs_ExtError(this,"FlexoMEEnergy backend must be cpu or cuda.");
+  }
+  use_cuda = backend == "cuda";
+  profile = GetIntInitValue("profile",0) != 0;
   VerifyAllInitArgsUsed();
 
   // Настройка выходных данных
@@ -56,11 +64,17 @@ FlexoMEEnergy::FlexoMEEnergy(
 }
 
 FlexoMEEnergy::~FlexoMEEnergy()
-{}
+{
+  if(profile && cuda_calls) {
+    fprintf(stderr,"OXS_FLEXO_CUDA %llu %.17g\n",cuda_calls,cuda_seconds);
+  }
+}
 
 OC_BOOL FlexoMEEnergy::Init()
 {
   mesh_id = 0;
+  polarization_state = 0;
+  cuda_plan.reset();
   polarization.Release();
   polarization_x.Release();
   polarization_y.Release();
@@ -90,6 +104,12 @@ void FlexoMEEnergy::ComputeEnergyChunkInitialize(
     polarization_y.AdjustSize(state.mesh);
     polarization_z.AdjustSize(state.mesh);
     mesh_id = state.mesh->Id();
+    cuda_plan.reset();
+  }
+  if(use_cuda && state.mesh->Size() > 0) {
+    Oxs_ScopedProfile timer(profile ? &cuda_seconds : nullptr);
+    PrepareCuda(state,ocedt);
+    if(profile) ++cuda_calls;
   }
 }
 
@@ -99,7 +119,7 @@ void FlexoMEEnergy::ComputeEnergyChunkFinalize(
   Oc_AlignedVector<Oxs_ComputeEnergyDataThreadedAux>& thread_ocedtaux,
   int number_of_threads) const
 {
-
+  if(use_cuda && state.mesh->Size() > 0) FinalizeCuda(state,thread_ocedtaux[0]);
 }
 
 void FlexoMEEnergy::ComputeEnergyChunk(
@@ -122,6 +142,10 @@ void FlexoMEEnergy::ComputeEnergyChunk(
 
   OC_INDEX size = mesh->Size();
   if (size < 1) return;
+  if(use_cuda) {
+    CopyCudaRange(ocedt,node_start,node_stop);
+    return;
+  }
 
   OC_INDEX xdim = mesh->DimX();
   OC_INDEX ydim = mesh->DimY();
@@ -252,118 +276,20 @@ if (zdim == 1 || (((z == zdim - 1) || (Ms[i+xydim] == 0)) && ((z == 0) || (Ms[i-
         dm_dz = (spin[i+xydim] - spin[i-xydim]) * idz;
       }
 
-      // Дивергенция
-      OC_REAL8m div_m = dm_dx.x + dm_dy.y + dm_dz.z;
-
-      // Ротор
-      ThreeVector rot_m(
-        dm_dy.z - dm_dz.y,
-        dm_dz.x - dm_dx.z,
-        dm_dx.y - dm_dy.x
-      );
-
-      // ===== КОНЕЦ ВЫЧИСЛЕНИЯ ГРАДИЕНТОВ =====
-
-      // ===== ВЫЧИСЛЕНИЕ ПОЛЯРИЗАЦИИ =====
-      ThreeVector m_cross_rotm(
-        m.y * rot_m.z - m.z * rot_m.y,
-        m.z * rot_m.x - m.x * rot_m.z,
-        m.x * rot_m.y - m.y * rot_m.x
-      );
-
-      // Поляризация P = -b1 * m * div(m) - b2 * (m × rot(m))
-      ThreeVector P(
-        -b1 * m.x * div_m - b2 * m_cross_rotm.x,
-        -b1 * m.y * div_m - b2 * m_cross_rotm.y,
-        -b1 * m.z * div_m - b2 * m_cross_rotm.z
-      );
-
-      // Сохраняем поляризацию
+      const ThreeVector P = FlexoMEPolarization(m,dm_dx,dm_dy,dm_dz,b1,b2);
       polarization[i] = P;
       polarization_x[i] = P.x;
       polarization_y[i] = P.y;
       polarization_z[i] = P.z;
 
-      // ===== КОНЕЦ ВЫЧИСЛЕНИЯ ПОЛЯРИЗАЦИИ =====
-
-      // ===== ВЫЧИСЛЕНИЕ ЭФФЕКТИВНОГО ПОЛЯ =====
-      // dE/dmx
-      OC_REAL8m Hx =
-          + (b1 + b2) * E.x * (dm_dy.y + dm_dz.z)                    // (b1+b2)*Ex*(my_y + mz_z)
-          + b2 * m.y * dE_dy.x                                        // b2*my*Ex_y
-          - m.x * (b2 * (dE_dz.z + dE_dy.y) + b1 * dE_dx.x)          // -mx*(b2*(Ez_z+Ey_y) + b1*Ex_x)
-          - b1 * m.y * dE_dx.y                                        // -b1*my*Ey_x
-          + m.z * (b2 * dE_dz.x - b1 * dE_dx.z)                      // +mz*(b2*Ex_z - b1*Ez_x)
-          - (b1 + b2) * E.y * dm_dx.y                                 // -(b1+b2)*Ey*my_x
-          - (b1 + b2) * E.z * dm_dx.z;                                // -(b1+b2)*Ez*mz_x
-
-      // dE/dmy
- OC_REAL8m Hy =
-          + b1 * (E.y * dm_dz.z                                    // b1*Ey*mz_z
-                  - m.x * dE_dy.x                                   // - b1*mx*Ex_y
-                  - E.x * dm_dy.x - E.z * dm_dy.z)                 // - b1*Ex*mx_y - b1*Ez*mz_y
-          + m.z * (b2 * dE_dz.y - b1 * dE_dy.z)                   // + mz*(b2*Ey_z - b1*Ez_y)
-          - m.y * (b1 * dE_dy.y + b2 * (dE_dz.z + dE_dx.x))       // - my*(b1*Ey_y + b2*(Ez_z+Ex_x))
-          + b2 * (E.y * dm_dz.z - E.x * dm_dy.x - E.z * dm_dy.z   // + b2*(Ey*mz_z - Ex*mx_y - Ez*mz_y
-                  + m.x * dE_dx.y)                                  //       + mx*Ey_x)
-          + (b1 + b2) * E.y * dm_dx.x;                             // + (b1+b2)*Ey*mx_x
-
-      // dE/dmz
-      OC_REAL8m Hz =
-          - b1 * m.z * dE_dz.z                                        // -b1*mz*Ez_z
-          - (b1 + b2) * E.x * dm_dz.x                                 // -(b1+b2)*Ex*mx_z
-          - (b1 + b2) * E.y * dm_dz.y                                 // -(b1+b2)*Ey*my_z
-          - b2 * m.z * dE_dy.y                                        // -b2*mz*Ey_y
-          + m.y * (-b1 * dE_dz.y + b2 * dE_dy.z)                     // +my*(-b1*Ey_z + b2*Ez_y)
-          + (b1 + b2) * E.z * dm_dy.y                                 // +(b1+b2)*Ez*my_y
-          - b2 * m.z * dE_dx.x                                        // -b2*mz*Ex_x
-          + m.x * (-b1 * dE_dz.x + b2 * dE_dx.z)                     // +mx*(-b1*Ex_z + b2*Ez_x)
-          + (b1 + b2) * E.z * dm_dx.x;                                // +(b1+b2)*Ez*mx_x
-
-    // Учитываем граничные условия на поверхности
-      ThreeVector normal(0, 0, 0);
-     if (x == 0 || Ms[i-1] == 0) {
-       normal += ThreeVector (-1, 0, 0);
-      }
-     if (x == xdim-1 || Ms[i+1] == 0) {
-       normal += ThreeVector (1, 0, 0);
-      }
-     if (y == 0 || Ms[i-xdim] == 0) {
-       normal += ThreeVector (0, -1, 0);
-      }
-     if (y == ydim-1 || Ms[i+xdim] == 0) {
-       normal += ThreeVector (0, 1, 0);
-      }
-     if (z == 0 || Ms[i-xydim] == 0) {
-       normal += ThreeVector (0, 0, -1);
-      }
-     if (z == zdim-1 || Ms[i+xydim] == 0) {
-       normal += ThreeVector (0, 0, 1);
-      }
-    if (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z > 0) {
-
-      Hx += b1*(normal.x * idx1 * E.x * m.x + normal.x * idx1 * E.y * m.y +
-            normal.x * idx1 * E.z * m.z) +
-            b2*(normal.y * idy1 * E.y *m.x + normal.z * idz1 * E.z * m.x -
-            E.x * (normal.y * idy1 * m.y + normal.z * idz1 * m.z));
-      Hy += b2 * (-normal.x * idx1 * E.y * m.x + normal.x * idx1 * E.x * m.y +
-            normal.z * idz1 * E.z * m.y - normal.z * idz1 * E.y * m.z) +
-            b1 * (normal.y * idy1 * E.x * m.x + normal.y * idy1 * E.y * m.y +
-            normal.y * idy1 * E.z * m.z);
-      Hz += b2 * (-normal.x * idx1 * E.z * m.x - normal.y * idy1 * E.z * m.y +
-            normal.x * idx1 * E.x * m.z + normal.y * idy1 * E.y * m.z) +
-            b1 * (normal.z * idz1 * E.x * m.x + normal.z * idz1 * E.y * m.y +
-            normal.z * idz1 * E.z * m.z);
-      }
-      ThreeVector H_eff(Hx, Hy, Hz);
-      // ===== КОНЕЦ ВЫЧИСЛЕНИЯ ЭФФЕКТИВНОГО ПОЛЯ =====
-
-      // ===== ЭНЕРГИЯ =====
-      OC_REAL8m Edotm = E.x * m.x + E.y * m.y + E.z * m.z;
-      OC_REAL8m Edot_mcrossrotm = E.x * m_cross_rotm.x + E.y * m_cross_rotm.y + E.z * m_cross_rotm.z;
-      OC_REAL8m ei = (b1 * Edotm * div_m + b2 * Edot_mcrossrotm);
-
-      // ===== КОНЕЦ ЭНЕРГИИ =====
+      const ThreeVector normal(
+          ((x == xdim-1 || Ms[i+1] == 0) ? 1. : 0.) - ((x == 0 || Ms[i-1] == 0) ? 1. : 0.),
+          ((y == ydim-1 || Ms[i+xdim] == 0) ? 1. : 0.) - ((y == 0 || Ms[i-xdim] == 0) ? 1. : 0.),
+          ((z == zdim-1 || Ms[i+xydim] == 0) ? 1. : 0.) - ((z == 0 || Ms[i-xydim] == 0) ? 1. : 0.));
+      ThreeVector H_eff;
+      OC_REAL8m ei;
+      FlexoMECell(m,E,dm_dx,dm_dy,dm_dz,dE_dx,dE_dy,dE_dz,normal,
+                   idx1,idy1,idz1,b1,b2,H_eff,ei);
 
       energy_sum += ei;
       if (ocedt.energy) (*ocedt.energy)[i] = ei;
@@ -394,8 +320,46 @@ if (zdim == 1 || (((z == zdim - 1) || (Ms[i+xydim] == 0)) && ((z == 0) || (Ms[i-
   ocedtaux.energy_total_accum += energy_sum * cell_volume;
 }
 
+// GPU energy evaluations do not transfer polarization. Compute it for the
+// requested state only when an output actually asks for it.
+void FlexoMEEnergy::EnsurePolarization(const Oxs_SimState& state)
+{
+  if(!use_cuda || polarization_state == state.Id()) return;
+  const auto* mesh = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
+  if(!mesh) throw Oxs_ExtError(this,"Only RectangularMesh is supported.");
+  polarization.AdjustSize(mesh);
+  polarization_x.AdjustSize(mesh);
+  polarization_y.AdjustSize(mesh);
+  polarization_z.AdjustSize(mesh);
+  const auto& ms = *state.Ms;
+  const auto& spin = state.spin;
+  const OC_INDEX nx = mesh->DimX(), ny = mesh->DimY(), nz = mesh->DimZ();
+  const OC_INDEX xy = nx*ny;
+  const OC_REAL8m ix=1./mesh->EdgeLengthX(), iy=1./mesh->EdgeLengthY(), iz=1./mesh->EdgeLengthZ();
+  for(OC_INDEX i=0;i<mesh->Size();++i) {
+    ThreeVector p(0,0,0);
+    if(ms[i] != 0.0) {
+      OC_INDEX x,y,z;
+      mesh->GetCoords(i,x,y,z);
+      p = FlexoMEPolarization(spin[i],
+            FlexoMEDifference<ThreeVector>(spin,i,OC_INDEX(1),x>0 && ms[i-1]!=0,
+                                           x+1<nx && ms[i+1]!=0,ix),
+            FlexoMEDifference<ThreeVector>(spin,i,nx,y>0 && ms[i-nx]!=0,
+                                           y+1<ny && ms[i+nx]!=0,iy),
+            FlexoMEDifference<ThreeVector>(spin,i,xy,z>0 && ms[i-xy]!=0,
+                                           z+1<nz && ms[i+xy]!=0,iz),b1,b2);
+    }
+    polarization[i] = p;
+    polarization_x[i] = p.x;
+    polarization_y[i] = p.y;
+    polarization_z[i] = p.z;
+  }
+  polarization_state = state.Id();
+}
+
 void FlexoMEEnergy::UpdateDerivedOutputs(const Oxs_SimState& state)
 {
+  EnsurePolarization(state);
 const Oxs_Mesh* mesh = state.mesh;
 Px_output.cache.value = 0.0;
 Py_output.cache.value = 0.0;
@@ -426,12 +390,14 @@ P_total_output.cache.state_id = state.Id();
 }
 void FlexoMEEnergy::FillPolarizationVectorOutput(const Oxs_SimState& state)
 {
+  EnsurePolarization(state);
   P_vector_output.cache.state_id = 0;
   P_vector_output.cache.value = polarization;
   P_vector_output.cache.state_id = state.Id();
 }
 void FlexoMEEnergy::FillIntegralPolarizationOutput(const Oxs_SimState& state)
 {
+  EnsurePolarization(state);
   // Вычисляем интегральную поляризацию
   ThreeVector P_int(0., 0., 0.);
   const Oxs_Mesh* mesh = state.mesh;

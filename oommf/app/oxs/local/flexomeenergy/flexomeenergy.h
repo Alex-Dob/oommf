@@ -1,6 +1,8 @@
 #ifndef _FLEXOMEENERGY_H
 #define _FLEXOMEENERGY_H
 
+#include <memory>
+
 #include "oc.h"
 #include "director.h"
 #include "chunkenergy.h"
@@ -12,6 +14,8 @@
 #include "scalarfield.h"
 #include "output.h"
 
+class FlexoMECuda;
+
 class FlexoMEEnergy : public Oxs_ChunkEnergy {
 private:
   Oxs_OwnedPointer<Oxs_VectorField> E_field;  // электрическое поле
@@ -20,6 +24,16 @@ private:
   OC_REAL8m b2;  // константа b2
 
   mutable OC_UINT4m mesh_id;
+  bool use_cuda = false;
+  bool profile = false;
+  mutable double cuda_seconds = 0.0;
+  mutable unsigned long long cuda_calls = 0;
+  mutable OC_UINT4m polarization_state = 0;
+  mutable std::shared_ptr<FlexoMECuda> cuda_plan;
+  void PrepareCuda(const Oxs_SimState&, const Oxs_ComputeEnergyDataThreaded&) const;
+  void CopyCudaRange(Oxs_ComputeEnergyDataThreaded&, OC_INDEX, OC_INDEX) const;
+  void FinalizeCuda(const Oxs_SimState&, Oxs_ComputeEnergyDataThreadedAux&) const;
+  void EnsurePolarization(const Oxs_SimState&);
 
   // Массивы для хранения поляризации (на каждой итерации)
   mutable Oxs_MeshValue<ThreeVector> polarization;

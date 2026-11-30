@@ -116,6 +116,10 @@ def report_profile(backend, elapsed, logfile):
         (cuda_exchange,) = profile_values(console, "OXS_EXCHANGE_CUDA", 1)
         print(f"      CUDA exchange inside worker setup: {cuda_exchange:.3f} s")
         exchange_label = "Exchange output accumulation"
+    if "OXS_FLEXO_CUDA " in console:
+        flexo_calls, flexo_seconds = profile_values(console, "OXS_FLEXO_CUDA", 2)
+        print(f"      CUDA flexo inside worker setup: {flexo_seconds:.3f} s "
+              f"({int(flexo_calls)} calls)")
     print(f"  {exchange_label}: {exchange:.3f} worker-s ({int(exchange_calls)} evaluations, "
           "sum across threads)")
     if backend == "cuda":

@@ -316,6 +316,23 @@ With ``--time-ns``, both runs must reach the same physical time before
 their final spins are compared. An iteration cap can end at different
 physical times because Runge–Kutta chooses its time steps adaptively.
 
+To isolate the CUDA implementation of ``FlexoMEEnergy``, hold demag
+and exchange fixed and compare both flexo backends at the same time:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cpu --flexo both --time-ns 1.92
+
+``FlexoMEEnergy`` defaults to its CPU backend. Set ``backend cuda``
+in its MIF block to opt in. The CUDA implementation uses the same
+cell formulas and surface differences as the CPU implementation.
+It caches the electric field and material arrays on the device and
+returns the requested energy, field and torque outputs. Polarization
+is evaluated on demand for the requested state. Use ``--profile`` to
+see CUDA flexo time inside energy worker setup.
+
 Extensions
 ----------
 
