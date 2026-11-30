@@ -27,6 +27,7 @@
 /// also common single/multi-threaded code at bottom of this file.
 
 #include <cassert>
+#include <chrono>
 #include <string>
 
 #include "nb.h"
@@ -84,7 +85,7 @@ Oxs_Demag::Oxs_Demag(
 #else
     MaxThreadCount(Oc_GetMaxThreadCount()),
 #endif
-    embed_block_size(0), use_cuda(false)
+    embed_block_size(0), use_cuda(false), benchmark(false)
 {
   // Asymptotic_order is the order of the absolute error in the
   // asymptotic approximation.  Supported values are 5, 7, 9, and 11,
@@ -152,6 +153,7 @@ Oxs_Demag::Oxs_Demag(
   /// fmt is an optional printf-style format; the default value for fmt
   /// is %.16e.
 
+  benchmark = GetIntInitValue("benchmark",0) != 0;
   const String backend = GetStringInitValue("backend","cpu");
   if(backend == "cuda") {
     use_cuda = true;
@@ -171,6 +173,10 @@ Oxs_Demag::Oxs_Demag(
 }
 
 Oxs_Demag::~Oxs_Demag() {
+  if(benchmark && benchmark_calls > 0) {
+    fprintf(stderr,"OXS_DEMAG_BENCHMARK %llu %.17g\n",
+            benchmark_calls,benchmark_seconds);
+  }
 #if REPORT_TIME
   const char* prefix="      subtime ...";
   inittime.Print(stderr,prefix,InstanceName());
@@ -216,6 +222,29 @@ OC_BOOL Oxs_Demag::Init()
   energy_density_error_estimate = -1;
   ReleaseMemory();
   return Oxs_Energy::Init();
+}
+
+void Oxs_Demag::ComputeEnergy(const Oxs_SimState& state,
+                              Oxs_ComputeEnergyData& oced) const
+{
+  if(!benchmark) {
+    ComputeEnergyInternal(state,oced);
+    return;
+  }
+
+  // Exclude coefficient construction, CUDA plan setup and initial calls.
+  if(mesh_id != state.mesh->Id()) benchmark_warmup = 3;
+  if(benchmark_warmup > 0) {
+    ComputeEnergyInternal(state,oced);
+    --benchmark_warmup;
+    return;
+  }
+
+  const auto start = std::chrono::steady_clock::now();
+  ComputeEnergyInternal(state,oced);
+  benchmark_seconds += std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - start).count();
+  ++benchmark_calls;
 }
 
 void Oxs_Demag::ReleaseMemory() const
@@ -1155,7 +1184,7 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
 #endif // REPORT_TIME
 }
 
-void Oxs_Demag::ComputeEnergy
+void Oxs_Demag::ComputeEnergyInternal
 (const Oxs_SimState& state,
  Oxs_ComputeEnergyData& oced
  ) const

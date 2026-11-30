@@ -121,6 +121,21 @@ Run ``make test-cuda-demag`` to compare field and energy-density outputs
 with the CPU backend for a 3D mesh, a periodic film, and a mesh with a
 singleton x dimension.
 
+Run ``make benchmark-cuda-demag`` on a GPU node to measure acceleration.
+The benchmark reports CPU and CUDA wall time in milliseconds per demag
+call and the CPU/CUDA ratio. It skips the first three calls per run,
+including tensor construction and CUDA plan setup. Timed calls include
+transfers and CPU-side energy and torque calculations. The benchmark
+reports the median of the run means and counts the timed calls.
+
+Set the CPU thread count to match the resources allocated to your job.
+You can also choose the mesh sizes and number of runs.
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-demag.py \
+       --threads 8 --sizes 128x128x1 256x256x1 64x64x32 --repeats 5
+
 Extensions
 ----------
 

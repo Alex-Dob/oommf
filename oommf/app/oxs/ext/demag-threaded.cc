@@ -2932,7 +2932,7 @@ void _Oxs_DemagFFTyzConvolveThread::Cmd(int threadnumber, void* /* data */)
   StopTimer(0);
 }
 
-void Oxs_Demag::ComputeEnergy
+void Oxs_Demag::ComputeEnergyInternal
 (const Oxs_SimState& state,
  Oxs_ComputeEnergyData& oced
  ) const

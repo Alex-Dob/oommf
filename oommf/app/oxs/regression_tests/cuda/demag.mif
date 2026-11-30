@@ -6,6 +6,7 @@ Parameter ny 4
 Parameter nz 2
 Parameter periodic none
 Parameter zero_self_demag 0
+Parameter iterations 0
 
 RandomSeed 7
 SetOptions {
@@ -27,17 +28,25 @@ if {$periodic eq "none"} {
   Specify Oxs_PeriodicRectangularMesh:mesh [concat $mesh_args [list periodic $periodic]]
 }
 
-Specify Oxs_Demag [subst {backend $backend zero_self_demag $zero_self_demag}]
+set benchmark [expr {$iterations > 0}]
+Specify Oxs_Demag [subst {
+  backend $backend
+  zero_self_demag $zero_self_demag
+  benchmark $benchmark
+}]
 Specify Oxs_CGEvolve:evolve {}
-Specify Oxs_MinDriver {
+Specify Oxs_MinDriver [subst {
   evolver :evolve
   mesh :mesh
   Ms {Oxs_RandomScalarField {range_min 0 range_max 8e5 cache_grid :mesh}}
   m0 {Oxs_RandomVectorField {min_norm 1 max_norm 1 cache_grid :mesh}}
-  stopping_mxHxm 1e20
+  stopping_mxHxm [expr {$benchmark ? 0 : 1e20}]
+  total_iteration_limit $iterations
   checkpoint_interval -1
-}
+}]
 
-Destination archive mmArchive
-Schedule Oxs_Demag::Field archive Done
-Schedule {Oxs_Demag::Energy density} archive Done
+if {!$benchmark} {
+  Destination archive mmArchive
+  Schedule Oxs_Demag::Field archive Done
+  Schedule {Oxs_Demag::Energy density} archive Done
+}

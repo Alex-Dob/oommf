@@ -299,6 +299,12 @@ private:
   String saveN_fmt;  // File format for saveN
 
   bool use_cuda;
+  bool benchmark;
+  mutable unsigned int benchmark_warmup = 0;
+  mutable unsigned long long benchmark_calls = 0;
+  mutable double benchmark_seconds = 0.0;
+  void ComputeEnergyInternal(const Oxs_SimState& state,
+                             Oxs_ComputeEnergyData& oced) const;
   mutable std::shared_ptr<Oxs_DemagCuda> cuda_demag;
   void ComputeEnergyCuda(const Oxs_SimState& state,
                          Oxs_ComputeEnergyData& oced) const;
