@@ -75,8 +75,9 @@ Specify Oxs_UniformExchange [subst {
 
 Parameter demag_backend cpu
 Parameter cuda_pinned 0
+Parameter cuda_host_threads 1
 Specify Oxs_Demag [list backend $demag_backend profile $demag_profile \
-                        cuda_pinned $cuda_pinned]
+                        cuda_pinned $cuda_pinned cuda_host_threads $cuda_host_threads]
 
 if {$initproblem} {
     Specify Oxs_CGEvolve {}

@@ -2,21 +2,48 @@
 
 #ifdef OOMMF_DEMAG_CUDA
 
+#include <algorithm>
 #include <chrono>
 #include <climits>
 #include <vector>
 
 #include "demag-cuda-api.h"
+#include "oxsthread.h"
 
 OC_USE_STRING;
+
+namespace {
+
+template<class Function>
+class DemagHostRanges : public Oxs_ThreadRunObj {
+public:
+  DemagHostRanges(OC_INDEX size, int threads, const Function& function)
+    : block(size/threads), remainder(size%threads), work(function) {}
+
+  void Cmd(int thread, void*) override
+  {
+    const OC_INDEX index = thread;
+    const OC_INDEX start = index*block + std::min(index,remainder);
+    work(thread,start,start+block+(index<remainder));
+  }
+
+private:
+  const OC_INDEX block, remainder;
+  const Function& work;
+};
+
+} // namespace
 
 class Oxs_DemagCuda {
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
-                bool profile, bool pinned)
-    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(pinned ? 0 : 3*size)
+                bool profile, bool pinned, int requested_threads)
+    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(pinned ? 0 : 3*size),
+      host_threads(static_cast<int>(std::min<size_t>(
+          size,std::min(requested_threads,Oc_GetMaxThreadCount())))),
+      energy_sums(host_threads)
   {
     char error[512] = {};
     plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,error,sizeof(error)));
@@ -38,11 +65,13 @@ public:
                                     : buffer.data();
     double* const y = x + size;
     double* const z = y + size;
-    for(OC_INDEX i=0; i<size; ++i) {
-      x[i] = Ms[i]*spin[i].x;
-      y[i] = Ms[i]*spin[i].y;
-      z[i] = Ms[i]*spin[i].z;
-    }
+    RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
+      for(OC_INDEX i=first; i<last; ++i) {
+        x[i] = Ms[i]*spin[i].x;
+        y[i] = Ms[i]*spin[i].y;
+        z[i] = Ms[i]*spin[i].z;
+      }
+    });
 
     if(timing) {
       const auto now = Clock::now();
@@ -60,19 +89,25 @@ public:
       timing->apply_seconds += std::chrono::duration<double>(now - start).count();
       start = now;
     }
-    Oxs_Energy::SUMTYPE sum = 0.0;
-    for(OC_INDEX i=0; i<size; ++i) {
-      const ThreeVector field(x[i],y[i],z[i]);
-      const ThreeVector torque = spin[i]^field;
-      const OC_REAL8m energy = -0.5 * MU0 * Ms[i] * (spin[i]*field);
-      sum += energy;
-      if(oced.H)                 (*oced.H)[i] = field;
-      if(oced.H_accum)     (*oced.H_accum)[i] += field;
-      if(oced.energy)       (*oced.energy)[i] = energy;
-      if(oced.energy_accum) (*oced.energy_accum)[i] += energy;
-      if(oced.mxH)             (*oced.mxH)[i] = torque;
-      if(oced.mxH_accum) (*oced.mxH_accum)[i] += torque;
-    }
+    RunHostRanges(size,[&](int thread, OC_INDEX first, OC_INDEX last) {
+      Oxs_Energy::SUMTYPE sum = 0.0;
+      for(OC_INDEX i=first; i<last; ++i) {
+        const ThreeVector field(x[i],y[i],z[i]);
+        const ThreeVector torque = spin[i]^field;
+        const OC_REAL8m energy = -0.5 * MU0 * Ms[i] * (spin[i]*field);
+        sum += energy;
+        if(oced.H)                 (*oced.H)[i] = field;
+        if(oced.H_accum)     (*oced.H_accum)[i] += field;
+        if(oced.energy)       (*oced.energy)[i] = energy;
+        if(oced.energy_accum) (*oced.energy_accum)[i] += energy;
+        if(oced.mxH)             (*oced.mxH)[i] = torque;
+        if(oced.mxH_accum) (*oced.mxH_accum)[i] += torque;
+      }
+      energy_sums[thread] = sum;
+    });
+    // Combine compensated sums in fixed block order.
+    Oxs_Energy::SUMTYPE sum = energy_sums.front();
+    for(int thread=1; thread<host_threads; ++thread) sum += energy_sums[thread];
     oced.energy_sum = sum * state.mesh->Volume(0);
     oced.pE_pt = 0.0;
     if(timing) {
@@ -81,8 +116,22 @@ public:
   }
 
 private:
+  template<class Function>
+  void RunHostRanges(OC_INDEX size, const Function& work)
+  {
+    if(host_threads == 1) {
+      work(0,0,size);
+    } else {
+      DemagHostRanges<Function> ranges(size,host_threads,work);
+      host_tree.RunOnThreadRange(0,host_threads-1,ranges,nullptr);
+    }
+  }
+
   std::unique_ptr<Oxs_CudaDemagPlan,decltype(&Oxs_CudaDemagDestroy)> plan;
   std::vector<double> buffer;
+  const int host_threads;
+  std::vector<Oxs_Energy::SUMTYPE> energy_sums;
+  Oxs_ThreadTree host_tree;
 };
 
 void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
@@ -125,7 +174,8 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
         }
       }
     }
-    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,profile,cuda_pinned);
+    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,
+                                                   profile,cuda_pinned,cuda_host_threads);
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);

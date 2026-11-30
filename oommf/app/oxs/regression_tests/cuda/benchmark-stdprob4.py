@@ -75,7 +75,7 @@ def report_profile(backend, elapsed, logfile):
                 print(f"    {label:<23} {value:8.3f} s  {1e3 * value / calls:8.4f} ms/call")
 
 
-def run(directory, backend, args, *, pinned=False):
+def run(directory, backend, args, *, pinned=False, host_threads=1):
     directory.mkdir()
     parameters = f"demag_backend {backend} checkpoint_interval -1"
     if args.profile:
@@ -86,7 +86,9 @@ def run(directory, backend, args, *, pinned=False):
         parameters += " cuda_pinned 1"
     label = backend.upper()
     if backend == "cuda":
-        label += " (pinned)" if pinned else " (pageable)"
+        parameters += f" cuda_host_threads {host_threads}"
+        buffer = "pinned" if pinned else "pageable"
+        label += f" ({buffer}, {host_threads} demag host threads)"
     console = directory / "console.log"
     print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
@@ -169,11 +171,16 @@ def main():
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--cuda-buffer", choices=("pageable", "pinned", "both"),
                         default="pageable", help="host transfer buffer (default: pageable)")
+    parser.add_argument("--cuda-host-threads", type=int, nargs="+", default=[1],
+                        help="demag host thread counts to compare (default: 1)")
     parser.add_argument("--profile", action="store_true",
                         help="report demag phases using instrumented runs")
     args = parser.parse_args()
     if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
+    if any(not 1 <= count <= args.threads for count in args.cuda_host_threads):
+        parser.error("CUDA host thread counts must be between 1 and --threads")
+    host_counts = list(dict.fromkeys(args.cuda_host_threads))
     output = Path(tempfile.mkdtemp(prefix="oommf-stdprob4-", dir=Path.cwd()))
     print(f"Results: {output}", flush=True)
     if args.iterations:
@@ -186,12 +193,22 @@ def main():
     buffers = ("pageable", "pinned") if args.cuda_buffer == "both" else (args.cuda_buffer,)
     results = {}
     for buffer in buffers:
-        cuda = run(output / f"cuda-{buffer}", "cuda", args, pinned=(buffer == "pinned"))
-        compare(cpu, cuda, profile=args.profile)
-        results[buffer] = cuda[0]
-    if len(results) == 2 and not args.profile:
-        print(f"Pinned-buffer speedup: {results['pageable'] / results['pinned']:.2f}x "
-              "pageable/pinned")
+        for count in host_counts:
+            directory = output / f"cuda-{buffer}-host{count}"
+            cuda = run(directory, "cuda", args, pinned=(buffer == "pinned"), host_threads=count)
+            compare(cpu, cuda, profile=args.profile)
+            results[buffer, count] = cuda[0]
+    if not args.profile:
+        for count in host_counts:
+            if len(buffers) == 2:
+                speedup = results["pageable", count] / results["pinned", count]
+                print(f"Pinned-buffer speedup ({count} host threads): {speedup:.2f}x pageable/pinned")
+        if 1 in host_counts:
+            for buffer in buffers:
+                for count in host_counts:
+                    if count != 1:
+                        speedup = results[buffer, 1] / results[buffer, count]
+                        print(f"Demag host threading speedup ({buffer}, 1 vs {count}): {speedup:.2f}x")
 
 
 if __name__ == "__main__":

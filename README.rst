@@ -186,6 +186,21 @@ runs with it to inspect the timing breakdown. The default buffer is
 pageable. Select ``cuda_pinned 1`` in an ``Oxs_Demag`` block to opt in
 when using ``backend cuda`` outside the benchmark.
 
+To compare CPU thread counts for packing magnetization and computing
+energy and torque around the CUDA call, hold the buffer type and the
+simulation thread count fixed:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer pinned --cuda-host-threads 1 2 4 8
+
+Each CUDA result is checked against the same CPU reference. Add
+``--profile`` to inspect packing and postprocessing times. In an
+``Oxs_Demag`` block, ``cuda_host_threads`` sets the maximum number
+of threads for those two phases, including the calling thread. The
+default is one. The CUDA calls stay on the calling thread.
+
 Extensions
 ----------
 

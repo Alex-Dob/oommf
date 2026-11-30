@@ -156,6 +156,10 @@ Oxs_Demag::Oxs_Demag(
   profile = GetIntInitValue("profile",0) != 0;
   benchmark = GetIntInitValue("benchmark",0) != 0 || profile;
   cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
+  cuda_host_threads = GetIntInitValue("cuda_host_threads",1);
+  if(cuda_host_threads < 1) {
+    throw Oxs_ExtError(this,"cuda_host_threads must be positive.");
+  }
   const String backend = GetStringInitValue("backend","cpu");
   if(backend == "cuda") {
     use_cuda = true;

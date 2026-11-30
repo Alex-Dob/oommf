@@ -301,6 +301,7 @@ private:
 
   bool use_cuda;
   bool cuda_pinned = false;
+  int cuda_host_threads = 1;
   bool benchmark;
   bool profile;
   mutable Oxs_CudaDemagTiming cuda_timing;
