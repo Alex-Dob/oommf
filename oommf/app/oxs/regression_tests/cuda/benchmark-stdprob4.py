@@ -49,6 +49,17 @@ def report_profile(backend, elapsed, logfile):
     print(f"  Steady-state demag: {demag:.3f} s ({100 * demag / elapsed:.1f}% of wall, "
           f"{int(calls)} calls)")
     print(f"  Other wall time (including setup and warm-up): {elapsed - demag:.3f} s")
+    steps, rk, energy_calls, energy, step_energy = profile_values(console, "OXS_RK_PROFILE", 5)
+    exchange_calls, exchange = profile_values(console, "OXS_EXCHANGE_PROFILE", 2)
+    if min(steps, energy_calls, exchange_calls) < 1 or not 0 <= step_energy <= min(rk, energy):
+        raise RuntimeError(f"Invalid Runge–Kutta or exchange timing in {logfile}")
+    print(f"  Runge–Kutta step attempts: {rk:.3f} s ({int(steps)} attempts, "
+          f"{step_energy:.3f} s in energy evaluations)")
+    print(f"  Runge–Kutta steps excluding energy evaluations: {rk - step_energy:.3f} s")
+    print(f"  Energy evaluations: {energy:.3f} s ({int(energy_calls)} calls, "
+          "includes demag and exchange)")
+    print(f"  Exchange kernel: {exchange:.3f} worker-s ({int(exchange_calls)} evaluations, "
+          "sum across threads)")
     if backend == "cuda":
         phases = profile_values(console, "OXS_DEMAG_CUDA_PROFILE", 10)
         groups = (
@@ -64,15 +75,20 @@ def report_profile(backend, elapsed, logfile):
                 print(f"    {label:<23} {value:8.3f} s  {1e3 * value / calls:8.4f} ms/call")
 
 
-def run(directory, backend, args):
+def run(directory, backend, args, *, pinned=False):
     directory.mkdir()
     parameters = f"demag_backend {backend} checkpoint_interval -1"
     if args.profile:
         parameters += " demag_profile 1"
     if args.iterations:
         parameters += f" til {args.iterations}"
+    if pinned:
+        parameters += " cuda_pinned 1"
+    label = backend.upper()
+    if backend == "cuda":
+        label += " (pinned)" if pinned else " (pageable)"
     console = directory / "console.log"
-    print(f"Running {backend.upper()} with {args.threads} threads...", flush=True)
+    print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
         start = time.perf_counter()
         status = subprocess.run(
@@ -98,7 +114,7 @@ def run(directory, backend, args):
         raise RuntimeError(f"{backend} produced an incomplete result. See {directory}")
     if not args.iterations and not 0 <= rate <= 0.01:
         raise RuntimeError(f"{backend} did not reach the relaxation criterion: {rate:g} deg/ns")
-    print(f"{backend.upper():4} {elapsed:.3f} s wall | {iteration:.0f} steps | "
+    print(f"{label:4} {elapsed:.3f} s wall | {iteration:.0f} steps | "
           f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
     if args.profile:
         report_profile(backend, elapsed, console)
@@ -151,6 +167,8 @@ def main():
     parser.add_argument("--iterations", type=int, default=0,
                         help="cap iterations for a short check (default: run to convergence)")
     parser.add_argument("--cpu-only", action="store_true")
+    parser.add_argument("--cuda-buffer", choices=("pageable", "pinned", "both"),
+                        default="pageable", help="host transfer buffer (default: pageable)")
     parser.add_argument("--profile", action="store_true",
                         help="report demag phases using instrumented runs")
     args = parser.parse_args()
@@ -163,8 +181,17 @@ def main():
     if args.profile:
         print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
     cpu = run(output / "cpu", "cpu", args)
-    if not args.cpu_only:
-        compare(cpu, run(output / "cuda", "cuda", args), profile=args.profile)
+    if args.cpu_only:
+        return
+    buffers = ("pageable", "pinned") if args.cuda_buffer == "both" else (args.cuda_buffer,)
+    results = {}
+    for buffer in buffers:
+        cuda = run(output / f"cuda-{buffer}", "cuda", args, pinned=(buffer == "pinned"))
+        compare(cpu, cuda, profile=args.profile)
+        results[buffer] = cuda[0]
+    if len(results) == 2 and not args.profile:
+        print(f"Pinned-buffer speedup: {results['pageable'] / results['pinned']:.2f}x "
+              "pageable/pinned")
 
 
 if __name__ == "__main__":

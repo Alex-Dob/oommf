@@ -164,8 +164,27 @@ and integration. The CUDA profile shows host packing, the CUDA call with
 waits, and host energy and torque calculations. CUDA events break down
 the CUDA call into transfers, padding, cuFFT, spectral multiplication
 and cropping. The event intervals are nested inside the CUDA call's host
-wall time and can include scheduling gaps. Use the run without
-``--profile`` to measure end-to-end speedup.
+wall time and can include scheduling gaps.
+
+The same report measures Runge–Kutta step attempts (including retries),
+their time excluding energy evaluations, and the total time spent in
+energy evaluations. The exchange kernel is measured in worker-seconds
+summed across participating threads. That number overlaps the energy
+evaluation timing and cannot be added to the wall time.
+
+To compare the standard host buffer with a reusable page-locked CUDA
+host buffer, run the same model in both modes:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer both
+
+This compares both CUDA results against the CPU, then reports the
+pageable/pinned speedup. Use runs without ``--profile`` for speedup and
+runs with it to inspect the timing breakdown. The default buffer is
+pageable. Select ``cuda_pinned 1`` in an ``Oxs_Demag`` block to opt in
+when using ``backend cuda`` outside the benchmark.
 
 Extensions
 ----------

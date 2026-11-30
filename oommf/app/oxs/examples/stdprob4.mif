@@ -66,14 +66,17 @@ Parameter Akernel 6ngbr
 ## One of 6ngbr, 6ngbrfree, 6ngbralt, 12ngbr, 12ngbrfree,
 ## 12ngbrmirror, or 26ngbr
 
+Parameter demag_profile 0
 Specify Oxs_UniformExchange [subst {
   A  13E-12
   kernel $Akernel
+  profile $demag_profile
 }]
 
 Parameter demag_backend cpu
-Parameter demag_profile 0
-Specify Oxs_Demag [list backend $demag_backend profile $demag_profile]
+Parameter cuda_pinned 0
+Specify Oxs_Demag [list backend $demag_backend profile $demag_profile \
+                        cuda_pinned $cuda_pinned]
 
 if {$initproblem} {
     Specify Oxs_CGEvolve {}
@@ -114,6 +117,7 @@ if {$initproblem} {
           energy_precision    -1
           max_timestep        $max_timestep
           method $solver
+          profile $demag_profile
        }]
     }
     if {![string match {} $til]} {

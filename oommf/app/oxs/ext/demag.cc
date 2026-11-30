@@ -155,6 +155,7 @@ Oxs_Demag::Oxs_Demag(
 
   profile = GetIntInitValue("profile",0) != 0;
   benchmark = GetIntInitValue("benchmark",0) != 0 || profile;
+  cuda_pinned = GetIntInitValue("cuda_pinned",0) != 0;
   const String backend = GetStringInitValue("backend","cpu");
   if(backend == "cuda") {
     use_cuda = true;

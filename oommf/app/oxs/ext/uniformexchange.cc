@@ -19,6 +19,7 @@
 #include "threevector.h"
 #include "rectangularmesh.h"
 #include "uniformexchange.h"
+#include "oxsprofile.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
 OC_USE_STRING;
@@ -111,6 +112,7 @@ Oxs_UniformExchange::Oxs_UniformExchange(
 			 " only supported using 6ngbr kernel.");
   }
 
+  profile = GetIntInitValue("profile",0) != 0;
   VerifyAllInitArgsUsed();
 
   // Setup outputs
@@ -126,7 +128,11 @@ Oxs_UniformExchange::Oxs_UniformExchange(
 }
 
 Oxs_UniformExchange::~Oxs_UniformExchange()
-{}
+{
+  if(profile_calls) {
+    fprintf(stderr,"OXS_EXCHANGE_PROFILE %llu %.17g\n",profile_calls,profile_seconds);
+  }
+}
 
 OC_BOOL Oxs_UniformExchange::Init()
 {
@@ -2907,6 +2913,7 @@ void Oxs_UniformExchange::ComputeEnergyChunkInitialize
  Oc_AlignedVector<Oxs_ComputeEnergyDataThreadedAux>& /* thread_ocedtaux */,
  int number_of_threads) const
 {
+  if(profile) profile_worker_seconds.assign(number_of_threads,0.0);
   if(maxdot.size() != (vector<OC_REAL8m>::size_type)number_of_threads) {
     maxdot.resize(number_of_threads);
   }
@@ -2978,6 +2985,11 @@ void Oxs_UniformExchange::ComputeEnergyChunkFinalize
     /* thread_ocedtaux */,
  int number_of_threads) const
 {
+  if(profile) {
+    for(double seconds : profile_worker_seconds) profile_seconds += seconds;
+    ++profile_calls;
+  }
+
   // Set max angle data
   OC_REAL8m total_maxdot = 0.0;
   for(int i=0;i<number_of_threads;++i) {
@@ -3079,6 +3091,7 @@ void Oxs_UniformExchange::ComputeEnergyChunk
  int threadnumber
  ) const
 {
+  Oxs_ScopedProfile timer(profile ? &profile_worker_seconds[threadnumber] : nullptr);
   const OC_INDEX size = state.mesh->Size();
   if(size<1) {
     return;

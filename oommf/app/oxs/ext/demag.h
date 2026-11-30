@@ -300,6 +300,7 @@ private:
   String saveN_fmt;  // File format for saveN
 
   bool use_cuda;
+  bool cuda_pinned = false;
   bool benchmark;
   bool profile;
   mutable Oxs_CudaDemagTiming cuda_timing;

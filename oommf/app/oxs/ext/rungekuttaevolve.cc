@@ -13,6 +13,7 @@
 #include "simstate.h"
 #include "rectangularmesh.h"   // For Zhang damping
 #include "rungekuttaevolve.h"
+#include "oxsprofile.h"
 #include "key.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
@@ -310,6 +311,7 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
   dm_dt_output.CacheRequestIncrement(1);
   mxH_output.CacheRequestIncrement(1);
 
+  profile = GetIntInitValue("profile",0) != 0;
   VerifyAllInitArgsUsed();
 
   // Reserve space for temp_state; see Step() method below
@@ -375,6 +377,11 @@ OC_BOOL Oxs_RungeKuttaEvolve::Init()
 
 Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
 {
+  if(profile_steps) {
+    fprintf(stderr,"OXS_RK_PROFILE %llu %.17g %llu %.17g %.17g\n",
+            profile_steps,profile_step_seconds,profile_energy_calls,
+            profile_energy_seconds,profile_step_energy_seconds);
+  }
 #if REPORT_TIME_RKDEVEL
   Oc_TimeVal cpu,wall;
   for(unsigned int ti=0;ti<timer.size();++ti) {
@@ -2827,9 +2834,44 @@ Oxs_RungeKuttaEvolve::InitNewStage
   return 1;
 }
 
+void Oxs_RungeKuttaEvolve::GetEnergyDensity(
+    const Oxs_SimState& state, Oxs_MeshValue<OC_REAL8m>& energy,
+    Oxs_MeshValue<ThreeVector>* mxH, Oxs_MeshValue<ThreeVector>* H,
+    OC_REAL8m& pE_pt, OC_REAL8m& total_E)
+{
+  double seconds = 0.0;
+  {
+    Oxs_ScopedProfile timer(profile ? &seconds : nullptr);
+    Oxs_TimeEvolver::GetEnergyDensity(state,energy,mxH,H,pE_pt,total_E);
+  }
+  if(profile) {
+    ++profile_energy_calls;
+    profile_energy_seconds += seconds;
+    if(profile_inside_step) profile_step_energy_seconds += seconds;
+  }
+}
+
+OC_BOOL Oxs_RungeKuttaEvolve::Step(
+    const Oxs_TimeDriver* driver, Oxs_ConstKey<Oxs_SimState> current_state_key,
+    Oxs_DriverStepInfo& step_info, Oxs_Key<Oxs_SimState>& next_state_key)
+{
+  if(!profile) return StepInternal(driver,current_state_key,step_info,next_state_key);
+  ++profile_steps;
+  Oxs_ScopedProfile timer(&profile_step_seconds);
+  profile_inside_step = true;
+  try {
+    const auto accepted = StepInternal(driver,current_state_key,step_info,next_state_key);
+    profile_inside_step = false;
+    return accepted;
+  } catch(...) {
+    profile_inside_step = false;
+    throw;
+  }
+}
+
 OC_BOOL
-Oxs_RungeKuttaEvolve::Step(const Oxs_TimeDriver* driver,
-                      Oxs_ConstKey<Oxs_SimState> current_state_key,
+Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
+                      Oxs_ConstKey<Oxs_SimState>& current_state_key,
                       Oxs_DriverStepInfo& step_info,
                       Oxs_Key<Oxs_SimState>& next_state_key)
 {

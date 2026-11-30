@@ -113,6 +113,7 @@ struct Oxs_CudaDemagPlan {
   Oxs_CudaDemagGrid mesh, fft, freq;
   size_t mesh_size, fft_size, freq_size;
   double* compact = nullptr;
+  double* pinned_buffer = nullptr;
   double* padded = nullptr;
   cufftDoubleComplex* spectrum = nullptr;
   Oxs_CudaDemagTensor* coefficients = nullptr;
@@ -129,12 +130,14 @@ struct Oxs_CudaDemagPlan {
     if(spectrum) cudaFree(spectrum);
     if(padded) cudaFree(padded);
     if(compact) cudaFree(compact);
+    if(pinned_buffer) cudaFreeHost(pinned_buffer);
   }
 };
 
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
-    const Oxs_CudaDemagTensor* coefficients, bool profile, char* error, size_t error_size)
+    const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
+    char* error, size_t error_size)
 {
   if(!FitsPlan(fft) || !FitsPlan(mesh)
      || mesh.x > fft.x || mesh.y > fft.y || mesh.z > fft.z) {
@@ -179,6 +182,11 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
                             complex_distance, real_embed, 1, real_distance,
                             CUFFT_Z2D, 3),
                "Creating inverse transform", error, error_size)) {
+    return nullptr;
+  }
+  if(pinned && !Check(cudaMallocHost(reinterpret_cast<void**>(&plan->pinned_buffer),
+                                    3 * plan->mesh_size * sizeof(double)),
+                       "Allocating pinned host buffer", error, error_size)) {
     return nullptr;
   }
   if(profile) {
@@ -249,6 +257,11 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
     }
   }
   return 1;
+}
+
+double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan)
+{
+  return plan->pinned_buffer;
 }
 
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan)

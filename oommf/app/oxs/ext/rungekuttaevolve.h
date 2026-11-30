@@ -67,6 +67,35 @@
 
 class Oxs_RungeKuttaEvolve:public Oxs_TimeEvolver {
 private:
+  bool profile = false;
+  double profile_step_seconds = 0.0;
+  double profile_step_energy_seconds = 0.0;
+  double profile_energy_seconds = 0.0;
+  unsigned long long profile_steps = 0;
+  unsigned long long profile_energy_calls = 0;
+
+  // True only during Step. GetEnergyDensity also runs outside Step.
+  bool profile_inside_step = false;
+
+  void GetEnergyDensity(const Oxs_SimState& state,
+                        Oxs_MeshValue<OC_REAL8m>& energy,
+                        Oxs_MeshValue<ThreeVector>* mxH,
+                        Oxs_MeshValue<ThreeVector>* H,
+                        OC_REAL8m& pE_pt, OC_REAL8m& total_E);
+  void GetEnergyDensity(const Oxs_SimState& state,
+                        Oxs_MeshValue<OC_REAL8m>& energy,
+                        Oxs_MeshValue<ThreeVector>* mxH,
+                        Oxs_MeshValue<ThreeVector>* H, OC_REAL8m& pE_pt)
+  {
+    OC_REAL8m total_E;
+    GetEnergyDensity(state,energy,mxH,H,pE_pt,total_E);
+  }
+
+  OC_BOOL StepInternal(const Oxs_TimeDriver* driver,
+                       Oxs_ConstKey<Oxs_SimState>& current_state_key,
+                       Oxs_DriverStepInfo& step_info,
+                       Oxs_Key<Oxs_SimState>& next_state_key);
+
 #if REPORT_TIME_RKDEVEL
   mutable vector<Nb_StopWatch> timer;
   struct TimerCounts {

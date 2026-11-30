@@ -67,6 +67,10 @@ private:
 
   // Support for threaded maxdot calculations
   mutable vector<OC_REAL8m> maxdot;
+  bool profile = false;
+  mutable vector<double> profile_worker_seconds;
+  mutable double profile_seconds = 0.0;
+  mutable unsigned long long profile_calls = 0;
 
   // Utility routine for CalcEnergy6NgbrBigAngleMirror
   OC_REAL8m ComputeAngle(const ThreeVector& u1,const ThreeVector& u2) const;

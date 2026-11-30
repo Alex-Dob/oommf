@@ -15,11 +15,11 @@ public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
-                bool profile)
-    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(3*size)
+                bool profile, bool pinned)
+    : plan(nullptr,Oxs_CudaDemagDestroy), buffer(pinned ? 0 : 3*size)
   {
     char error[512] = {};
-    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,error,sizeof(error)));
+    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -34,7 +34,8 @@ public:
     const Oxs_MeshValue<ThreeVector>& spin = state.spin;
     const Oxs_MeshValue<OC_REAL8m>& Ms = *state.Ms;
     const OC_INDEX size = Ms.Size();
-    double* const x = buffer.data();
+    double* const x = buffer.empty() ? Oxs_CudaDemagPinnedBuffer(plan.get())
+                                    : buffer.data();
     double* const y = x + size;
     double* const z = y + size;
     for(OC_INDEX i=0; i<size; ++i) {
@@ -124,7 +125,7 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
         }
       }
     }
-    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,profile);
+    cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,profile,cuda_pinned);
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);

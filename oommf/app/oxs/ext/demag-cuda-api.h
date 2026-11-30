@@ -27,12 +27,15 @@ struct Oxs_CudaDemagTiming {
 // frequencies. They include the normalization for the inverse cuFFT.
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
-    const Oxs_CudaDemagTensor* coefficients, bool profile, char* error, size_t error_size);
+    const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
+    char* error, size_t error_size);
 
 // Input M and output H share a host buffer with three component planes.
 // Each plane contains the unpadded mesh in x-fastest order.
 int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
+
+double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan);
 
 void Oxs_CudaDemagDestroy(Oxs_CudaDemagPlan* plan);
 
