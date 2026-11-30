@@ -2,6 +2,7 @@
 """Time and compare CPU/CUDA runs of the supplied FlexoMEEnergy model."""
 
 import argparse
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -24,7 +25,7 @@ def replace_one(source, pattern, replacement):
     return result
 
 
-def benchmark_mif(source, demag, exchange, iterations, profile=False):
+def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None):
     demag_options = []
     if demag == "cuda":
         demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
@@ -47,6 +48,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False):
     driver_options = "Specify Oxs_TimeDriver:td {\n   checkpoint_interval -1"
     if iterations:
         driver_options += f"\n   total_iteration_limit {iterations}"
+    if stop_time is not None:
+        driver_options += f"\n   stopping_time {stop_time:.17g}"
     source = replace_one(source, r"^[ \t]*Specify Oxs_TimeDriver:td \{", driver_options)
 
     # One archive write per output, identical across variants.
@@ -60,7 +63,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False):
 def run(directory, source, demag, exchange, args):
     directory.mkdir()
     model = directory / args.model.name
-    model.write_text(benchmark_mif(source, demag, exchange, args.iterations, args.profile))
+    model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
+                                   args.profile, args.stop_time))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}"
     print(f"Running {label} with {args.threads} threads...", flush=True)
@@ -96,7 +100,13 @@ def run(directory, source, demag, exchange, args):
     rate = data[EVOLVER + "Max dm/dt"]
     if steps <= 0 or simulated_time <= 0 or FLEXO not in data or not spin.stat().st_size:
         raise RuntimeError(f"Incomplete results in {directory}")
-    if not args.iterations and not 0 <= rate <= 0.1:
+    if args.stop_time is not None:
+        if not math.isclose(simulated_time, args.stop_time, rel_tol=1e-12):
+            raise RuntimeError(
+                f"{label} stopped at {simulated_time * 1e9:.12g} ns "
+                f"instead of {args.stop_time * 1e9:.12g} ns. See {console}"
+            )
+    elif not args.iterations and not 0 <= rate <= 0.1:
         raise RuntimeError(f"{label} did not reach 0.1 deg/ns: {rate:g} deg/ns")
     print(f"{label}: {elapsed:.3f} s wall | {steps:.0f} steps | "
           f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
@@ -110,8 +120,11 @@ def main():
     parser.add_argument("model", type=Path, help="path to flexo_test_4nm_E_5e6.mif")
     parser.add_argument("--threads", type=int, default=32)
     parser.add_argument("--timeout", type=int, default=3600, help="seconds per run")
-    parser.add_argument("--iterations", type=int, default=0,
-                        help="cap iterations for a short check (default: run to convergence)")
+    stop = parser.add_mutually_exclusive_group()
+    stop.add_argument("--iterations", type=int, default=0,
+                      help="cap iterations for a short check")
+    stop.add_argument("--time-ns", type=float,
+                      help="compare at a common physical time in ns (default: run to convergence)")
     parser.add_argument("--exchange", choices=("cpu", "cuda", "both"), default="both")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
@@ -119,12 +132,19 @@ def main():
     args = parser.parse_args()
     if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
+    args.stop_time = None
+    if args.time_ns is not None:
+        args.stop_time = args.time_ns * 1e-9
+        if not math.isfinite(args.stop_time) or args.stop_time <= 0:
+            parser.error("--time-ns must be finite and positive")
 
     source = args.model.read_text(encoding="utf-8-sig")
     output = Path(tempfile.mkdtemp(prefix="oommf-flexo-", dir=Path.cwd()))
     print(f"Results: {output}", flush=True)
     if args.iterations:
         print(f"Short run with at most {args.iterations} iterations", flush=True)
+    elif args.stop_time is not None:
+        print(f"Compare at {args.time_ns:.12g} ns simulated", flush=True)
     if args.profile:
         print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
     cpu = run(output / "cpu", source, "cpu", "cpu", args)
@@ -134,6 +154,12 @@ def main():
     results = {}
     for exchange in exchanges:
         cuda = run(output / f"cuda-exchange-{exchange}", source, "cuda", exchange, args)
+        if args.iterations:
+            cpu_time = cpu[1][DRIVER + "Simulation time"]
+            cuda_time = cuda[1][DRIVER + "Simulation time"]
+            if not math.isclose(cpu_time, cuda_time, rel_tol=1e-12):
+                print(f"Iteration-limited endpoints differ by {abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
+                      "Use --time-ns for a comparison at the same physical time.", flush=True)
         compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE, profile=args.profile,
                 extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
         results[exchange] = cuda[0]

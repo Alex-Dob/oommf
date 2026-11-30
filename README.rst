@@ -308,10 +308,13 @@ exchange on the CPU in both runs:
 
    python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
        /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
-       --exchange cpu --iterations 1000 --profile
+       --exchange cpu --time-ns 1.92 --profile
 
 The report includes the physical demag mesh, the actual padded FFT grid
 and the per-phase timings. Use the uninstrumented run to measure speedup.
+With ``--time-ns``, both runs must reach the same physical time before
+their final spins are compared. An iteration cap can end at different
+physical times because Runge–Kutta chooses its time steps adaptively.
 
 Extensions
 ----------
