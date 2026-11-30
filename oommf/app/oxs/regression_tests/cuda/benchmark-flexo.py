@@ -25,13 +25,13 @@ def replace_one(source, pattern, replacement):
 
 
 def benchmark_mif(source, demag, exchange, iterations):
-    demag_options = "backend cpu"
     if demag == "cuda":
         demag_options = "backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1"
-    source = replace_one(source, r"^[ \t]*Specify Oxs_Demag \{[ \t]*\}[ \t]*$",
-                         "Specify Oxs_Demag {" + demag_options + "}")
-    source = replace_one(source, r"^[ \t]*Specify Oxs_UniformExchange:exch \{",
-                         "Specify Oxs_UniformExchange:exch {\n  backend " + exchange)
+        source = replace_one(source, r"^[ \t]*Specify Oxs_Demag \{[ \t]*\}[ \t]*$",
+                             "Specify Oxs_Demag {" + demag_options + "}")
+    if exchange == "cuda":
+        source = replace_one(source, r"^[ \t]*Specify Oxs_UniformExchange:exch \{",
+                             "Specify Oxs_UniformExchange:exch {\n  backend cuda")
     source = replace_one(source, r'^[ \t]*basename [^\n]+$', "   basename flexo")
     driver_options = "Specify Oxs_TimeDriver:td {\n   checkpoint_interval -1"
     if iterations:
@@ -66,6 +66,15 @@ def run(directory, source, demag, exchange, args):
         log_text = console.read_text()
         if re.search(r"Unrecognized Specify Block:\s+FlexoMEEnergy:", log_text):
             raise RuntimeError(f"Oxs does not recognize FlexoMEEnergy. See {console}")
+        if (exchange == "cuda"
+                and re.search(r"Oxs_UniformExchange:exch[^\n]*"
+                              r"unrecognized or unused parameters:\s+backend cuda\b",
+                              log_text)):
+            raise RuntimeError(
+                "The Oxs executable does not recognize the CUDA exchange option. "
+                "Rebuild the current branch with make cuda-demag and include FlexoMEEnergy. "
+                f"See {console}"
+            )
         raise RuntimeError(f"{label} failed. See {console}")
 
     (table,) = directory.glob("*.odt")
