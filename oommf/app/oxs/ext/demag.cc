@@ -188,6 +188,13 @@ Oxs_Demag::~Oxs_Demag() {
     fprintf(stderr,"OXS_DEMAG_BENCHMARK %llu %.17g\n",
             benchmark_calls,benchmark_seconds);
   }
+  if(profile && benchmark_calls > 0) {
+    const OC_INDEX fft_x = cdimx == 1 ? 1 : 2*(cdimx-1);
+    fprintf(stderr,"OXS_DEMAG_GRID %lld %lld %lld %lld %lld %lld\n",
+            static_cast<long long>(rdimx),static_cast<long long>(rdimy),
+            static_cast<long long>(rdimz),static_cast<long long>(fft_x),
+            static_cast<long long>(cdimy),static_cast<long long>(cdimz));
+  }
   if(profile && use_cuda && benchmark_calls > 0) {
     fprintf(stderr,"OXS_DEMAG_CUDA_PROFILE %.17g %.17g %.17g",
             cuda_timing.pack_seconds,cuda_timing.apply_seconds,

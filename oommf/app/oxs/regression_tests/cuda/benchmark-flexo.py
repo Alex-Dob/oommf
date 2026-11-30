@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 
-from benchmark_common import OOMMF, compare, final_row
+from benchmark_common import OOMMF, compare, final_row, report_profile
 
 
 DRIVER = "Oxs_TimeDriver:td:"
@@ -24,14 +24,25 @@ def replace_one(source, pattern, replacement):
     return result
 
 
-def benchmark_mif(source, demag, exchange, iterations):
+def benchmark_mif(source, demag, exchange, iterations, profile=False):
+    demag_options = []
     if demag == "cuda":
-        demag_options = "backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1"
+        demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
+    if profile:
+        demag_options.append("profile 1")
+    if demag_options:
         source = replace_one(source, r"^[ \t]*Specify Oxs_Demag \{[ \t]*\}[ \t]*$",
-                             "Specify Oxs_Demag {" + demag_options + "}")
+                             "Specify Oxs_Demag {" + " ".join(demag_options) + "}")
+    exchange_options = []
     if exchange == "cuda":
+        exchange_options.append("  backend cuda")
+    if profile:
+        exchange_options.append("  profile 1")
+        source = replace_one(source, r"^[ \t]*Specify Oxs_RungeKuttaEvolve:evolve \{",
+                             "Specify Oxs_RungeKuttaEvolve:evolve {\n  profile 1")
+    if exchange_options:
         source = replace_one(source, r"^[ \t]*Specify Oxs_UniformExchange:exch \{",
-                             "Specify Oxs_UniformExchange:exch {\n  backend cuda")
+                             "Specify Oxs_UniformExchange:exch {\n" + "\n".join(exchange_options))
     source = replace_one(source, r'^[ \t]*basename [^\n]+$', "   basename flexo")
     driver_options = "Specify Oxs_TimeDriver:td {\n   checkpoint_interval -1"
     if iterations:
@@ -49,7 +60,7 @@ def benchmark_mif(source, demag, exchange, iterations):
 def run(directory, source, demag, exchange, args):
     directory.mkdir()
     model = directory / args.model.name
-    model.write_text(benchmark_mif(source, demag, exchange, args.iterations))
+    model.write_text(benchmark_mif(source, demag, exchange, args.iterations, args.profile))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}"
     print(f"Running {label} with {args.threads} threads...", flush=True)
@@ -89,6 +100,8 @@ def run(directory, source, demag, exchange, args):
         raise RuntimeError(f"{label} did not reach 0.1 deg/ns: {rate:g} deg/ns")
     print(f"{label}: {elapsed:.3f} s wall | {steps:.0f} steps | "
           f"{simulated_time * 1e9:.6f} ns simulated | {rate:.6g} deg/ns", flush=True)
+    if args.profile:
+        report_profile(demag, elapsed, console)
     return elapsed, data, spin
 
 
@@ -101,6 +114,8 @@ def main():
                         help="cap iterations for a short check (default: run to convergence)")
     parser.add_argument("--exchange", choices=("cpu", "cuda", "both"), default="both")
     parser.add_argument("--cpu-only", action="store_true")
+    parser.add_argument("--profile", action="store_true",
+                        help="show FFT dimensions and instrumented phase timings")
     args = parser.parse_args()
     if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
@@ -110,6 +125,8 @@ def main():
     print(f"Results: {output}", flush=True)
     if args.iterations:
         print(f"Short run with at most {args.iterations} iterations", flush=True)
+    if args.profile:
+        print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
     cpu = run(output / "cpu", source, "cpu", "cpu", args)
     if args.cpu_only:
         return
@@ -117,10 +134,10 @@ def main():
     results = {}
     for exchange in exchanges:
         cuda = run(output / f"cuda-exchange-{exchange}", source, "cuda", exchange, args)
-        compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+        compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE, profile=args.profile,
                 extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
         results[exchange] = cuda[0]
-    if len(results) == 2:
+    if len(results) == 2 and not args.profile:
         print(f"CUDA exchange speedup: {results['cpu'] / results['cuda']:.2f}x")
 
 

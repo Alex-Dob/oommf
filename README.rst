@@ -301,6 +301,18 @@ checkpoints. Each CUDA run is compared against the CPU on final spins,
 simulated time and the energy outputs, including flexomagnetoelectric
 energy. The original MIF is left untouched.
 
+For a shorter profile that isolates the choice of demag backend, keep
+exchange on the CPU in both runs:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cpu --iterations 1000 --profile
+
+The report includes the physical demag mesh, the actual padded FFT grid
+and the per-phase timings. Use the uninstrumented run to measure speedup.
+
 Extensions
 ----------
 
