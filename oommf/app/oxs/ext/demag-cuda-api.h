@@ -28,11 +28,17 @@ struct Oxs_CudaDemagTiming {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
+    bool pack_on_gpu,
     char* error, size_t error_size);
 
-// Input M and output H share a host buffer with three component planes.
-// Each plane contains the unpadded mesh in x-fastest order.
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
+// Upload the immutable saturation magnetization for GPU packing.
+bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
+                       char* error, size_t error_size);
+
+// Input is Ms*m in three component planes, or interleaved unit spins when
+// packing on GPU. Output is H in three component planes in either mode.
+// Input and output may share a buffer.
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* field,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 
 double* Oxs_CudaDemagPinnedBuffer(Oxs_CudaDemagPlan* plan);

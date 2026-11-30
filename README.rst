@@ -201,6 +201,22 @@ Each CUDA result is checked against the same CPU reference. Add
 of threads for those two phases, including the calling thread. The
 default is one. The CUDA calls stay on the calling thread.
 
+Compare the two ways of preparing the CUDA FFT input with the same
+buffer and thread count:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer pinned --cuda-pack both
+
+GPU packing combines multiplication by saturation magnetization,
+component layout and zero-padding in a single kernel. Each spin still
+goes to the GPU at every evaluation. For pinned transfers the host copies
+the interleaved spins into the pinned buffer. The GPU keeps the saturation
+magnetization until the simulation supplies a different array. Select
+``cuda_pack_on_gpu 1`` in an ``Oxs_Demag`` block to opt in. CPU packing
+remains the default.
+
 Extensions
 ----------
 

@@ -73,6 +73,31 @@ __global__ void CopyMesh(double* padded, double* compact,
   }
 }
 
+// Gather whole padded rows so adjacent threads write adjacent FFT cells.
+__global__ void PackSpins(double* padded, const double* spin, const double* ms,
+                          Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
+                          unsigned int fft_size)
+{
+  const unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if(i >= fft_size) return;
+  const unsigned int row = i / fft.x;
+  const unsigned int x = i % fft.x;
+  const unsigned int y = row % fft.y;
+  const unsigned int z = row / fft.y;
+  double mx = 0.0, my = 0.0, mz = 0.0;
+  if(x < mesh.x && y < mesh.y && z < mesh.z) {
+    const size_t j = (static_cast<size_t>(z)*mesh.y+y)*mesh.x+x;
+    const double scale = ms[j];
+    mx = scale*spin[3*j];
+    my = scale*spin[3*j+1];
+    mz = scale*spin[3*j+2];
+  }
+  const size_t plane = fft_size;
+  padded[i] = mx;
+  padded[plane+i] = my;
+  padded[2*plane+i] = mz;
+}
+
 __global__ void Convolve(cufftDoubleComplex* spectrum,
                          const Oxs_CudaDemagTensor* coefficients,
                          Oxs_CudaDemagGrid freq, size_t freq_size)
@@ -113,6 +138,7 @@ struct Oxs_CudaDemagPlan {
   Oxs_CudaDemagGrid mesh, fft, freq;
   size_t mesh_size, fft_size, freq_size;
   double* compact = nullptr;
+  double* ms = nullptr;
   double* pinned_buffer = nullptr;
   double* padded = nullptr;
   cufftDoubleComplex* spectrum = nullptr;
@@ -130,6 +156,7 @@ struct Oxs_CudaDemagPlan {
     if(spectrum) cudaFree(spectrum);
     if(padded) cudaFree(padded);
     if(compact) cudaFree(compact);
+    if(ms) cudaFree(ms);
     if(pinned_buffer) cudaFreeHost(pinned_buffer);
   }
 };
@@ -137,6 +164,7 @@ struct Oxs_CudaDemagPlan {
 Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
     Oxs_CudaDemagGrid mesh, Oxs_CudaDemagGrid fft,
     const Oxs_CudaDemagTensor* coefficients, bool profile, bool pinned,
+    bool pack_on_gpu,
     char* error, size_t error_size)
 {
   if(!FitsPlan(fft) || !FitsPlan(mesh)
@@ -184,6 +212,10 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
                "Creating inverse transform", error, error_size)) {
     return nullptr;
   }
+  if(pack_on_gpu && !Check(Allocate(plan->ms,plan->mesh_size),
+                          "Allocating GPU saturation magnetization", error, error_size)) {
+    return nullptr;
+  }
   if(pinned && !Check(cudaMallocHost(reinterpret_cast<void**>(&plan->pinned_buffer),
                                     3 * plan->mesh_size * sizeof(double)),
                        "Allocating pinned host buffer", error, error_size)) {
@@ -199,7 +231,15 @@ Oxs_CudaDemagPlan* Oxs_CudaDemagCreate(
   return plan.release();
 }
 
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
+bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
+                       char* error, size_t error_size)
+{
+  return Check(cudaMemcpy(plan->ms,ms,plan->mesh_size*sizeof(double),
+                          cudaMemcpyHostToDevice),
+               "Uploading saturation magnetization", error, error_size);
+}
+
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* field,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
   const size_t compact_bytes = 3 * plan->mesh_size * sizeof(double);
@@ -213,17 +253,23 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
   };
 
   if(!record(Stage::Upload)
-     || !Check(cudaMemcpy(plan->compact, magnetization_field, compact_bytes,
-                       cudaMemcpyHostToDevice),
-            "Uploading magnetization", error, error_size)
-     || !record(Stage::Pad)
-     || !Check(cudaMemset(plan->padded, 0, 3 * plan->fft_size * sizeof(double)),
-               "Clearing padded mesh", error, error_size)) return 0;
+     || !Check(cudaMemcpy(plan->compact, input, compact_bytes,
+                          cudaMemcpyHostToDevice),
+               "Uploading magnetization", error, error_size)
+     || !record(Stage::Pad)) return 0;
 
-  CopyMesh<true><<<mesh_blocks, block_size>>>(
-      plan->padded, plan->compact, plan->mesh, plan->fft,
-      plan->mesh_size, plan->fft_size);
-  if(!Check(cudaGetLastError(), "Padding magnetization", error, error_size)
+  if(plan->ms) {
+    const size_t fft_blocks = (plan->fft_size + block_size - 1) / block_size;
+    PackSpins<<<fft_blocks, block_size>>>(plan->padded, plan->compact, plan->ms,
+                                         plan->mesh, plan->fft, plan->fft_size);
+  } else {
+    if(!Check(cudaMemset(plan->padded, 0, 3 * plan->fft_size * sizeof(double)),
+              "Clearing padded mesh", error, error_size)) return 0;
+    CopyMesh<true><<<mesh_blocks, block_size>>>(
+        plan->padded, plan->compact, plan->mesh, plan->fft,
+        plan->mesh_size, plan->fft_size);
+  }
+  if(!Check(cudaGetLastError(), "Preparing padded magnetization", error, error_size)
      || !record(Stage::Forward)
      || !Check(cufftExecD2Z(plan->forward, plan->padded, plan->spectrum),
                "Transforming magnetization", error, error_size)
@@ -242,7 +288,7 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, double* magnetization_field,
       plan->mesh_size, plan->fft_size);
   if(!Check(cudaGetLastError(), "Cropping demag field", error, error_size)
      || !record(Stage::Download)
-     || !Check(cudaMemcpy(magnetization_field, plan->compact, compact_bytes,
+     || !Check(cudaMemcpy(field, plan->compact, compact_bytes,
                           cudaMemcpyDeviceToHost),
                "Downloading demag field", error, error_size)) return 0;
   if(timing) {

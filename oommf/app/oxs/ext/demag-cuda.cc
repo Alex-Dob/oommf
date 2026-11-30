@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cstddef>
+#include <cstring>
+#include <type_traits>
 #include <vector>
 
 #include "demag-cuda-api.h"
@@ -39,14 +42,23 @@ public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
                 Oxs_CudaDemagGrid fft,
                 const std::vector<Oxs_CudaDemagTensor>& tensor, size_t size,
-                bool profile, bool pinned, int requested_threads)
+                bool profile, bool pinned, int requested_threads, bool gpu_pack)
     : plan(nullptr,Oxs_CudaDemagDestroy), buffer(pinned ? 0 : 3*size),
       host_threads(static_cast<int>(std::min<size_t>(
           size,std::min(requested_threads,Oc_GetMaxThreadCount())))),
-      energy_sums(host_threads)
+      energy_sums(host_threads), pack_on_gpu(gpu_pack), pinned_buffer(pinned)
   {
+    if(pack_on_gpu && (!std::is_same<OC_REAL8m,double>::value
+                       || !std::is_standard_layout<ThreeVector>::value
+                       || sizeof(ThreeVector) != 3*sizeof(double)
+                       || offsetof(ThreeVector,x) != 0
+                       || offsetof(ThreeVector,y) != sizeof(double)
+                       || offsetof(ThreeVector,z) != 2*sizeof(double))) {
+      throw Oxs_ExtError(owner,"GPU packing requires tightly packed double-precision spins.");
+    }
     char error[512] = {};
-    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,error,sizeof(error)));
+    plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,
+                                  pack_on_gpu,error,sizeof(error)));
     if(!plan) {
       throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
                          + error);
@@ -65,13 +77,22 @@ public:
                                     : buffer.data();
     double* const y = x + size;
     double* const z = y + size;
-    RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
-      for(OC_INDEX i=first; i<last; ++i) {
-        x[i] = Ms[i]*spin[i].x;
-        y[i] = Ms[i]*spin[i].y;
-        z[i] = Ms[i]*spin[i].z;
+    const void* input = x;
+    if(pack_on_gpu) {
+      input = spin.GetPtr();
+      if(pinned_buffer) {
+        std::memcpy(x,input,3*size*sizeof(double));
+        input = x;
       }
-    });
+    } else {
+      RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
+        for(OC_INDEX i=first; i<last; ++i) {
+          x[i] = Ms[i]*spin[i].x;
+          y[i] = Ms[i]*spin[i].y;
+          z[i] = Ms[i]*spin[i].z;
+        }
+      });
+    }
 
     if(timing) {
       const auto now = Clock::now();
@@ -79,7 +100,14 @@ public:
       start = now;
     }
     char error[512] = {};
-    if(!Oxs_CudaDemagApply(plan.get(),x,timing,error,sizeof(error))) {
+    // SimState shares immutable Ms arrays between integration states.
+    if(pack_on_gpu && cached_ms != state.Ms) {
+      if(!Oxs_CudaDemagSetMs(plan.get(),Ms.GetPtr(),error,sizeof(error))) {
+        throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ") + error);
+      }
+      cached_ms = state.Ms;
+    }
+    if(!Oxs_CudaDemagApply(plan.get(),input,x,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
     }
@@ -132,6 +160,9 @@ private:
   const int host_threads;
   std::vector<Oxs_Energy::SUMTYPE> energy_sums;
   Oxs_ThreadTree host_tree;
+  const bool pack_on_gpu;
+  const bool pinned_buffer;
+  std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cached_ms;
 };
 
 void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
@@ -175,7 +206,8 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
       }
     }
     cuda_demag = std::make_shared<Oxs_DemagCuda>(this,mesh,fft,tensor,size,
-                                                   profile,cuda_pinned,cuda_host_threads);
+                                                   profile,cuda_pinned,cuda_host_threads,
+                                                   cuda_pack_on_gpu);
   }
   cuda_demag->Compute(this,state,oced,
                       profile && benchmark_warmup == 0 ? &cuda_timing : nullptr);
