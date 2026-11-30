@@ -6,6 +6,7 @@ from itertools import product
 import math
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -115,13 +116,21 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
     elif direct_spin_upload:
         label += ", direct spin upload"
     print(f"Running {label} with {args.threads} threads...", flush=True)
+    command = ["tclsh", str(OOMMF), "boxsi", "+fg", str(model),
+               "-outdir", str(directory), "-logfile", str(directory / "boxsi.log"),
+               "-threads", str(args.threads), "-exitondone", "1"]
+    trace = None
+    if args.nsys and demag == "cuda":
+        prefix = directory / "nsys"
+        trace = prefix.with_suffix(".nsys-rep")
+        command = [args.nsys, "profile", "--trace=cuda,nvtx,osrt",
+                   "--sample=none", "--cpuctxsw=none", "--wait=all",
+                   "--output", str(prefix), *command]
     with console.open("w") as log:
         start = time.perf_counter()
         result = subprocess.run(
-            ["tclsh", str(OOMMF), "boxsi", "+fg", str(model),
-             "-outdir", str(directory), "-logfile", str(directory / "boxsi.log"),
-             "-threads", str(args.threads), "-exitondone", "1"],
-            cwd=directory, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout,
+            command, cwd=directory, stdout=log, stderr=subprocess.STDOUT,
+            timeout=args.timeout,
         )
         elapsed = time.perf_counter() - start
     if result.returncode:
@@ -138,6 +147,11 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
                 f"See {console}"
             )
         raise RuntimeError(f"{label} failed. See {console}")
+
+    if trace is not None:
+        if not trace.is_file() or trace.stat().st_size == 0:
+            raise RuntimeError(f"Nsight Systems did not create {trace}. See {console}")
+        print(f"  Nsight Systems report: {trace}", flush=True)
 
     (table,) = directory.glob("*.odt")
     (spin,) = directory.glob("*-Spin-*.omf")
@@ -220,7 +234,16 @@ def main():
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
                         help="show FFT dimensions and instrumented phase timings")
+    parser.add_argument("--nsys", action="store_true",
+                        help="record an Nsight Systems report for each CUDA run")
     args = parser.parse_args()
+    if args.nsys:
+        if args.cpu_only:
+            parser.error("--nsys requires a CUDA run")
+        args.nsys = shutil.which("nsys")
+        if not args.nsys:
+            parser.error("nsys not found on PATH. Load NVIDIA Nsight Systems before running.")
+        args.nsys = str(Path(args.nsys).absolute())
     if args.threads < 1 or args.timeout < 1 or args.iterations < 0:
         parser.error("threads and timeout must be positive, iterations must be nonnegative")
     if args.share_spins != "off" and (args.flexo != "cuda" or args.cpu_only):
@@ -253,6 +276,9 @@ def main():
         print(f"Compare at {args.time_ns:.12g} ns simulated", flush=True)
     if args.profile:
         print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
+    if args.nsys:
+        print("Nsight Systems enabled for CUDA runs. Speedup ratios are omitted.", flush=True)
+    instrumented = args.profile or bool(args.nsys)
     cpu = run(output / "cpu", source, "cpu", "cpu", args)
     if args.cpu_only:
         return
@@ -297,22 +323,22 @@ def main():
                           f"{abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
                           "Use --time-ns for a comparison at the same physical time.", flush=True)
             compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
-                    profile=args.profile,
+                    profile=instrumented,
                     extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
             key = (exchange, flexo, shared, shared_exchange, summed, upload)
             timings[packed, skip_stage_energy] = cuda[0]
-            if not args.profile:
+            if not instrumented:
                 if packed and len(active_pack_modes) == 2:
                     print(f"GPU output packing speedup: {timings[False, skip_stage_energy] / cuda[0]:.2f}x")
                 if skip_stage_energy and len(stage_modes) == 2:
                     print(f"RKF stage energy omission speedup: {timings[packed, False] / cuda[0]:.2f}x")
             if packed == active_pack_modes[0] and skip_stage_energy == stage_modes[0]:
                 results[key] = cuda[0]
-                if upload != upload_modes[0] and not args.profile:
+                if upload != upload_modes[0] and not instrumented:
                     baseline = results[exchange, flexo, shared, shared_exchange, summed, upload_modes[0]]
                     label = "Registered" if upload == "registered" else "Direct"
                     print(f"{label} spin upload speedup: {baseline / cuda[0]:.2f}x")
-    if not args.profile:
+    if not instrumented:
         upload = upload_modes[0]
         if len(exchanges) == 2:
             for flexo, shared in product(flexo_modes, shared_modes):

@@ -437,6 +437,13 @@ Intermediate evaluations still compute scalar energies and honor output
 and derived-data requests. With ``--profile``, compare the combined CUDA
 output volume between the two runs.
 
+Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
+The ``nsys`` executable must be on ``PATH``. Reports are saved as
+``nsys.nsys-rep`` in the corresponding run directories. Correctness checks
+still run, and the benchmark omits speedup ratios during tracing.
+For a command-line summary, run ``nsys stats path/to/nsys.nsys-rep``.
+The ``--profile`` flag can be used separately for Oxs phase timings.
+
 Extensions
 ----------
 
