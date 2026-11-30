@@ -29,7 +29,7 @@ CUDA_HOME ?= /usr/local/cuda
 CUDA_LIBDIR ?= $(CUDA_HOME)/lib64
 CUDA_ARCH ?= all-major
 
-.PHONY: cuda-demag test-cuda-demag benchmark-cuda-demag
+.PHONY: cuda-demag test-cuda-demag benchmark-cuda-demag benchmark-cuda-stdprob4
 cuda-demag:
 	cd $(OOMMF_ROOT) && OOMMF_CUDA_HOME="$(CUDA_HOME)" \
 	    OOMMF_CUDA_LIBDIR="$(CUDA_LIBDIR)" OOMMF_CUDA_ARCH="$(CUDA_ARCH)" \
@@ -40,6 +40,9 @@ test-cuda-demag:
 
 benchmark-cuda-demag:
 	python3 oommf/app/oxs/regression_tests/cuda/benchmark-demag.py
+
+benchmark-cuda-stdprob4:
+	python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py
 
 # Carry out the above steps in a container (for better reproducibility)
 in-docker:

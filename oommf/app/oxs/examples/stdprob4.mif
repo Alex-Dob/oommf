@@ -31,6 +31,7 @@ set cslabel [format "-cs%4.2fx%4.2fx%4.2f" \
                 [expr {$zcellsize*1e9}]]
 
 Parameter til {} ;# Total iteration limit
+Parameter checkpoint_interval 15 ;# Minutes, or -1 to disable
 
 if {$initproblem} {
    set basename stdprob4
@@ -70,7 +71,8 @@ Specify Oxs_UniformExchange [subst {
   kernel $Akernel
 }]
 
-Specify Oxs_Demag {}
+Parameter demag_backend cpu
+Specify Oxs_Demag [list backend $demag_backend]
 
 if {$initproblem} {
     Specify Oxs_CGEvolve {}

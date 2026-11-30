@@ -136,6 +136,21 @@ You can also choose the mesh sizes and number of runs.
    python3 oommf/app/oxs/regression_tests/cuda/benchmark-demag.py \
        --threads 8 --sizes 128x128x1 256x256x1 64x64x32 --repeats 5
 
+To measure end-to-end acceleration, run ``make benchmark-cuda-stdprob4``
+on the GPU node. It runs the bundled muMAG problem 4b on its standard
+200 × 50 × 1 mesh until the relaxation criterion is reached. The elapsed
+time includes startup, tensor and plan setup, integration and final output.
+The test fails if either run does not converge or if the final spins,
+mean magnetization, energies or simulated time differ beyond the
+printed tolerances. Both ODT tables, spin fields and logs are retained
+in the printed results directory.
+
+Use the script directly to select the CPU thread count for your job.
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py --threads 8
+
 Extensions
 ----------
 
