@@ -1550,4 +1550,35 @@ private:
 ////////////////////////////////////////////////////////////////////////
 
 
+// Dispatch one contiguous range per selected thread using the Oxs pool.
+template<class Function>
+class Oxs_StaticThreadRanges : public Oxs_ThreadRunObj {
+public:
+  Oxs_StaticThreadRanges(OC_INDEX size, int threads, const Function& function)
+    : block(size/threads), remainder(size%threads), work(function) {}
+
+  void Cmd(int thread, void*) override
+  {
+    const OC_INDEX index = thread;
+    const OC_INDEX start = index*block + (index<remainder ? index : remainder);
+    work(thread,start,start+block+(index<remainder));
+  }
+
+private:
+  const OC_INDEX block, remainder;
+  const Function& work;
+};
+
+template<class Function>
+void Oxs_RunStaticThreaded(OC_INDEX size, int threads, const Function& work)
+{
+  if(threads <= 1) {
+    work(0,0,size);
+  } else {
+    Oxs_StaticThreadRanges<Function> ranges(size,threads,work);
+    Oxs_ThreadTree tree;
+    tree.RunOnThreadRange(0,threads-1,ranges,nullptr);
+  }
+}
+
 #endif // _OXS_THREAD

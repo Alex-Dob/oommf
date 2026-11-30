@@ -75,7 +75,8 @@ def report_profile(backend, elapsed, logfile):
                 print(f"    {label:<23} {value:8.3f} s  {1e3 * value / calls:8.4f} ms/call")
 
 
-def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu", post="cpu"):
+def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu", post="cpu",
+        rk_threads=0):
     directory.mkdir()
     parameters = f"demag_backend {backend} checkpoint_interval -1"
     if args.profile:
@@ -84,6 +85,8 @@ def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu"
         parameters += f" til {args.iterations}"
     if pinned:
         parameters += " cuda_pinned 1"
+    if rk_threads:
+        parameters += f" rk_threads {rk_threads}"
     label = backend.upper()
     if backend == "cuda":
         parameters += f" cuda_host_threads {host_threads}"
@@ -93,6 +96,8 @@ def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu"
             parameters += " cuda_post_on_gpu 1"
         buffer = "pinned" if pinned else "pageable"
         label += f" ({buffer}, {host_threads} demag host threads, {packing.upper()} packing, {post.upper()} post)"
+    if rk_threads:
+        label += f" [RK vector threads: {rk_threads}]"
     console = directory / "console.log"
     print(f"Running {label} with {args.threads} threads...", flush=True)
     with console.open("w") as log:
@@ -127,7 +132,7 @@ def run(directory, backend, args, *, pinned=False, host_threads=1, packing="cpu"
     return elapsed, data, spin
 
 
-def compare(cpu, cuda, *, profile=False):
+def compare(cpu, cuda, *, profile=False, speedup_label="CPU/CUDA"):
     cpu_time, cpu_data, cpu_spin = cpu
     cuda_time, cuda_data, cuda_spin = cuda
     result = subprocess.run(
@@ -157,13 +162,13 @@ def compare(cpu, cuda, *, profile=False):
                        abs(cuda_data[key] - cpu_data[key]), REL_TOL))
 
     if not profile:
-        print(f"End-to-end speedup: {cpu_time / cuda_time:.2f}x CPU/CUDA")
+        print(f"End-to-end speedup: {cpu_time / cuda_time:.2f}x {speedup_label}")
     print("Final-state comparison:")
     for label, value, limit in checks:
         status = "PASS" if 0 <= value <= limit else "FAIL"
         print(f"  {status} {label}: {value:.6g} (limit {limit:g})")
     if not all(0 <= value <= limit for _, value, limit in checks):
-        raise RuntimeError("CPU and CUDA results exceed the comparison tolerances")
+        raise RuntimeError("Results exceed the comparison tolerances")
 
 
 def main():
@@ -181,6 +186,8 @@ def main():
                         help="where to prepare magnetization for CUDA demag (default: cpu)")
     parser.add_argument("--cuda-post", choices=("cpu", "gpu", "both"), default="cpu",
                         help="where to calculate energy and torque (default: cpu)")
+    parser.add_argument("--rk-threads", type=int, nargs="+", default=[0],
+                        help="thread limits for RK vector loops, 0 uses all threads")
     parser.add_argument("--profile", action="store_true",
                         help="report demag phases using instrumented runs")
     args = parser.parse_args()
@@ -190,6 +197,9 @@ def main():
         parser.error("CUDA host thread counts must be between 1 and --threads")
     if args.cuda_post != "cpu" and args.cuda_pack != "gpu" and not args.cpu_only:
         parser.error("GPU postprocessing requires --cuda-pack gpu")
+    if any(not 0 <= count <= args.threads for count in args.rk_threads):
+        parser.error("RK thread limits must be between 0 and --threads")
+    rk_counts = list(dict.fromkeys(args.rk_threads))
     host_counts = list(dict.fromkeys(args.cuda_host_threads))
     output = Path(tempfile.mkdtemp(prefix="oommf-stdprob4-", dir=Path.cwd()))
     print(f"Results: {output}", flush=True)
@@ -199,7 +209,27 @@ def main():
         print("Profiling enabled. Use the uninstrumented benchmark for speedup.", flush=True)
     cpu = run(output / "cpu", "cpu", args)
     if args.cpu_only:
+        for count in rk_counts:
+            if count:
+                candidate = run(output / f"cpu-rk{count}", "cpu", args, rk_threads=count)
+                compare(cpu, candidate, profile=args.profile,
+                        speedup_label=f"CPU default/RK{count}")
         return
+    by_rk = {}
+    for count in rk_counts:
+        by_rk[count] = run_cuda_modes(output, cpu, args, host_counts, count)
+    if 0 in by_rk and not args.profile:
+        for rk_threads, timings in by_rk.items():
+            if rk_threads:
+                for name, seconds in timings.items():
+                    speedup = by_rk[0][name] / seconds
+                    post, (packing, buffer, host_threads) = name
+                    print(f"RK vector threading speedup ({buffer}, {packing} packing, "
+                          f"{post} post, {host_threads} demag host threads, "
+                          f"default vs {rk_threads} RK threads): {speedup:.2f}x")
+
+
+def run_cuda_modes(output, cpu, args, host_counts, rk_threads):
     buffers = ("pageable", "pinned") if args.cuda_buffer == "both" else (args.cuda_buffer,)
     packing_modes = ("cpu", "gpu") if args.cuda_pack == "both" else (args.cuda_pack,)
     post_modes = ("cpu", "gpu") if args.cuda_post == "both" else (args.cuda_post,)
@@ -209,9 +239,9 @@ def main():
         for packing in packing_modes:
             for buffer in buffers:
                 for count in host_counts:
-                    directory = output / f"cuda-{buffer}-host{count}-pack-{packing}-post-{post}"
+                    directory = output / f"cuda-{buffer}-host{count}-pack-{packing}-post-{post}-rk{rk_threads}"
                     cuda = run(directory, "cuda", args, pinned=(buffer == "pinned"),
-                               host_threads=count, packing=packing, post=post)
+                               host_threads=count, packing=packing, post=post, rk_threads=rk_threads)
                     compare(cpu, cuda, profile=args.profile)
                     results[packing, buffer, count] = cuda[0]
 
@@ -243,6 +273,8 @@ def main():
                 speedup = by_post["cpu"][key] / by_post["gpu"][key]
                 print(f"GPU postprocessing speedup ({buffer}, {count} host threads): "
                       f"{speedup:.2f}x CPU/GPU post")
+    return {(post, config): seconds for post, timings in by_post.items()
+            for config, seconds in timings.items()}
 
 
 if __name__ == "__main__":

@@ -239,6 +239,24 @@ Use ``cuda_pack_on_gpu 1`` and ``cuda_post_on_gpu 1`` in an
 ``Oxs_Demag`` block to select GPU postprocessing outside the benchmark.
 CPU postprocessing remains the default.
 
+On small meshes, the repeated vector passes in Runge–Kutta can benefit
+from fewer threads. Compare limits for those passes while keeping the
+simulation and energy-evaluation thread count fixed:
+
+::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-stdprob4.py \
+       --threads 32 --cuda-buffer pinned --cuda-pack gpu --cuda-post gpu \
+       --rk-threads 0 2 4 8
+
+Zero uses the original thread scheduling. Each positive limit below
+the simulation thread count splits vector work into contiguous blocks
+on that many existing Oxs threads. All variants are checked against
+the CPU reference. Add ``--profile`` to see Runge–Kutta time excluding
+energy evaluations, or ``--cpu-only`` to compare the limits on a CPU
+build. Set ``vector_threads`` in an ``Oxs_RungeKuttaEvolve`` block to
+apply a measured limit in another model.
+
 Extensions
 ----------
 

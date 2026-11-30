@@ -4,6 +4,7 @@
  *
  */
 
+#include <algorithm>
 #include <cfloat>
 #include <string>
 
@@ -23,6 +24,25 @@ OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_RungeKuttaEvolve);
+
+int Oxs_RungeKuttaEvolve::VectorThreadCount() const
+{
+  const int available = Oc_GetMaxThreadCount();
+  return vector_threads ? std::min(vector_threads,available) : available;
+}
+
+template<class T, class Function>
+void Oxs_RungeKuttaEvolve::RunVectorLoop(const Oxs_MeshValue<T>& array,
+                                       const Function& work) const
+{
+  const int threads = VectorThreadCount();
+  if(threads < Oc_GetMaxThreadCount()) {
+    const int active = static_cast<int>(std::min<OC_INDEX>(threads,array.Size()));
+    if(active > 0) Oxs_RunStaticThreaded(array.Size(),active,work);
+  } else {
+    Oxs_RunThreaded<T,Function>(array,work);
+  }
+}
 
 /* End includes */
 
@@ -312,6 +332,10 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
   mxH_output.CacheRequestIncrement(1);
 
   profile = GetIntInitValue("profile",0) != 0;
+  vector_threads = GetIntInitValue("vector_threads",0);
+  if(vector_threads < 0) {
+    throw Oxs_ExtError(this,"vector_threads must be nonnegative.");
+  }
   VerifyAllInitArgsUsed();
 
   // Reserve space for temp_state; see Step() method below
@@ -522,7 +546,7 @@ void Oxs_RungeKuttaEvolve::Calculate_dm_dt
     DMDT dmdt(this,state_,mxH_,dm_dt_);
     dmdt.Initialize();
 
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_max_dm_dt_sq(number_of_threads,-1.0);
     Oc_AlignedVector<Oxs_Energy::SUMTYPE>
       thread_pE_pM_sum(number_of_threads,Oxs_Energy::SUMTYPE(0.0));
@@ -532,8 +556,7 @@ void Oxs_RungeKuttaEvolve::Calculate_dm_dt
     std::vector<ThreeVector>
       thread_dM_dt_sum(number_of_threads,ThreeVector(0.,0.,0.));
 #endif // DO_MdM_SUM
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(state_.Ms),
+    RunVectorLoop(*(state_.Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         Oxs_Energy::SUMTYPE thd_pE_pM_sum = 0.0; // Thread local storage
         OC_REAL8m thd_max_dm_dt_sq = 0.0;
@@ -745,11 +768,10 @@ Oxs_RungeKuttaEvolve::AdjustState
   // Advance spins (threaded using lambda expression)
 #if DO_M_SUM // Compute ave M and store results in state AuxData store
   const Oxs_MeshValue<OC_REAL8m>& Ms = *(new_state.Ms);
-  const int number_of_threads = Oc_GetMaxThreadCount();
+  const int number_of_threads = VectorThreadCount();
   std::vector<ThreeVector>
     thread_sumM(number_of_threads,ThreeVector(0.,0.,0.));
-  Oxs_RunThreaded<ThreeVector,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-                  (old_spin,
+  RunVectorLoop(old_spin,
                    [&](OC_INT4m thread_id,OC_INDEX jstart,OC_INDEX jstop) {
                      ThreeVector local_sumM(0.,0.,0.);
                      for(OC_INDEX j=jstart;j<jstop;++j) {
@@ -771,8 +793,7 @@ Oxs_RungeKuttaEvolve::AdjustState
   new_state.AddAuxData(String(InstanceName()) + String("Mz"),
      thread_sumM[0].z/static_cast<OC_REAL8m>(new_spin.Size()));
 #else // !DO_M_SUM (original code)
-  Oxs_RunThreaded<ThreeVector,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-                  (old_spin,
+  RunVectorLoop(old_spin,
                    [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
                     for(OC_INDEX j=jstart;j<jstop;++j) {
                       ThreeVector tempspin = old_spin[j];
@@ -1074,10 +1095,9 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_norm_error(number_of_threads,-1.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -1124,7 +1144,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2
   {
     DMDT dmdt(this,*endstate,mxH_output.cache.value,vtmpB);
     dmdt.Initialize();
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_err_sq(number_of_threads,-1.0);
     std::vector<OC_REAL8m> thread_max_dm_dt_sq(number_of_threads,-1.0);
 #if DO_MdM_SUM
@@ -1135,8 +1155,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2
 #endif // DO_MdM_SUM
     Oc_AlignedVector<Oxs_Energy::SUMTYPE>
       thread_pE_pM_sum(number_of_threads,Oxs_Energy::SUMTYPE(0.0));
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(endstate->Ms),
+    RunVectorLoop(*(endstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         Oxs_Energy::SUMTYPE thd_pE_pM_sum = 0.0;
         OC_REAL8m thd_max_dm_dt_sq = 0.0;
@@ -1299,10 +1318,9 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2Heun
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_norm_error(number_of_threads,-1.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -1352,7 +1370,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2Heun
     // Error guess compares computed endpoint against Euler step.
     DMDT dmdt(this,*endstate,mxH_output.cache.value,vtmpB);
     dmdt.Initialize();
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_err_sq(number_of_threads,-1.0);
     std::vector<OC_REAL8m> thread_max_dm_dt_sq(number_of_threads,-1.0);
 #if DO_MdM_SUM
@@ -1363,8 +1381,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep2Heun
 #endif // DO_MdM_SUM
     Oc_AlignedVector<Oxs_Energy::SUMTYPE>
       thread_pE_pM_sum(number_of_threads,Oxs_Energy::SUMTYPE(0.0));
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(endstate->Ms),
+    RunVectorLoop(*(endstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         Oxs_Energy::SUMTYPE thd_pE_pM_sum = 0.0;
         OC_REAL8m thd_max_dm_dt_sq = 0.0;
@@ -1547,8 +1564,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& tmpstate = temp_state_key.GetWriteReference();
     tmpstate.ClearDerivedData();
     tmpstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& tmp_spin = tmpstate.spin;
@@ -1575,8 +1591,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& tmpstate = temp_state_key.GetWriteReference();
     tmpstate.ClearDerivedData();
     tmpstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& tmp_spin = tmpstate.spin;
@@ -1605,11 +1620,10 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& tmpstate = temp_state_key.GetWriteReference();
     tmpstate.ClearDerivedData();
     tmpstate.spin.AdjustSize(cstate->mesh);
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_min_normsq(number_of_threads,DBL_MAX);
     std::vector<OC_REAL8m> thread_max_normsq(number_of_threads,0.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& tmp_spin = tmpstate.spin;
@@ -1673,8 +1687,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(midstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(midstate->Ms),
+    RunVectorLoop(*(midstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = midstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -1700,8 +1713,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(midstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(midstate->Ms),
+    RunVectorLoop(*(midstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = midstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -1729,8 +1741,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(midstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(midstate->Ms),
+    RunVectorLoop(*(midstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = midstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -1757,11 +1768,10 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     nstate = &(next_state_key.GetWriteReference());
     nstate->ClearDerivedData();
     nstate->spin.AdjustSize(midstate->mesh);
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_min_normsq(number_of_threads,DBL_MAX);
     std::vector<OC_REAL8m> thread_max_normsq(number_of_threads,0.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(midstate->Ms),
+    RunVectorLoop(*(midstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = midstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = nstate->spin;
@@ -1825,8 +1835,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& tmpstate = temp_state_key.GetWriteReference();
     tmpstate.ClearDerivedData();
     tmpstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& tmp_spin = tmpstate.spin;
@@ -1851,8 +1860,7 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     Oxs_SimState& tmpstate = temp_state_key.GetWriteReference();
     tmpstate.ClearDerivedData();
     tmpstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& tmp_spin = tmpstate.spin;
@@ -1877,10 +1885,9 @@ void Oxs_RungeKuttaEvolve::TakeRungeKuttaStep4
     const Oxs_SimState& tmpstate = temp_state_key.GetReadReference();
     DMDT dmdt(this,tmpstate,vtmpA,vtmpA);
     dmdt.InitializeCore();
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_max_error_sq(number_of_threads,0.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(tmpstate.Ms),
+    RunVectorLoop(*(tmpstate.Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         OC_REAL8m thd_max_error_sq = 0.0;
         for(OC_INDEX j=jstart;j<jstop;++j) {
@@ -2280,8 +2287,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -2309,8 +2315,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -2339,8 +2344,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -2371,8 +2375,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -2402,10 +2405,9 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_norm_error(number_of_threads,-1.0);
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(cstate->Ms),
+    RunVectorLoop(*(cstate->Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         const Oxs_MeshValue<ThreeVector>& old_spin = cstate->spin;
         Oxs_MeshValue<ThreeVector>& new_spin = newstate.spin;
@@ -2461,7 +2463,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
   {
     DMDT dmdt(this,endstate,mxH_output.cache.value,vtmpA);
     dmdt.Initialize();
-    const int number_of_threads = Oc_GetMaxThreadCount();
+    const int number_of_threads = VectorThreadCount();
     std::vector<OC_REAL8m> thread_dD_sq(number_of_threads,-1.0);
     std::vector<OC_REAL8m> thread_max_dm_dt_sq(number_of_threads,-1.0);
 #if DO_MdM_SUM
@@ -2472,8 +2474,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
 #endif // DO_MdM_SUM
     Oc_AlignedVector<Oxs_Energy::SUMTYPE>
       thread_pE_pM_sum(number_of_threads,Oxs_Energy::SUMTYPE(0.0));
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (*(endstate.Ms),
+    RunVectorLoop(*(endstate.Ms),
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         Oxs_Energy::SUMTYPE thd_pE_pM_sum = 0.0;
         OC_REAL8m thd_max_dm_dt_sq = 0.0;
@@ -2692,7 +2693,7 @@ Oxs_RungeKuttaEvolve::ComputeEnergyChange
 { // Computes cellwise difference between energies, and variance.
   // Export total_E is "current" energy (used for stepsize control).
 
-  const int thread_count = Oc_GetMaxThreadCount();
+  const int thread_count = VectorThreadCount();
   Oc_AlignedVector<Oxs_Energy::SUMTYPE>
     thread_dE(thread_count,Oxs_Energy::SUMTYPE(0.0));
   Oc_AlignedVector<Oxs_Energy::SUMTYPE>
@@ -2702,8 +2703,7 @@ Oxs_RungeKuttaEvolve::ComputeEnergyChange
 
   OC_REAL8m common_volume;
   if(mesh->HasUniformCellVolumes(common_volume)) {
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (current_energy,
+    RunVectorLoop(current_energy,
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         // Imports (local copies)
         const Oxs_MeshValue<OC_REAL8m>& thd_current_energy   = current_energy;
@@ -2730,8 +2730,7 @@ Oxs_RungeKuttaEvolve::ComputeEnergyChange
     thread_dE[0]      *= common_volume;
     thread_total_E[0] *= common_volume;
   } else {
-    Oxs_RunThreaded<OC_REAL8m,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (current_energy,
+    RunVectorLoop(current_energy,
       [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
         // Imports (local copies)
         const Oxs_Mesh& thd_mesh                             = *mesh;
@@ -2788,11 +2787,10 @@ Oxs_RungeKuttaEvolve::InitNewStage
   // be that frequent, but if that expectation is not borne out then we
   // could implement a flag to indicate when M isn't changed across stage
   // boundaries and then copy ave M.
-  const int number_of_threads = Oc_GetMaxThreadCount();
+  const int number_of_threads = VectorThreadCount();
   std::vector<ThreeVector>
     thread_M_sum(number_of_threads,ThreeVector(0.,0.,0.));
-  Oxs_RunThreaded<ThreeVector,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-                  (spin,
+  RunVectorLoop(spin,
                    [&](OC_INT4m threadid,OC_INDEX jstart,OC_INDEX jstop) {
                      Nb_Xpfloat thd_M_sum_x(0.),thd_M_sum_y(0.),thd_M_sum_z(0.);
                      for(OC_INDEX j=jstart;j<jstop;++j) {

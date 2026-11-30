@@ -68,6 +68,11 @@
 class Oxs_RungeKuttaEvolve:public Oxs_TimeEvolver {
 private:
   bool profile = false;
+  int vector_threads = 0;
+  int VectorThreadCount() const;
+
+  template<class T, class Function>
+  void RunVectorLoop(const Oxs_MeshValue<T>& array, const Function& work) const;
   double profile_step_seconds = 0.0;
   double profile_step_energy_seconds = 0.0;
   double profile_energy_seconds = 0.0;

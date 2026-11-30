@@ -15,28 +15,6 @@
 
 OC_USE_STRING;
 
-namespace {
-
-template<class Function>
-class DemagHostRanges : public Oxs_ThreadRunObj {
-public:
-  DemagHostRanges(OC_INDEX size, int threads, const Function& function)
-    : block(size/threads), remainder(size%threads), work(function) {}
-
-  void Cmd(int thread, void*) override
-  {
-    const OC_INDEX index = thread;
-    const OC_INDEX start = index*block + std::min(index,remainder);
-    work(thread,start,start+block+(index<remainder));
-  }
-
-private:
-  const OC_INDEX block, remainder;
-  const Function& work;
-};
-
-} // namespace
-
 class Oxs_DemagCuda {
 public:
   Oxs_DemagCuda(const Oxs_Demag* owner, Oxs_CudaDemagGrid mesh,
@@ -88,7 +66,7 @@ public:
         input = x;
       }
     } else {
-      RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
+      Oxs_RunStaticThreaded(size,host_threads,[&](int, OC_INDEX first, OC_INDEX last) {
         for(OC_INDEX i=first; i<last; ++i) {
           x[i] = Ms[i]*spin[i].x;
           y[i] = Ms[i]*spin[i].y;
@@ -127,7 +105,7 @@ public:
     Oxs_Energy::SUMTYPE sum = 0.0;
     if(post_on_gpu) {
       const auto absent = Oxs_CudaDemagOutput::Absent;
-      RunHostRanges(size,[&](int, OC_INDEX first, OC_INDEX last) {
+      Oxs_RunStaticThreaded(size,host_threads,[&](int, OC_INDEX first, OC_INDEX last) {
         for(OC_INDEX i=first; i<last; ++i) {
           if(layout.field != absent) {
             const double* h = x + layout.field + i;
@@ -150,7 +128,7 @@ public:
       });
       for(size_t i=layout.partial; i<layout.count; ++i) sum += x[i];
     } else {
-      RunHostRanges(size,[&](int thread, OC_INDEX first, OC_INDEX last) {
+      Oxs_RunStaticThreaded(size,host_threads,[&](int thread, OC_INDEX first, OC_INDEX last) {
         Oxs_Energy::SUMTYPE local_sum = 0.0;
         for(OC_INDEX i=first; i<last; ++i) {
           const ThreeVector field(x[i],y[i],z[i]);
@@ -178,22 +156,10 @@ public:
   }
 
 private:
-  template<class Function>
-  void RunHostRanges(OC_INDEX size, const Function& work)
-  {
-    if(host_threads == 1) {
-      work(0,0,size);
-    } else {
-      DemagHostRanges<Function> ranges(size,host_threads,work);
-      host_tree.RunOnThreadRange(0,host_threads-1,ranges,nullptr);
-    }
-  }
-
   std::unique_ptr<Oxs_CudaDemagPlan,decltype(&Oxs_CudaDemagDestroy)> plan;
   std::vector<double> buffer;
   const int host_threads;
   std::vector<Oxs_Energy::SUMTYPE> energy_sums;
-  Oxs_ThreadTree host_tree;
   const bool pack_on_gpu;
   const bool post_on_gpu;
   const bool pinned_buffer;
