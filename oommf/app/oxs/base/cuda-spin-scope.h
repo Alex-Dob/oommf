@@ -87,12 +87,12 @@ public:
   bool FinishSum(bool& packed, char* error, size_t error_size) const
   {
     packed = pack_sum;
-    const unsigned mask = output_offset ? sum.mask & ~2u : sum.mask;
+    const unsigned mask = output_offset ? 0u : sum.mask;
     return download_sum(download_context,host_output+output_offset,output_offset,
                         sum.values+partial_count-output_offset,mask,packed,error,error_size);
   }
-  // With no field preceding the density, omit the leading density plane.
-  void OmitLeadingEnergy(size_t cells) { output_offset = cells; }
+  // Keep the host offsets for the individual term diagnostic blocks.
+  void OmitCellOutputs() { output_offset = sum.values; }
   bool SumOverwritten() const { return sum_overwritten; }
   const double* SummedOutput() const { return host_output ? host_output+output_offset : nullptr; }
   size_t SummedOutputBytes() const { return (sum.values+partial_count-output_offset)*sizeof(double); }

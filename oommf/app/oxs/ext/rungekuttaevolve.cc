@@ -321,9 +321,9 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
      &Oxs_RungeKuttaEvolve::UpdateDerivedOutputs);
 
   dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
-     &Oxs_RungeKuttaEvolve::UpdateDerivedOutputs);
+     &Oxs_RungeKuttaEvolve::UpdateDerivativeOutput);
   mxH_output.Setup(this,InstanceName(),"mxH","A/m",
-     &Oxs_RungeKuttaEvolve::UpdateDerivedOutputs);
+     &Oxs_RungeKuttaEvolve::UpdateTorqueOutput);
 
   max_dm_dt_output.Register(director,-5);
   dE_dt_output.Register(director,-5);
@@ -753,7 +753,7 @@ void Oxs_RungeKuttaEvolve::CheckCache(const Oxs_SimState& cstate)
   cache_good &= cstate.GetDerivedData(DataName("Timestep lower bound"),
                                       timestep_lower_bound);
   cache_good &= (energy_state_id == cstate.Id());
-  cache_good &= (dm_dt_output.cache.state_id == cstate.Id());
+  cache_good &= (dm_dt_output.cache.state_id == cstate.Id() || HasCudaDerivative(cstate.Id()));
 
   if(!cache_good) {
     throw Oxs_ExtError(this,
@@ -2306,6 +2306,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
 
   const void* resident_endpoint_spins = nullptr;
   const Oxs_CudaTorqueConsumer* endpoint_consumer = nullptr;
+  bool omitted_endpoint_torque = false;
 #ifdef OOMMF_OXS_CUDA
   struct EndpointContext {
     Oxs_CudaRkfWorkspace* workspace;
@@ -2326,7 +2327,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       }
       work.computed = true;
       return work.energy_computed = density != nullptr;
-    },0};
+    },0,&omitted_endpoint_torque};
   if(cuda_rkf_stages) {
     std::vector<Oxs_Energy*> energies;
     ThreeVector field, axis;
@@ -2610,7 +2611,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
 #ifdef OOMMF_OXS_CUDA
   if(endpoint.computed) {
     Oxs_CudaRkfDiagnostics summary;
-    if(!Oxs_CudaRkfDownloadDerivative(endpoint.workspace,vtmpA.GetPtr(),summary)) {
+    if(!Oxs_CudaRkfDownloadDiagnostics(endpoint.workspace,summary)) {
       throw Oxs_ExtError(this,"CUDA RKF54 endpoint download failed.");
     }
     cuda_rkf_endpoint_id = endstate.Id();
@@ -2737,7 +2738,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     ave_dM_dt.z = thread_dM_dt_sum[0].z/endstate.Ms->Size();
 #endif // DO_MdM_SUM
   }
-  mxH_output.cache.state_id=endstate.Id();
+  mxH_output.cache.state_id = omitted_endpoint_torque ? 0 : endstate.Id();
   RKTIME_STOP(9,"RKF54 step 12",
               (cstate->mesh->Size())*(11+3*5)*sizeof(OC_REAL8m));
 
@@ -3285,7 +3286,7 @@ timer[0].Stop();
   // This branch is not active when using the RKF54 kernel, but is
   // when using the RK4 kernel.
   if(new_energy_and_dmdt_computed) {
-    dm_dt_output.cache.value.Swap(vtmpA);
+    if(!HasCudaDerivative(nstate.Id())) dm_dt_output.cache.value.Swap(vtmpA);
   } else {
     OC_REAL8m new_max_dm_dt,new_dE_dt,new_timestep_lower_bound;
     if(mxH_output.cache.state_id != nstate.Id()) { // Safety
@@ -3306,7 +3307,7 @@ timer[0].Stop();
                            " Programming error; data cache already set.");
     }
   }
-  dm_dt_output.cache.state_id = nstate.Id();
+  dm_dt_output.cache.state_id = HasCudaDerivative(nstate.Id()) ? 0 : nstate.Id();
 
 #ifdef OOMMF_OXS_CUDA
   if(device_energy) {
@@ -3334,6 +3335,40 @@ timer[0].Stop();
   return 1; // Accept step
 }
 
+bool Oxs_RungeKuttaEvolve::HasCudaDerivative(OC_UINT4m state_id) const
+{
+  return state_id && cuda_rkf_workspace
+    && (state_id==cuda_rkf_input_id || state_id==cuda_rkf_endpoint_id);
+}
+
+void Oxs_RungeKuttaEvolve::UpdateDerivativeOutput(const Oxs_SimState& state)
+{
+#ifdef OOMMF_OXS_CUDA
+  if(HasCudaDerivative(state.Id())) {
+    dm_dt_output.cache.value.AdjustSize(state.mesh);
+    if(!Oxs_CudaRkfDownloadDerivative(cuda_rkf_workspace.get(),
+                                     state.Id()==cuda_rkf_endpoint_id,
+                                     dm_dt_output.cache.value.GetPtr())) {
+      throw Oxs_ExtError(this,"CUDA RKF54 derivative output download failed.");
+    }
+    dm_dt_output.cache.state_id = state.Id();
+    return;
+  }
+#endif
+  UpdateDerivedOutputs(state);
+}
+
+void Oxs_RungeKuttaEvolve::UpdateTorqueOutput(const Oxs_SimState& state)
+{
+  if(HasCudaDerivative(state.Id())) {
+    OC_REAL8m pE_pt,total_E;
+    GetEnergyDensity(state,nullptr,&mxH_output.cache.value,nullptr,pE_pt,total_E);
+    mxH_output.cache.state_id = state.Id();
+    return;
+  }
+  UpdateDerivedOutputs(state);
+}
+
 void
 Oxs_RungeKuttaEvolve::UpdateDerivedOutputs(const Oxs_SimState& state,
 					   const Oxs_SimState* prevstate_ptr)
@@ -3359,10 +3394,9 @@ Oxs_RungeKuttaEvolve::UpdateDerivedOutputs(const Oxs_SimState& state,
      !state.GetDerivedData(DataName("Total E"),dummy_value) ||
      !state.GetDerivedData(DataName("Timestep lower bound"),
                            dummy_value) ||
-     (dm_dt_output.GetCacheRequestCount()>0
-      && dm_dt_output.cache.state_id != state.Id()) ||
-     (mxH_output.GetCacheRequestCount()>0
-      && mxH_output.cache.state_id != state.Id())) {
+     (!HasCudaDerivative(state.Id())
+      && ((dm_dt_output.GetCacheRequestCount()>0 && dm_dt_output.cache.state_id != state.Id())
+          || (mxH_output.GetCacheRequestCount()>0 && mxH_output.cache.state_id != state.Id())))) {
 
     // Missing at least some data, so calculate from scratch
 

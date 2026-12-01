@@ -42,8 +42,8 @@ bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, const double
 bool Oxs_CudaRkfSetEnergy(Oxs_CudaRkfWorkspace*,const double*);
 bool Oxs_CudaRkfGetEnergy(Oxs_CudaRkfWorkspace*,double*);
 void Oxs_CudaRkfAcceptEnergy(Oxs_CudaRkfWorkspace*);
-bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace*, void* derivative,
-                                   Oxs_CudaRkfDiagnostics&);
+bool Oxs_CudaRkfDownloadDiagnostics(Oxs_CudaRkfWorkspace*,Oxs_CudaRkfDiagnostics&);
+bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace*,bool endpoint,void* derivative);
 bool Oxs_CudaRkfDownloadError(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfCoefficients, void* error);
 
 #endif

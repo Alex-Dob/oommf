@@ -901,10 +901,16 @@ void Oxs_ComputeEnergies
           ? result.device_output+((result.mask & 1u) ? 3*meshsize : 0) : nullptr;
         const bool consumed_energy = consumer->consume(
             consumer->context,result.device_output+result.values-3*meshsize,density);
-        if(consumed_energy && ocei.cuda_allow_energy_omission && result.mask == 6u) {
-          cuda_spins.OmitLeadingEnergy(meshsize);
+        if(consumed_energy && consumer->omitted_torque
+           && ocei.cuda_allow_energy_omission && result.mask == 6u) {
+          *consumer->omitted_torque = true;
+          cuda_spins.OmitCellOutputs();
           energy = nullptr;
-          for(auto& term : chunk) term.ocedt.energy_accum = nullptr;
+          chunk_thread.mxH_accum = nullptr;
+          for(auto& term : chunk) {
+            term.ocedt.energy_accum = nullptr;
+            term.ocedt.mxH_accum = nullptr;
+          }
         }
       }
     }
@@ -933,7 +939,9 @@ void Oxs_ComputeEnergies
         output.cache.state_id = state.Id();
       }
     }
-    chunk_thread.cuda_sum = cuda_spins.SummedOutput();
+    if(H || energy || chunk_thread.mxH_accum) {
+      chunk_thread.cuda_sum = cuda_spins.SummedOutput();
+    }
     chunk_thread.cuda_energy = energy;
     chunk_thread.cuda_H = H;
   }

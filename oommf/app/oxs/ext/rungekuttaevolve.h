@@ -259,6 +259,9 @@ private:
   OC_REAL8m next_timestep;
 
   // Outputs
+  bool HasCudaDerivative(OC_UINT4m state_id) const;
+  void UpdateDerivativeOutput(const Oxs_SimState& state);
+  void UpdateTorqueOutput(const Oxs_SimState& state);
   void UpdateDerivedOutputs(const Oxs_SimState& state,
                             const Oxs_SimState* prevstate);
   void UpdateDerivedOutputs(const Oxs_SimState& state) {

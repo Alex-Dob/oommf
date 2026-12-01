@@ -469,9 +469,12 @@ The accepted and candidate energy density arrays stay on the GPU
 when the combined CUDA output supplies the endpoint density. CUDA reduces
 their difference, variance estimate, and accepted energy and sends the
 three scalars to the host for the existing step-size and acceptance logic.
-The density is still downloaded when an output requests it, and the host
-continues to receive candidate spins and the derivative. Use ``--nsys``
-to inspect intermediate device work and transfers across attempts.
+The density is still downloaded when an output requests it. For ordinary
+resident steps, the combined endpoint download contains only individual
+term diagnostics. The derivative is downloaded on request and the total
+torque is computed on demand for the ``mxH`` output. The host still receives
+candidate spins and scalar diagnostics. Use ``--nsys`` to inspect work and
+transfers across attempts.
 
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as

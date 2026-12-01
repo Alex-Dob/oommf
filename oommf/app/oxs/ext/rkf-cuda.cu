@@ -1,6 +1,7 @@
 #include "rkf-cuda-api.h"
 
 #include <cuda_runtime.h>
+#include <algorithm>
 #include <cfloat>
 #include <cstring>
 #include <memory>
@@ -289,9 +290,10 @@ Oxs_CudaRkfWorkspace* Oxs_CudaRkfCreate(size_t n)
      || cudaMalloc(&work->candidate_energy,n*sizeof(double))!=cudaSuccess
      || cudaMalloc(&work->block_spans,work->blocks*sizeof(double2))!=cudaSuccess
      || cudaMalloc(&work->diagnostic_blocks,work->blocks*sizeof(Oxs_CudaRkfDiagnostics))!=cudaSuccess) return nullptr;
-  if(cudaMallocHost(&work->pinned_endpoint,work->DerivativeBytes())!=cudaSuccess) {
+  const size_t host_bytes = std::max(work->SpinBytes(),sizeof(Oxs_CudaRkfDiagnostics));
+  if(cudaMallocHost(&work->pinned_endpoint,host_bytes)!=cudaSuccess) {
     cudaGetLastError();
-    work->pageable_endpoint.reset(new(std::nothrow) double[work->DerivativeBytes()/sizeof(double)]);
+    work->pageable_endpoint.reset(new(std::nothrow) double[host_bytes/sizeof(double)]);
     if(!work->pageable_endpoint) return nullptr;
   }
   return work.release();
@@ -359,17 +361,19 @@ bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace* w, const double* torque, const doub
   return cudaGetLastError()==cudaSuccess;
 }
 
-bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace* w, void* derivative,
-                                   Oxs_CudaRkfDiagnostics& summary)
+bool Oxs_CudaRkfDownloadDiagnostics(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfDiagnostics& summary)
 {
-  if(cudaMemcpy(w->Host(),w->DerivativeBuffer(),w->DerivativeBytes(),cudaMemcpyDeviceToHost)!=cudaSuccess) {
+  if(cudaMemcpy(w->Host(),w->Diagnostics(),sizeof(summary),cudaMemcpyDeviceToHost)!=cudaSuccess) {
     return false;
   }
-  const auto* bytes = static_cast<const char*>(w->Host());
-  const size_t vector_bytes = w->n*sizeof(double3);
-  std::memcpy(derivative,bytes,vector_bytes);
-  std::memcpy(&summary,bytes+vector_bytes,sizeof(summary));
+  std::memcpy(&summary,w->Host(),sizeof(summary));
   return true;
+}
+
+bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace* w, bool endpoint, void* derivative)
+{
+  const auto* source = endpoint ? w->DerivativeBuffer() : w->vectors+w->n;
+  return cudaMemcpy(derivative,source,w->n*sizeof(double3),cudaMemcpyDeviceToHost)==cudaSuccess;
 }
 
 bool Oxs_CudaRkfDownloadError(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfCoefficients weights, void* error)

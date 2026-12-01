@@ -454,6 +454,7 @@ struct Oxs_CudaTorqueConsumer {
   void* context;
   bool (*consume)(void*,const double* torque,const double* density);
   size_t merged_terms; // Number of GPU contributors required by the consumer.
+  bool* omitted_torque; // Set when the host only needs the diagnostic tail.
 };
 
 struct Oxs_ComputeEnergiesImports {
