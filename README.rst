@@ -457,17 +457,17 @@ without fixed spins or intermediate field attachments::
        --sum-outputs on --merge-partials on --direct-spin-upload registered \
        --skip-rkf-stage-energy on --cuda-rkf-stages both --time-ns 1.92
 
-In a MIF file use ``cuda_rkf_stages 1`` in ``Oxs_RungeKuttaEvolve``. The
-accepted-state data and the final derivative and acceptance checks still
-use the host. The norm bounds are reduced on CUDA and downloaded together
-with the candidate spins and error vector in a single copy. Intermediate
-device-only work does not produce the usual
-per-stage host energy profile. Use ``--nsys`` to inspect its CUDA timeline.
+In a MIF file use ``cuda_rkf_stages 1`` in ``Oxs_RungeKuttaEvolve``. When
+the endpoint torque is available from the combined CUDA terms, CUDA
+computes the final LLG derivative, the maximum embedded RKF error, and the
+derivative and magnetization diagnostics. The next attempt reuses the
+device copy of the initial state on rejection, or the previous endpoint
+spins and derivative on acceptance. If the torque is unavailable, the
+endpoint derivative and diagnostics use the CPU path.
 
-The flexo comparison includes the maximum and RMS cell magnetization
-error in A/m, using the archived final Magnetization fields. The tolerance
-is 0.1% of the maximum reference magnetization. The final normalized
-Spin comparison is reported separately.
+The host still receives the candidate spins, energy density, and derivative
+for the solver's acceptance logic and output caches. Use ``--nsys`` to
+inspect intermediate device work and transfers across attempts.
 
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as

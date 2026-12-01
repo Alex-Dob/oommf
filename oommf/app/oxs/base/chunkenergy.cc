@@ -892,6 +892,14 @@ void Oxs_ComputeEnergies
       throw Oxs_ExtError("Nested energy evaluation invalidated the CUDA output sum.");
     }
     char error[512] = {};
+    const auto* consumer = ocei.cuda_torque_consumer;
+    if(consumer && cuda_spins.MergedTransfers() == consumer->merged_terms) {
+      const auto result = Oxs_CudaSpinScope::GetSum(state);
+      if(result.device_output && (result.mask & 4u)) {
+        // Torque occupies the final three cell arrays.
+        consumer->consume(consumer->context,result.device_output+result.values-3*meshsize);
+      }
+    }
     const auto download_start = profile ? Clock::now() : Clock::time_point{};
     if(!cuda_spins.FinishSum(chunk_thread.cuda_sum_packed,error,sizeof(error))) {
       throw Oxs_ExtError(String("Downloading CUDA energy sum failed: ") + error);

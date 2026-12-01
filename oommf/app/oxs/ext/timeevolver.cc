@@ -157,7 +157,8 @@ void Oxs_TimeEvolver::GetEnergyDensity
  Oxs_MeshValue<ThreeVector>* mxH_req,
  Oxs_MeshValue<ThreeVector>* H_req,
  OC_REAL8m& pE_pt, OC_REAL8m& total_E,
- Oxs_EnergyPhaseProfile* phase_profile, const void* device_spins)
+ Oxs_EnergyPhaseProfile* phase_profile, const void* device_spins,
+ const Oxs_CudaTorqueConsumer* consumer)
 {
   // Update call count
   ++energy_calc_count;
@@ -180,6 +181,7 @@ void Oxs_TimeEvolver::GetEnergyDensity
                                   &temp_energy,&temp_field);
   ocei.phase_profile = phase_profile;
   ocei.cuda_stage_spins = device_spins;
+  ocei.cuda_torque_consumer = consumer;
   Oxs_ComputeEnergiesExports ocee;
   const bool cache_energy = total_energy_density_output.GetCacheRequestCount()>0;
   Oxs_MeshValue<OC_REAL8m> cache_energy_storage;

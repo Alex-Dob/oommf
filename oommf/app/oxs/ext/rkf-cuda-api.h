@@ -18,11 +18,26 @@ Oxs_CudaRkfWorkspace* Oxs_CudaRkfCreate(size_t cells);
 void Oxs_CudaRkfDestroy(Oxs_CudaRkfWorkspace*);
 bool Oxs_CudaRkfSetMaterial(Oxs_CudaRkfWorkspace*, const double* ms,
                             const double* alpha, const double* gamma);
-bool Oxs_CudaRkfStart(Oxs_CudaRkfWorkspace*, const void* spin, const void* derivative);
+enum class Oxs_CudaRkfInput { Host, Retry, Endpoint };
+bool Oxs_CudaRkfStart(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfInput, const void* spin,
+                      const void* derivative);
 const void* Oxs_CudaRkfAdvance(Oxs_CudaRkfWorkspace*, unsigned stage,
                               const double* torque, bool precess, double step,
                               Oxs_CudaRkfCoefficients, Oxs_CudaRkfStaticField);
-bool Oxs_CudaRkfDownload(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfCoefficients error_weights,
-                         void* spin, void* error, double* norm_span); // min/max squared norm
+struct Oxs_CudaRkfDiagnostics {
+  double max_error_sq;
+  double max_derivative_sq;
+  double dissipation;
+  double magnetization[3];
+  double magnetization_rate[3];
+};
+
+bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace*, void* spin, double* norm_span);
+bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, bool precess,
+                       double volume, Oxs_CudaRkfStaticField, Oxs_CudaRkfCoefficients,
+                       double endpoint_weight);
+bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace*, void* derivative,
+                                   Oxs_CudaRkfDiagnostics&);
+bool Oxs_CudaRkfDownloadError(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfCoefficients, void* error);
 
 #endif

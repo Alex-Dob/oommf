@@ -449,6 +449,13 @@ struct Oxs_EnergyPhaseProfile {
   unsigned long long cuda_merged_transfers = 0;
 };
 
+// Optional device consumer invoked before the aggregate CUDA download.
+struct Oxs_CudaTorqueConsumer {
+  void* context;
+  void (*consume)(void*,const double*);
+  size_t merged_terms; // Number of GPU contributors required by the consumer.
+};
+
 struct Oxs_ComputeEnergiesImports {
 public:
   const Oxs_Director& director; // Access to state attach requests
@@ -473,6 +480,7 @@ public:
   Oxs_EnergyPhaseProfile* phase_profile = nullptr;
   const void* cuda_stage_spins = nullptr;
   const double** cuda_stage_torque = nullptr;
+  const Oxs_CudaTorqueConsumer* cuda_torque_consumer = nullptr;
 
   struct AttachRequests {
     OC_BOOL attach_H;

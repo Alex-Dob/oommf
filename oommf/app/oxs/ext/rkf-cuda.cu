@@ -48,6 +48,32 @@ __device__ double3 Combine(const double3* derivatives, size_t n, size_t i,
   return out;
 }
 
+__device__ double3 TotalTorque(size_t n, size_t i, double3 m, double ms,
+                               const double* torque, Oxs_CudaRkfStaticField extra)
+{
+  const double scale = (extra.anisotropy/ms)
+    *(m.x*extra.axis[0]+m.y*extra.axis[1]+m.z*extra.axis[2]);
+  const double hx = extra.field[0]+scale*extra.axis[0];
+  const double hy = extra.field[1]+scale*extra.axis[1];
+  const double hz = extra.field[2]+scale*extra.axis[2];
+  return {torque[i]+(m.y*hz-m.z*hy),torque[n+i]+(m.z*hx-m.x*hz),
+          torque[2*n+i]+(m.x*hy-m.y*hx)};
+}
+
+__device__ double3 Derivative(double3 m, double3 torque, double alpha,
+                              double gamma, bool precess)
+{
+  const double p = precess ? 1.0 : 0.0;
+  return {gamma*(p*torque.x+alpha*(m.y*torque.z-m.z*torque.y)),
+          gamma*(p*torque.y+alpha*(m.z*torque.x-m.x*torque.z)),
+          gamma*(p*torque.z+alpha*(m.x*torque.y-m.y*torque.x))};
+}
+
+__device__ double MagSq(double3 v)
+{
+  return v.x*v.x+v.y*v.y+v.z*v.z;
+}
+
 __global__ void Advance(size_t n, const double3* initial, double3* spin,
                         double3* derivatives, const double* material,
                         unsigned stage, const double* torque, bool precess,
@@ -60,18 +86,8 @@ __global__ void Advance(size_t n, const double3* initial, double3* spin,
     double3 d = {};
     if(material[i]!=0.0) {
       const auto m = spin[i];
-      const double scale = (extra.anisotropy/material[i])
-        *(m.x*extra.axis[0]+m.y*extra.axis[1]+m.z*extra.axis[2]);
-      const double hx = extra.field[0]+scale*extra.axis[0];
-      const double hy = extra.field[1]+scale*extra.axis[1];
-      const double hz = extra.field[2]+scale*extra.axis[2];
-      const double tx = torque[i] + m.y*hz-m.z*hy;
-      const double ty = torque[n+i] + m.z*hx-m.x*hz;
-      const double tz = torque[2*n+i] + m.x*hy-m.y*hx;
-      const double alpha=material[n+i], gamma=material[2*n+i];
-      d.x = gamma*((precess ? tx : 0.0)+alpha*(m.y*tz-m.z*ty));
-      d.y = gamma*((precess ? ty : 0.0)+alpha*(m.z*tx-m.x*tz));
-      d.z = gamma*((precess ? tz : 0.0)+alpha*(m.x*ty-m.y*tx));
+      d = Derivative(m,TotalTorque(n,i,m,material[i],torque,extra),
+                     material[n+i],material[2*n+i],precess);
     }
     derivatives[stage*n+i] = d;
   }
@@ -104,18 +120,19 @@ __device__ double2 ReduceNormSpan(double2 span)
   return work[0];
 }
 
-__global__ void Finish(size_t n, double3* error, const double3* derivatives,
-                       Oxs_CudaRkfCoefficients weights, const double* norms,
-                       double2* block_spans)
+__global__ void ReduceBlockNorms(size_t n, const double* norms, double2* block_spans)
 {
   const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
-  double2 span = make_double2(DBL_MAX,0.0);
-  if(i<n) {
-    error[i] = Combine(derivatives,n,i,6,weights);
-    span = make_double2(norms[i],norms[i]);
-  }
+  double2 span = i<n ? make_double2(norms[i],norms[i]) : make_double2(DBL_MAX,0.0);
   span = ReduceNormSpan(span);
   if(threadIdx.x==0) block_spans[blockIdx.x] = span;
+}
+
+__global__ void BuildErrorVector(size_t n, double3* error, const double3* derivatives,
+                                 Oxs_CudaRkfCoefficients weights)
+{
+  const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
+  if(i<n) error[i] = Combine(derivatives,n,i,6,weights);
 }
 
 __global__ void FinishNormSpan(size_t blocks, const double2* spans, double* output)
@@ -128,20 +145,98 @@ __global__ void FinishNormSpan(size_t blocks, const double2* spans, double* outp
     output[1] = span.y;
   }
 }
+__device__ void Merge(Oxs_CudaRkfDiagnostics& a, const Oxs_CudaRkfDiagnostics& b)
+{
+  a.max_error_sq = fmax(a.max_error_sq,b.max_error_sq);
+  a.max_derivative_sq = fmax(a.max_derivative_sq,b.max_derivative_sq);
+  a.dissipation += b.dissipation;
+  for(unsigned k=0;k<3;++k) {
+    a.magnetization[k] += b.magnetization[k];
+    a.magnetization_rate[k] += b.magnetization_rate[k];
+  }
+}
+
+__device__ void ReduceDiagnostics(Oxs_CudaRkfDiagnostics value,
+                                   Oxs_CudaRkfDiagnostics* output)
+{
+  __shared__ Oxs_CudaRkfDiagnostics work[block_size];
+  work[threadIdx.x] = value;
+  for(unsigned stride=block_size/2;stride;stride/=2) {
+    __syncthreads();
+    if(threadIdx.x<stride) Merge(work[threadIdx.x],work[threadIdx.x+stride]);
+  }
+  if(threadIdx.x==0) *output = work[0];
+}
+
+__global__ void EvaluateEndpoint(size_t n, const double3* spin, const double* material,
+                                  const double* torque, bool precess, double volume,
+                                  Oxs_CudaRkfStaticField extra, const double3* derivatives,
+                                  Oxs_CudaRkfCoefficients weights, double endpoint_weight,
+                                  double3* derivative, Oxs_CudaRkfDiagnostics* blocks)
+{
+  const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
+  Oxs_CudaRkfDiagnostics value = {};
+  if(i<n) {
+    const double ms = material[i];
+    const auto m = spin[i];
+    double3 d = {};
+    if(ms!=0.0) {
+      const auto t = TotalTorque(n,i,m,ms,torque,extra);
+      const double a = material[n+i], g = material[2*n+i];
+      const double torque_sq = MagSq(t);
+      d = Derivative(m,t,a,g,precess);
+      value.max_derivative_sq = ((precess ? 1.0 : 0.0)+a*a)*torque_sq*g*g;
+      value.dissipation = -torque_sq*ms*volume*a*g;
+    }
+    derivative[i] = d;
+    auto error = Combine(derivatives,n,i,6,weights);
+    error.x += endpoint_weight*d.x;
+    error.y += endpoint_weight*d.y;
+    error.z += endpoint_weight*d.z;
+    value.max_error_sq = MagSq(error);
+    value.magnetization[0] = ms*m.x;
+    value.magnetization[1] = ms*m.y;
+    value.magnetization[2] = ms*m.z;
+    value.magnetization_rate[0] = ms*d.x;
+    value.magnetization_rate[1] = ms*d.y;
+    value.magnetization_rate[2] = ms*d.z;
+  }
+  ReduceDiagnostics(value,blocks+blockIdx.x);
+}
+
+__global__ void FinishDiagnostics(size_t count, const Oxs_CudaRkfDiagnostics* blocks,
+                                   Oxs_CudaRkfDiagnostics* output)
+{
+  Oxs_CudaRkfDiagnostics value = {};
+  for(size_t i=threadIdx.x;i<count;i+=blockDim.x) Merge(value,blocks[i]);
+  ReduceDiagnostics(value,output);
+}
+
 }
 
 struct Oxs_CudaRkfWorkspace {
   size_t n = 0;
   size_t blocks = 0;
   double3* vectors = nullptr;  // Initial spin, then six derivatives.
-  double3* endpoint = nullptr; // Spin and error vectors, then two doubles.
+  // Candidate spins, norm bounds, endpoint derivative, diagnostics.
+  double* endpoint = nullptr;
+  Oxs_CudaRkfDiagnostics* diagnostic_blocks = nullptr;
   double* norms = nullptr;
   double2* block_spans = nullptr;
   double* material = nullptr;
   void* pinned_endpoint = nullptr;
   std::unique_ptr<double[]> pageable_endpoint;
 
-  size_t EndpointBytes() const { return 2*n*sizeof(double3)+2*sizeof(double); }
+  size_t SpinBytes() const { return n*sizeof(double3)+2*sizeof(double); }
+  size_t DerivativeBytes() const { return n*sizeof(double3)+sizeof(Oxs_CudaRkfDiagnostics); }
+  size_t EndpointBytes() const { return SpinBytes()+DerivativeBytes(); }
+  double3* Spins() const { return reinterpret_cast<double3*>(endpoint); }
+  double* NormSpan() const { return endpoint+3*n; }
+  double3* DerivativeBuffer() const { return reinterpret_cast<double3*>(endpoint+3*n+2); }
+  Oxs_CudaRkfDiagnostics* Diagnostics() const {
+    return reinterpret_cast<Oxs_CudaRkfDiagnostics*>(DerivativeBuffer()+n);
+  }
+  void* Host() const { return pinned_endpoint ? pinned_endpoint : pageable_endpoint.get(); }
 
   ~Oxs_CudaRkfWorkspace() {
     if(vectors) cudaFree(vectors);
@@ -149,6 +244,7 @@ struct Oxs_CudaRkfWorkspace {
     if(material) cudaFree(material);
     if(norms) cudaFree(norms);
     if(block_spans) cudaFree(block_spans);
+    if(diagnostic_blocks) cudaFree(diagnostic_blocks);
     if(pinned_endpoint) cudaFreeHost(pinned_endpoint);
   }
 };
@@ -163,10 +259,11 @@ Oxs_CudaRkfWorkspace* Oxs_CudaRkfCreate(size_t n)
      || cudaMalloc(&work->endpoint,work->EndpointBytes())!=cudaSuccess
      || cudaMalloc(&work->material,3*n*sizeof(double))!=cudaSuccess
      || cudaMalloc(&work->norms,n*sizeof(double))!=cudaSuccess
-     || cudaMalloc(&work->block_spans,work->blocks*sizeof(double2))!=cudaSuccess) return nullptr;
-  if(cudaMallocHost(&work->pinned_endpoint,work->EndpointBytes())!=cudaSuccess) {
+     || cudaMalloc(&work->block_spans,work->blocks*sizeof(double2))!=cudaSuccess
+     || cudaMalloc(&work->diagnostic_blocks,work->blocks*sizeof(Oxs_CudaRkfDiagnostics))!=cudaSuccess) return nullptr;
+  if(cudaMallocHost(&work->pinned_endpoint,work->DerivativeBytes())!=cudaSuccess) {
     cudaGetLastError();
-    work->pageable_endpoint.reset(new(std::nothrow) double[work->EndpointBytes()/sizeof(double)]);
+    work->pageable_endpoint.reset(new(std::nothrow) double[work->DerivativeBytes()/sizeof(double)]);
     if(!work->pageable_endpoint) return nullptr;
   }
   return work.release();
@@ -183,12 +280,19 @@ bool Oxs_CudaRkfSetMaterial(Oxs_CudaRkfWorkspace* w, const double* ms,
     && cudaMemcpy(w->material+2*n,gamma,n*sizeof(double),cudaMemcpyHostToDevice)==cudaSuccess;
 }
 
-bool Oxs_CudaRkfStart(Oxs_CudaRkfWorkspace* w, const void* spin, const void* derivative)
+bool Oxs_CudaRkfStart(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfInput source,
+                      const void* spin, const void* derivative)
 {
   const size_t n = w->n;
-  return cudaMemset(w->norms,0,n*sizeof(double))==cudaSuccess
-    && cudaMemcpy(w->vectors,spin,n*sizeof(double3),cudaMemcpyHostToDevice)==cudaSuccess
-    && cudaMemcpy(w->vectors+n,derivative,n*sizeof(double3),cudaMemcpyHostToDevice)==cudaSuccess;
+  if(cudaMemset(w->norms,0,n*sizeof(double))!=cudaSuccess) return false;
+  if(source==Oxs_CudaRkfInput::Retry) return true;
+  const size_t bytes = n*sizeof(double3);
+  if(source==Oxs_CudaRkfInput::Endpoint) {
+    return cudaMemcpyAsync(w->vectors,w->Spins(),bytes,cudaMemcpyDeviceToDevice)==cudaSuccess
+      && cudaMemcpyAsync(w->vectors+n,w->DerivativeBuffer(),bytes,cudaMemcpyDeviceToDevice)==cudaSuccess;
+  }
+  return cudaMemcpy(w->vectors,spin,bytes,cudaMemcpyHostToDevice)==cudaSuccess
+    && cudaMemcpy(w->vectors+n,derivative,bytes,cudaMemcpyHostToDevice)==cudaSuccess;
 }
 
 const void* Oxs_CudaRkfAdvance(Oxs_CudaRkfWorkspace* w, unsigned stage,
@@ -196,29 +300,53 @@ const void* Oxs_CudaRkfAdvance(Oxs_CudaRkfWorkspace* w, unsigned stage,
                               Oxs_CudaRkfCoefficients coeff, Oxs_CudaRkfStaticField extra)
 {
   const size_t n = w->n;
-  Advance<<<w->blocks,block_size>>>(n,w->vectors,w->endpoint,
+  Advance<<<w->blocks,block_size>>>(n,w->vectors,w->Spins(),
       w->vectors+n,w->material,stage,torque,precess,step,coeff,extra,w->norms);
-  return cudaGetLastError()==cudaSuccess ? w->endpoint : nullptr;
+  return cudaGetLastError()==cudaSuccess ? w->Spins() : nullptr;
 }
 
-bool Oxs_CudaRkfDownload(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfCoefficients weights,
-                         void* spin, void* error, double* norm_span)
+bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace* w, void* spin, double* norm_span)
 {
-  const size_t n = w->n;
-  Finish<<<w->blocks,block_size>>>(n,w->endpoint+n,w->vectors+n,weights,w->norms,w->block_spans);
+  ReduceBlockNorms<<<w->blocks,block_size>>>(w->n,w->norms,w->block_spans);
   if(cudaGetLastError()!=cudaSuccess) return false;
-  FinishNormSpan<<<1,block_size>>>(w->blocks,w->block_spans,
-                                    reinterpret_cast<double*>(w->endpoint+2*n));
-  if(cudaGetLastError()!=cudaSuccess) return false;
+  FinishNormSpan<<<1,block_size>>>(w->blocks,w->block_spans,w->NormSpan());
+  if(cudaGetLastError()!=cudaSuccess
+     || cudaMemcpy(w->Host(),w->Spins(),w->SpinBytes(),cudaMemcpyDeviceToHost)!=cudaSuccess) return false;
+  const auto* bytes = static_cast<const char*>(w->Host());
+  const size_t vector_bytes = w->n*sizeof(double3);
+  std::memcpy(spin,bytes,vector_bytes);
+  std::memcpy(norm_span,bytes+vector_bytes,2*sizeof(double));
+  return true;
+}
 
-  void* buffer = w->pinned_endpoint ? w->pinned_endpoint : w->pageable_endpoint.get();
-  if(cudaMemcpy(buffer,w->endpoint,w->EndpointBytes(),cudaMemcpyDeviceToHost)!=cudaSuccess) {
+bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace* w, const double* torque, bool precess,
+                       double volume, Oxs_CudaRkfStaticField extra,
+                       Oxs_CudaRkfCoefficients weights, double endpoint_weight)
+{
+  EvaluateEndpoint<<<w->blocks,block_size>>>(w->n,w->Spins(),w->material,torque,
+      precess,volume,extra,w->vectors+w->n,weights,endpoint_weight,
+      w->DerivativeBuffer(),w->diagnostic_blocks);
+  if(cudaGetLastError()!=cudaSuccess) return false;
+  FinishDiagnostics<<<1,block_size>>>(w->blocks,w->diagnostic_blocks,w->Diagnostics());
+  return cudaGetLastError()==cudaSuccess;
+}
+
+bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace* w, void* derivative,
+                                   Oxs_CudaRkfDiagnostics& summary)
+{
+  if(cudaMemcpy(w->Host(),w->DerivativeBuffer(),w->DerivativeBytes(),cudaMemcpyDeviceToHost)!=cudaSuccess) {
     return false;
   }
-  const auto* bytes = static_cast<const char*>(buffer);
-  const size_t vector_bytes = n*sizeof(double3);
-  std::memcpy(spin,bytes,vector_bytes);
-  std::memcpy(error,bytes+vector_bytes,vector_bytes);
-  std::memcpy(norm_span,bytes+2*vector_bytes,2*sizeof(double));
+  const auto* bytes = static_cast<const char*>(w->Host());
+  const size_t vector_bytes = w->n*sizeof(double3);
+  std::memcpy(derivative,bytes,vector_bytes);
+  std::memcpy(&summary,bytes+vector_bytes,sizeof(summary));
   return true;
+}
+
+bool Oxs_CudaRkfDownloadError(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfCoefficients weights, void* error)
+{
+  BuildErrorVector<<<w->blocks,block_size>>>(w->n,w->DerivativeBuffer(),w->vectors+w->n,weights);
+  return cudaGetLastError()==cudaSuccess
+    && cudaMemcpy(error,w->DerivativeBuffer(),w->n*sizeof(double3),cudaMemcpyDeviceToHost)==cudaSuccess;
 }

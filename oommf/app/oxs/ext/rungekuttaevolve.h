@@ -74,6 +74,8 @@ private:
   bool cuda_rkf_stages = false;
   std::shared_ptr<Oxs_CudaRkfWorkspace> cuda_rkf_workspace;
   OC_UINT4m cuda_rkf_mesh_id = 0;
+  OC_UINT4m cuda_rkf_input_id = 0;
+  OC_UINT4m cuda_rkf_endpoint_id = 0;
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cuda_rkf_ms;
   int vector_threads = 0;
   int VectorThreadCount() const;
@@ -103,7 +105,8 @@ private:
                         Oxs_MeshValue<ThreeVector>* mxH,
                         Oxs_MeshValue<ThreeVector>* H,
                         OC_REAL8m& pE_pt, OC_REAL8m& total_E,
-                        const void* device_spins = nullptr);
+                        const void* device_spins = nullptr,
+                        const Oxs_CudaTorqueConsumer* consumer = nullptr);
   void GetRkfStageTorque(const Oxs_SimState& state,
                          Oxs_MeshValue<ThreeVector>& mxH);
   void GetEnergyDensity(const Oxs_SimState& state,
