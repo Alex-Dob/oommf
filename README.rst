@@ -459,7 +459,9 @@ without fixed spins or intermediate field attachments::
 
 In a MIF file use ``cuda_rkf_stages 1`` in ``Oxs_RungeKuttaEvolve``. The
 accepted-state data and the final derivative and acceptance checks still
-use the host. Intermediate device-only work does not produce the usual
+use the host. The norm bounds are reduced on CUDA and downloaded together
+with the candidate spins and error vector in a single copy. Intermediate
+device-only work does not produce the usual
 per-stage host energy profile. Use ``--nsys`` to inspect its CUDA timeline.
 
 The flexo comparison includes the maximum and RMS cell magnetization

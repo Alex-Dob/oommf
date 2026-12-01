@@ -2373,12 +2373,11 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
-    std::vector<double> norms(n);
+    double norm_span[2];
     const Oxs_CudaRkfCoefficients errors = {{dc1,0,dc3,dc4,dc5,dc6}};
-    if(!Oxs_CudaRkfDownload(workspace,errors,newstate.spin.GetPtr(),vtmpB.GetPtr(),norms.data())) fail();
-    const auto limits = std::minmax_element(norms.begin(),norms.end());
-    if(*limits.first<=0.0) throw Oxs_ExtError(this,"CUDA RKF54 generated a degenerate spin.");
-    norm_error = std::max(sqrt(*limits.second)-1.0,1.0-sqrt(*limits.first));
+    if(!Oxs_CudaRkfDownload(workspace,errors,newstate.spin.GetPtr(),vtmpB.GetPtr(),norm_span)) fail();
+    if(norm_span[0]<=0.0) throw Oxs_ExtError(this,"CUDA RKF54 generated a degenerate spin.");
+    norm_error = std::max(sqrt(norm_span[1])-1.0,1.0-sqrt(norm_span[0]));
     UpdateTimeFields(*cstate,newstate,stepsize);
   } else
 #endif

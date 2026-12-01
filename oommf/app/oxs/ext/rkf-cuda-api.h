@@ -23,6 +23,6 @@ const void* Oxs_CudaRkfAdvance(Oxs_CudaRkfWorkspace*, unsigned stage,
                               const double* torque, bool precess, double step,
                               Oxs_CudaRkfCoefficients, Oxs_CudaRkfStaticField);
 bool Oxs_CudaRkfDownload(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfCoefficients error_weights,
-                         void* spin, void* error, double* norms);
+                         void* spin, void* error, double* norm_span); // min/max squared norm
 
 #endif
