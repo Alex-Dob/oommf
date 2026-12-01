@@ -21,7 +21,7 @@ def final_row(path):
     return dict(zip(columns, values))
 
 
-def field_difference(reference, candidate):
+def field_difference(reference, candidate, *, expected_units=None):
     result = subprocess.run(
         ["tclsh", str(OOMMF), "avfdiff", "-info", str(reference), str(candidate)],
         capture_output=True, text=True, check=True, timeout=60,
@@ -32,6 +32,10 @@ def field_difference(reference, candidate):
     if not diff or not magnitude:
         raise RuntimeError(f"Could not compare {reference} and {candidate}\n{result.stdout}{result.stderr}")
     units, peak, rms = diff.groups()
+    if expected_units is not None:
+        reference_units = re.search(r"\(in ([^)]*)\):\s*Min mag =", result.stdout)
+        if not reference_units or reference_units[1] != expected_units or units != expected_units:
+            raise RuntimeError(f"Both fields must be in {expected_units}.")
     reference_peak = float(magnitude[1])
     if not math.isfinite(reference_peak) or reference_peak < 0:
         raise RuntimeError(f"Invalid reference magnitude in {reference}")
