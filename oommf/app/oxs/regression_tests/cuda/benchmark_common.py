@@ -21,23 +21,42 @@ def final_row(path):
     return dict(zip(columns, values))
 
 
-def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
-            extra_energies=(), profile=False, speedup_label="CPU/CUDA"):
-    cpu_time, cpu_data, cpu_spin = cpu
-    cuda_time, cuda_data, cuda_spin = cuda
+def field_difference(reference, candidate):
     result = subprocess.run(
-        ["tclsh", str(OOMMF), "avfdiff", "-info", str(cpu_spin), str(cuda_spin)],
+        ["tclsh", str(OOMMF), "avfdiff", "-info", str(reference), str(candidate)],
         capture_output=True, text=True, check=True, timeout=60,
     )
-    diff = re.search(r"Max diff =\s*(\S+),.*RMS diff =\s*(\S+)", result.stdout)
-    if not diff:
-        raise RuntimeError(f"Could not compare the final spin fields\n{result.stdout}{result.stderr}")
-    peak, rms = map(float, diff.groups())
+    diff = re.search(r"\(in ([^)]*)\): Max diff =\s*(\S+),.*RMS diff =\s*(\S+)",
+                     result.stdout)
+    magnitude = re.search(r"Max mag =\s*(\S+),", result.stdout)
+    if not diff or not magnitude:
+        raise RuntimeError(f"Could not compare {reference} and {candidate}\n{result.stdout}{result.stderr}")
+    units, peak, rms = diff.groups()
+    reference_peak = float(magnitude[1])
+    if not math.isfinite(reference_peak) or reference_peak < 0:
+        raise RuntimeError(f"Invalid reference magnitude in {reference}")
+    return float(peak), float(rms), reference_peak, units
+
+
+def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
+            extra_energies=(), profile=False, speedup_label="CPU/CUDA", magnetization=None):
+    cpu_time, cpu_data, cpu_spin = cpu
+    cuda_time, cuda_data, cuda_spin = cuda
+    peak, rms, _, _ = field_difference(cpu_spin, cuda_spin)
 
     checks = [
         ("Maximum cell |Δm|", peak, tol),
         ("RMS cell |Δm|", rms, tol),
     ]
+    if magnetization is not None:
+        peak_M, rms_M, reference_peak, units = field_difference(*magnetization)
+        if units != "A/m":
+            raise RuntimeError(f"Expected magnetization in A/m, got {units!r}")
+        limit_M = tol * reference_peak
+        checks.extend((
+            ("Maximum cell |ΔM| (A/m)", peak_M, limit_M),
+            ("RMS cell |ΔM| (A/m)", rms_M, limit_M),
+        ))
     for label, key in (
         ("Total energy relative error", evolver + "Total energy"),
         ("Demag energy relative error", "Oxs_Demag::Energy"),

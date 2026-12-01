@@ -462,6 +462,11 @@ accepted-state data and the final derivative and acceptance checks still
 use the host. Intermediate device-only work does not produce the usual
 per-stage host energy profile. Use ``--nsys`` to inspect its CUDA timeline.
 
+The flexo comparison includes the maximum and RMS cell magnetization
+error in A/m, using the archived final Magnetization fields. The tolerance
+is 0.1% of the maximum reference magnetization. The final normalized
+Spin comparison is reported separately.
+
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as
 ``nsys.nsys-rep`` in the corresponding run directories. Correctness checks

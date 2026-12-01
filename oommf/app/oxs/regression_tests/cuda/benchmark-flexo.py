@@ -86,11 +86,12 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
         driver_options += f"\n   stopping_time {stop_time:.17g}"
     source = replace_one(source, r"^[ \t]*Specify Oxs_TimeDriver:td \{", driver_options)
 
-    # One archive write per output, identical across variants.
+    # Archive each final output once in every variant.
     source = re.sub(r"^[ \t]*Schedule [^\n]*\n?", "", source, flags=re.MULTILINE)
     return source.rstrip() + (
         "\nSchedule DataTable archive Done\n"
         "Schedule Oxs_TimeDriver:td:Spin archive Done\n"
+        "Schedule Oxs_TimeDriver:td:Magnetization archive Done\n"
     )
 
 
@@ -164,6 +165,7 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
 
     (table,) = directory.glob("*.odt")
     (spin,) = directory.glob("*-Spin-*.omf")
+    (magnetization,) = directory.glob("*-Magnetization-*.omf")
     data = final_row(table)
     steps = data[DRIVER + "Iteration"]
     simulated_time = data[DRIVER + "Simulation time"]
@@ -208,7 +210,7 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
               f"({100 * pinned / total:.1f}%)", flush=True)
     if args.profile:
         report_profile(demag, elapsed, console)
-    return elapsed, data, spin
+    return elapsed, data, spin, magnetization
 
 
 def main():
@@ -348,7 +350,8 @@ def main():
                     print(f"Iteration-limited endpoints differ by "
                           f"{abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
                           "Use --time-ns for a comparison at the same physical time.", flush=True)
-            compare(cpu, cuda, driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+            compare(cpu[:3], cuda[:3], driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+                    magnetization=(cpu[3], cuda[3]),
                     profile=instrumented,
                     extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
             key = (exchange, flexo, shared, shared_exchange, summed, upload)
