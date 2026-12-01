@@ -316,7 +316,7 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
                "Uploading saturation magnetization", error, error_size);
 }
 
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, const void* device_input, double* result,
                        const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs, bool defer_partials,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size)
 {
@@ -331,14 +331,14 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
   };
 
   if(!record(Stage::Upload)
-     || !Check(cudaMemcpy(plan->compact, input, compact_bytes,
-                          cudaMemcpyHostToDevice),
-               "Uploading magnetization", error, error_size)
+     || (!device_input && !Check(cudaMemcpy(plan->compact,input,compact_bytes,cudaMemcpyHostToDevice),
+                                 "Uploading magnetization",error,error_size))
      || !record(Stage::Pad)) return 0;
 
+  const double* spins = device_input ? static_cast<const double*>(device_input) : plan->compact;
   if(plan->ms) {
     const size_t fft_blocks = (plan->fft_size + block_size - 1) / block_size;
-    PackSpins<<<fft_blocks, block_size>>>(plan->padded, plan->compact, plan->ms,
+    PackSpins<<<fft_blocks, block_size>>>(plan->padded, spins, plan->ms,
                                          plan->mesh, plan->fft, plan->fft_size);
   } else {
     if(!Check(cudaMemset(plan->padded, 0, 3 * plan->fft_size * sizeof(double)),
@@ -365,7 +365,7 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* resul
   size_t download_bytes = compact_bytes;
   if(layout) {
     DemagOutputs<<<mesh_blocks, block_size>>>(
-        plan->padded, plan->compact, plan->ms, plan->output, plan->mesh,
+        plan->padded, spins, plan->ms, plan->output, plan->mesh,
         plan->fft, plan->mesh_size, plan->fft_size, energy_factor, *layout);
     download = plan->output;
     download_bytes = layout->count * sizeof(double);

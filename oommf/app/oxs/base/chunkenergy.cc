@@ -521,7 +521,7 @@ void Oxs_ComputeEnergies
   // Shortcuts to import info.
   const Oxs_Director &director             = ocei.director;
   const Oxs_SimState &state                = ocei.state;
-  Oxs_CudaSpinScope cuda_spins(state);
+  Oxs_CudaSpinScope cuda_spins(state,ocei.cuda_stage_spins);
   const std::vector<Oxs_Energy*> &energies = ocei.energies;
 
   if(state.Id()==0) {
@@ -682,14 +682,14 @@ void Oxs_ComputeEnergies
       dynamic_cast<Oxs_ChunkEnergy*>(*it);
     if(ceptr != NULL) {
       // Set up and initialize chunk energy structures
-      if(ceptr->energy_density_output.GetCacheRequestCount()>0) {
+      if(!ocei.cuda_stage_torque && ceptr->energy_density_output.GetCacheRequestCount()>0) {
         ceptr->energy_density_output.cache.state_id=0;
         ocedt_base.energy = &(ceptr->energy_density_output.cache.value);
         ocedt_base.energy->AdjustSize(state.mesh);
       } else {
         ocedt_base.energy = 0;
       }
-      if(ceptr->field_output.GetCacheRequestCount()>0) {
+      if(!ocei.cuda_stage_torque && ceptr->field_output.GetCacheRequestCount()>0) {
         ceptr->field_output.cache.state_id=0;
         ocedt_base.H = &(ceptr->field_output.cache.value);
         ocedt_base.H->AdjustSize(state.mesh);
@@ -717,9 +717,14 @@ void Oxs_ComputeEnergies
   OC_BOOL accums_initialized = 0;
 
   cuda_spins.AllowSum(nonchunk.size() == 1
-      && nonchunk.front()->energy_density_output.GetCacheRequestCount() == 0
-      && nonchunk.front()->field_output.GetCacheRequestCount() == 0);
+      && (ocei.cuda_stage_torque || (nonchunk.front()->energy_density_output.GetCacheRequestCount() == 0
+           && nonchunk.front()->field_output.GetCacheRequestCount() == 0)));
 
+  if(ocei.cuda_stage_torque
+     && (nonchunk.size()!=1 || energy || H || !mxH || mxHxm
+         || (ocei.fixed_spin_list && !ocei.fixed_spin_list->empty()))) {
+    throw Oxs_ExtError("CUDA RKF54 requires a device-only torque evaluation.");
+  }
   finish_phase(&Oxs_EnergyPhaseProfile::setup);
 
   OC_REAL8m deferred_error_estimate = 0.0;
@@ -741,13 +746,13 @@ void Oxs_ComputeEnergies
 
     // TODO: Rework output classes to use state DerivedData space.  As
     //       an interim step, make use of Oxs_MeshValue<T>.SharedCopy().
-    if(eterm.energy_density_output.GetCacheRequestCount()>0) {
+    if(!ocei.cuda_stage_torque && eterm.energy_density_output.GetCacheRequestCount()>0) {
       eterm.energy_density_output.cache.state_id=0;
       term_oced.energy = &(eterm.energy_density_output.cache.value);
       term_oced.energy->AdjustSize(state.mesh);
     }
 
-    if(eterm.field_output.GetCacheRequestCount()>0) {
+    if(!ocei.cuda_stage_torque && eterm.field_output.GetCacheRequestCount()>0) {
       eterm.field_output.cache.state_id=0;
       term_oced.H = &(eterm.field_output.cache.value);
       term_oced.H->AdjustSize(state.mesh);
@@ -766,15 +771,15 @@ void Oxs_ComputeEnergies
     ++(eterm.calc_count);
     eterm.ComputeEnergy(state,term_oced);
 
-    if(eterm.field_output.GetCacheRequestCount()>0) {
+    if(!ocei.cuda_stage_torque && eterm.field_output.GetCacheRequestCount()>0) {
       eterm.field_output.cache.state_id=state.Id();
     }
-    if(eterm.energy_density_output.GetCacheRequestCount()>0) {
+    if(!ocei.cuda_stage_torque && eterm.energy_density_output.GetCacheRequestCount()>0) {
       eterm.energy_density_output.cache.state_id=state.Id();
     }
     const bool deferred_partials = cuda_spins.ProducerPartials() != 0;
     if(deferred_partials) deferred_error_estimate = term_oced.energy_density_error_estimate;
-    if(!deferred_partials && eterm.energy_sum_output.GetCacheRequestCount()>0) {
+    if(!ocei.cuda_stage_torque && !deferred_partials && eterm.energy_sum_output.GetCacheRequestCount()>0) {
       eterm.energy_sum_output.cache.value=term_oced.energy_sum;
       eterm.energy_sum_output.cache.state_id=state.Id();
     }
@@ -870,6 +875,16 @@ void Oxs_ComputeEnergies
       thread_ocedtaux = itc->thread_ocedtaux;
     eterm.ComputeEnergyChunkInitialize(state,ocedt,thread_ocedtaux,
                                        thread_count);
+  }
+
+  if(ocei.cuda_stage_torque) {
+    const auto result = Oxs_CudaSpinScope::GetSum(state);
+    if(!result.device_output || result.mask != 4u
+       || cuda_spins.MergedTransfers() != chunk.size()+1) {
+      throw Oxs_ExtError("CUDA RKF54 stage did not produce fully resident torque.");
+    }
+    *ocei.cuda_stage_torque = result.device_output;
+    return;
   }
 
   if(cuda_spins.SummedOutput()) {

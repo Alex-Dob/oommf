@@ -85,7 +85,10 @@ public:
     double* const y = x + size;
     double* const z = y + size;
     const void* input = x;
-    if(pack_on_gpu) {
+    const void* device_input = Oxs_CudaSpinScope::StageSpins(state);
+    if(device_input) {
+      timing = nullptr;
+    } else if(pack_on_gpu) {
       input = spin.GetPtr();
       if(registration_limit) {
         ++spin_uploads;
@@ -125,7 +128,7 @@ public:
                                       oced.mxH || oced.mxH_accum);
     const bool defer = sum_outputs && layout.partial > 0 && Oxs_CudaSpinScope::CanStartSum(state);
     const bool defer_partials = defer && merge_partials;
-    if(!Oxs_CudaDemagApply(plan.get(),input,x,post_on_gpu ? &layout : nullptr,
+    if(!Oxs_CudaDemagApply(plan.get(),input,device_input,x,post_on_gpu ? &layout : nullptr,
                            -0.5*MU0,defer,defer_partials,timing,error,sizeof(error))) {
       throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
                          + error);
@@ -147,6 +150,7 @@ public:
     if(share_spins) {
       Oxs_CudaSpinScope::View view;
       view.spins = Oxs_CudaDemagDeviceSpins(plan.get(),view.device);
+      if(device_input) view.spins = device_input;
       Oxs_CudaSpinScope::Publish(state,view);
     }
 

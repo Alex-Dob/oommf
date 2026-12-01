@@ -65,10 +65,16 @@
 // Refer in particular to equations (17) and (18).  See also NOTES VII,
 // 18-Apr-2016, pp 130-131.
 
+struct Oxs_CudaRkfWorkspace;
+
 class Oxs_RungeKuttaEvolve:public Oxs_TimeEvolver {
 private:
   bool profile = false;
   bool skip_rkf_stage_energy_density = false;
+  bool cuda_rkf_stages = false;
+  std::shared_ptr<Oxs_CudaRkfWorkspace> cuda_rkf_workspace;
+  OC_UINT4m cuda_rkf_mesh_id = 0;
+  std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cuda_rkf_ms;
   int vector_threads = 0;
   int VectorThreadCount() const;
 
@@ -96,7 +102,8 @@ private:
                         Oxs_MeshValue<OC_REAL8m>* energy,
                         Oxs_MeshValue<ThreeVector>* mxH,
                         Oxs_MeshValue<ThreeVector>* H,
-                        OC_REAL8m& pE_pt, OC_REAL8m& total_E);
+                        OC_REAL8m& pE_pt, OC_REAL8m& total_E,
+                        const void* device_spins = nullptr);
   void GetRkfStageTorque(const Oxs_SimState& state,
                          Oxs_MeshValue<ThreeVector>& mxH);
   void GetEnergyDensity(const Oxs_SimState& state,

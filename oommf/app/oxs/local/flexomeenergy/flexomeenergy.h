@@ -89,6 +89,7 @@ protected:
 
 public:
   virtual const char* ClassName() const;
+  bool SupportsCudaStageTorque() const override { return use_cuda && share_spins; }
   FlexoMEEnergy(const char* name, Oxs_Director* newdtr, const char* argstr);
   virtual ~FlexoMEEnergy();
   virtual OC_BOOL Init();

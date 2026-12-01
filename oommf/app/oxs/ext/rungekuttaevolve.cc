@@ -19,6 +19,11 @@
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
 #include "oxsthread.h"
+#include "rkf-cuda-api.h"
+#ifdef OOMMF_OXS_CUDA
+#include "fixedzeeman.h"
+#include "uniaxialanisotropy.h"
+#endif
 
 OC_USE_STRING;
 
@@ -332,6 +337,19 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
   mxH_output.CacheRequestIncrement(1);
 
   profile = GetIntInitValue("profile",0) != 0;
+  cuda_rkf_stages = GetIntInitValue("cuda_rkf_stages",0) != 0;
+  if(cuda_rkf_stages) {
+#ifndef OOMMF_OXS_CUDA
+    throw Oxs_ExtError(this,"cuda_rkf_stages requires a CUDA build.");
+#else
+    String method_name = method;
+    Oxs_ToLower(method_name);
+    if(dmdt_style != DMDT_STANDARD || (method_name != "rkf54"
+       && method_name != "rkf54m" && method_name != "rkf54s")) {
+      throw Oxs_ExtError(this,"cuda_rkf_stages requires RKF54 with standard LLG damping.");
+    }
+#endif
+  }
   skip_rkf_stage_energy_density = GetIntInitValue("skip_rkf_stage_energy_density",0) != 0;
   vector_threads = GetIntInitValue("vector_threads",0);
   if(vector_threads < 0) {
@@ -381,6 +399,9 @@ OC_BOOL Oxs_RungeKuttaEvolve::Init()
 
   // Free memory used by LLG gamma and alpha
   mesh_id = 0;
+  cuda_rkf_workspace.reset();
+  cuda_rkf_ms.reset();
+  cuda_rkf_mesh_id = 0;
   alpha.Release();
   gamma.Release();
   zhang_damping.Release();
@@ -2281,6 +2302,87 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
 
   RKTIME_STOP(2,"RKFB54 setup");
 
+  const void* resident_endpoint_spins = nullptr;
+#ifdef OOMMF_OXS_CUDA
+  if(cuda_rkf_stages) {
+    std::vector<Oxs_Energy*> energies;
+    ThreeVector field, axis;
+    OC_REAL8m anisotropy = 0.0;
+    for(auto* term : director->GetEnergyObjects()) {
+      if(term->SupportsCudaStageTorque()) {
+        energies.push_back(term);
+        continue;
+      }
+      if(const auto* zeeman = dynamic_cast<const Oxs_FixedZeeman*>(term)) {
+        ThreeVector contribution;
+        if(zeeman->GetCudaStageField(contribution)) {
+          field += contribution;
+          continue;
+        }
+      }
+      if(const auto* anis = dynamic_cast<const Oxs_UniaxialAnisotropy*>(term)) {
+        if(anisotropy==0.0 && anis->GetCudaStageAnisotropy(axis,anisotropy)) continue;
+      }
+      throw Oxs_ExtError(this,String("CUDA RKF54 does not support energy term ")+term->InstanceName());
+    }
+    const Oxs_CudaRkfStaticField static_field = {{field.x,field.y,field.z},
+                                                {axis.x,axis.y,axis.z},anisotropy};
+    UpdateFixedSpinList(cstate->mesh);
+    if(GetFixedSpinCount() || energies.empty()) {
+      throw Oxs_ExtError(this,"CUDA RKF54 stages require CUDA demag and no fixed spins.");
+    }
+    for(auto q : Oxs_Director::WellKnownQuantity_List) {
+      if(director->WellKnownQuantityRequestStatus(q)) {
+        throw Oxs_ExtError(this,"CUDA RKF54 stages cannot attach intermediate fields.");
+      }
+    }
+    const OC_INDEX n = cstate->mesh->Size();
+    if(!cuda_rkf_workspace || cuda_rkf_mesh_id != cstate->mesh->Id()) {
+      cuda_rkf_workspace = std::shared_ptr<Oxs_CudaRkfWorkspace>(Oxs_CudaRkfCreate(n),Oxs_CudaRkfDestroy);
+      cuda_rkf_mesh_id = cstate->mesh->Id();
+      cuda_rkf_ms.reset();
+    }
+    auto* workspace = cuda_rkf_workspace.get();
+    const auto fail = [&]() { throw Oxs_ExtError(this,"CUDA RKF54 stage operation failed."); };
+    if(!workspace) fail();
+    if(cuda_rkf_ms != cstate->Ms) {
+      if(!Oxs_CudaRkfSetMaterial(workspace,cstate->Ms->GetPtr(),
+          static_cast<const Oxs_MeshValue<OC_REAL8m>&>(alpha).GetPtr(),
+          static_cast<const Oxs_MeshValue<OC_REAL8m>&>(gamma).GetPtr())) fail();
+      cuda_rkf_ms = cstate->Ms;
+    }
+    if(!Oxs_CudaRkfStart(workspace,cstate->spin.GetPtr(),current_dm_dt.GetPtr())) fail();
+    const Oxs_CudaRkfCoefficients weights[] = {
+      {{b11}}, {{b21,b22}}, {{b31,b32,b33}}, {{b41,b42,b43,b44}},
+      {{b51,b52,b53,b54,b55}}, {{b61,0,b63,b64,b65,b66}}
+    };
+    Oxs_MeshValue<OC_REAL8m> scratch_energy;
+    Oxs_MeshValue<ThreeVector> scratch_field, torque_request;
+    Oxs_ComputeEnergiesImports input(*director,*cstate,energies,nullptr,&scratch_energy,&scratch_field);
+    Oxs_ComputeEnergiesExports output;
+    output.mxH = &torque_request;
+    const double* torque = nullptr;
+    input.cuda_stage_torque = &torque;
+    for(unsigned stage=0;stage<6;++stage) {
+      input.cuda_stage_spins = Oxs_CudaRkfAdvance(workspace,stage,torque,do_precess,
+                                                stepsize,weights[stage],static_field);
+      if(!input.cuda_stage_spins) fail();
+      if(stage<5) GetEnergies(input,output);
+    }
+    resident_endpoint_spins = input.cuda_stage_spins;
+    Oxs_SimState& newstate = next_state_key.GetWriteReference();
+    newstate.ClearDerivedData();
+    newstate.spin.AdjustSize(cstate->mesh);
+    std::vector<double> norms(n);
+    const Oxs_CudaRkfCoefficients errors = {{dc1,0,dc3,dc4,dc5,dc6}};
+    if(!Oxs_CudaRkfDownload(workspace,errors,newstate.spin.GetPtr(),vtmpB.GetPtr(),norms.data())) fail();
+    const auto limits = std::minmax_element(norms.begin(),norms.end());
+    if(*limits.first<=0.0) throw Oxs_ExtError(this,"CUDA RKF54 generated a degenerate spin.");
+    norm_error = std::max(sqrt(*limits.second)-1.0,1.0-sqrt(*limits.first));
+    UpdateTimeFields(*cstate,newstate,stepsize);
+  } else
+#endif
+  {
   // Step 1
   RKTIME_START(3);
   AdjustState(stepsize*a1,stepsize*b11,*cstate,current_dm_dt,
@@ -2450,6 +2552,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     }
     norm_error = maxerror;
   }
+  }
   const Oxs_SimState& endstate
     = next_state_key.GetReadReference(); // Candidate next state
   RKTIME_STOP(8,"RKF54 step 9-11",
@@ -2461,8 +2564,8 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
   ThreeVector ave_M;
   ThreeVector ave_dM_dt;
 #endif // DO_MdM_SUM
-  GetEnergyDensity(endstate,temp_energy,&mxH_output.cache.value,
-                   NULL,pE_pt,total_E);
+  GetEnergyDensity(endstate,&temp_energy,&mxH_output.cache.value,
+                   nullptr,pE_pt,total_E,resident_endpoint_spins);
   RKTIME_START(9);
   OC_REAL8m max_dD_sq=0.0;
   OC_REAL8m max_dm_dt_sq=0.0,pE_pM_sum=0.0; // Be certain to initialize these!
@@ -2513,10 +2616,14 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
 # endif // USE_XPFLOATDUALACCUM
 #endif
           thd_pE_pM_sum += dummy;
-          vtmpB[j] += dc1*current_dm_dt[j]
-            + dc4*vtmpC[j]
-            + dc5*vtmpD[j]
-            + dc7*vtmpA[j];
+          if(cuda_rkf_stages) {
+            vtmpB[j] += dc7*vtmpA[j];
+          } else {
+            vtmpB[j] += dc1*current_dm_dt[j]
+              + dc4*vtmpC[j]
+              + dc5*vtmpD[j]
+              + dc7*vtmpA[j];
+          }
           // NB: No spin advancement
           OC_REAL8m magsq = vtmpB[j].MagSq();
           if(magsq>thd_max_dD_sq) thd_max_dD_sq = magsq;
@@ -2851,13 +2958,13 @@ void Oxs_RungeKuttaEvolve::GetRkfStageTorque(
 void Oxs_RungeKuttaEvolve::GetEnergyDensity(
     const Oxs_SimState& state, Oxs_MeshValue<OC_REAL8m>* energy,
     Oxs_MeshValue<ThreeVector>* mxH, Oxs_MeshValue<ThreeVector>* H,
-    OC_REAL8m& pE_pt, OC_REAL8m& total_E)
+    OC_REAL8m& pE_pt, OC_REAL8m& total_E, const void* device_spins)
 {
   double seconds = 0.0;
   {
     Oxs_ScopedProfile timer(profile ? &seconds : nullptr);
     Oxs_TimeEvolver::GetEnergyDensity(state,energy,mxH,H,pE_pt,total_E,
-                                      profile ? &profile_energy_phases : nullptr);
+                                      profile ? &profile_energy_phases : nullptr, device_spins);
   }
   if(profile) {
     ++profile_energy_calls;

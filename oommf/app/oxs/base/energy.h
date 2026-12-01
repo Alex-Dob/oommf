@@ -228,6 +228,9 @@ public:
 
   virtual ~Oxs_Energy();
 
+  // Device-only torque evaluations use state metadata and device spins.
+  virtual bool SupportsCudaStageTorque() const { return false; }
+
   // Default problem initializer routine.  This sets up default
   // output objects, so any child that redefines this function
   // should embed a call to this Init() inside the child
@@ -468,6 +471,8 @@ public:
   Oxs_MeshValue<ThreeVector>* scratch_H;
 
   Oxs_EnergyPhaseProfile* phase_profile = nullptr;
+  const void* cuda_stage_spins = nullptr;
+  const double** cuda_stage_torque = nullptr;
 
   struct AttachRequests {
     OC_BOOL attach_H;

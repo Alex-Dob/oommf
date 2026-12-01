@@ -1,3 +1,4 @@
+#include "uniformvectorfield.h"
 /* FILE: fixedzeeman.cc           -*-Mode: c++-*-
  *
  * Fixed (in time) Zeeman energy/field, derived from Oxs_Energy class.
@@ -138,4 +139,13 @@ Oxs_FixedZeeman::IncrementPreconditioner(PreconditionerData& /* pcd */)
 {
   // Nothing to do --- bilinear part of this term is 0.
   return 1;
+}
+
+bool Oxs_FixedZeeman::GetCudaStageField(ThreeVector& field) const
+{
+  const auto* uniform = dynamic_cast<const Oxs_UniformVectorField*>(fixedfield_init.GetPtr());
+  if(!uniform) return false;
+  uniform->Value(ThreeVector(),field);
+  field *= field_mult;
+  return true;
 }

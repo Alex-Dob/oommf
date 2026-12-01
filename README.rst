@@ -445,6 +445,23 @@ were eliminated. The combined buffer accommodates demag plus one
 exchange and one flexo term. Contributions that exceed its capacity
 retain their own diagnostic downloads.
 
+An experimental resident RKF54 path keeps the five intermediate torque
+evaluations and spin updates on CUDA. It supports the RKF54 variants with
+standard LLG damping, merged CUDA demag output and share-enabled CUDA energy
+terms, with optional uniform fixed field and uniform K1 anisotropy,
+without fixed spins or intermediate field attachments::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+       /path/to/flexo_test_4nm_E_5e6.mif --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --merge-partials on --direct-spin-upload registered \
+       --skip-rkf-stage-energy on --cuda-rkf-stages both --time-ns 1.92
+
+In a MIF file use ``cuda_rkf_stages 1`` in ``Oxs_RungeKuttaEvolve``. The
+accepted-state data and the final derivative and acceptance checks still
+use the host. Intermediate device-only work does not produce the usual
+per-stage host energy profile. Use ``--nsys`` to inspect its CUDA timeline.
+
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as
 ``nsys.nsys-rep`` in the corresponding run directories. Correctness checks

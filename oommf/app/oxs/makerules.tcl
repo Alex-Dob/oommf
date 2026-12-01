@@ -124,12 +124,12 @@ if {[info exists env(OOMMF_CUDA_HOME)] && $env(OOMMF_CUDA_HOME) ne ""} {
     }
     set cuda_nvcc [file join $cuda_home bin nvcc]
     set cuda_settings [list $cuda_nvcc $cuda_libdir $cuda_arch]
-    set cuda_objects {demag-cuda-kernels uniformexchange-cuda-kernels}
+    set cuda_objects {demag-cuda-kernels uniformexchange-cuda-kernels rkf-cuda-kernels}
     set cuda_compile_options [list -[Platform Name] {-DOOMMF_OXS_CUDA}]
     set cuda_link_options [list -[Platform Name] \
         [list -L$cuda_libdir -Wl,-rpath,$cuda_libdir -lcufft -lcudart]]
 
-    foreach stem {demag-cuda uniformexchange-cuda} {
+    foreach stem {demag-cuda uniformexchange-cuda rkf-cuda} {
         set cuda_source [file join ext $stem.cu]
         set cuda_target [Platform Objects $stem-kernels]
         MakeRule Define {
@@ -168,7 +168,7 @@ if {[file exists $cuda_stamp]} {
     close $chan
 }
 if {$cuda_settings ne $previous_cuda_settings} {
-    DeleteFiles {*}[Platform Objects {demag-cuda demag-cuda-kernels uniformexchange-cuda uniformexchange-cuda-kernels local_flexomeenergy_flexomeenergy-cuda flexomeenergy-cuda-kernels}] \
+    DeleteFiles {*}[Platform Objects {demag-cuda demag-cuda-kernels uniformexchange-cuda uniformexchange-cuda-kernels local_flexomeenergy_flexomeenergy-cuda flexomeenergy-cuda-kernels rkf-cuda-kernels rungekuttaevolve}] \
                 {*}[Platform Executables oxs]
     if {[llength $cuda_settings]} {
         file mkdir [Platform Name]
@@ -294,7 +294,7 @@ set path base
 foreach src $extsrcs {
     set obj [file rootname [file tail $src]]
     set compile_options {}
-    if {$obj in {demag-cuda uniformexchange-cuda}} {
+    if {$obj in {demag-cuda uniformexchange-cuda rungekuttaevolve}} {
         set compile_options $cuda_compile_options
     }
     MakeRule Define {
@@ -436,7 +436,7 @@ MakeRule Define {
     -targets            objclean
     -dependencies       {}
     -script             [format {
-       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit demag-cuda-kernels uniformexchange-cuda-kernels flexomeenergy-cuda-kernels}]
+       eval DeleteFiles [Platform Objects {%s %s %s %s demagtensor extinit demag-cuda-kernels uniformexchange-cuda-kernels flexomeenergy-cuda-kernels rkf-cuda-kernels}]
        eval DeleteFiles [Platform Intermediate {%s %s %s %s %s extinit}]
     } $objects $extobjs $lclobjs $pobjs \
       $objects $extobjs $lclobjs $pobjs $executables]

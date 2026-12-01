@@ -63,7 +63,7 @@ bool Oxs_CudaDemagSetMs(Oxs_CudaDemagPlan* plan, const void* ms,
 // packing on GPU. Input and output may share a buffer. Without a layout,
 // output is H in three component planes. With a layout, each requested
 // field or torque occupies three planes followed by block sums at partial.
-int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, double* result,
+int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, const void* device_input, double* result,
                        const Oxs_CudaDemagOutput* layout, double energy_factor, bool defer_outputs, bool defer_partials,
                        Oxs_CudaDemagTiming* timing, char* error, size_t error_size);
 

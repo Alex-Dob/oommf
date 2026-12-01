@@ -27,8 +27,8 @@ public:
   };
   using Download = bool (*)(void*, double*, size_t, unsigned, bool&, char*, size_t);
 
-  explicit Oxs_CudaSpinScope(const Oxs_SimState& state)
-    : previous(current), evaluation_state(&state)
+  explicit Oxs_CudaSpinScope(const Oxs_SimState& state, const void* device_spins = nullptr)
+    : previous(current), evaluation_state(&state), stage_spins(device_spins)
   {
     Invalidate();
     current = this;
@@ -97,6 +97,11 @@ public:
   size_t ProducerPartials() const { return sum.producer_partials; }
   const double* ProducerPartialsData() const { return host_output+sum.values; }
 
+  static const void* StageSpins(const Oxs_SimState& state)
+  {
+    return current && current->evaluation_state == &state ? current->stage_spins : nullptr;
+  }
+
   static void Invalidate()
   {
     if(current) {
@@ -117,6 +122,7 @@ private:
   static thread_local Oxs_CudaSpinScope* current;
   Oxs_CudaSpinScope* const previous;
   const Oxs_SimState* const evaluation_state;
+  const void* const stage_spins;
   View view;
   bool can_sum = false;
   bool sum_overwritten = false;
