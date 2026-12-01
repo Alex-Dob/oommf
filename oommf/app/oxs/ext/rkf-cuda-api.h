@@ -30,12 +30,18 @@ struct Oxs_CudaRkfDiagnostics {
   double dissipation;
   double magnetization[3];
   double magnetization_rate[3];
+  double energy_delta;
+  double energy_variance;
+  double initial_energy;
 };
 
 bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace*, void* spin, double* norm_span);
-bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, bool precess,
-                       double volume, Oxs_CudaRkfStaticField, Oxs_CudaRkfCoefficients,
-                       double endpoint_weight);
+bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, const double* density,
+                       bool precess, double volume, double mu0, Oxs_CudaRkfStaticField,
+                       Oxs_CudaRkfCoefficients, double endpoint_weight);
+bool Oxs_CudaRkfSetEnergy(Oxs_CudaRkfWorkspace*,const double*);
+bool Oxs_CudaRkfGetEnergy(Oxs_CudaRkfWorkspace*,double*);
+void Oxs_CudaRkfAcceptEnergy(Oxs_CudaRkfWorkspace*);
 bool Oxs_CudaRkfDownloadDerivative(Oxs_CudaRkfWorkspace*, void* derivative,
                                    Oxs_CudaRkfDiagnostics&);
 bool Oxs_CudaRkfDownloadError(Oxs_CudaRkfWorkspace*, Oxs_CudaRkfCoefficients, void* error);

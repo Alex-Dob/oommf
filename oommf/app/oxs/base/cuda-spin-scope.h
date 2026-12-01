@@ -25,7 +25,7 @@ public:
     double* device = nullptr;
     const double* host = nullptr;
   };
-  using Download = bool (*)(void*, double*, size_t, unsigned, bool&, char*, size_t);
+  using Download = bool (*)(void*, double*, size_t, size_t, unsigned, bool&, char*, size_t);
 
   explicit Oxs_CudaSpinScope(const Oxs_SimState& state, const void* device_spins = nullptr)
     : previous(current), evaluation_state(&state), stage_spins(device_spins)
@@ -87,12 +87,15 @@ public:
   bool FinishSum(bool& packed, char* error, size_t error_size) const
   {
     packed = pack_sum;
-    return download_sum(download_context,host_output,sum.values+partial_count,sum.mask,
-                        packed,error,error_size);
+    const unsigned mask = output_offset ? sum.mask & ~2u : sum.mask;
+    return download_sum(download_context,host_output+output_offset,output_offset,
+                        sum.values+partial_count-output_offset,mask,packed,error,error_size);
   }
+  // With no field preceding the density, omit the leading density plane.
+  void OmitLeadingEnergy(size_t cells) { output_offset = cells; }
   bool SumOverwritten() const { return sum_overwritten; }
-  const double* SummedOutput() const { return host_output; }
-  size_t SummedOutputBytes() const { return (sum.values+partial_count)*sizeof(double); }
+  const double* SummedOutput() const { return host_output ? host_output+output_offset : nullptr; }
+  size_t SummedOutputBytes() const { return (sum.values+partial_count-output_offset)*sizeof(double); }
   unsigned MergedTransfers() const { return merged_transfers; }
   size_t ProducerPartials() const { return sum.producer_partials; }
   const double* ProducerPartialsData() const { return host_output+sum.values; }
@@ -128,6 +131,7 @@ private:
   bool sum_overwritten = false;
   SumView sum;
   size_t partial_count = 0;
+  size_t output_offset = 0;
   unsigned merged_transfers = 0;
   double* host_output = nullptr;
   Download download_sum = nullptr;

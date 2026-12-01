@@ -127,7 +127,7 @@ protected:
 public:
   bool GetCudaStageAnisotropy(ThreeVector& direction, OC_REAL8m& coefficient) const {
     if(aniscoeftype != K1_TYPE || integration_method != RECT_INTEG
-       || !K1_is_uniform || !axis_is_uniform) return false;
+       || has_multscript || !K1_is_uniform || !axis_is_uniform) return false;
     direction = uniform_axis_value;
     coefficient = (2.0/MU0)*uniform_K1_value;
     return true;

@@ -452,7 +452,7 @@ struct Oxs_EnergyPhaseProfile {
 // Optional device consumer invoked before the aggregate CUDA download.
 struct Oxs_CudaTorqueConsumer {
   void* context;
-  void (*consume)(void*,const double*);
+  bool (*consume)(void*,const double* torque,const double* density);
   size_t merged_terms; // Number of GPU contributors required by the consumer.
 };
 
@@ -481,6 +481,7 @@ public:
   const void* cuda_stage_spins = nullptr;
   const double** cuda_stage_torque = nullptr;
   const Oxs_CudaTorqueConsumer* cuda_torque_consumer = nullptr;
+  bool cuda_allow_energy_omission = false;
 
   struct AttachRequests {
     OC_BOOL attach_H;

@@ -897,7 +897,15 @@ void Oxs_ComputeEnergies
       const auto result = Oxs_CudaSpinScope::GetSum(state);
       if(result.device_output && (result.mask & 4u)) {
         // Torque occupies the final three cell arrays.
-        consumer->consume(consumer->context,result.device_output+result.values-3*meshsize);
+        const double* density = (result.mask & 2u)
+          ? result.device_output+((result.mask & 1u) ? 3*meshsize : 0) : nullptr;
+        const bool consumed_energy = consumer->consume(
+            consumer->context,result.device_output+result.values-3*meshsize,density);
+        if(consumed_energy && ocei.cuda_allow_energy_omission && result.mask == 6u) {
+          cuda_spins.OmitLeadingEnergy(meshsize);
+          energy = nullptr;
+          for(auto& term : chunk) term.ocedt.energy_accum = nullptr;
+        }
       }
     }
     const auto download_start = profile ? Clock::now() : Clock::time_point{};

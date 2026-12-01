@@ -69,7 +69,7 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, const void* d
 
 double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan);
 // packed requests interleaved vectors and reports the layout actually returned.
-bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t count,
+bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t offset, size_t count,
                                 unsigned mask, bool& packed, char* error,
                                 size_t error_size);
 

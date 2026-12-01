@@ -184,6 +184,7 @@ void Oxs_TimeEvolver::GetEnergyDensity
   ocei.cuda_torque_consumer = consumer;
   Oxs_ComputeEnergiesExports ocee;
   const bool cache_energy = total_energy_density_output.GetCacheRequestCount()>0;
+  ocei.cuda_allow_energy_omission = consumer && !cache_energy;
   Oxs_MeshValue<OC_REAL8m> cache_energy_storage;
   ocee.energy = energy ? energy : (cache_energy ? &cache_energy_storage : nullptr);
   ocee.H        = H_fill;

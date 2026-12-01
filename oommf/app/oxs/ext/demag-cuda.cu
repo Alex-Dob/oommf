@@ -400,12 +400,12 @@ int Oxs_CudaDemagApply(Oxs_CudaDemagPlan* plan, const void* input, const void* d
 
 double* Oxs_CudaDemagDeviceOutput(Oxs_CudaDemagPlan* plan) { return plan->output; }
 
-bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t count,
+bool Oxs_CudaDemagDownloadOutput(void* context, double* host, size_t offset, size_t count,
                                 unsigned mask, bool& packed, char* error,
                                 size_t error_size)
 {
   auto* plan = static_cast<Oxs_CudaDemagPlan*>(context);
-  const double* device = plan->output;
+  const double* device = plan->output+offset;
   // The inverse FFT workspace is idle after demag has produced its outputs.
   packed = packed && (mask & 5u) && count <= 3*plan->fft_size;
   if(packed) {

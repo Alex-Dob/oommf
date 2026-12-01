@@ -76,6 +76,9 @@ private:
   OC_UINT4m cuda_rkf_mesh_id = 0;
   OC_UINT4m cuda_rkf_input_id = 0;
   OC_UINT4m cuda_rkf_endpoint_id = 0;
+  OC_UINT4m cuda_rkf_accepted_energy_id = 0;
+  OC_UINT4m cuda_rkf_candidate_energy_id = 0;
+  double cuda_rkf_energy_change[3] = {};
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cuda_rkf_ms;
   int vector_threads = 0;
   int VectorThreadCount() const;
