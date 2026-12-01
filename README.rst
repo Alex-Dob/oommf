@@ -472,9 +472,12 @@ three scalars to the host for the existing step-size and acceptance logic.
 The density is still downloaded when an output requests it. For ordinary
 resident steps, the combined endpoint download contains only individual
 term diagnostics. The derivative is downloaded on request and the total
-torque is computed on demand for the ``mxH`` output. The host still receives
-candidate spins and scalar diagnostics. Use ``--nsys`` to inspect work and
-transfers across attempts.
+torque is computed on demand for the ``mxH`` output. For resident steps
+without cell-output requests, CUDA also evaluates the static energy terms,
+normalization bounds and maximum spin displacement before the host makes
+its acceptance decision. Accepted spins are downloaded before the driver
+receives the state. Rejected candidates stay on the GPU. Use ``--nsys``
+to inspect work and transfers across attempts.
 
 Add ``--nsys`` to record each CUDA variant with NVIDIA Nsight Systems.
 The ``nsys`` executable must be on ``PATH``. Reports are saved as

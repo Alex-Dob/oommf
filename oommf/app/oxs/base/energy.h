@@ -230,6 +230,9 @@ public:
 
   // Device-only torque evaluations use state metadata and device spins.
   virtual bool SupportsCudaStageTorque() const { return false; }
+  bool HasCellOutputRequests() const {
+    return energy_density_output.GetCacheRequestCount()>0 || field_output.GetCacheRequestCount()>0;
+  }
 
   // Default problem initializer routine.  This sets up default
   // output objects, so any child that redefines this function
@@ -455,6 +458,7 @@ struct Oxs_CudaTorqueConsumer {
   bool (*consume)(void*,const double* torque,const double* density);
   size_t merged_terms; // Number of GPU contributors required by the consumer.
   bool* omitted_torque; // Set when the host only needs the diagnostic tail.
+  bool require_device_only; // The candidate spin buffer has not been materialized.
 };
 
 struct Oxs_ComputeEnergiesImports {

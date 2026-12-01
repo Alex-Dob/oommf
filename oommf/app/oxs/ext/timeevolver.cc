@@ -158,7 +158,8 @@ void Oxs_TimeEvolver::GetEnergyDensity
  Oxs_MeshValue<ThreeVector>* H_req,
  OC_REAL8m& pE_pt, OC_REAL8m& total_E,
  Oxs_EnergyPhaseProfile* phase_profile, const void* device_spins,
- const Oxs_CudaTorqueConsumer* consumer)
+ const Oxs_CudaTorqueConsumer* consumer,
+ const std::vector<Oxs_Energy*>* selected_energies)
 {
   // Update call count
   ++energy_calc_count;
@@ -176,7 +177,7 @@ void Oxs_TimeEvolver::GetEnergyDensity
   // Set up energy computation data structures
   UpdateFixedSpinList(state.mesh);
   Oxs_ComputeEnergiesImports ocei(*director,state,
-                                  director->GetEnergyObjects(),
+                                  selected_energies ? *selected_energies : director->GetEnergyObjects(),
                                   GetFixedSpinList(),
                                   &temp_energy,&temp_field);
   ocei.phase_profile = phase_profile;
@@ -210,16 +211,18 @@ void Oxs_TimeEvolver::GetEnergyDensity
     total_field_output.cache.state_id=state.Id();
   }
 
-  // Store total energy sum if output object total_energy_output
-  // has cache enabled.
-  if (total_energy_output.GetCacheRequestCount()>0) {
+  pE_pt = ocee.pE_pt;
+  total_E = ocee.energy_sum;
+  if(!selected_energies) CacheTotalEnergy(state,total_E);
+}
+
+void Oxs_TimeEvolver::CacheTotalEnergy(const Oxs_SimState& state, OC_REAL8m total_E)
+{
+  if(total_energy_output.GetCacheRequestCount()>0) {
     total_energy_output.cache.state_id=0;
-    total_energy_output.cache.value=ocee.energy_sum;
+    total_energy_output.cache.value=total_E;
     total_energy_output.cache.state_id=state.Id();
   }
-
-  pE_pt = ocee.pE_pt;  // Export pE_pt value
-  total_E = ocee.energy_sum; // Export total energy
 }
 
 void Oxs_TimeEvolver::UpdateEnergyOutputs(const Oxs_SimState& state)

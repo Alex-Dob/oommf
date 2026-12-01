@@ -67,6 +67,13 @@ protected:
 
   // The following GetEnergyDensity routines are deprecated in favor
   // of the GetEnergies call above.
+  bool HasTotalCellOutputRequests() const {
+    return total_energy_density_output.GetCacheRequestCount()>0
+      || total_field_output.GetCacheRequestCount()>0;
+  }
+
+  void CacheTotalEnergy(const Oxs_SimState& state, OC_REAL8m total_E);
+
   // A null energy pointer omits the cell array unless an output requests it.
   void GetEnergyDensity(const Oxs_SimState& state,
                         Oxs_MeshValue<OC_REAL8m>* energy,
@@ -74,7 +81,8 @@ protected:
                         Oxs_MeshValue<ThreeVector>* H_req,
                         OC_REAL8m& pE_pt, OC_REAL8m& total_E,
                         Oxs_EnergyPhaseProfile* phase_profile, const void* device_spins = nullptr,
-                        const Oxs_CudaTorqueConsumer* consumer = nullptr);
+                        const Oxs_CudaTorqueConsumer* consumer = nullptr,
+                        const std::vector<Oxs_Energy*>* selected_energies = nullptr);
 
   void GetEnergyDensity(const Oxs_SimState& state,
                         Oxs_MeshValue<OC_REAL8m>& energy,

@@ -33,9 +33,14 @@ struct Oxs_CudaRkfDiagnostics {
   double energy_delta;
   double energy_variance;
   double initial_energy;
+  double candidate_energy;
+  double min_norm_sq;
+  double max_norm_sq;
+  double max_spin_delta_sq;
 };
 
 bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace*, void* spin, double* norm_span);
+bool Oxs_CudaRkfDownloadAcceptedSpin(Oxs_CudaRkfWorkspace*,void* spin);
 bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, const double* density,
                        bool precess, double volume, double mu0, Oxs_CudaRkfStaticField,
                        Oxs_CudaRkfCoefficients, double endpoint_weight);

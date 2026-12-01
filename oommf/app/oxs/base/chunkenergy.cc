@@ -887,12 +887,12 @@ void Oxs_ComputeEnergies
     return;
   }
 
+  const auto* consumer = ocei.cuda_torque_consumer;
   if(cuda_spins.SummedOutput()) {
     if(cuda_spins.SumOverwritten()) {
       throw Oxs_ExtError("Nested energy evaluation invalidated the CUDA output sum.");
     }
     char error[512] = {};
-    const auto* consumer = ocei.cuda_torque_consumer;
     if(consumer && cuda_spins.MergedTransfers() == consumer->merged_terms) {
       const auto result = Oxs_CudaSpinScope::GetSum(state);
       if(result.device_output && (result.mask & 4u)) {
@@ -946,10 +946,15 @@ void Oxs_ComputeEnergies
     chunk_thread.cuda_H = H;
   }
 
-  // Run threads to compute chunk energy computations
+  const bool device_only = consumer && consumer->require_device_only;
+  if(device_only && (!consumer->omitted_torque || !*consumer->omitted_torque)) {
+    throw Oxs_ExtError("CUDA RKF54 candidate requires fully merged endpoint outputs.");
+  }
+
+  // Fully merged CUDA terms finalize through their scalar blocks.
   static Oxs_ThreadTree threadtree;
   finish_phase(&Oxs_EnergyPhaseProfile::chunk_setup);
-  threadtree.LaunchTree(chunk_thread,0);
+  if(!device_only) threadtree.LaunchTree(chunk_thread,0);
   finish_phase(&Oxs_EnergyPhaseProfile::chunk_workers);
 
   // Note: If chunk.size()>0, then we are guaranteed that accums are

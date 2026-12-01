@@ -154,6 +154,10 @@ __device__ void Merge(Oxs_CudaRkfDiagnostics& a, const Oxs_CudaRkfDiagnostics& b
   a.energy_delta += b.energy_delta;
   a.energy_variance += b.energy_variance;
   a.initial_energy += b.initial_energy;
+  a.candidate_energy += b.candidate_energy;
+  a.min_norm_sq = fmin(a.min_norm_sq,b.min_norm_sq);
+  a.max_norm_sq = fmax(a.max_norm_sq,b.max_norm_sq);
+  a.max_spin_delta_sq = fmax(a.max_spin_delta_sq,b.max_spin_delta_sq);
   for(unsigned k=0;k<3;++k) {
     a.magnetization[k] += b.magnetization[k];
     a.magnetization_rate[k] += b.magnetization_rate[k];
@@ -178,13 +182,18 @@ __global__ void EvaluateEndpoint(size_t n, const double3* spin, const double* ma
                                   Oxs_CudaRkfCoefficients weights, double endpoint_weight,
                                   double3* derivative, Oxs_CudaRkfDiagnostics* blocks,
                                   const double* density, const double* accepted_energy,
-                                  double* candidate_energy, double mu0)
+                                  double* candidate_energy, double mu0,
+                                  const double* norms, const double3* initial)
 {
   const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
   Oxs_CudaRkfDiagnostics value = {};
+  value.min_norm_sq = DBL_MAX;
   if(i<n) {
+    value.min_norm_sq = value.max_norm_sq = norms[i];
     const double ms = material[i];
     const auto m = spin[i];
+    const auto original = initial[i];
+    value.max_spin_delta_sq = MagSq({m.x-original.x,m.y-original.y,m.z-original.z});
     double3 d = {};
     if(ms!=0.0) {
       const auto t = TotalTorque(n,i,m,ms,torque,extra);
@@ -210,6 +219,7 @@ __global__ void EvaluateEndpoint(size_t n, const double3* spin, const double* ma
       value.energy_delta = candidate-accepted;
       value.energy_variance = candidate*candidate+accepted*accepted;
       value.initial_energy = accepted;
+      value.candidate_energy = candidate;
     }
     derivative[i] = d;
     auto error = Combine(derivatives,n,i,6,weights);
@@ -231,6 +241,7 @@ __global__ void FinishDiagnostics(size_t count, const Oxs_CudaRkfDiagnostics* bl
                                    Oxs_CudaRkfDiagnostics* output)
 {
   Oxs_CudaRkfDiagnostics value = {};
+  value.min_norm_sq = DBL_MAX;
   for(size_t i=threadIdx.x;i<count;i+=blockDim.x) Merge(value,blocks[i]);
   ReduceDiagnostics(value,output);
 }
@@ -349,13 +360,22 @@ bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace* w, void* spin, double* norm_s
   return true;
 }
 
+bool Oxs_CudaRkfDownloadAcceptedSpin(Oxs_CudaRkfWorkspace* w, void* spin)
+{
+  const size_t bytes = w->n*sizeof(double3);
+  if(cudaMemcpy(w->Host(),w->Spins(),bytes,cudaMemcpyDeviceToHost)!=cudaSuccess) return false;
+  std::memcpy(spin,w->Host(),bytes);
+  return true;
+}
+
 bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace* w, const double* torque, const double* density,
                        bool precess, double volume, double mu0, Oxs_CudaRkfStaticField extra,
                        Oxs_CudaRkfCoefficients weights, double endpoint_weight)
 {
   EvaluateEndpoint<<<w->blocks,block_size>>>(w->n,w->Spins(),w->material,torque,
       precess,volume,extra,w->vectors+w->n,weights,endpoint_weight,
-      w->DerivativeBuffer(),w->diagnostic_blocks,density,w->accepted_energy,w->candidate_energy,mu0);
+      w->DerivativeBuffer(),w->diagnostic_blocks,density,w->accepted_energy,w->candidate_energy,
+      mu0,w->norms,w->vectors);
   if(cudaGetLastError()!=cudaSuccess) return false;
   FinishDiagnostics<<<1,block_size>>>(w->blocks,w->diagnostic_blocks,w->Diagnostics());
   return cudaGetLastError()==cudaSuccess;
