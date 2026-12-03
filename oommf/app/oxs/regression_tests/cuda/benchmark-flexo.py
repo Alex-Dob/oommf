@@ -48,8 +48,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
     if profile:
         demag_options.append("profile 1")
     if demag_options:
-        source = replace_one(source, r"^[ \t]*Specify Oxs_Demag \{[ \t]*\}[ \t]*$",
-                             "Specify Oxs_Demag {" + " ".join(demag_options) + "}")
+        source = replace_one(source, r"^[ \t]*Specify[ \t]+Oxs_Demag[ \t]+\{",
+                             r"\g<0>" + "\n  " + " ".join(demag_options) + "\n")
     exchange_options = []
     if exchange == "cuda":
         exchange_options.append("  backend cuda")
