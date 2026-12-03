@@ -3,6 +3,8 @@
 # Misc. Tcl support code for Oxs
 #
 
+package require Oc
+
 # Proc to read a file.  This is a wrapper for use by safe
 # interpreters, and also provides image conversion facility.
 # The second argument should be one of "binary", "auto" or

@@ -1,0 +1,720 @@
+diff -ru MF_extensions/MF_CurrentFlowEvolver.cc MF_extensions-new/MF_CurrentFlowEvolver.cc
+--- MF_extensions/MF_CurrentFlowEvolver.cc	2025-07-25 13:50:23.495416095 -0400
++++ MF_extensions-new/MF_CurrentFlowEvolver.cc	2025-08-08 18:27:13.000000000 -0400
+@@ -12,7 +12,7 @@
+  * This code is public domain work based on other public domains contributions
+  */
+ 
+-#include <float.h>
++#include <cfloat>
+ #include <string>
+ #include <fstream>
+ #include <iostream>
+@@ -30,8 +30,6 @@
+ #include "simstate.h"
+ 
+ 
+-OC_USE_STRING;
+-
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(MF_CurrentFlowEvolver);
+ 
+@@ -43,12 +41,16 @@
+   Oxs_Director* newdtr, // App director
+   const char* argstr)   // MIF input block parameters
+   : Oxs_TimeEvolver(name,newdtr,argstr),
+-    mesh_id(0),
++    mesh_id(0), has_V_profile(0),
+     max_step_decrease(0.03125), max_step_increase_limit(4.0),
+     max_step_increase_adj_ratio(1.9),
++    Xstep(0.), Ystep(0.), Zstep(0.), n_x(0), n_y(0), n_z(0),
+     reject_goal(0.05), reject_ratio(0.05),
++    step_headroom(0.),
+     energy_state_id(0),next_timestep(0.),
+-    rkstep_ptr(NULL)
++    rkstep_ptr(NULL),
++    aJ_s(0.), aJ_p(0.), Rs_ap(0.), Rs_p(0.), torq_const(0.),
++    bdry1_value(0.), bdry2_value(0.)
+ {
+ 
+ 
+@@ -75,7 +77,7 @@
+ RA_ap = GetRealInitValue("RA_ap",0.);
+ work_mode = GetRealInitValue("current_mode",0.);
+ Voltage = 0.;
+-state_num = -1;
++state_num = static_cast<OC_UINT4m>(-1);
+ OC_REAL8m vmult = GetRealInitValue("multiplier",1.0);
+ 
+ 
+@@ -103,7 +105,7 @@
+ 
+   // Build up Vapp vector from vrange data
+   OC_UINT4m step_count = 0;
+-  OC_REAL8m v0,v1;
++  OC_REAL8m v0,v1=0;
+   Nb_SplitList range_list;
+ 
+   for(OC_UINT4m i=0;i<vrange.size();i++) {
+@@ -364,35 +366,35 @@
+   }
+ 
+   // Setup outputs
+-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
++  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
++  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
++  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
++  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
++  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","1/s",0,
++  spin_torque_output.Setup(this,InstanceName(),"Spin torque","1/s",
+      &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
+-  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","1/s",0,
++  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","1/s",
+      &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
+-conductance_output.Setup(this,InstanceName(),"channel conductance","1/Ohm",0,
++conductance_output.Setup(this,InstanceName(),"channel conductance","1/Ohm",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-current_density_output.Setup(this,InstanceName(),"current density","A/m^2",0,
++current_density_output.Setup(this,InstanceName(),"current density","A/m^2",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-oersted_field_output.Setup(this,InstanceName(),"Oersted field","A/m",0,
++oersted_field_output.Setup(this,InstanceName(),"Oersted field","A/m",
+     &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
+-oersted_x_output.Setup(this,InstanceName(),"Oersted field x","A/m",0,
++oersted_x_output.Setup(this,InstanceName(),"Oersted field x","A/m",
+     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-oersted_y_output.Setup(this,InstanceName(),"Oersted field y","A/m",0,
++oersted_y_output.Setup(this,InstanceName(),"Oersted field y","A/m",
+     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-oersted_z_output.Setup(this,InstanceName(),"Oersted field z","A/m",0,
++oersted_z_output.Setup(this,InstanceName(),"Oersted field z","A/m",
+     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-mr_output.Setup(this,InstanceName(),"total resistance","Ohm",0,
++mr_output.Setup(this,InstanceName(),"total resistance","Ohm",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+-voltage_output.Setup(this,InstanceName(),"voltage","V",0,
++voltage_output.Setup(this,InstanceName(),"voltage","V",
+      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
+   VerifyAllInitArgsUsed();
+ 
+@@ -522,14 +524,16 @@
+   // Zero spin torque on fixed spins
+ 	const OC_INDEX size = mesh->Size();
+ 
+-	OC_INDEX i,j;
++	OC_INDEX i;
+ 
+   UpdateFixedSpinList(mesh); // Safety
+ 
++#if 0 // This block doesn't do anything  -mjd
+   const OC_INDEX fixed_count = GetFixedSpinCount();
+   for(j=0;j<fixed_count;j++) {
+-    OC_INDEX i = GetFixedSpin(j);  // This is a NOP?! -mjd
++    OC_INDEX i = GetFixedSpin(j);
+   }
++#endif
+ 
+   alpha_init->FillMeshValue(mesh,alpha);
+   gamma_init->FillMeshValue(mesh,gamma);
+@@ -683,7 +687,7 @@
+ 		{	
+ 			scratch1a.z -= mesh->EdgeLengthZ();
+ 		}
+-		while ( scratch1a.z < dimZ*mesh->EdgeLengthZ() )
++		while ( scratch1a.z < n_z*mesh->EdgeLengthZ() )
+ 		{
+ 		
+ 			vector_r_in_loop=scratch1;
+@@ -1023,7 +1027,7 @@
+   if(stepsize<timestep_lower_bound) stepsize = timestep_lower_bound;
+ 
+   // Negotiate with driver over size of next step
+-  driver->FillState(cstate,nstate);
++  driver->FillStateMemberData(cstate,nstate);
+   UpdateTimeFields(cstate,nstate,stepsize);
+ 
+   // Update iteration count
+@@ -1031,7 +1035,11 @@
+   nstate.stage_iteration_count = cstate.stage_iteration_count + 1;
+ 
+   // Additional timestep control
++#if OOMMF_API_INDEX < 20230325
+   driver->FillStateSupplemental(nstate);
++#else
++  driver->FillStateSupplemental(cstate,nstate);
++#endif
+ 
+   // Check for forced step
+   force_step = 0;
+@@ -2038,7 +2046,7 @@
+ OC_BOOL
+ MF_CurrentFlowEvolver::Step(const Oxs_TimeDriver* driver,
+                       Oxs_ConstKey<Oxs_SimState> current_state_key,
+-                      const Oxs_DriverStepInfo& step_info,
++                      Oxs_DriverStepInfo& step_info,
+                       Oxs_Key<Oxs_SimState>& next_state_key)
+ {
+   const OC_REAL8m bad_energy_cut_ratio = 0.75;
+@@ -2054,7 +2062,7 @@
+   OC_BOOL start_dm_active=0;
+   if(next_timestep<=0.0 ||
+      (cstate.stage_iteration_count<1
+-      && step_info.current_attempt_count==0)) {
++      && step_info.GetCurrentAttemptCount()==0)) {
+     if(cstate.stage_number==0
+        || stage_init_step_control == SISC_START_DM) {
+       start_dm_active = 1;
+@@ -2272,7 +2280,6 @@
+   // filled.
+   max_dm_dt_output.cache.state_id
+     = dE_dt_output.cache.state_id
+-    = dE_dt_output.cache.state_id
+     = delta_E_output.cache.state_id
+ = mr_output.cache.state_id
+ = oersted_x_output.cache.state_id
+@@ -2331,8 +2338,8 @@
+ //ComputeConductance(state);
+ const Oxs_RectangularMesh* mesh
+     = dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);
+-const OC_INDEX size = mesh->Size();
+-const Oxs_MeshValue<OC_REAL8m>& Ms_ = *(state.Ms);
++// const OC_INDEX size = mesh->Size();
++// const Oxs_MeshValue<OC_REAL8m>& Ms_ = *(state.Ms);
+ Oxs_MeshValue<ThreeVector>& con = conductance_output.cache.value;
+ Oxs_MeshValue<ThreeVector>& cur = current_density_output.cache.value;
+ con.AdjustSize(mesh);
+@@ -2348,11 +2355,11 @@
+ ThreeVector tmp;
+ tmp.x=tmp.y=tmp.z=0.;
+ 
+-for (OC_INDEX i1=area_x; i1 <= area_x +delta_x; i1++)
++for (OC_INDEX i1=static_cast<OC_INDEX>(area_x); i1 <= area_x +delta_x; i1++)
+ {
+-	for (OC_INDEX i2=area_y; i2 <= area_y + delta_y; i2++)
++	for (OC_INDEX i2=static_cast<OC_INDEX>(area_y); i2 <= area_y + delta_y; i2++)
+ 	{
+-		for (OC_INDEX i3=area_z; i3 <= area_z +delta_z; i3++)
++		for (OC_INDEX i3=static_cast<OC_INDEX>(area_z); i3 <= area_z +delta_z; i3++)
+ 		{
+ 			tmp += oersted_field[mesh->Index(i1,i2,i3)];
+ 		}
+@@ -2363,6 +2370,16 @@
+ oersted_y_output.cache.value = tmp.y/((delta_x+1)*(delta_y+1)*(delta_z+1));
+ oersted_z_output.cache.value = tmp.z/((delta_x+1)*(delta_y+1)*(delta_z+1));
+ 
++if(!state.GetDerivedData("Oersted field x",dummy_value)) {
++  state.AddDerivedData("Oersted field x",oersted_x_output.cache.value);
++}
++if(!state.GetDerivedData("Oersted field y",dummy_value)) {
++  state.AddDerivedData("Oersted field y",oersted_y_output.cache.value);
++}
++if(!state.GetDerivedData("Oersted field z",dummy_value)) {
++  state.AddDerivedData("Oersted field z",oersted_z_output.cache.value);
++}
++
+ for(it=links.begin();it!=links.end();++it)
+ {
+ 	conductance += it->conductance;
+@@ -2382,10 +2399,16 @@
+ conductance_output.cache.state_id=state.Id();
+ current_density_output.cache.state_id=state.Id();
+ 
++mr_output.cache.value = 1/conductance;
++if(!state.GetDerivedData("magnetoresistance",dummy_value)) {
++  state.AddDerivedData("magnetoresistance",mr_output.cache.value);
++}
+ 
++ voltage_output.cache.value = Voltage;
++ if(!state.GetDerivedData("voltage",dummy_value)) {
++   state.AddDerivedData("voltage",voltage_output.cache.value);
++ }
+ 
+-mr_output.cache.value = 1/conductance;
+-voltage_output.cache.value = Voltage;
+     if(!state.GetDerivedData("Max dm/dt",dummy_value)) {
+       state.AddDerivedData("Max dm/dt",max_dm_dt_output.cache.value);
+     }
+@@ -2460,9 +2483,9 @@
+   const Oxs_RectangularMesh* mesh
+     = dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);
+   const OC_INDEX size = mesh->Size();
+-  OC_INDEX i,j;
+-	ThreeVector scratch;
+-	ThreeVector scratch2;
++  // OC_INDEX i,j;
++  // ThreeVector scratch;
++  // ThreeVector scratch2;
+ 
+   if(mesh_id != mesh->Id()) {
+     // This is either the first pass through, or else mesh
+@@ -2626,7 +2649,6 @@
+       // computational cell size is reduced, the surface
+       // energy is squeezed into an ever thinner layer of
+       // cells along the surface.)
+-      ThreeVector vtemp;
+       mesh->Center(min_index,vtemp);
+       vtemp -= cell1;
+       OC_REAL8m cellwgt = fabs(vtemp.x*mesh->EdgeLengthX())
+diff -ru MF_extensions/MF_CurrentFlowEvolver.h MF_extensions-new/MF_CurrentFlowEvolver.h
+--- MF_extensions/MF_CurrentFlowEvolver.h	2025-07-25 13:50:23.495416095 -0400
++++ MF_extensions-new/MF_CurrentFlowEvolver.h	2025-08-08 18:21:24.000000000 -0400
+@@ -37,6 +37,9 @@
+ 
+ #include "timeevolver.h"
+ 
++using std::vector;
++using String = std::string;
++
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -82,7 +85,7 @@
+ class MF_CurrentFlowEvolver:public Oxs_TimeEvolver {
+ private:
+ 
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   void UpdateMeshArrays(const Oxs_RectangularMesh*);
+ 
+@@ -170,7 +173,7 @@
+   StageInitStepControl stage_init_step_control;
+ 
+   // Data cached from last state
+-  OC_UINT4m energy_state_id;
++  Oxs_SimState::ID_TYPE energy_state_id;
+   Oxs_MeshValue<OC_REAL8m> energy;
+   OC_REAL8m next_timestep;
+ 
+@@ -213,9 +216,9 @@
+ ThreeVector STT_perp_s;
+ ThreeVector STT_perp_p;
+ Oxs_MeshValue<ThreeVector> oersted_field;
+-int pom;
+-int state_num;
+-int dimY,dimX,dimZ,dimXY,cooXYZ;
++/* int pom;  // Not used */
++OC_UINT4m state_num;
++/* int dimY,dimX,dimZ,dimXY,cooXYZ; // Not used */
+ OC_REAL8m distance;
+ OC_REAL8m area_x, area_y, area_z, delta_x, delta_y, delta_z;
+ 
+@@ -346,7 +349,7 @@
+ 	OC_REAL8m Rs_p;
+ OC_REAL8m work_mode;
+ OC_REAL8m oe_mode;
+-  OC_REAL8m aJ;
++  /*  OC_REAL8m aJ; // Not used */
+   OC_REAL8m eta0;		// STT efficiency, typically 0.7
+   OC_REAL8m hbar;
+   OC_REAL8m el;
+@@ -381,7 +384,7 @@
+   virtual  OC_BOOL
+   Step(const Oxs_TimeDriver* driver,
+        Oxs_ConstKey<Oxs_SimState> current_state,
+-       const Oxs_DriverStepInfo& step_info,
++       Oxs_DriverStepInfo& step_info,
+        Oxs_Key<Oxs_SimState>& next_state);
+   // Returns true if step was successful, false if
+   // unable to step as requested.
+Only in MF_extensions: MF_CurrentFlowEvolver_README.txt
+Only in MF_extensions: MF_MagCut_README.txt
+diff -ru MF_extensions/MF_MagnetoResistance.cc MF_extensions-new/MF_MagnetoResistance.cc
+--- MF_extensions/MF_MagnetoResistance.cc	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_MagnetoResistance.cc	2025-08-08 18:27:34.000000000 -0400
+@@ -177,17 +177,17 @@
+     msg += String(".");
+     throw Oxs_ExtError(msg.c_str());
+   }
+-MR_output.Setup(this,InstanceName(),"Total resistance","Ohm",0,
++MR_output.Setup(this,InstanceName(),"Total resistance","Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+-mr_area_output.Setup(this,InstanceName(),"Area0 resistance","Ohm",0,
++mr_area_output.Setup(this,InstanceName(),"Area0 resistance","Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+-mr_area1_output.Setup(this,InstanceName(),"Area1 resistance","Ohm",0,
++mr_area1_output.Setup(this,InstanceName(),"Area1 resistance","Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+-mr_area2_output.Setup(this,InstanceName(),"Area2 resistance","Ohm",0,
++mr_area2_output.Setup(this,InstanceName(),"Area2 resistance","Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+-mr_area3_output.Setup(this,InstanceName(),"Area3 resistance","Ohm",0,
++mr_area3_output.Setup(this,InstanceName(),"Area3 resistance","Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+-conductance_output.Setup(this,InstanceName(),"Channel conductance","1/Ohm",0,
++conductance_output.Setup(this,InstanceName(),"Channel conductance","1/Ohm",
+      &MF_MagnetoResistance::UpdateDerivedOutputs);
+ 
+   VerifyAllInitArgsUsed();
+@@ -370,6 +370,7 @@
+     field[j] +=    Ms_inverse[j]*mdiff;
+   }
+ 
++#if 0 // The following block has no effect, because all the variables are local.  -mjd
+   // Set maxang data
+   OC_REAL8m maxang;
+   // Handle extremal cases separately in case spins drift off S2
+@@ -382,6 +383,7 @@
+   const Oxs_SimState* oldstate = NULL;
+   OC_REAL8m stage_maxang = -1;
+   OC_REAL8m run_maxang = -1;
++#endif // NOP
+ }
+ 
+ 
+@@ -429,38 +431,39 @@
+ area_conductance2 = 0.;
+ area_conductance3 = 0.;
+ OC_INDEX indeks,a,b,ii3 =0;
+-indeks = (++links.begin())->index1;
++it = links.begin(); ++it; indeks = it->index1; // Compacting this
++                                  // confuses some compilers -mjd
+ mesh->GetCoords(indeks,a,b,ii3);
+-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
++for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
+ {
+-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
++	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
+ 	{
+ 		tmp = con[mesh->Index(i1,i2,ii3)];
+ 		area_conductance += tmp.z;
+ 	}
+ }
+ tmp.x=tmp.y=tmp.z=0.;
+-for (int i1=area_x1; i1 <= area_x1 +delta_x1; i1++)
++for (int i1=static_cast<int>(area_x1); i1 <= area_x1 +delta_x1; i1++)
+ {
+-	for (int i2=area_y1; i2 <= area_y1 + delta_y1; i2++)
++	for (int i2=static_cast<int>(area_y1); i2 <= area_y1 + delta_y1; i2++)
+ 	{
+ 		tmp = con[mesh->Index(i1,i2,ii3)];
+ 		area_conductance1 += tmp.z;
+ 	}
+ }
+ tmp.x=tmp.y=tmp.z=0.;
+-for (int i1=area_x2; i1 <= area_x2 +delta_x2; i1++)
++for (int i1=static_cast<int>(area_x2); i1 <= area_x2 +delta_x2; i1++)
+ {
+-	for (int i2=area_y2; i2 <= area_y2 + delta_y2; i2++)
++	for (int i2=static_cast<int>(area_y2); i2 <= area_y2 + delta_y2; i2++)
+ 	{
+ 		tmp = con[mesh->Index(i1,i2,ii3)];
+ 		area_conductance2 += tmp.z;
+ 	}
+ }
+ tmp.x=tmp.y=tmp.z=0.;
+-for (int i1=area_x3; i1 <= area_x3 +delta_x3; i1++)
++for (int i1=static_cast<int>(area_x3); i1 <= area_x3 +delta_x3; i1++)
+ {
+-	for (int i2=area_y3; i2 <= area_y3 + delta_y3; i2++)
++	for (int i2=static_cast<int>(area_y3); i2 <= area_y3 + delta_y3; i2++)
+ 	{
+ 		tmp = con[mesh->Index(i1,i2,ii3)];
+ 		area_conductance3 += tmp.z;
+diff -ru MF_extensions/MF_MagnetoResistance.h MF_extensions-new/MF_MagnetoResistance.h
+--- MF_extensions/MF_MagnetoResistance.h	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_MagnetoResistance.h	2025-08-08 18:21:24.000000000 -0400
+@@ -23,8 +23,8 @@
+ #include "simstate.h"
+ #include "threevector.h"
+ 
+-OC_USE_STD_NAMESPACE;
+-OC_USE_STRING;
++using std::vector;
++using String = std::string;
+ 
+ /* End includes */
+ 
+@@ -99,7 +99,7 @@
+   mutable vector<MF_MagnetoResistanceLinkParams> links;
+   void FillLinkList(const Oxs_RectangularMesh* mesh) const;
+ 
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // Supplied outputs, in addition to those provided by Oxs_Energy.
+ 
+Only in MF_extensions: MF_MagnetoResistance_README.txt
+diff -ru MF_extensions/MF_X_MagCut.cc MF_extensions-new/MF_X_MagCut.cc
+--- MF_extensions/MF_X_MagCut.cc	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_X_MagCut.cc	2025-08-08 18:27:48.000000000 -0400
+@@ -21,6 +21,8 @@
+ #include "MF_X_MagCut.h"
+ #include "energy.h"             // Needed to make MSVC++ 5 happy
+ 
++using String = std::string;
++
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(MF_X_MagCut);
+ 
+@@ -44,7 +46,7 @@
+ delta_y = GetIntInitValue("dy",0);
+ delta_z = GetIntInitValue("dz",0);
+ 
+-m_area_x_output.Setup(this,InstanceName(),"area mx","",0,
++m_area_x_output.Setup(this,InstanceName(),"area mx","",
+      &MF_X_MagCut::UpdateDerivedOutputs);
+ 
+   VerifyAllInitArgsUsed();
+@@ -66,8 +68,8 @@
+  ) const
+ {
+ 
+-  const Oxs_MeshValue<ThreeVector>& spin = state.spin;
+-  const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
++  // const Oxs_MeshValue<ThreeVector>& spin = state.spin;
++  // const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
+ 
+   // Use supplied buffer space, and reflect that use in oed.
+   oed.energy = oed.energy_buffer;
+@@ -96,6 +98,7 @@
+   for(index=0;index<size;index++) energy[index]=0.;
+   for(index=0;index<size;index++) field[index].Set(0.,0.,0.);
+ 
++#if 0 // The following block has no effect, because all the variables are local.  -mjd
+   OC_REAL8m mindot = 1;
+   OC_REAL8m hcoef = 2.0/MU0;
+ 
+@@ -111,6 +114,7 @@
+   const Oxs_SimState* oldstate = NULL;
+   OC_REAL8m stage_maxang = -1;
+   OC_REAL8m run_maxang = -1;
++#endif // NOP
+ }
+ 
+ 
+@@ -127,16 +131,16 @@
+ const Oxs_MeshValue<OC_REAL8m>& Ms_ = *(state.Ms);
+ 
+ OC_INDEX pom;
+-OC_REAL8m tmp1,tmp2,tmp3;
++OC_REAL8m tmp1;
+ OC_REAL8m counter = 0.;
+ 
+ ThreeVector tmp;
+ tmp1 = 0.;
+-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
++for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
+ {
+-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
++	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
+ 	{
+-			for (int i3=area_z; i3 <= area_z + delta_z; i3++)
++			for (int i3=static_cast<int>(area_z); i3 <= area_z + delta_z; i3++)
+ 			{
+ 				pom = mesh->Index(i1,i2,i3);
+ 			if ( Ms_[pom] == 0 )
+diff -ru MF_extensions/MF_X_MagCut.h MF_extensions-new/MF_X_MagCut.h
+--- MF_extensions/MF_X_MagCut.h	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_X_MagCut.h	2025-08-08 18:21:24.000000000 -0400
+@@ -23,9 +23,6 @@
+ #include "simstate.h"
+ #include "threevector.h"
+ 
+-OC_USE_STD_NAMESPACE;
+-OC_USE_STRING;
+-
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -59,7 +56,7 @@
+ class MF_X_MagCut:public Oxs_Energy {
+ private:
+ 
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // Supplied outputs, in addition to those provided by Oxs_Energy.
+ 
+diff -ru MF_extensions/MF_Y_MagCut.cc MF_extensions-new/MF_Y_MagCut.cc
+--- MF_extensions/MF_Y_MagCut.cc	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_Y_MagCut.cc	2025-08-08 18:27:55.000000000 -0400
+@@ -21,6 +21,8 @@
+ #include "MF_Y_MagCut.h"
+ #include "energy.h"             // Needed to make MSVC++ 5 happy
+ 
++using String = std::string;
++
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(MF_Y_MagCut);
+ 
+@@ -44,7 +46,7 @@
+ delta_y = GetIntInitValue("dy",0);
+ delta_z = GetIntInitValue("dz",0);
+ 
+-m_area_y_output.Setup(this,InstanceName(),"area my","",0,
++m_area_y_output.Setup(this,InstanceName(),"area my","",
+      &MF_Y_MagCut::UpdateDerivedOutputs);
+ 
+   VerifyAllInitArgsUsed();
+@@ -66,8 +68,8 @@
+  ) const
+ {
+ 
+-  const Oxs_MeshValue<ThreeVector>& spin = state.spin;
+-  const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
++  // const Oxs_MeshValue<ThreeVector>& spin = state.spin;
++  // const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
+ 
+   // Use supplied buffer space, and reflect that use in oed.
+   oed.energy = oed.energy_buffer;
+@@ -96,6 +98,7 @@
+   for(index=0;index<size;index++) energy[index]=0.;
+   for(index=0;index<size;index++) field[index].Set(0.,0.,0.);
+ 
++#if 0 // The following block has no effect, because all the variables are local.  -mjd
+   OC_REAL8m mindot = 1;
+   OC_REAL8m hcoef = 2.0/MU0;
+ 
+@@ -111,6 +114,7 @@
+   const Oxs_SimState* oldstate = NULL;
+   OC_REAL8m stage_maxang = -1;
+   OC_REAL8m run_maxang = -1;
++#endif // NOP
+ }
+ 
+ 
+@@ -127,16 +131,16 @@
+ const Oxs_MeshValue<OC_REAL8m>& Ms_ = *(state.Ms);
+ 
+ OC_INDEX pom;
+-OC_REAL8m tmp1,tmp2,tmp3;
++OC_REAL8m tmp1;
+ OC_REAL8m counter = 0.;
+ 
+ ThreeVector tmp;
+ tmp1 = 0.;
+-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
++for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
+ {
+-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
++	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
+ 	{
+-			for (int i3=area_z; i3 <= area_z + delta_z; i3++)
++			for (int i3=static_cast<int>(area_z); i3 <= area_z + delta_z; i3++)
+ 			{
+ 				pom = mesh->Index(i1,i2,i3);
+ 			if ( Ms_[pom] == 0 )
+diff -ru MF_extensions/MF_Y_MagCut.h MF_extensions-new/MF_Y_MagCut.h
+--- MF_extensions/MF_Y_MagCut.h	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_Y_MagCut.h	2025-08-08 18:21:24.000000000 -0400
+@@ -23,9 +23,6 @@
+ #include "simstate.h"
+ #include "threevector.h"
+ 
+-OC_USE_STD_NAMESPACE;
+-OC_USE_STRING;
+-
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -59,7 +56,7 @@
+ class MF_Y_MagCut:public Oxs_Energy {
+ private:
+ 
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // Supplied outputs, in addition to those provided by Oxs_Energy.
+ 
+diff -ru MF_extensions/MF_Z_MagCut.cc MF_extensions-new/MF_Z_MagCut.cc
+--- MF_extensions/MF_Z_MagCut.cc	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_Z_MagCut.cc	2025-08-08 18:28:03.000000000 -0400
+@@ -21,6 +21,8 @@
+ #include "MF_Z_MagCut.h"
+ #include "energy.h"             // Needed to make MSVC++ 5 happy
+ 
++using String = std::string;
++
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(MF_Z_MagCut);
+ 
+@@ -47,7 +49,7 @@
+ delta_y = GetIntInitValue("dy",0);
+ delta_z = GetIntInitValue("dz",0);
+ 
+-m_area_z_output.Setup(this,InstanceName(),"area mz","",0,
++m_area_z_output.Setup(this,InstanceName(),"area mz","",
+      &MF_Z_MagCut::UpdateDerivedOutputs);
+ 
+   VerifyAllInitArgsUsed();
+@@ -69,8 +71,8 @@
+  ) const
+ {
+ 
+-  const Oxs_MeshValue<ThreeVector>& spin = state.spin;
+-  const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
++  // const Oxs_MeshValue<ThreeVector>& spin = state.spin;
++  // const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
+ 
+   // Use supplied buffer space, and reflect that use in oed.
+   oed.energy = oed.energy_buffer;
+@@ -100,6 +102,7 @@
+   for(index=0;index<size;index++) field[index].Set(0.,0.,0.);
+ 
+ 
++#if 0 // The following block has no effect, because all the variables are local.  -mjd
+   OC_REAL8m mindot = 1;
+   OC_REAL8m hcoef = 2.0/MU0;
+ 
+@@ -116,6 +119,7 @@
+   const Oxs_SimState* oldstate = NULL;
+   OC_REAL8m stage_maxang = -1;
+   OC_REAL8m run_maxang = -1;
++#endif // NOP
+ }
+ 
+ 
+@@ -132,16 +136,16 @@
+ const Oxs_MeshValue<OC_REAL8m>& Ms_ = *(state.Ms);
+ 
+ OC_INDEX pom;
+-OC_REAL8m tmp1,tmp2,tmp3;
++OC_REAL8m tmp1;
+ OC_REAL8m counter = 0.;
+ 
+ ThreeVector tmp;
+ tmp1 = 0.;
+-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
++for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
+ {
+-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
++	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
+ 	{
+-			for (int i3=area_z; i3 <= area_z + delta_z; i3++)
++			for (int i3=static_cast<int>(area_z); i3 <= area_z + delta_z; i3++)
+ 			{
+ 				pom = mesh->Index(i1,i2,i3);
+ 			if ( Ms_[pom] == 0 )
+diff -ru MF_extensions/MF_Z_MagCut.h MF_extensions-new/MF_Z_MagCut.h
+--- MF_extensions/MF_Z_MagCut.h	2025-07-25 13:50:23.499416057 -0400
++++ MF_extensions-new/MF_Z_MagCut.h	2025-08-08 18:21:24.000000000 -0400
+@@ -23,9 +23,6 @@
+ #include "simstate.h"
+ #include "threevector.h"
+ 
+-OC_USE_STD_NAMESPACE;
+-OC_USE_STRING;
+-
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -59,7 +56,7 @@
+ class MF_Z_MagCut:public Oxs_Energy {
+ private:
+ 
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // Supplied outputs, in addition to those provided by Oxs_Energy.
+ 

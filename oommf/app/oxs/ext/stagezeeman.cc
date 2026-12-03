@@ -63,7 +63,7 @@ Oxs_StageZeeman::Oxs_StageZeeman(
     // As a failsafe, set up a dummy command that generates
     // a clear error message if in fact cmd is accidentally
     // called.
-    String dummy_cmd =
+    std::string dummy_cmd =
       "error \"Programming error; Oxs_StageZeeman script called"
       " from filelist mode.\" ;# ";
     cmd.SetBaseCommand(InstanceName(),
@@ -139,7 +139,7 @@ Oxs_StageZeeman::ChangeFieldInitializer
 (OC_UINT4m stage,
  const Oxs_Mesh* mesh) const
 { // Setup stagefield_init
-  vector<String> params;
+  std::vector<std::string> params;
   if(filelist.empty()) {
     // Use cmd to generate field initializer
     cmd.SaveInterpResult();
@@ -153,31 +153,31 @@ Oxs_StageZeeman::ChangeFieldInitializer
     OC_UINT4m index = stage;
     OC_UINT4m filecount = static_cast<OC_UINT4m>(filelist.size());
     if(index >= filecount) index = filecount - 1;
-    vector<String> options;
-    options.push_back(String("file"));
+    std::vector<std::string> options;
+    options.push_back(std::string("file"));
     options.push_back(filelist[index]);
 
     Oxs_Box bbox;    mesh->GetBoundingBox(bbox);
     char buf[64];
-    options.push_back(String("xrange"));
+    options.push_back(std::string("xrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinX()),
                 static_cast<double>(bbox.GetMaxX()));
-    options.push_back(String(buf));
+    options.push_back(std::string(buf));
 
-    options.push_back(String("yrange"));
+    options.push_back(std::string("yrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinY()),
                 static_cast<double>(bbox.GetMaxY()));
-    options.push_back(String(buf));
+    options.push_back(std::string(buf));
 
-    options.push_back(String("zrange"));
+    options.push_back(std::string("zrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinZ()),
                 static_cast<double>(bbox.GetMaxZ()));
-    options.push_back(String(buf));
+    options.push_back(std::string(buf));
 
-    params.push_back(String("Oxs_FileVectorField"));
+    params.push_back(std::string("Oxs_FileVectorField"));
     params.push_back(Nb_MergeList(options));
   }
   OXS_GET_EXT_OBJECT(params,Oxs_VectorField,stagefield_init);

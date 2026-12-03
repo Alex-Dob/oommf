@@ -1,0 +1,189 @@
+Only in xf_thermspinxferevolve: versdate.txt
+diff -ru xf_thermspinxferevolve/xf_thermspinxferevolve.cc xf_thermspinxferevolve-new/xf_thermspinxferevolve.cc
+--- xf_thermspinxferevolve/xf_thermspinxferevolve.cc	2017-10-06 15:10:51.213667000 -0400
++++ xf_thermspinxferevolve-new/xf_thermspinxferevolve.cc	2026-02-26 18:51:51.000000000 -0500
+@@ -11,10 +11,10 @@
+  *
+  */
+ 
+-#include <float.h>
++#include <cfloat>
+ #include <string>
+-#include <stdlib.h>
+-#include <time.h>
++#include <cstdlib>
++#include <ctime>
+ 
+ #include "nb.h"
+ #include "director.h"
+@@ -25,7 +25,7 @@
+ #include "key.h"
+ #include "energy.h"             // Needed to make MSVC++ 5 happy
+ 
+-OC_USE_STRING;
++using String = std::string;
+ 
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(Xf_ThermSpinXferEvolve);
+@@ -76,10 +76,12 @@
+     max_step_decrease(0.03125), max_step_increase_limit(4.0),
+     max_step_increase_adj_ratio(1.9),
+     reject_goal(0.05), reject_ratio(0.05),
+-    KBoltzmann(1.38062e-23),tmpStepsize(1e-17),
+-    has_tempscript(0),temperature(0.),
++    KBoltzmann(1.38062e-23),temperature(0.),
++    tmpStepsize(1e-17),has_tempscript(0),gaus2_isset(0),
+     energy_state_id(0),next_timestep(1e-27),
+     rkstep_ptr(NULL)
++
++
+ {
+   // Process arguments
+   if(HasInitValue("P")) {
+@@ -331,7 +333,7 @@
+ 								 cmdoptreq));
+   }
+   if(HasInitValue("uniform_seed")) {
+-    srand(time(NULL));
++    srand(static_cast<unsigned int>(time(nullptr)));
+     uniform_seed = GetIntInitValue("uniform_seed",(rand() % 65533 + 2)); // Default seed value is time dependent
+     has_unifSeed = 1;
+   } else {
+@@ -390,23 +392,23 @@
+   VerifyAllInitArgsUsed();
+ 
+   // Setup outputs
+-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
++  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
+      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
+-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
++  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
+      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
+-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
++  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
+      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
+-  temperature_output.Setup(this,InstanceName(),"Temperature","K",0,
++  temperature_output.Setup(this,InstanceName(),"Temperature","K",
+      &Xf_ThermSpinXferEvolve::UpdateTemperatureOutputs);
+-  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",0,
++  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",
+      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
+-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
++  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
+      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
+-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
++  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
+      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
+-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","rad/s",0,
++  spin_torque_output.Setup(this,InstanceName(),"Spin torque","rad/s",
+      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
+-  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",0,
++  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",
+      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
+ 
+   // Register outputs
+@@ -666,7 +668,7 @@
+       }
+     }
+   } else if(J_direction == JD_Y_NEG || J_direction == JD_Y_POS) {
+-    const OC_INT4m offset = rmesh->DimX();
++    const OC_INDEX offset = rmesh->DimX();
+     OC_REAL8m multiplier = 0.5;
+     if (J_direction == JD_Y_NEG) multiplier *= -1;
+     OC_INDEX base = rmesh->Index(0,0,0);
+@@ -727,7 +729,7 @@
+       }
+     }
+   } else if(J_direction == JD_Z_NEG || J_direction == JD_Z_POS) {
+-    const OC_INT4m offset = rmesh->DimX()*rmesh->DimY();
++    const OC_INDEX offset = rmesh->DimX()*rmesh->DimY();
+     OC_REAL8m multiplier = 0.5;
+     if (J_direction == JD_Z_NEG) multiplier *= -1;
+     OC_INDEX base = rmesh->Index(0,0,0);
+@@ -1263,7 +1265,11 @@
+   nstate.stage_iteration_count = cstate.stage_iteration_count + 1;
+ 
+   // Additional timestep control
++#if OOMMF_API_INDEX < 20230325
+   driver->FillStateSupplemental(nstate);
++#else
++  driver->FillStateSupplemental(cstate,nstate);
++#endif
+ 
+   // Check for forced step.
+   // Note: The driver->FillStateSupplemental call may increase the
+@@ -1573,7 +1579,7 @@
+   GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
+                    &vtmpA,NULL,pE_pt);
+   UpdateHfluct(cstate->mesh);// Update the random field before calculating slopes
+-  Oxs_SimState& workstate = next_state_key.GetWriteReference();
++  // Oxs_SimState& workstate = next_state_key.GetWriteReference();
+   tmpStepsize = stepsize;
+   Calculate_dm_dt(next_state_key.GetReadReference(),vtmpA,pE_pt,
+                   vtmpA,max_dm_dt,dE_dt,timestep_lower_bound);
+@@ -2441,7 +2447,7 @@
+ OC_BOOL
+ Xf_ThermSpinXferEvolve::Step(const Oxs_TimeDriver* driver,
+                       Oxs_ConstKey<Oxs_SimState> current_state_key,
+-                      const Oxs_DriverStepInfo& step_info,
++                      Oxs_DriverStepInfo& step_info,
+                       Oxs_Key<Oxs_SimState>& next_state_key)
+ {
+   const OC_REAL8m bad_energy_cut_ratio = 0.75;
+@@ -2457,7 +2463,7 @@
+   OC_BOOL start_dm_active=0;
+   if(next_timestep<=0.0 ||
+      (cstate.stage_iteration_count<1
+-      && step_info.current_attempt_count==0)) {
++      && step_info.GetCurrentAttemptCount()==0)) {
+     if(cstate.stage_number==0
+        || stage_init_step_control == SISC_START_DM) {
+       start_dm_active = 1;
+@@ -2948,7 +2954,7 @@
+ // Box-Muller algorithm, see W.H. Press' "Numerical recipes" chapter7.2 for details
+ // the above generator is found there also. Modified from original function within
+ // thetaevolve class to use Oc_UnifRand instead
+-OC_REAL8m R, gaus1, FAC;
++OC_REAL8m R, gaus1=0.0, FAC;
+ 
+ 	if (!gaus2_isset) {
+ 		R = 1.;
+diff -ru xf_thermspinxferevolve/xf_thermspinxferevolve.h xf_thermspinxferevolve-new/xf_thermspinxferevolve.h
+--- xf_thermspinxferevolve/xf_thermspinxferevolve.h	2017-10-06 15:10:51.216675000 -0400
++++ xf_thermspinxferevolve-new/xf_thermspinxferevolve.h	2025-08-20 15:29:58.000000000 -0400
+@@ -27,6 +27,8 @@
+ 
+ #include "timeevolver.h"
+ 
++using std::vector;
++
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -53,7 +55,7 @@
+ 
+ class Xf_ThermSpinXferEvolve:public Oxs_TimeEvolver {
+ private:
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // Spin-transfer polarization field data structures
+   Oxs_OwnedPointer<Oxs_ScalarField> P_fixed_init;
+@@ -208,7 +210,7 @@
+   StageInitStepControl stage_init_step_control;
+ 
+   // Data cached from last state
+-  OC_UINT4m energy_state_id;
++  Oxs_SimState::ID_TYPE energy_state_id;
+   Oxs_MeshValue<OC_REAL8m> energy;
+   OC_REAL8m next_timestep;
+ 
+@@ -361,7 +363,7 @@
+   virtual  OC_BOOL
+   Step(const Oxs_TimeDriver* driver,
+        Oxs_ConstKey<Oxs_SimState> current_state,
+-       const Oxs_DriverStepInfo& step_info,
++       Oxs_DriverStepInfo& step_info,
+        Oxs_Key<Oxs_SimState>& next_state);
+   // Returns true if step was successful, false if
+   // unable to step as requested.

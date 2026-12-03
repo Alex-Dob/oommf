@@ -24,12 +24,10 @@ if {[llength [info commands consoleinterp]]} {
 ########################################################################
 # Check Tcl/Tk support
 ########################################################################
-package require Tcl 8.5-
+package require Tcl 8.5 9
 
-if {[catch {package require Tk 8}]} {
-    if {[catch {package require Tk 4.1}]} {
-        return -code error "Tk required but not loaded."
-    }
+if {[catch {package require Tk 8.5 9}]} {
+    return -code error "Tk 8.5+ required but not loaded."
 }
 
 set _ [file join $tk_library console.tcl]
@@ -169,16 +167,12 @@ $consoleInterp eval {
         }
     }
 }
-if {[package vsatisfies [package provide Tk] 4]} {
-    $consoleInterp alias interp consoleinterp
-} else {
-    $consoleInterp alias consoleinterp consoleinterp
-}
+$consoleInterp alias consoleinterp consoleinterp
 
 # 4. Bind the <Destroy> event of the application interpreter's main
-#    window to kill the console (via tkConsoleExit)
+#    window to kill the console (using [tk::ConsoleExit])
 bind . <Destroy> [list +if {[string match . %W]} [list catch \
-        [list $consoleInterp eval tkConsoleExit]]]
+        [list $consoleInterp eval tk::ConsoleExit]]]
 
 # 5. Redefine the Tcl command 'puts' in the application interpreter
 #    so that messages to stdout and stderr appear in the console.
@@ -192,19 +186,19 @@ rename puts tcl_puts
 		    return -code error \$msg
         	}
             } else {
-                $consoleInterp eval [list tkConsoleOutput stdout \
+                $consoleInterp eval [list ::tk::ConsoleOutput stdout \
 			"[lindex \$args 0]\n"]
             }
         }
         2 {
             if {[string match -nonewline [lindex \$args 0]]} {
-                $consoleInterp eval [list tkConsoleOutput stdout \
+                $consoleInterp eval [list ::tk::ConsoleOutput stdout \
 			[lindex \$args 1]]
             } elseif {[string match stdout [lindex \$args 0]]} {
-                $consoleInterp eval [list tkConsoleOutput stdout \
+                $consoleInterp eval [list ::tk::ConsoleOutput stdout \
 			"[lindex \$args 1]\n"]
             } elseif {[string match stderr [lindex \$args 0]]} {
-                $consoleInterp eval [list tkConsoleOutput stderr \
+                $consoleInterp eval [list ::tk::ConsoleOutput stderr \
 			"[lindex \$args 1]\n"]
             } else {
 		if {[catch {uplevel 1 [linsert \$args 0 tcl_puts]} msg]} {
@@ -220,10 +214,10 @@ rename puts tcl_puts
 		    return -code error \$msg
         	}
             } elseif {[string match stdout [lindex \$args 1]]} {
-                $consoleInterp eval [list tkConsoleOutput stdout \
+                $consoleInterp eval [list ::tk::ConsoleOutput stdout \
 			[lindex \$args 2]]
             } elseif {[string match stderr [lindex \$args 1]]} {
-                $consoleInterp eval [list tkConsoleOutput stderr \
+                $consoleInterp eval [list ::tk::ConsoleOutput stderr \
 			[lindex \$args 2]]
             } else {
 		if {[catch {uplevel 1 [linsert \$args 0 tcl_puts]} msg]} {
@@ -249,22 +243,6 @@ set tcl_interactive 1
 # Evaluate the Tk library script console.tcl in the console interpreter
 ########################################################################
 $consoleInterp eval source [list [file join $tk_library console.tcl]]
-$consoleInterp eval {
-    if {![llength [info commands tkConsoleExit]]} {
-	tk::unsupported::ExposePrivateCommand tkConsoleExit
-    }
-}
-$consoleInterp eval {
-    if {![llength [info commands tkConsoleOutput]]} {
-	tk::unsupported::ExposePrivateCommand tkConsoleOutput
-    }
-}
-if {[string match 8.3.4 $tk_patchLevel]} {
-    # Workaround bug in first draft of the tkcon enhancments
-    $consoleInterp eval {
-	bind Console <Control-Key-v> {}
-    }
-}
 # Restore normal [puts] if console widget goes away...
 proc Oc_RestorePuts {slave} {
     rename puts {}

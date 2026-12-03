@@ -15,16 +15,13 @@
 #include "util.h"
 #include "atlas.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_MultiAtlas:public Oxs_Atlas {
 private:
   // Global regions
-  vector<String> region_name; // List of region names.
-  vector<Oxs_Box> region_bbox; // Region bounding boxes
+  std::vector<std::string> region_name; // List of region names.
+  std::vector<Oxs_Box> region_bbox; // Region bounding boxes
   /// NB: region_name[0]=="universe", and region_bbox[0]
   ///  is the atlas bounding box.
 
@@ -32,7 +29,7 @@ private:
   struct SubAtlas {
   public:
     Oxs_OwnedPointer<Oxs_Atlas> atlas;
-    vector<OC_INDEX> global_id; // Maps local region id's to
+    std::vector<OC_INDEX> global_id; // Maps local region id's to
     /// multiatlas global id's.
   };
   Nb_ArrayWrapper<SubAtlas> subatlas;
@@ -72,14 +69,14 @@ public:
   /// The return value is guaranteed to be in the range
   /// [0,GetRegionCount()-1].
 
-  OC_INDEX GetRegionId(const String& name) const;
+  OC_INDEX GetRegionId(const std::string& name) const;
   /// Given a region id string (name), returns
   /// the corresponding region id index.  If
   /// "name" is not included in the atlas, then
   /// -1 is returned.  Note: If name == "universe",
   /// then the return value will be 0.
 
-  OC_BOOL GetRegionName(OC_INDEX id,String& name) const;
+  OC_BOOL GetRegionName(OC_INDEX id,std::string& name) const;
   /// Given an id number, fills in "name" with
   /// the corresponding region id string.  Returns
   /// 1 on success, 0 if id is invalid.  If id is 0,

@@ -8,18 +8,14 @@
 %\htmladdtonavigation{\htmladdnormallink{\htmladdimg{../common/contents.gif}}{progman.html}}
 
 \title{\OOMMF\\Programming Manual}
-%This manual documents release 2.1a0.\\[1ex]
-%WARNING: In this alpha release, the
-%documentation may not be up to date.\\[1ex]
-%
 %%% Note: In LaTeXML 0.8.7, interline space requested inside \author via
 %%% the \\[Xex] construct appears to be ignored. Use blank lines
 %%% instead.
 %
 %\author{Michael Donahue and Donald Porter}
-%\date{\today}
-\author{\today\\\\
-This manual documents release 2.1a0.\\\\
+% NB: \OOMMFdate and \OOMMFrelease are defined in ../common/oommfhead
+\author{\OOMMFdate\\\\
+This manual documents release \OOMMFrelease.\\\\
 WARNING: This document is under construction.\\
 %\begin{abstract}
 \begin{flushleft} %This is a hack to work around \author being a centering
@@ -66,9 +62,10 @@ details.
 \OOMMF\\
 Programming Manual\\[2ex]
 \large
-{\today}
+% NB: \OOMMFdate defined in ../common/oommfhead
+{\OOMMFdate}
 {}\\[2ex]
-This manual documents release 2.1a0.\\[1ex]
+This manual documents release \OOMMFrelease.\\[1ex]
 WARNING: This document is under construction.
 \end{center}
 %\vspace{10\baselineskip}
@@ -144,7 +141,11 @@ details.
 %begin{latexonly}
 \include{debug-body}
 %end{latexonly}
-\html{\clearpage\input{debug-body}\clearpage}
+\begin{htmlonly}
+  \clearpage
+  \input{debug-body}
+  \clearpage
+\end{htmlonly}
 
 \include{credits-body} % LaTeXML seems to be unhappy if credits comes
             % after bibliography, at least with report document class.
@@ -172,7 +173,12 @@ details.
 \fi
 %end{latexonly}
 \html{\bibliographystyle{../common/oommf}}
+{
+%begin{latexonly}
+\hyphenpenalty=5000 % Discourage hyphenation
+%end{latexonly}
 \bibliography{pmbiblio}\label{bibliography}
+}
 % Note: LaTeXML uses \label value to set file names.
 
 % Use \phantomsection so hyperref index link in TOC point properly

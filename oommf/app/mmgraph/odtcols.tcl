@@ -26,7 +26,7 @@ if {[llength $argv]<1 || [lsearch -regexp $argv {^-+h.*}]>=0} {
 
 # Version of puts that exits quietly on "broken pipe" errors
 proc quiet_puts { args } {
-   if {[catch {eval puts $args} errmsg]} {
+   if {[catch {puts {*}$args} errmsg]} {
       if {[regexp {^error writing [^:]+: broken pipe} $errmsg]} {
          # Ignore broken pipe and exit
          exit
@@ -175,6 +175,7 @@ proc GenerateColumnIndexList { subset full } {
    # match uppercase in subset only against uppercase in full,
    # but to match lowercase in subset against either uppercase
    # or lowercase in full.
+   global quiet_flag
    set full [string tolower $full]
    set indices {}
    foreach item $subset {
@@ -523,31 +524,39 @@ proc ProcessInput {} {
                    set line {}; continue
                 }
                 set columns [GenerateColumnIndexList $colspecs $entries]
-                if {$type_odt} {
-                    if {[info exists unit_entries]} {
-                        # Units line previously read; process and dump
-                        set outlist {}
-                        foreach _ $columns {
-                           lassign $_ i colwidth data_format
-                           lappend outlist [list [lindex $unit_entries $i] $colwidth $data_format]
-                        }
-                        quiet_puts "# Units: \\"
-                        ColumnDump $outlist "#"
-                        unset unit_entries
-                    }
-                    set outlist {}
-                    foreach _ $columns {
-                       lassign $_ i colwidth data_format
-                       lappend outlist [list [lindex $entries $i] $colwidth $data_format]
-                    }
-                    if {$type_odt} {
-                        quiet_puts "# Columns: \\"
-                        ColumnDump $outlist "#"
-                    } else {
-                        ColumnDump $outlist ""
-                    }
-                } elseif {$type_csv} {
-                    set column_entries $entries
+                if {[llength $columns]==0} {
+                   if {!$::quiet_flag} {
+                      quiet_puts stderr "WARNING: No matching columns"
+                   }
+                } else {
+                   if {$type_odt} {
+                      if {[info exists unit_entries]} {
+                         # Units line previously read; process and dump
+                         set outlist {}
+                         foreach _ $columns {
+                            lassign $_ i colwidth data_format
+                            lappend outlist [list [lindex $unit_entries $i] \
+                                                $colwidth $data_format]
+                         }
+                         quiet_puts "# Units: \\"
+                         ColumnDump $outlist "#"
+                         unset unit_entries
+                      }
+                      set outlist {}
+                      foreach _ $columns {
+                         lassign $_ i colwidth data_format
+                         lappend outlist [list [lindex $entries $i] \
+                                             $colwidth $data_format]
+                      }
+                      if {$type_odt} {
+                         quiet_puts "# Columns: \\"
+                         ColumnDump $outlist "#"
+                      } else {
+                         ColumnDump $outlist ""
+                      }
+                   } elseif {$type_csv} {
+                      set column_entries $entries
+                   }
                 }
             } elseif {[regexp -nocase -- \
                     {^# *units[ :]*(.*)} $line dum entries]} {
@@ -620,11 +629,14 @@ proc ProcessInput {} {
                 }
             }
             set outlist {}
-            foreach _ $columns {
-               lassign $_ i colwidth data_format
-               lappend outlist [list [lindex $line $i] $colwidth $data_format]
+            if {[llength $columns]>0} {
+               foreach _ $columns {
+                  lassign $_ i colwidth data_format
+                  lappend outlist \
+                     [list [lindex $line $i] $colwidth $data_format]
+               }
+               ColumnDataDump $outlist " "
             }
-            ColumnDataDump $outlist " "
             incr dataline
         }
         set line {}

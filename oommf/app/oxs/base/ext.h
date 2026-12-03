@@ -11,16 +11,14 @@
 #include <string>
 #include <vector>
 
+#include "exterror.h"
+#include "lock.h"
 #include "oc.h"
 #include "outputderiv.h"
 #include "oxsexcept.h"
-#include "exterror.h"
-#include "lock.h"
+#include "simstate.h"
 #include "threevector.h"
 #include "util.h"
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
 
 /* End includes */
 
@@ -76,7 +74,7 @@ typedef Oxs_Ext* Oxs_ExtChildConstructFunc(
 // Child class registration block
 struct Oxs_ExtRegistrationBlock {
 public:
-  String classid;  // Class name
+  std::string classid;  // Class name
   Oxs_ExtChildConstructFunc * construct;  // Constructor
 
   // Standard constructor.  Performs automatic registration
@@ -85,7 +83,7 @@ public:
                            Oxs_ExtChildConstructFunc* ctr);
 
   // Default constructor, for use by STL "map" container.
-  Oxs_ExtRegistrationBlock():classid(""),construct(NULL) {}
+  Oxs_ExtRegistrationBlock() : classid(""), construct(nullptr) {}
 };
 
 ////////////////////////////////////////////////////////////////////////
@@ -103,7 +101,7 @@ public:
      } else {                                                         \
         obj.SetAsNonOwner(dynamic_cast<subtype *>(_goeo_tmp.GetPtr())); \
      }                                                                \
-     if(obj.GetPtr()==NULL) {                                         \
+     if(obj.GetPtr()==nullptr) {                                      \
         char buf[4000];                                               \
         Oc_Snprintf(buf,sizeof(buf),                                  \
                     "Failed downcast: %.1000s is not of type %.1000s" \
@@ -124,7 +122,7 @@ public:
      } else {                                                         \
         obj.SetAsNonOwner(dynamic_cast<subtype *>(_goeo_tmp.GetPtr())); \
      }                                                                \
-     if(obj.GetPtr()==NULL) {                                         \
+     if(obj.GetPtr()==nullptr) {                                      \
         char buf[5000];                                               \
         Oc_Snprintf(buf,sizeof(buf),                                  \
                     "Error processing label \"%.1000s\""              \
@@ -148,21 +146,30 @@ public:
   Oxs_Director* director;
   Oxs_ChunkScalarOutput<Oxs_Ext> output;
   std::vector<OC_REAL8m> chunk_storage;
-  String source_field_name;
 
-  Oxs_FieldOutput<ThreeVector>* source_field; // Should be either
-  /// Oxs_VectorFieldOutput or Oxs_SimStateVectorFieldOutput
-  vector<String> selector_init;
-  Oxs_MeshValue<ThreeVector> selector;
+  // Source field
+  std::string source_field_name;
+  Oxs_Output* source_field;
+  Oxs_FieldOutput<OC_REAL8m>* source_field_scalar; // Should be
+  /// either Oxs_ScalarFieldOutput or Oxs_SimStateScalarFieldOutput
+  Oxs_FieldOutput<ThreeVector>* source_field_threevector; // Should be
+  /// either Oxs_VectorFieldOutput or Oxs_SimStateVectorFieldOutput
+
+  // Select field
+  std::vector<std::string> selector_init;
+  Oxs_MeshValue<OC_REAL8m> selector_scalar;
+  Oxs_MeshValue<ThreeVector> selector_threevector;
+
   OC_BOOL normalize;
   OC_BOOL exclude_0_Ms;
   OC_REAL8m scaling; // For regular meshes (includes user_scaling)
   OC_REAL8m user_scaling;
-  String name;
-  String units;
+  std::string name;
+  std::string units;
   OC_BOOL units_specified;
   OxsExtUserOutput()
     : director(nullptr), source_field(nullptr),
+      source_field_scalar(nullptr), source_field_threevector(nullptr),
       normalize(1), exclude_0_Ms(0),
       scaling(0.), user_scaling(1.), units_specified(0) {}
   ~OxsExtUserOutput();
@@ -190,11 +197,11 @@ private:
   // Section 9.4.1 of "The C++ Programming Lanuage," Bjarne Stroustrup,
   // 3rd edition for a discussion of nonlocal variable initialization
   // order.)
-  static map<String,Oxs_ExtRegistrationBlock>& RegClasses();
+  static std::map<std::string,Oxs_ExtRegistrationBlock>& RegClasses();
 
   static void Register(const Oxs_ExtRegistrationBlock & regblk);
 
-  const String instanceId;     // Object instance name
+  const std::string instanceId;     // Object instance name
 
   // Disable copy constructor and assignment operators.
   Oxs_Ext(const Oxs_Ext&) = delete;
@@ -203,12 +210,12 @@ private:
   // Helper function for extended constructor (see below).
   // Throws exception if 'key' is already in init_strings;
   // otherwise adds key+value to init_strings.
-  void AddNewInitStringPair(const String& key,const String& value);
+  void AddNewInitStringPair(const std::string& key,const std::string& value);
 
   // Copy of MIF Options block at the time this object was constructed.
   // Access through this->GetExtMifOption() can be used by Oxs_Output
   // objects for their initialization.
-  map<String,String> mif_options;
+  std::map<std::string,std::string> mif_options;
 
   // User defined outputs
   Nb_ArrayWrapper<OxsExtUserOutput> user_output;
@@ -227,11 +234,11 @@ protected:
   Oxs_Ext(const char* idname,Oxs_Director* dtr);
 
   // Helper routine to extract className from an instanceName
-  static String ExtractClassName(const String& name);
+  static std::string ExtractClassName(const std::string& name);
 
   // Helper routine to extract instance tail from
   // instanceName = className + instanceTail.
-  static String ExtractInstanceTail(const String& name);
+  static std::string ExtractInstanceTail(const std::string& name);
 
   // Routine to check that instanceId and classId are consistent.
   // Throws an error if they aren't.  This is called inside
@@ -250,18 +257,18 @@ protected:
   // base, non-extended Oxs_Ext constructor.
   Oxs_Ext(const char* idname,Oxs_Director* dtr,const char* argstr);
 
-  map<String,String> init_strings; // Initialization strings.
+  std::map<std::string,std::string> init_strings; // Initialization strings.
 
-  void CheckInitValueParamCount(const String& key,OC_UINT4m count) const;
+  void CheckInitValueParamCount(const std::string& key,OC_UINT4m count) const;
   /// Throws an exception if key is not in init_strings, or if the
   /// associated value is not a valid Tcl list, or if the number
   /// of parameters in the value is not exactly count.
 
-  OC_BOOL HasInitValue(const String& key) const;
+  OC_BOOL HasInitValue(const std::string& key) const;
   /// Returns 1 if key is in init_strings, 0 otherwise.
 
-  OC_BOOL FindInitValue(const String& key,String& value) const;
-  OC_BOOL FindInitValue(const String& key,vector<String>& params) const;
+  OC_BOOL FindInitValue(const std::string& key,std::string& value) const;
+  OC_BOOL FindInitValue(const std::string& key,std::vector<std::string>& params) const;
   /// Returns the value associated with key, as either the original
   /// raw string or as a parameter list resulting from sending
   /// the value string through Tcl_SplitList.  The return value is
@@ -272,14 +279,14 @@ protected:
   /// caller must make an explicit call to DeleteInitValue to
   /// do this.
 
-  void FindRequiredInitValue(const String& key,String& value) const;
-  void FindRequiredInitValue(const String& key,
-                             vector<String>& params) const;
+  void FindRequiredInitValue(const std::string& key,std::string& value) const;
+  void FindRequiredInitValue(const std::string& key,
+                             std::vector<std::string>& params) const;
   /// Same as FindInitValue routines, but throws an exception if key is
   /// not in init_strings.  The params version will throw an exception
   /// if the value is not a valid Tcl list.
 
-  OC_BOOL DeleteInitValue(const String& key); // Removes the specified
+  OC_BOOL DeleteInitValue(const std::string& key); // Removes the specified
   /// key+value pair from init_strings.  Returns 1 on success, 0
   /// if key was not found in init_strings.
 
@@ -300,40 +307,44 @@ protected:
   // On success, the key+value is removed from init_strings (i.e.,
   // DeleteInitValue(key) is built into these functions).  The return
   // is by value, so no clean-up is required.
-  OC_REAL8m GetRealInitValue(const String& key);
-  ThreeVector GetThreeVectorInitValue(const String& key);
-  OC_INT4m GetIntInitValue(const String& key);
-  OC_UINT4m GetUIntInitValue(const String& key);
-  String GetStringInitValue(const String& key);
+  OC_REAL8m GetRealInitValue(const std::string& key);
+  ThreeVector GetThreeVectorInitValue(const std::string& key);
+  OC_INT4m GetIntInitValue(const std::string& key);
+  OC_UINT4m GetUIntInitValue(const std::string& key);
+  std::string GetStringInitValue(const std::string& key);
 
   // The next group are duplicates of the above, except return
   // default_value instead of throwing an error if key is not
   // in init_strings.
-  OC_REAL8m GetRealInitValue(const String& key,OC_REAL8m default_value);
-  ThreeVector GetThreeVectorInitValue(const String& key,
+  OC_REAL8m GetRealInitValue(const std::string& key,OC_REAL8m default_value);
+  ThreeVector GetThreeVectorInitValue(const std::string& key,
                                       const ThreeVector& default_value);
-  OC_INT4m GetIntInitValue(const String& key,OC_INT4m default_value);
-  OC_UINT4m GetUIntInitValue(const String& key,OC_UINT4m default_value);
-  String GetStringInitValue(const String& key,
-                            const String& default_value);
+  OC_INT4m GetIntInitValue(const std::string& key,OC_INT4m default_value);
+  OC_UINT4m GetUIntInitValue(const std::string& key,OC_UINT4m default_value);
+  std::string GetStringInitValue(const std::string& key,
+                            const std::string& default_value);
 
-  // Support for reading fixed-length lists (vectors)
-  void GetRealVectorInitValue(const String& key,OC_UINT4m length,
-                              vector<OC_REAL8m>& values);
-  /// The value associated with key should be a list of "length"
-  /// real values.  This function converts the value into a vector
-  /// of OC_REAL8m's, stores the results in export values, and
-  /// removes the key-value pair from init_strings.  Throws an
-  /// exception if key in not in init_strings, of if any of the
-  /// values cannot be completed converted to a OC_REAL8m, or if the
-  /// parameter list associated with key does not have "length"
-  /// entries.
+  // Support for reading lists (vectors) of values
+  void GetRealVectorInitValue(const std::string& key,
+                              std::vector<OC_REAL8m>& values);
+  /// The value associated with key should be a list of real values.
+  /// This function converts the value into a vector of OC_REAL8m's,
+  /// stores the results in export values, and removes the key-value
+  /// pair from init_strings.  Throws an exception if key in not in
+  /// init_strings, of if the key value cannot be completed converted
+  /// to OC_REAL8m's.
+
+  void GetRealVectorInitValue(const std::string& key,OC_UINT4m length,
+                              std::vector<OC_REAL8m>& values);
+  /// Same as arbitrary-length GetRealVectorInitValue() routine, but
+  /// additionally throws an error if the return vector does not
+  /// consist of exactly 'length' elements.
 
   // Support functions for reading nested lists
-  void GetGroupedStringListInitValue(const String& key,
-                                     vector<String>& expanded_list);
+  void GetGroupedStringListInitValue(const std::string& key,
+                                     std::vector<std::string>& expanded_list);
   /// The value associated with key should be a grouped list of strings.
-  /// This function loads the strings into the export vector<String>
+  /// This function loads the strings into the export std::vector<std::string>
   /// expanded_list, and removes the key-value pair from init_strings.
   /// An exception is thrown if key in not in init_strings, if the
   /// associated value does not contain at least one element, of if there
@@ -370,12 +381,12 @@ protected:
   /// element in a flat list.  This is mainly useful in lists generated
   /// by code from unknown input.
 
-  void GetGroupedRealListInitValue(const String& key,
-                                   vector<OC_REAL8m>& expanded_list);
-  void GetGroupedIntListInitValue(const String& key,
-                                  vector<OC_INT4m>& expanded_list);
-  void GetGroupedUIntListInitValue(const String& key,
-                                   vector<OC_UINT4m>& expanded_list);
+  void GetGroupedRealListInitValue(const std::string& key,
+                                   std::vector<OC_REAL8m>& expanded_list);
+  void GetGroupedIntListInitValue(const std::string& key,
+                                  std::vector<OC_INT4m>& expanded_list);
+  void GetGroupedUIntListInitValue(const std::string& key,
+                                   std::vector<OC_UINT4m>& expanded_list);
   /// Analogous to GetGroupedStringListInitValue(), these routines
   /// return vectors of OC_REAL8m's, OC_INT4m's and OC_UINT4m's, respectively.
   /// Exceptions are thrown for the same type of grouped list structural
@@ -383,9 +394,9 @@ protected:
   /// exception is thrown if any element in the expanded list cannot be
   /// completely converted to the specified target type.
 
-  void FindOrCreateObject(const vector<String>& param,
+  void FindOrCreateObject(const std::vector<std::string>& param,
                           Oxs_OwnedPointer<Oxs_Ext>& obj,
-                          const char* subtype=NULL) const;
+                          const char* subtype=nullptr) const;
   /// If param.size()==1, then queries the director for an already
   /// existing, registered Oxs_Ext object by the name param[0].
   /// In this case, the returned obj value points to the pre-existing
@@ -402,9 +413,9 @@ protected:
   /// Oxs_UniformVectorField is created with param's as the
   /// initialization string.
   ///    On failure, this routine will throw an exception.  In no case
-  /// is the return obj value a NULL pointer.
+  /// is the return obj value a null pointer.
 
-  void FindOrCreateInitObject(const String& label,
+  void FindOrCreateInitObject(const std::string& label,
                               const char* subtype,
                               Oxs_OwnedPointer<Oxs_Ext>& obj) const;
   /// A wrapper for FindRequiredInitValue + FindOrCreateObject, which
@@ -420,10 +431,10 @@ public:
   struct Error : public Oxs_ExtError {
   public:
     Error(const char* errmsg) : Oxs_ExtError(errmsg) {}
-    Error(const String& errmsg) : Oxs_ExtError(errmsg) {}
+    Error(const std::string& errmsg) : Oxs_ExtError(errmsg) {}
     Error(const Oxs_Ext* obj,const char* errmsg)
       : Oxs_ExtError(obj,errmsg) {}
-    Error(const Oxs_Ext* obj,const String& errmsg)
+    Error(const Oxs_Ext* obj,const std::string& errmsg)
       : Oxs_ExtError(obj,errmsg) {}
     virtual ~Error() {}
   };
@@ -443,16 +454,16 @@ public:
 
   const char* InstanceName() const { return instanceId.c_str(); }
   virtual const char* ClassName() const =0;    // Child class name
-  String DataName(const char* item) const {
+  std::string DataName(const char* item) const {
     // Wrapper for use with calls to Oxs_SimState::Add/GetDerivedData()
     // and Oxs_SimState::Add/GetAuxData().
-    return instanceId + String(":") + String(item);
+    return instanceId + std::string(":") + std::string(item);
   }
 
   // Read access to mif_options member (above). If import label is a key
   // in mif_options, then fills export value and returns true. Otherwise
   // returns 0 and leaves value unchanged.
-  OC_BOOL GetExtMifOption(const String& label, String& value) const {
+  OC_BOOL GetExtMifOption(const std::string& label, std::string& value) const {
     const auto cit = mif_options.find(label);
     if(cit == mif_options.cend()) return 0;
     value = cit->second;
@@ -523,15 +534,15 @@ public:
   // The following static function is wrapped by member function
   // FindOrCreateObject.  The basic functionality is pulled into this
   // separate routine to make it available outside of Oxs_Ext objects.
-  //   On success, fills import obj.  On error, throws a String
+  //   On success, fills import obj.  On error, throws a std::string
   // containing an error message.
   static void
   FindOrCreateObjectHelper(Oxs_Director* dtr,
-                           const vector<String>& params,
+                           const std::vector<std::string>& params,
                            Oxs_OwnedPointer<Oxs_Ext>& obj,
                            const char* subtype);
 
-  static String ListRegisteredChildClasses(); // This is intended
+  static std::string ListRegisteredChildClasses(); // This is intended
   /// for debugging purposes only.
 
   virtual void StageRequestCount(unsigned int& min,

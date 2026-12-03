@@ -1,3 +1,122 @@
+\chapter{Oc\texttt{\_}Option Database}\label{sec:ocoption}
+The \cd{Oc\_Option} database provides run-time configuration data to
+\OOMMF\ applications. The design was inspired by the \Tk\ option
+database and \Tk\ command \cd{option}. Key-value pairs are set via the
+\cd{Oc\_Option} command from the \cd{Oc} package (cf.\
+\fn{oommf/pkg/oc/options.tcl}), with syntax
+\begin{quote}
+\raggedright
+\texttt{Oc\_Option Add app\_pat class\_name option value}
+\end{quote}
+The \cd{app\_pat} parameter is a case-insensitive glob-pattern
+specifying which applications the value is available to. The application
+name is set during application initialization, typically by either
+\cd{tk appname} or else constructed from the \Tcl\ script filename (cf.\
+\cd{Oc\_Main GetAppName} in \fn{oommf/app/oc/main.tcl}).
+
+The \cd{class\_name} parameter refers to either an \cd{Oc\_Class} (cf.\
+\fn{oommf/app/oc/class.tcl}) or is a general descriptor. The \cd{option}
+parameter is the name of the option and \cd{value} is the value to
+associate with the option.
+
+In principle the \cd{Oc\_Option Add} command can be called at any time,
+but primarily it is used in the \fn{oommf/config/options.tcl} and
+\fn{oommf/config/local/options.tcl} files read during application
+initialization. As an example,
+\begin{quote}
+\raggedright
+\texttt{Oc\_Option Add * Menu show\_console\_option 1}
+\end{quote}
+sets the \cd{Menu\,+\,show\_console\_option} to 1 in any application
+that queries the \cd{Oc\_Option} database for this value. The query is
+made with the \cd{Oc\_Option Get} or \cd{Oc\_Option GetValue}
+commands. The latter simply returns the value, i.e.,
+\begin{quote}
+\raggedright
+\texttt{set foo [Oc\_Option GetValue Menu show\_console\_option]}
+\end{quote}
+would set \cd{foo} to 1, or throw an error if
+\cd{Menu show\_console\_option} had not been declared. The
+\cd{Oc\_Option Get} command supports more general interrogation of the
+database:
+\begin{itemize}
+\item \texttt{Oc\_Option Get pat}\\
+  returns a list of all ``class\_name'' in the database matching the
+  glob-pattern \cd{pat}.
+\item \texttt{Oc\_Option Get class\_name pat}\\
+  returns a list of all options for \cd{class\_name} matching the
+  glob-pattern \cd{pat}.
+\item \texttt{Oc\_Option Get class\_name option varname}\\
+  fills the variable \cd{varname} with the value, if any, associated
+  with \cd{class\_name\,+\,option}. The return value is 0 if \cd{varname}
+  was set, or 1 if \cd{class\_name\,+\,option} is not defined.
+\end{itemize}
+Note that such queries are made from inside a running application, so
+only records with an \cd{app\_pat} specification matching the application
+name are considered.
+
+In the above example \cd{Menu} is a general descriptor, not an
+\cd{Oc\_Class}, and so the \cd{Menu} options are only accessible via
+\cd{Oc\_Option Get} or \cd{Oc\_Option GetValue} calls. On the other hand,
+when the class constructor of an \cd{Oc\_Class} is run it
+interrogates the \cd{Oc\_Option} database and automatically sets any
+matching class common variables to values from the database. For
+example, if
+\begin{quote}
+\raggedright
+\texttt{Oc\_Option Add * Oc\_LockFile wait\_time 20}
+\end{quote}
+appears in \fn{oommf/config/local/options.tcl}, then the
+\cd{Oc\_LockFile wait\_time} class common variable ``\cd{wait\_time}''
+would be automatically set to 20, overriding the default value 10
+declared in the \cd{Oc\_LockFile} definition.
+
+As a more complex example, suppose \fn{oommf/config/local/options.tcl}
+contains
+\begin{quote}
+\begin{verbatim}
+Oc_Option Add   *   Oc_LockFile wait_time 20
+Oc_Option Add boxsi Oc_LockFile wait_time 30
+Oc_Option Add oxsii Oc_LockFile wait_time 40
+\end{verbatim}
+\end{quote}
+Then \cd{Oc\_LockFile wait\_time} would be set to 30 inside the
+\cd{boxsi} application, 40 inside \cd{oxsii}, and 20 elsewhere.  If the
+\cd{*} pattern were not included then \cd{Oc\_LockFile wait\_time}
+database entry would be undefined in any application other than
+\cd{boxsi} or \cd{oxsii}. Moreover, the statement order is important.
+As the \cd{Add} statements are processed only those passing the
+\cd{app\_pat} check are entered into the database. So in the above
+\cd{Oc\_LockFile\,+\,wait\_time} is first set to 20 regardless of the
+application. Next the \cd{Add boxsi} line sets the value to 30 if the
+application is \cd{boxsi}, but is otherwise ignored. The \cd{Add oxsii}
+line is treated in like manner. If the \cd{Add *} line were instead last
+then it would overwrite any earlier settings for
+\cd{Oc\_LockFile\,+\,wait\_time}, in which case the value would be 20 in
+all applications.
+
+As a final note, although the \fn{oommf/config/options.tcl} and
+\fn{local/options.tcl} files are intended primarily for
+platform-agnostic configuration, in contrast to the platform-specific files under
+\fn{oommf/config/platforms/}, the \fn{options.tcl} files are
+nonetheless \Tcl\ scripts, and so \Tcl\ introspection commands can be
+use to adjust \cd{Oc\_Option} database settings based on any number of
+factors. For example, if you wanted to control debug builds via an
+environment variable, you could place a stanza like
+\begin{quote}
+\begin{verbatim}
+if {[info exists env(OOMMF_DEBUG)] && $env(OOMMF_DEBUG)} {
+   # Debug build
+   Oc_Option Add * Platform cflags {-warn 1 -debug 1}
+} else {
+   # Normal build
+   Oc_Option Add * Platform cflags {-def NDEBUG}
+}
+\end{verbatim}
+\end{quote}
+inside \fn{oommf/config/local/options.tcl}.  In a similar vein one could
+query \cd{[info hostname]} to affect behavior based on the machine name.
+
 \chapter{\OOMMF\ Variable Types and Macros}\label{sec:vartypes}
 The following typedefs are defined in the
 \fn{oommf/pkg/oc/{\it{platform}}/ocport.h} header file; this file is

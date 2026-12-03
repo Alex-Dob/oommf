@@ -27,15 +27,15 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
   Nb_SplitList arglist;
   if(arglist.Split(argstr)!=TCL_OK) {
     // Input string not a valid Tcl list; Throw exception
-    String msg= String("MIF input block is not a valid Tcl list: ")
-      + String(argstr);
+    std::string msg= std::string("MIF input block is not a valid Tcl list: ")
+      + std::string(argstr);
     throw Oxs_ExtError(this,msg.c_str());
   }
   if(arglist.Count()%2 != 0) {
     // Input string is not a list of pairs; Throw exception
-    String msg=String("MIF input block does not have"
+    std::string msg=std::string("MIF input block does not have"
 		      " an even number of elements: ")
-      + String(argstr);
+      + std::string(argstr);
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -44,7 +44,13 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
   OC_INDEX subatlas_count=0;
   int i;
   for(i=0;i+1<arglist.Count();i+=2) {
-    if(strcmp(arglist[i],"atlas")==0) ++subatlas_count;
+    if(strncmp(arglist[i],"atlas",strlen("atlas"))==0) {
+      // The "atlas" keyword check only compares the first 5 letters, so
+      // that "atlas", "atlas2", "atlas I'm full" all match. This allows
+      // Python dictionaries coming in from PyMif (MIF/Py) files to have
+      // multiple atlas entries.
+      ++subatlas_count;
+    }
   }
   subatlas.SetSize(subatlas_count);
   subatlas_count=0; // Reset
@@ -67,8 +73,8 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
       if(!errcheck) xmin = Nb_Atof(paramlist[0],errcheck);
       if(!errcheck) xmax = Nb_Atof(paramlist[1],errcheck);
       if(errcheck) {
-	String msg = String("Invalid xrange data: ")
-	  + String(arglist[i+1]);
+	std::string msg = std::string("Invalid xrange data: ")
+	  + std::string(arglist[i+1]);
 	throw Oxs_ExtError(this,msg.c_str());
       } else {
 	xrange_set = 1;
@@ -79,8 +85,8 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
       if(!errcheck) ymin = Nb_Atof(paramlist[0],errcheck);
       if(!errcheck) ymax = Nb_Atof(paramlist[1],errcheck);
       if(errcheck) {
-	String msg = String("Invalid yrange data: ")
-	  + String(arglist[i+1]);
+	std::string msg = std::string("Invalid yrange data: ")
+	  + std::string(arglist[i+1]);
 	throw Oxs_ExtError(this,msg.c_str());
       } else {
 	yrange_set = 1;
@@ -91,18 +97,25 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
       if(!errcheck) zmin = Nb_Atof(paramlist[0],errcheck);
       if(!errcheck) zmax = Nb_Atof(paramlist[1],errcheck);
       if(errcheck) {
-	String msg = String("Invalid zrange data: ")
-	  + String(arglist[i+1]);
+	std::string msg = std::string("Invalid zrange data: ")
+	  + std::string(arglist[i+1]);
 	throw Oxs_ExtError(this,msg.c_str());
       } else {
 	zrange_set = 1;
       }
-    } else if(strcmp(arglist[i],"atlas")==0) {
+    } else if(strncmp(arglist[i],"atlas",strlen("atlas"))==0) {
       // Update last Oxs_OwnedPointer<Oxs_Atlas> subatlas
-      // entry.  Note that corresponding global_id array
-      // is initially empty
+      // entry.
+      //
+      // Note 1: The corresponding global_id array is initially empty.
+      //
+      // Note 2: The "atlas" keyword check only compares the first 5
+      //         letters, so that "atlas", "atlas2", "atlas I'm full"
+      //         all match. This allows Python dictionaries coming in
+      //         from PyMif (MIF/Py) files to have multiple atlas
+      //         entries.
       SubAtlas& newatlas = subatlas[subatlas_count++];
-      vector<String> newatlas_params;
+      std::vector<std::string> newatlas_params;
       paramlist.FillParams(newatlas_params);
       OXS_GET_EXT_OBJECT(newatlas_params,Oxs_Atlas,newatlas.atlas);
       // SHOULD WE PUT A READ LOCK ON newatlas.atlas???
@@ -110,7 +123,7 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
       // Add newatlas region names into region_name list as
       // necessary, adjust region_bbox's accordingly, and set
       // up the global_id mapping for newatlas.
-      String temp_name;
+      std::string temp_name;
       Oxs_Box temp_box;
       for(OC_INDEX j=0;j<newatlas.atlas->GetRegionCount();j++) {
 	// Note: j==0 should always be "universe"
@@ -131,9 +144,9 @@ Oxs_MultiAtlas::Oxs_MultiAtlas
 	newatlas.global_id.push_back(k);
       }
     } else {
-      String msg=String("Invalid MIF input block sublabel: <")
-	+ String(arglist[i])
-	+ String(">.  Should be one of"
+      std::string msg=std::string("Invalid MIF input block sublabel: <")
+	+ std::string(arglist[i])
+	+ std::string(">.  Should be one of"
 		 " xrange, yrange, zrange or atlas.");
       throw Oxs_ExtError(this,msg.c_str());
     }
@@ -187,7 +200,7 @@ OC_INDEX Oxs_MultiAtlas::GetRegionId(const ThreeVector& point) const
   return 0; // Point not claimed by any subatlas.
 }
 
-OC_INDEX Oxs_MultiAtlas::GetRegionId(const String& name) const
+OC_INDEX Oxs_MultiAtlas::GetRegionId(const std::string& name) const
 { // Given a region id string (name), returns
   // the corresponding region id index.  If
   // "name" is not included in the atlas, then
@@ -200,7 +213,7 @@ OC_INDEX Oxs_MultiAtlas::GetRegionId(const String& name) const
   return -1;
 }
 
-OC_BOOL Oxs_MultiAtlas::GetRegionName(OC_INDEX id,String& name) const
+OC_BOOL Oxs_MultiAtlas::GetRegionName(OC_INDEX id,std::string& name) const
 { // Given an id number, fills in "name" with
   // the corresponding region id string.  Returns
   // 1 on success, 0 if id is invalid.  If id is 0,

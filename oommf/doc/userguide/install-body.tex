@@ -2,9 +2,12 @@
 \index{installation}
 
 \section{Requirements}\label{sec:install.requirements}
-\OOMMF\ software is written in \Cplusplus\ and \Tcl.  It uses the \Tcl-based
-\Tk\ Windowing Toolkit to create graphical user interfaces that are
-portable to many varieties of \Unix, \Windows, and \MacOSX.
+\OOMMF\ software is written in \Cplusplus\ and \Tcl.  It uses the
+\Tcl-based \Tk\ Windowing Toolkit to create graphical user interfaces
+that are portable to many varieties of \Unix, \Windows, and
+\MacOSX. Optionally, \Python\ 3 is needed if one wants to use
+the \hyperrefhtml{\PyMIF}{\PyMIF\ (Sec.}{)}{sec:pymif10format}
+micromagnetic simulation input format.
 
 \Tcl\ and \Tk\ must be installed before installing \OOMMF.
 \Tcl\ and \Tk\ are available for free from the
@@ -41,8 +44,8 @@ itself using TCP/IP.
 
 \index{application!Xvfb|(}
 \OOMMF\ applications that use \Tk\ require a windowing system and
-a valid display.  On Unix systems, this means that an X server must
-be running.  If you need to run \OOMMF\ applications on a Unix system
+a valid display.  On \Unix\ systems, this means that an X server must
+be running.  If you need to run \OOMMF\ applications on a \Unix\ system
 without display hardware or software, you may need to start the
 application with command line option
 \hyperrefhtml{\texttt{\textbf{-tk 0}}}{\textsf{\textbf{-tk 0}} (see Ch.~}{)}{sec:cll}
@@ -84,24 +87,8 @@ We do development and
 test builds on the following platforms, although porting to others
 should not be too difficult:
 
-% Note 1: Don't use transparent images, because mmHelp renders them
-%   rather slowly.
-% Note 2: makeimage (maybe +tabular?) breaks on newer systems, with
-%   latex2html v1.71 and v1.68.  OTOH, v1.68 works on older systems,
-%   so it is not clear what the problem is.  The error message is:
-%          panic: end_shift at /usr/local/bin/latex2html line 11720.
-%   This is with Perl v5.8.0.  So, we have to render the table
-%   directly.  This is actually preferred with real HTML browsers,
-%   but as of this writing (Dec-2004) mmHelp doesn't do tables.
-% Note 3: Update, Mar-2021: mmHelp does tables now, so one can build
-%   with or without the \begin{makeimage}/\end{makeimage}
-%   environment. The table renders a bit cleaner with makeimage, but
-%   some versions of latex2html don't seem to handle the makeimage
-%   environment. Specifically, the version reporting to be "Version 2012
-%   (1.2)" doesn't work. OTOH, on some machines we have installed
-%   "Version 2018" which handles the makeimage enviroment fine.
+% Note: mmHelp renders transparent images rather slowly.
 \begin{center}
-%\html{\begin{makeimage}\htmlimage{no_transparent}}
 \begin{tabular}{|l|l|}\hline
 Platform & Compilers \\ \hline
 % AIX & VisualAge C++ (xlC), Gnu g++ \\
@@ -110,7 +97,7 @@ Platform & Compilers \\ \hline
 %Alpha/Windows NT & Microsoft Visual C++ \\
 %HP-UX & aCC \\
 Windows &
-Microsoft Visual C++, MinGW g++, Cygwin g++
+Microsoft Visual C++, Intel C++, MinGW g++, Cygwin g++
 %Microsoft Visual C++, Borland C++, \\
 % & Digital Mars dmc, MinGW g++, Cygwin
 %, Intel C++
@@ -124,7 +111,6 @@ Linux/x86 & Gnu g++, Intel C++
 %SPARC/Solaris & Sun Workshop C++ \\
 \hline
 \end{tabular}
-%\html{\end{makeimage}}
 \end{center}
 
 \section{Basic Installation}\label{sec:install.basic}
@@ -291,6 +277,8 @@ Shell details ---
                    --> Version 8.5.9, Tk 8.5.9, 64 bit, threaded
  tkConfig.sh:     /System/Library/Frameworks/Tk.framework/Versions/8.5/tkConfig.sh
                    --> Tk Version 8.5.9
+ Python (OOMMF):  /usr/bin/python3
+                   --> Python version 3.9.6
 OOMMF threads:    Yes: Default thread count = 2
 OOMMF API index:  20150129
 Temp file directory: /var/folders/dy/srfj33512f51kc5knp_lph_r0000gp/T/
@@ -355,7 +343,7 @@ variables, see your operating system documentation.)
 
 Following the \Tcl\ shell information, the \cd{tclConfig.sh} lines
 report the name of the configuration file installed as part of \Tcl, if
-any.  Conventional \Tcl\ installations on Unix systems and within the
+any.  Conventional \Tcl\ installations on \Unix\ systems and within the
 Cygwin environment\index{platform!Windows!Cygwin~environment} on
 \Windows\ have such a file, usually named \fn{tclConfig.sh}.  The
 \Tcl\ configuration file records details about how \Tcl\ was built and
@@ -381,17 +369,27 @@ and \cd{OOMMF\_WISH}\index{environment~variables!OOMMF\_WISH} may be
 used to tell \OOMMF\ where to find the \Tk\ configuration file and the
 \fn{wish} program, respectively.
 
+\index{installation!Python}\index{requirement!Python}
+If \Python\ 3 is install on your system, then the next two lines should
+report the location and version of the \Python\ executable. The
+environment variable \cd{OOMMF\_PYTHON} or the corresponding setting in
+the \fn{config/options.tcl} file can be used to override the default
+setting. The \cd{OOMMF\_NO\_PYTHON} environment variable can be set to 1
+to disable \Python\ use. (\Python\ is used to process
+\hyperrefhtml{\PyMIF}{\PyMIF\ (Sec.~}{)}{sec:pymif10format}
+micromagnetic simulation input files.)
+
 \index{parallelization|(}
-Following the \Tk\ information are some lines reporting ``thread'' build
-and run status. Threads are used by \OOMMF\ to implement parallelism in
-the Oxs (\cd{oxsii} and \cd{boxsi}) 3D solvers on
-multi-processor/multi-core shared memory machines.  In order to build or
-run a parallel version of OOMMF, you must have a thread-enabled version
-of \Tcl.  The \Tcl\ thread status is indicated on the first thread
-status line.  If \Tcl\ is thread enabled, then the default \OOMMF\ build
-process will create a threaded version of \OOMMF.  You can override this
-behavior if you wish to build a non-parallel version of \OOMMF\ by
-editing the
+Following the \Python\ or \Tk\ information are some lines reporting
+``thread'' build and run status. Threads are used by \OOMMF\ to
+implement parallelism in the Oxs (\cd{oxsii} and \cd{boxsi}) 3D solvers
+on multi-processor/multi-core shared memory machines.  In order to build
+or run a parallel version of OOMMF, you must have a thread-enabled
+version of \Tcl.  The \Tcl\ thread status is indicated on the first
+thread status line.  If \Tcl\ is thread enabled, then the default
+\OOMMF\ build process will create a threaded version of \OOMMF.  You can
+override this behavior if you wish to build a non-parallel version of
+\OOMMF\ by editing the
 \cd{oommf\_threads}\index{configuration~values!oommf\_threads} value in
 the \fn{config/platforms/} file for your platform.
 
@@ -737,8 +735,8 @@ launched from the given shell instance, unless the value is set in the
 shell start-up configuration.
 
 Where applicable, command line options override both configuration file
-and environment variable settings. For example, \app{oxsii} and
-\app{boxsi} support the \cd{-threads} option that specifies the number
+and environment variable settings. For example, \app{Oxsii} and
+\app{Boxsi} support the \cd{-threads} option that specifies the number
 of execution threads.
 
 The \OOMMF\ installation can also be customized by the installation of
@@ -771,7 +769,7 @@ experiment with the \fn{<platform>.tcl} file options
 The remove flags control selects options to be removed from the compiler
 command line. The setting value should be a \Tcl\ list of regular
 expressions.  (Refer to the
-\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/man/}
+\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/doc/}
 on the regexp command for details.) The add flags value is a list of
 values to append to the compile command (applied after the remove flags
 request, if any). An extended discussion of these controls can be found
@@ -869,11 +867,11 @@ Then simply run `\cd{tclsh oommf.tcl pimake distclean}' and
 NUMA-aware version of \OOMMF.
 
 To activate the NUMA-aware code, you must specify the \cd{-numanodes}
-option on the \cd{oxsii}/\cd{boxsi} command line, or set the the
-environment variable
+option on the \cd{oxsii}/\cd{boxsi} command line, or set the environment
+variable
 \cd{OOMMF\_NUMANODES}\index{environment~variables!OOMMF\_NUMANODES}.
 Check the \hyperrefhtml{Oxs documention}{Oxs documentation
-(Ch.~}{)}{sec:oxs} for details.
+  (Ch.~}{)}{sec:oxs} for details.
 \index{NUMA|)}\index{parallelization|)}
 
 \subsection{Managing \OOMMF\ Platform Names}\label{sec:install.platformnames}
@@ -991,20 +989,20 @@ discussed below.
 \subsection{\Unix\ Configuration}\label{sec:install.unixconfig}
 % Note: LaTeXML uses \label value to set file names.
 \subsubsection{Missing \Tcl/\Tk\ files}
-The basic installation procedure should be sufficient to install \OOMMF\
-on most \Unix\ systems.  Sometimes, however, the build will fail due to
+The basic installation procedure should be sufficient to install \OOMMF\ on
+most \Unix\ systems.  Sometimes, however, the build will fail due to
 missing \Tcl\ header files (\fn{tcl.h}, \fn{tk.h}) or libraries (e.g.,
 \fn{libtcl.so}, \fn{libtk.so}).  This problem can usually be solved by
-installing a ``development'' version of \Tcl/\Tk, which may be found on
-the operating system installation disks, or may be available from the
-system vendor.  There are also binary releases of \Tcl/\Tk\ for a number
-of systems available from ActiveState, under the name
+installing a ``development'' version of \Tcl/\Tk, which may be found on the
+operating system installation disks, or may be available from the system
+vendor.  There are also binary releases of \Tcl/\Tk\ for a number of
+systems available from ActiveState, under the name
 \htmladdnormallinkfoot{ActiveTcl}{https://www.activestate.com/products/tcl/}.
 Alternatively, one may download the sources for \Tcl\ and \Tk\ from the
-\htmladdnormallinkfoot{Tcl Developer
-Xchange}{http://purl.org/tcl/home/}, and build and install \Tcl/\Tk\
-from source.  The \Tcl/\Tk\ build follows the usual \Unix\
-\fn{configure}, \fn{make}, \fn{make install} build convention.
+\htmladdnormallinkfoot{Tcl Developer Xchange}{https://www.tcl-lang.org/},
+and build and install \Tcl/\Tk\ from source.  The \Tcl/\Tk\ build follows
+the usual \Unix\ \fn{configure}, \fn{make}, \fn{make install} build
+convention.
 
 \subsubsection{Compiler Optimization Options}
 On most systems, \OOMMF\ builds by default with relatively unaggressive
@@ -1111,7 +1109,7 @@ platform file to select g++ as the compiler.  If you are using a 32-bit
 
 \subsubsection{Using the Cygwin toolkit}\label{par:install.cygwin}
 \index{platform!Windows!Cygwin~environment}
-The \htmladdnormallinkfoot{Cygwin Project}{http://www.cygwin.com/} is
+The \htmladdnormallinkfoot{Cygwin Project}{https://www.cygwin.com/} is
 a free port of the GNU development environment to \Windows, which
 includes the GNU C++ compiler g++ and X11.  To build OOMMF within the
 Cygwin environment, start up a Cygwin or Cygwin64 shell and follow the

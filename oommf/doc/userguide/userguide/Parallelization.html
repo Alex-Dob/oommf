@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Parallelization</TITLE>
 <META NAME="description" CONTENT="Parallelization">
@@ -9,49 +9,51 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Managing_OOMMF_Platform_Nam.html">
 <LINK REL="previous" HREF="Optimization.html">
-<LINK REL="up" HREF="Advanced_Installation.html">
 <LINK REL="next" HREF="Managing_OOMMF_Platform_Nam.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html358"
-  HREF="Managing_OOMMF_Platform_Nam.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html354"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html348"
-  HREF="Optimization.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html356"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Managing_OOMMF_Platform_Nam.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Optimization.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html218"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html359"
-  HREF="Managing_OOMMF_Platform_Nam.html">Managing OOMMF Platform Names</A>
-<B> Up:</B> <A NAME="tex2html355"
-  HREF="Advanced_Installation.html">Advanced Installation</A>
-<B> Previous:</B> <A NAME="tex2html349"
-  HREF="Optimization.html">Optimization</A>
+<B> Next:</B> <A
+ HREF="Managing_OOMMF_Platform_Nam.html">Managing OOMMF Platform Names</A>
+<B> Up:</B> <A
+ HREF="Advanced_Installation.html">Advanced Installation</A>
+<B> Previous:</B> <A
+ HREF="Optimization.html">Optimization</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00334000000000000000"></A><A NAME="sec:install.parallel"></A><A NAME="1455"></A>
+<H2><A ID="SECTION10334000000000000000"></A><A ID="sec:install.parallel"></A><A ID="1549"></A>
 <BR>
 Parallelization
 </H2>
-The OOMMF Oxs 3D solvers (<TT>oxsii</TT> and <TT>boxsi</TT>) can be built
+The OOMMF Oxs 3D solvers (<SPAN  CLASS="texttt">oxsii</SPAN> and <SPAN  CLASS="texttt">boxsi</SPAN>) can be built
 thread-enabled to allow parallel processing on
 multi-processor/multi-core machines.  In order to build and run a
 parallel version of OOMMF, you must have a thread-enabled version of
@@ -60,9 +62,9 @@ so OOMMF releases that include pre-built executables are built
 thread-enabled.  If you build OOMMF from source, then by default
 OOMMF will be built thread-enabled if your Tcl is thread-enabled.
 As explained earlier, you can check thread build status with the
-<TT>tclsh oommf.tcl +platform</TT> command.  If you want to force a
-non-threaded build of OOMMF, then edit the <TT><B>config/platforms/</B></TT> file
-for your platform.  In the section labeled <TT>LOCAL CONFIGURATION</TT>, you
+<SPAN  CLASS="texttt">tclsh oommf.tcl +platform</SPAN> command.  If you want to force a
+non-threaded build of OOMMF, then edit the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/</SPAN></SPAN> file
+for your platform.  In the section labeled <SPAN  CLASS="texttt">LOCAL CONFIGURATION</SPAN>, you
 will find a line that looks like
 <PRE>
 # $config SetValue oommf_threads 0
@@ -76,21 +78,21 @@ tclsh oommf.tcl pimake
 from the OOMMF root directory to create a fresh build.
 
 <P>
-You can use the <TT>tclsh oommf.tcl +platform</TT> command to see the
+You can use the <SPAN  CLASS="texttt">tclsh oommf.tcl +platform</SPAN> command to see the
 default number of compute threads that will be run by the Oxs 3D solver
-programs <TT>oxsii</TT> and <TT>boxsi</TT>.  You can modify the default as
+programs <SPAN  CLASS="texttt">oxsii</SPAN> and <SPAN  CLASS="texttt">boxsi</SPAN>.  You can modify the default as
 explained in the <A HREF="Check_Your_Platform_Configu.html#sec:install.platformconfig">Check Your Platform
   Configuration</A> and <A HREF="Local_Customizations.html#sec:install.custom">Local
   Customizations</A>
 sections, or you can override the default at run time via the command
-line option <TT>-threads</TT> to <TT>oxsii</TT> and <TT>boxsi</TT>.
+line option <SPAN  CLASS="texttt">-threads</SPAN> to <SPAN  CLASS="texttt">oxsii</SPAN> and <SPAN  CLASS="texttt">boxsi</SPAN>.
 
 <P>
-<A NAME="1479"></A>Some multi-processor machines have a non-uniform memory
+<A ID="1573"></A>Some multi-processor machines have a non-uniform memory
 architecture (NUMA), which means that although each processor can access
 all of system memory, some parts of memory can be accessed faster than
 others.  Typically this is accomplished by dividing the system memory
-and processors into ``nodes.''  Memory accesses within a node are faster
+and processors into &ldquo;nodes.&rdquo;  Memory accesses within a node are faster
 than accesses between nodes, and depending on the architecture access
 latency and bandwidth may be different between different node pairs.
 Examples of machines with NUMA include some multi-processor AMD Opteron
@@ -104,10 +106,10 @@ program that is written to take advantage of the faster local
 OOMMF contains NUMA-aware code, but this code is highly operating
 system specific.  At present, OOMMF can be built with NUMA support
 only on Linux (32- and 64-bit) systems.  To do this, you must install
-the operating system NUMA support packages ``numactl'' and
-``numactl-devel''.  The names may vary somewhat between Linux
+the operating system NUMA support packages &ldquo;numactl&rdquo; and
+&ldquo;numactl-devel&rdquo;.  The names may vary somewhat between Linux
 distributions, but the first typically includes the executable
-<TT><B>numactl</B></TT> and the second includes the header file <TT><B>numa.h</B></TT>.  Once
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">numactl</SPAN></SPAN> and the second includes the header file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">numa.h</SPAN></SPAN>.  Once
 the numactl package is installed, you can run the command
 <PRE>
 numactl --hardware
@@ -117,55 +119,56 @@ shows you have only one node, then there is no advantage to making a
 NUMA-aware build of OOMMF.
 
 <P>
-The next step is to edit the <TT><B>config/platforms</B></TT> for your platform.
+The next step is to edit the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms</SPAN></SPAN> for your platform.
 For example, on a 64-bit Linux box this file is
-<TT><B>config/platforms/linux-x86_64.tcl</B></TT>.
-In the section labeled <TT>LOCAL CONFIGURATION</TT>, find the line
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/linux-x86_64.tcl</SPAN></SPAN>.
+In the section labeled <SPAN  CLASS="texttt">LOCAL CONFIGURATION</SPAN>, find the line
 <PRE>
 # $config SetValue use_numa 1
 </PRE>
 Edit this to remove the leading `<code>#</code>' character.  Alternatively
-(and, actually, preferably), create a <TT><B>local</B></TT> subdirectory and make a
+(and, actually, preferably), create a <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">local</SPAN></SPAN> subdirectory and make a
 local configuration file with the same platform name; e.g.,
-<TT><B>config/platforms/local/linux-x86_64.tcl</B></TT> on a 64-bit Linux machine.  Add
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/local/linux-x86_64.tcl</SPAN></SPAN> on a 64-bit Linux machine.  Add
 the line
 <PRE>
 $config SetValue use_numa 1
 </PRE>
-to this file.  (The advantage of using a <TT><B>config/platforms/local</B></TT>
+to this file.  (The advantage of using a <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/local</SPAN></SPAN>
 file is that you can make changes without modifying the original OOMMF source code, which makes it easier to port your local changes to future
 releases of OOMMF.)  If this is done correctly, then the command
-`<TT>tclsh oommf.tcl +platform</TT>' will show that NUMA support is enabled.
-Then simply run `<TT>tclsh oommf.tcl pimake distclean</TT>' and
-`<TT>tclsh oommf.tcl pimake</TT>' from the OOMMF root directory to build a
+`<SPAN  CLASS="texttt">tclsh oommf.tcl +platform</SPAN>' will show that NUMA support is enabled.
+Then simply run `<SPAN  CLASS="texttt">tclsh oommf.tcl pimake distclean</SPAN>' and
+`<SPAN  CLASS="texttt">tclsh oommf.tcl pimake</SPAN>' from the OOMMF root directory to build a
 NUMA-aware version of OOMMF.
 
 <P>
-To activate the NUMA-aware code, you must specify the <TT>-numanodes</TT>
-option on the <TT>oxsii</TT>/<TT>boxsi</TT> command line, or set the the
-environment variable
-<TT>OOMMF_NUMANODES</TT><A NAME="1501"></A>.
+To activate the NUMA-aware code, you must specify the <SPAN  CLASS="texttt">-numanodes</SPAN>
+option on the <SPAN  CLASS="texttt">oxsii</SPAN>/<SPAN  CLASS="texttt">boxsi</SPAN> command line, or set the environment
+variable
+<SPAN  CLASS="texttt">OOMMF_NUMANODES</SPAN><A ID="1595"></A>.
 Check the <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">Oxs documention</A> for details.
-<A NAME="1506"></A><A NAME="1507"></A>
+<A ID="1600"></A><A ID="1601"></A>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html358"
-  HREF="Managing_OOMMF_Platform_Nam.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html354"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html348"
-  HREF="Optimization.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html356"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Managing_OOMMF_Platform_Nam.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Optimization.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html218"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

@@ -31,6 +31,7 @@
 #include "simstate.h"
 #include "threevector.h"
 #include "rectangularmesh.h"
+#include "demagtensor.h"
 
 #if OOMMF_THREADS
 # include "oxsthread.h"
@@ -49,30 +50,7 @@ class Oxs_Demag
 #endif // OOMMF_THREADS
 
 public:
-  // Sun CC, Forte Developer 7 C++ 5.4 2002/03/09, complains inside
-  // Oxs_FFTLocker about A_coefs not being accessible if this declaration
-  // is inside private: block.  OK, fine...
-  // More recently, this struct is referenced by thread classes in
-  // demag-threaded.cc
-  struct A_coefs {
-  public:
-    OXS_FFT_REAL_TYPE A00;
-    OXS_FFT_REAL_TYPE A01;
-    OXS_FFT_REAL_TYPE A02;
-    OXS_FFT_REAL_TYPE A11;
-    OXS_FFT_REAL_TYPE A12;
-    OXS_FFT_REAL_TYPE A22;
-    A_coefs() {}
-    A_coefs(OXS_FFT_REAL_TYPE iA00,OXS_FFT_REAL_TYPE iA01,
-            OXS_FFT_REAL_TYPE iA02,OXS_FFT_REAL_TYPE iA11,
-            OXS_FFT_REAL_TYPE iA12,OXS_FFT_REAL_TYPE iA22)
-      : A00(iA00), A01(iA01), A02(iA02), A11(iA11), A12(iA12), A22(iA22) {}
-    A_coefs& operator+=(const A_coefs& other) {
-      A00 += other.A00;   A01 += other.A01;   A02 += other.A02;
-      A11 += other.A11;   A12 += other.A12;   A22 += other.A22;
-      return *this;
-    }
-  };
+  // Note: See demagtensor.h for definition of Oxs_DemagTensor::A_coefs
 
 #if OOMMF_THREADS
   // Sun CC, Forte Developer 7 C++ 5.4 2002/03/09, complains inside
@@ -90,7 +68,7 @@ public:
     OC_INDEX Hxfrm_jstride;
     OC_INDEX Hxfrm_kstride;
     OC_INDEX embed_block_size;
-    String name; // In use, we just set this to
+    std::string name; // In use, we just set this to
     /// "InstanceName() + this_addr", so that each
     /// Oxs_Demag object gets a separate locker.
     /// See Oxs_Demag member function MakeLockerName().
@@ -115,7 +93,7 @@ public:
              OC_INDEX in_cdimx,OC_INDEX in_cdimy,OC_INDEX in_cdimz,
              OC_INDEX in_Hxfrm_jstride,OC_INDEX in_Hxfrm_kstride,
              OC_INDEX in_embed_block_size,
-             const String& in_name) {
+             const std::string& in_name) {
       rdimx = in_rdimx;      rdimy = in_rdimy;      rdimz = in_rdimz;
       cdimx = in_cdimx;      cdimy = in_cdimy;      cdimz = in_cdimz;
       Hxfrm_jstride = in_Hxfrm_jstride;
@@ -146,6 +124,14 @@ private:
   mutable Nb_Timer dvltimer[dvltimer_number];
 #endif // REPORT_TIME
 
+  // The dimensions and periodicity depend on the mesh, which is first
+  // accessible in Oxs_Demag::FillCoefficientArrays().  That routine is
+  // conceptually constant, so these must all be marked "mutable".
+  //   The alternative demag tensor pointer demag_tensor also falls into
+  // this bucket. Although can be set in the Oxs_Demag constructor by
+  // explicitly appearing in the Specify block, it may alternatively be
+  // set in Oxs_Demag::FillCoefficientArrays() if the default tensor is
+  // implicitly set but the mesh is found to be 2D periodic.
   mutable OC_INDEX rdimx; // Natural size of real data
   mutable OC_INDEX rdimy; // Digital Mars compiler wants these as separate
   mutable OC_INDEX rdimz; //    statements, because of "mutable" keyword.
@@ -158,9 +144,11 @@ private:
   mutable OC_INDEX adimy;
   mutable OC_INDEX adimz;
 
+  // The periodicity is
   mutable int xperiodic;  // If 0, then not periodic.  Otherwise,
   mutable int yperiodic;  // periodic in indicated direction.
   mutable int zperiodic;
+  mutable Oxs_OwnedPointer<Oxs_DemagTensor> demag_tensor;
 
 
 #if OOMMF_THREADS
@@ -170,7 +158,7 @@ private:
   /// info, for easy access by threads.
 #endif // OOMMF_THREADS
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable OC_REAL8m energy_density_error_estimate; // Cached value,
   /// initialized when mesh changes.
 
@@ -187,10 +175,10 @@ private:
   // six vectors --- with the exception of the transform of the A_coefs
   // data, which due to symmetry has imaginary part = 0 in both space
   // and frequency domains.
-  mutable Oxs_StripedArray<A_coefs> A; // For single threaded code,
-  /// indexing order or (x=i,y=j,z=k) increments i fastest and k
-  /// slowest.  Multi-threaded code flips this so that j increments
-  /// fastest and i slowest.
+  mutable Oxs_StripedArray<Oxs_DemagTensor::A_coefs> A; // For single
+  /// threaded code, indexing order or (x=i,y=j,z=k) increments i
+  /// fastest and k slowest.  Multi-threaded code flips this so that j
+  /// increments fastest and i slowest.
 
   // Max asymptotic method order
   int asymptotic_order;
@@ -266,11 +254,11 @@ private:
     Oxs_FFTLocker& operator=(const Oxs_FFTLocker&);
   };
 
-  String MakeLockerName() const {
+  std::string MakeLockerName() const {
     Oc_AutoBuf abuf;
     Omf_AsciiPtr::PtrToAscii(this,abuf);
-    String name = String(abuf.GetStr())
-      + String(" : ") + String(InstanceName());
+    std::string name = std::string(abuf.GetStr())
+      + std::string(" : ") + std::string(InstanceName());
     return name;
   }
 
@@ -288,15 +276,50 @@ private:
   /// demag field is changed by a multiple of m, the torque and
   /// therefore the magnetization dynamics are unaffected.
 
-  String saveN;
+  std::string readN;
+  /// If non-empty, name of file to load demag tensor from. This must be
+  /// a six column OVF 2.0 file, with order Nxx Nxy Nxz Nyy Nyz Nzz.
+
+  std::string saveN;
   /// If non-empty, name of file to save demag tensor, as a six column
   /// OVF 2.0 file, with order Nxx Nxy Nxz Nyy Nyz Nzz.
 
-  String saveN_fmt;  // File format for saveN
-
-  void FillCoefficientArrays(const Oxs_Mesh* mesh) const;
+  std::string saveN_fmt;  // File format for saveN
 
   void ReleaseMemory() const;
+
+  // Index ordering used in A tensor, from slowest to fastest increment.
+  enum class IndexThreeOrder { ZYX, XZY};
+
+  void ReadTensorFromFile(const Oxs_CommonRectangularMesh* mesh,
+                          const OXS_FFT_REAL_TYPE fft_scaling,
+                          const IndexThreeOrder index_order) const;
+
+  void WriteTensorToFile
+  (const Oxs_CommonRectangularMesh* mesh,
+   const OXS_FFT_REAL_TYPE fft_scaling,
+   const std::string& Nfilename,
+   const std::string& Nformat,
+   const IndexThreeOrder index_order) const;
+
+  // Note: There are separate implementations of ComputeTensor for
+  // single and multi-threaded demag code, because the former fills
+  // demag tensor A with ZYX index_order and the latter XZY.
+  void ComputeTensor(const Oxs_CommonRectangularMesh* mesh,
+                     const OXS_FFT_REAL_TYPE fft_scaling,
+                     const IndexThreeOrder index_order) const;
+
+  // ComputeTensor, readN, and saveN along with A should probably be
+  // wrapped into a class, say Oxs_DemagTensorArray. Use this
+  // opportunity to make 'A' easily searchable. We can probably also
+  // merge demag-threaded.cc into demag.cc and drop the single-threaded
+  // code; once upon a time the threaded code relied on Tcl support,
+  // and the builds of Tcl on unix were default single-threaded
+  // for a long while. Tcl now builds default multi-threaded on all
+  // platforms of interest, and moreover with C++11 OOMMF doesn't
+  // rely on Tcl for threading support.
+  
+  void FillCoefficientArrays(const Oxs_Mesh* mesh) const;
 
 protected:
   virtual void GetEnergy(const Oxs_SimState& state,
@@ -323,12 +346,5 @@ public:
   void DumpA(FILE* fptr) const;
 
 };
-
-inline bool operator==(const Oxs_Demag::A_coefs& lhs,
-                       const Oxs_Demag::A_coefs& rhs) {
-  return (lhs.A00 == rhs.A00) && (lhs.A01 == rhs.A01)
-    && (lhs.A02 == rhs.A02) && (lhs.A11 == rhs.A11)
-    && (lhs.A12 == rhs.A12) && (lhs.A22 == rhs.A22);
-}
 
 #endif // _OXS_DEMAG

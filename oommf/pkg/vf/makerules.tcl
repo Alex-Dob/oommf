@@ -17,6 +17,7 @@ if {[llength [info commands MakeRule]] == 0} {
 ########################################################################
 
 set objects {
+    colorquantity
     fileio
     mesh
     ptsearch
@@ -26,7 +27,7 @@ set objects {
 
 MakeRule Define {
     -targets            all
-    -dependencies       [concat configure [Platform StaticLibrary vf]]
+    -dependencies       [concat configure [Platform PlatformLibrary vf]]
 }
 
 MakeRule Define {
@@ -50,16 +51,16 @@ MakeRule Define {
 }
 
 MakeRule Define {
-    -targets            [Platform StaticLibrary vf]
+    -targets            [Platform PlatformLibrary vf]
     -dependencies	[concat tclIndex [Platform Objects $objects]]
     -script		[format {
-			    eval DeleteFiles [Platform StaticLibrary vf]
+			    eval DeleteFiles [Platform PlatformLibrary vf]
 			    Platform MakeLibrary -out vf -obj {%s}
 			    Platform IndexLibrary vf
 			} $objects]
 }
 
-foreach o $objects { 
+foreach o $objects {
     MakeRule Define {
         -targets	[Platform Objects $o]
         -dependencies	[concat [list [Platform Name]] \
@@ -76,19 +77,19 @@ MakeRule Define {
     -dependencies       clean
     -script             {DeleteFiles [Platform Name]}
 }
- 
+
 MakeRule Define {
     -targets            clean
     -dependencies       mostlyclean
 }
- 
+
 MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
     -script             {eval DeleteFiles [concat tclIndex \
-			        [Platform StaticLibrary vf]]}
+			        [Platform PlatformLibrary vf]]}
 }
- 
+
 MakeRule Define {
     -targets            objclean
     -dependencies       {}
@@ -98,4 +99,4 @@ MakeRule Define {
     } $objects $objects]
 }
 
-unset objects
+unset -nocomplain objects o

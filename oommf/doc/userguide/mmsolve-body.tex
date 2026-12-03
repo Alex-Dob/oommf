@@ -9,10 +9,10 @@
 
 
 The OOMMF 2D micromagnetic computation engine, mmSolve, is capable of
-solving problems defined on a two-dimensional grid of square cells with
-three-dimensional spins.  This solver is older, less flexible and less
-extensible than the \hyperrefhtml{Oxs}{Oxs (Ch.~}{)}{sec:oxs} solver.
-Users are encouraged to migrate to Oxs where possible.
+solving problems defined on a two-dimensional grid of square cells
+with three-dimensional spins.  This solver is deprecated as it is less
+flexible and extensible than the \hyperrefhtml{Oxs}{Oxs
+  (Ch.~}{)}{sec:oxs} solver.  Users are encouraged to migrate to Oxs.
 
 There are two interfaces provided to mmSolve, the interactive
 \hyperrefhtml{\app{mmSolve2D}}{\app{mmSolve2D} (Sec.~}{)}{sec:mmsolve2d}
@@ -69,9 +69,7 @@ this service that \app{mmLaunch} provides a user interface window (shown
 above) on behalf of \app{mmSolve2D}.
 
 \starssechead{Launching}
-\app{mmSolve2D} may be started either by selecting the
-\btn{mmSolve2D} button on \htmlonlyref{mmLaunch}{sec:mmlaunch}, or from the
-command line via
+\app{mmSolve2D} is started from the command line via
 \begin{verbatim}
 tclsh oommf.tcl mmSolve2D [standard options] [-restart <0|1>]
 \end{verbatim}
@@ -92,17 +90,20 @@ tclsh oommf.tcl mmSolve2D [standard options] [-restart <0|1>]
   solver, not just the first.  (There is currently no interactive way to
   change the value of this switch.)
 \end{description}
+Once launched, an instance of \app{mmSolve2D} will appear next to a
+checkbutton on the Running Applications list in
+\hyperrefhtml{\app{mmLaunch}}{\app{mmLaunch} (Sec.~}{)}{sec:mmlaunch}%
+\index{mmLaunch~user~interface}; selecting the
+checkbutton will open the \app{mmSolve2D} GUI interface.
+(\app{mmSolve2D} does not appear on the \app{mmLaunch} Programs launch
+list because it has been deprecated in favor of \app{Oxsii}. However,
+users may follow the edit instructions in the file
+\fn{oommf/app/mmlaunch/mmLaunchPrograms.tcl} to reinstate
+\app{mmSolve2D} to the launch list.)
 
-Since \app{mmSolve2D}\index{mmLaunch~user~interface} does not present
-any user interface window of its own, it depends on
-\app{mmLaunch}\index{application!mmLaunch} to provide an interface on
-its behalf.  The entry for an instance of \app{mmSolve2D} in the
-\btn{Threads}\index{threads} column of any running copy of
-\app{mmLaunch} has a checkbutton next to it.  This button toggles the
-presence of a user interface window through which the user may control
-that instance of \app{mmSolve2D}.  The user interface window is divided
-into panels, providing user interfaces to the
-\btn{Inputs}, \btn{Outputs}, and \btn{Controls} of \app{mmSolve2D}.
+The GUI window is divided into panels, providing user interfaces to
+the \btn{Inputs}, \btn{Outputs}, and \btn{Controls} of
+\app{mmSolve2D}.
 
 \starssechead{Inputs}
 The top panel of the user interface window may be opened and closed
@@ -187,7 +188,7 @@ The quantities included in \btn{DataTable} output produced by
         \html{$|\vM\times\vH_{eff}|/M_s^2$}\latex{$\|\vM\times\vH_{\rm
         eff}\|/M_s^2$} over all the spins.  This ``torque'' value is
         used to test convergence to an equilibrium state (and raise
-        control point --torque events).
+        control point -torque events).
 \item {\bf Mx/Ms, My/Ms, Mz/Ms:}\index{magnetization} The $x$,
         $y$, and $z$ components of the average magnetization of the
         magnetically active elements of the simulated part.
@@ -286,7 +287,6 @@ but only closes the user interface window.  To kill the solver the
 Given a problem description, \app{mmSolve2D} integrates the
 Landau-Lifshitz equation\index{ODE!Landau-Lifshitz}~\cite{gilbert1955,landau1935}\\
 \begin{equation}
-\htmlimage{antialias}
   \frac{d\vM}{dt} = -|\bar{\gamma}|\,\vM\times\vH_{\rm eff}
    - \frac{|\bar{\gamma}|\alpha}{M_s}\,
      \vM\times\left(\vM\times\vH_{\rm eff}\right),
@@ -318,24 +318,11 @@ where
 \htmlonlyref{Landau-Lifshitz-Gilbert equations}{eq:oxsllode} in the
 Oxs documentation.)}
 
-% Note 1: Don't use transparent images, because mmHelp renders them
-%   rather slowly.
-% Note 2: makeimage (maybe +tabular?) breaks on newer systems, with
-%   latex2html v1.71 and v1.68.  OTOH, v1.68 works on older systems,
-%   so it is not clear what the problem is.  The error message is:
-%          panic: end_shift at /usr/local/bin/latex2html line 11720.
-%   This is with Perl v5.8.0.  So, we have to render the table
-%   directly.  This is actually preferred with real HTML browsers,
-%   but as of this writing (Dec-2004) mmHelp doesn't do tables.
+% Note: mmHelp renders transparent images rather slowly.
 The effective field\index{field!effective} is defined as
-\html{\begin{center}}
-%\begin{makeimage}
-%\htmlimage{no_transparent}
 \begin{displaymath}
   \vH_{\rm eff} = -\mu_0^{-1} \frac{\partial E}{\partial\vM}.
 \end{displaymath}
-%\end{makeimage}
-\html{\end{center}}
 The average energy density\index{energy!total} $E$ is a function of
 $\vM$ specified by Brown's equations \cite{brown1963}, including
 anisotropy\index{energy!anisotropy},
@@ -370,7 +357,7 @@ Demag specification}{sec:mifdemagspec}.  Each kernel represents a different
 interpretation of the discrete magnetization.  The recommended model is
 \cd{ConstMag}, which assumes the magnetization is constant in each cell,
 and computes the average demagnetization field through the cell using
-formulae from \cite{newell1993} and \cite{aharoni1998}.
+formulae from \cite{aharoni1998,newell1993,fukushima1998}.
 
 The Landau-Lifshitz ODE\index{ODE!Landau-Lifshitz} (\ref{eq:llode}) is
 integrated using a second order
@@ -410,7 +397,7 @@ reached.  A control point\index{simulation~2D!control~point} event may
 be raised by the ODE iteration count, elapsed simulation time, or by the
 maximum value of {\html{$|\vM\times\vH_{\mbox{eff}}|/M_s^2$}}
 {\latex{$\|\vM\times\vH_{\mbox{eff}}\|/M_s^2$}} dropping below a
-specified control point --torque value (implying an equilibrium state
+specified control point -torque value (implying an equilibrium state
 has been reached).
 
 Depending on the problem size, \app{mmSolve2D} can require a good deal
@@ -553,7 +540,7 @@ and connect display applications before the simulation begins.  Start the
 simulation by selecting the \btn{Run} command from the interactive
 interface.  This option cannot be used if \cd{-interface} is disabled.
 
-The {\bf\verb|-end_paused|} switch insures that the solver does
+The {\bf\verb|-end_paused|} switch ensures that the solver does
 not automatically terminate after completing the specified
 simulation.  This is not generally useful, but may find application
 when \app{batchsolve} is called from inside a \Tcl -only wrapper
@@ -1098,7 +1085,7 @@ files on the local machine with base names as specified in the \MIF\
 files.
 
 \begin{codelisting}{f}{fig:batchschedsimpletask}{Sample task script
-  \fn{simpletask.tcl}.}{PTbatchschedsimpletask}{hyperlink}{hyperlink}
+  \fn{simpletask.tcl}.}{PTbatchschedsimpletask}{hyperlink}
 \begin{verbatim}
 # FILE: simpletask.tcl
 #
@@ -1114,7 +1101,7 @@ $TaskInfo AppendTask C "BatchTaskRun taskC.mif"
 \end{codelisting}
 
 \pttarget{PTbatchoctrltask}
-\hyperrefhtml{second sample task script}{second sample task script
+The \hyperrefhtml{second sample task script}{second sample task script
 (Fig.~}{)}{fig:batchoctrltask} builds on the previous example by
 defining \cd{BatchTaskIterationCallback} and
 \cd{BatchTaskRelaxCallback} procedures in the slave init script.

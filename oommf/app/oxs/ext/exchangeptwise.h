@@ -26,7 +26,7 @@
 class Oxs_ExchangePtwise:public Oxs_ChunkEnergy {
 private:
   Oxs_OwnedPointer<Oxs_ScalarField> A_init;
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Oxs_MeshValue<OC_REAL8m> A;
   /// Exchange coefficient A is filled by A_init routine
   /// each time a change in the mesh is detected.
@@ -42,18 +42,18 @@ private:
   Oxs_ScalarOutput<Oxs_ExchangePtwise> stage_maxspinangle_output;
   Oxs_ScalarOutput<Oxs_ExchangePtwise> run_maxspinangle_output;
   void UpdateDerivedOutputs(const Oxs_SimState& state);
-  String MaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string MaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Max Spin Angle";
     return dummy_name;
   }
-  String StageMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string StageMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Stage Max Spin Angle";
     return dummy_name;
   }
-  String RunMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string RunMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Run Max Spin Angle";
     return dummy_name;
   }

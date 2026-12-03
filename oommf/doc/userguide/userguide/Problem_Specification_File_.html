@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Problem Specification File Formats (MIF)</TITLE>
 <META NAME="description" CONTENT="Problem Specification File Formats (MIF)">
@@ -9,126 +9,136 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Data_Table_File_Format_ODT.html">
 <LINK REL="previous" HREF="Command_Line_Utilities.html">
-<LINK REL="up" HREF="userguide.html">
-<LINK REL="next" HREF="MIF_1.1.html">
+<LINK REL="next" HREF="MIF_1_1.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1084"
-  HREF="MIF_1.1.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1080"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1074"
-  HREF="Platform_Independent_Make_p.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1082"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_1_1.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Suspending_Oxs_Processes_su.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html415"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html1085"
-  HREF="MIF_1.1.html">MIF 1.1</A>
-<B> Up:</B> <A NAME="tex2html1081"
-  HREF="userguide.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html1075"
-  HREF="Platform_Independent_Make_p.html">Platform-Independent Make: pimake</A>
+<B> Next:</B> <A
+ HREF="MIF_1_1.html">MIF 1.1</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="Suspending_Oxs_Processes_su.html">Suspending Oxs Processes: suspend</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001800000000000000000"></A><A NAME="sec:mifformat"></A>
+<H1><A ID="SECTION101800000000000000000"></A><A ID="sec:mifformat"></A>
 <BR>
 Problem Specification File Formats (MIF)
 </H1>
 Micromagnetic simulations are specified to the OOMMF solvers using the
-OOMMF <I>Micromagnetic Input Format</I> (MIF)<A NAME="22533"></A>.  There
+OOMMF <SPAN  CLASS="textit">Micromagnetic Input Format</SPAN> (MIF)<A ID="23736"></A>.  There
 are four distinct versions of this format.  The oldest format,
 version 1.1, is used by the mmSolve 2D solvers
 (<A HREF="2D_Micromagnetic_Interactiv.html#sec:mmsolve2d"
- NAME="22538"><B>mmSolve2D</B></A> and
+ ID="23741"><SPAN  CLASS="textbf">mmSolve2D</SPAN></A> and
 <A HREF="2D_Micromagnetic_Solver_Bat.html#sec:batchsolve"
- NAME="22543"><B>batchsolve</B></A>) and the
+ ID="23746"><SPAN  CLASS="textbf">batchsolve</SPAN></A>) and the
 <A HREF="Micromagnetic_Problem_Edito.html#sec:mmprobed"
- NAME="22548"><B>mmProbEd</B></A> problem editor.
+ ID="23751"><SPAN  CLASS="textbf">mmProbEd</SPAN></A> problem editor.
 The MIF&nbsp;2.1 and MIF&nbsp;2.2 formats are the powerful, native format used by the
 <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">Oxs 3D solvers</A>.  The MIF&nbsp;1.2 format is a minor modification to
 the 1.1 format, which can be used as a simple but restricted interface
 to the Oxs solvers.  In all cases values are specified in SI units.  A
 command line utility <A HREF="mifconvert.html#sec:mifconvert"
- NAME="22557"><B>mifconvert</B></A> is provided to
-aid in converting MIF&nbsp;1.1 files to the MIF&nbsp;2.1 format.  For all
-versions it is recommended that MIF files be given names ending with
-the <TT><B>.mif</B></TT> file extension.
-
-<P>
-<BR> <HR>
+ ID="23760"><SPAN  CLASS="textbf">mifconvert</SPAN></A> is provided to
+aid in converting MIF&nbsp;1.1 files to the MIF&nbsp;2.1 format.
+The PyMIF 1.0 format is a variant of the MIF&nbsp;2.2 format that
+uses Python as the base language in place of Tcl as used by
+the MIF&nbsp;2.x formats.
+For all versions it is recommended that MIF files be given names
+ending with the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.mif</SPAN></SPAN> file extension.
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html417"
+  HREF="MIF_1_1.html">MIF 1.1</A>
 <UL>
-<LI><A NAME="tex2html1086"
-  HREF="MIF_1.1.html">MIF 1.1</A>
-<UL>
-<LI><A NAME="tex2html1087"
+<LI><A ID="tex2html418"
   HREF="Material_parameters.html">Material parameters</A>
-<LI><A NAME="tex2html1088"
+<LI><A ID="tex2html419"
   HREF="Demag_specification.html">Demag specification</A>
-<LI><A NAME="tex2html1089"
+<LI><A ID="tex2html420"
   HREF="Part_geometry.html">Part geometry</A>
-<LI><A NAME="tex2html1090"
+<LI><A ID="tex2html421"
   HREF="Initial_magnetization.html">Initial magnetization</A>
-<LI><A NAME="tex2html1091"
+<LI><A ID="tex2html422"
   HREF="Experiment_parameters.html">Experiment parameters</A>
-<LI><A NAME="tex2html1092"
+<LI><A ID="tex2html423"
   HREF="Output_specification.html">Output specification</A>
-<LI><A NAME="tex2html1093"
+<LI><A ID="tex2html424"
   HREF="Miscellaneous.html">Miscellaneous</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html1094"
-  HREF="MIF_1.2.html">MIF 1.2</A>
-<LI><A NAME="tex2html1095"
-  HREF="MIF_2.1.html">MIF 2.1</A>
+<LI><A ID="tex2html425"
+  HREF="MIF_1_2.html">MIF 1.2</A>
+<LI><A ID="tex2html426"
+  HREF="MIF_2_1.html">MIF 2.1</A>
 <UL>
-<LI><A NAME="tex2html1096"
-  HREF="MIF_2.1_File_Overview.html">MIF 2.1 File Overview</A>
-<LI><A NAME="tex2html1097"
-  HREF="MIF_2.1_Extension_Commands.html">MIF&nbsp;2.1 Extension Commands</A>
-<LI><A NAME="tex2html1098"
+<LI><A ID="tex2html427"
+  HREF="MIF_2_1_File_Overview.html">MIF 2.1 File Overview</A>
+<LI><A ID="tex2html428"
+  HREF="MIF_2_1_Extension_Commands.html">MIF&nbsp;2.1 Extension Commands</A>
+<LI><A ID="tex2html429"
   HREF="Specify_Conventions.html">Specify Conventions</A>
-<LI><A NAME="tex2html1099"
+<LI><A ID="tex2html430"
   HREF="Variable_Substitution.html">Variable Substitution</A>
-<LI><A NAME="tex2html1100"
-  HREF="Sample_MIF_2.1_File.html">Sample MIF&nbsp;2.1 File</A>
+<LI><A ID="tex2html431"
+  HREF="Sample_MIF_2_1_File.html">Sample MIF&nbsp;2.1 File</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html1101"
-  HREF="MIF_2.2.html">MIF 2.2</A>
+<LI><A ID="tex2html432"
+  HREF="MIF_2_2.html">MIF 2.2</A>
 <UL>
-<LI><A NAME="tex2html1102"
-  HREF="Differences_between_MIF_2.2.html">Differences between MIF&nbsp;2.2 and MIF&nbsp;2.1 Formats</A>
-<LI><A NAME="tex2html1103"
-  HREF="MIF_2.2_New_Extension_Comma.html">MIF&nbsp;2.2 New Extension Commands</A>
-<LI><A NAME="tex2html1104"
-  HREF="Sample_MIF_2.2_File.html">Sample MIF&nbsp;2.2 File</A>
+<LI><A ID="tex2html433"
+  HREF="Differences_between_MIF_2_2.html">Differences between MIF&nbsp;2.2 and MIF&nbsp;2.1 Formats</A>
+<LI><A ID="tex2html434"
+  HREF="MIF_2_2_New_Extension_Comma.html">MIF&nbsp;2.2 New Extension Commands</A>
+<LI><A ID="tex2html435"
+  HREF="Sample_MIF_2_2_File.html">Sample MIF&nbsp;2.2 File</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html1105"
-  HREF="Tips_for_writing_MIF_2.x_fi.html">Tips for writing MIF 2.x files</A>
-</UL>
+<LI><A ID="tex2html436"
+  HREF="Tips_for_writing_MIF_2_x_fi.html">Tips for writing MIF 2.x files</A>
+<LI><A ID="tex2html437"
+  HREF="PyMIF_1_0.html">PyMIF 1.0</A>
+<UL>
+<LI><A ID="tex2html438"
+  HREF="Introduction_to_PyMIF_1_0.html">Introduction to PyMIF 1.0</A>
+<LI><A ID="tex2html439"
+  HREF="Sample_PyMIF_1_0_File.html">Sample PyMIF&nbsp;1.0 File</A>
+</UL></UL>
 <!--End of Table of Child-Links-->
-<BR> <HR>
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

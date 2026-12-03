@@ -52,6 +52,8 @@
 #                consisting of a task label (id), and a Tcl script to
 #                eval.
 
+package require Oc
+
 # Task script configuration
 set RMT_MACHINE    foo
 set RMT_TCLSH      tclsh

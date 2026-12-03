@@ -39,6 +39,7 @@ Oc_Class Net_Protocol {
         if {![string match $class-msg* $cmd]} {return}
         incr references($cmd) -1
         if {$references($cmd) == 0} {
+            unset references($cmd)
             rename $cmd {}
         }
     }
@@ -56,7 +57,13 @@ Oc_Class Net_Protocol {
         $clone SetInit $init
         foreach s [array names slaves] {
             set mine $slaves($s)
-            set new [$clone CreateSlave $s]
+            set new [$clone CreateSlave $s 1] ;# Create interp
+            ## w/o default messages. The following stanza copies all
+            ## messages, including the default ones, into the child
+            ## interp. (If the child was pre-populated with the
+            ## default messages, then they would need to be
+            ## "Dereferenced" before being replaced, as otherwise the
+            ## class "references" array would grow with junk.
             foreach cmd [$mine aliases] {
                 set a [$mine alias $cmd]
                 $new alias $cmd $a
@@ -74,7 +81,12 @@ Oc_Class Net_Protocol {
         }
     }
 
-    private method CreateSlave {s} {
+    private method CreateSlave {s {no_defaults 0}} {
+        # Set "no_defaults" to 1 to create a slave w/o default
+        # messages such as bye, exit, datarole, etc. This feature is
+        # intended for use by the Clone proc, where children will
+        # inherit those along with all other messages from the parent
+        # protocol.
         if {[info exists slaves($s)]} {
             return $slaves($s)
         }
@@ -88,25 +100,27 @@ Oc_Class Net_Protocol {
         $i eval [list rename rename {}]
         set slaves($s) $i
         if {!$deleted} {
-            $this AddMessage $s messages {} \
-                    "return \[[list list $s] \[list 0 \[[list $i aliases]]]]"
-            $this AddMessage $s serverpid {} \
-                    "return \[[list list $s] \[list 0 \[pid]]]"
-            $this AddMessage $s serveroid {} \
-                    "return \[[list list $s] \[list 0 \[Oc_Main GetOid]]]"
-            $this AddMessage $s datarole {} \
-                    "return \[[list list $s] \[list 0 \[Oc_Main GetDataRole]]]"
-            $this AddMessage $s bye {} {list close [list 0 Bye!]}
-            $this AddMessage $s exit {} {
-                set id [after 0 exit]
-                Oc_EventHandler New _ Oc_Main Shutdown [list after cancel $id]
-                list close [list 0 $id]
-            }
-            ## NB: Changes to "bye" and "exit" handling, either here
-            ##     or in child classes, should be reflected in the
-            ##     Net_Thread client-side Send method.
-            Oc_EventHandler New _ Oc_Main Shutdown [list $this Shutdown $s] \
-                -groups [list $this]
+           if {!$no_defaults} {
+              $this AddMessage $s messages {} \
+                 "return \[[list list $s] \[list 0 \[lsort \[[list $i aliases]]]]]"
+              $this AddMessage $s serverpid {} \
+                 "return \[[list list $s] \[list 0 \[pid]]]"
+              $this AddMessage $s serveroid {} \
+                 "return \[[list list $s] \[list 0 \[Oc_Main GetOid]]]"
+              $this AddMessage $s datarole {} \
+                 "return \[[list list $s] \[list 0 \[Oc_Main GetDataRole]]]"
+              $this AddMessage $s bye {} {list close [list 0 Bye!]}
+              $this AddMessage $s exit {} {
+                 set id [after 0 exit]
+                 Oc_EventHandler New _ Oc_Main Shutdown [list after cancel $id]
+                 list close [list 0 $id]
+              }
+              ## NB: Changes to "bye" and "exit" handling, either here
+              ##     or in child classes, should be reflected in the
+              ##     Net_Thread client-side Send method.
+           }
+           Oc_EventHandler New _ Oc_Main Shutdown [list $this Shutdown $s] \
+              -groups [list $this]
         }
         return $i
     }

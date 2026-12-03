@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>OOMMF and Process ID Information: pidinfo</TITLE>
 <META NAME="description" CONTENT="OOMMF and Process ID Information: pidinfo">
@@ -9,59 +9,61 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Platform_Independent_Make_p.html">
 <LINK REL="previous" HREF="Oxs_Regression_Tests_oxsreg.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
 <LINK REL="next" HREF="Platform_Independent_Make_p.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1062"
-  HREF="Platform_Independent_Make_p.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1058"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1052"
-  HREF="Oxs_Regression_Tests_oxsreg.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1060"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Platform_Independent_Make_p.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Oxs_Regression_Tests_oxsreg.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html409"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html1063"
-  HREF="Platform_Independent_Make_p.html">Platform-Independent Make: pimake</A>
-<B> Up:</B> <A NAME="tex2html1059"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html1053"
-  HREF="Oxs_Regression_Tests_oxsreg.html">Oxs Regression Tests: oxsregression</A>
+<B> Next:</B> <A
+ HREF="Platform_Independent_Make_p.html">Platform-Independent Make: pimake</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Oxs_Regression_Tests_oxsreg.html">Oxs Regression Tests: oxsregression</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION0017210000000000000000"></A><A NAME="sec:pidinfo"></A><A NAME="19732"></A><A NAME="19733"></A><A NAME="19734"></A>
+<H1><A ID="SECTION1017230000000000000000"></A><A ID="sec:pidinfo"></A><A ID="20568"></A><A ID="20569"></A><A ID="20570"></A>
 <BR>
 OOMMF and Process ID Information: pidinfo
 </H1>
 
 <P>
-The <B>pidinfo</B> command prints a table mapping OOMMF ID's (OID's)
+The <SPAN  CLASS="textbf">pidinfo</SPAN> command prints a table mapping OOMMF ID's (OID's)
 to system process ID's (PID's) and application names.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>pidinfo</B> command line is:
+The <SPAN  CLASS="textbf">pidinfo</SPAN> command line is:
 <PRE>
 tclsh oommf.tcl pidinfo [standard options] [-account name] \
    [-hostport port] [-names] [-noheader] [-pid] [-ports] \
@@ -69,48 +71,48 @@ tclsh oommf.tcl pidinfo [standard options] [-account name] \
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-account name</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-account name</SPAN></SPAN></STRONG></DT>
 <DD>Specify the account name.  The default is the same used by
- <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><B>mmLaunch</B></A>:
+ <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>:
  the current user login name, except on Windows&nbsp;9X, where the dummy
- account ID  ``oommf''<A NAME="19746"></A> may be used
+ account ID  &ldquo;oommf&rdquo;<A ID="20582"></A> may be used
  instead.
 </DD>
-<DT><STRONG><TT><B>-hostport port</B></TT></STRONG></DT>
-<DD>Use the host server listening on <TT>port</TT>.  Default is set by the
- <TT>Net_Host&nbsp;port</TT> setting in <TT><B>oommf/config/options.tcl</B></TT>, or by
- the environment variable <TT>OOMMF_HOSTPORT</TT> (which, if set,
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-hostport port</SPAN></SPAN></STRONG></DT>
+<DD>Use the host server listening on <SPAN  CLASS="texttt">port</SPAN>.  Default is set by the
+ <SPAN  CLASS="texttt">Net_Host&nbsp;port</SPAN> setting in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/options.tcl</SPAN></SPAN>, or by
+ the environment variable <SPAN  CLASS="texttt">OOMMF_HOSTPORT</SPAN> (which, if set,
  overrides the former).  The standard setting is 15136.
 </DD>
-<DT><STRONG><TT><B>-names</B></TT></STRONG></DT>
-<DD><A NAME="19753"></A>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-names</SPAN></SPAN></STRONG></DT>
+<DD><A ID="20589"></A>
  Display application nicknames, which are used by the MIF 2.1
- <A HREF="MIF_2.1_Extension_Commands.html#PTdestinationCmd"><TT>Destination</TT></A>
+ <A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN></A>
  command.
 </DD>
-<DT><STRONG><TT><B>-noheader</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-noheader</SPAN></SPAN></STRONG></DT>
 <DD>Don't print column headers.
 </DD>
-<DT><STRONG><TT><B>-pid</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-pid</SPAN></SPAN></STRONG></DT>
 <DD>Select processes by system pid rather than OOMMF oid.
 </DD>
-<DT><STRONG><TT><B>-ports</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-ports</SPAN></SPAN></STRONG></DT>
 <DD>Display active server ports for each application.
 </DD>
-<DT><STRONG><TT><B>-timeout secs</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-timeout secs</SPAN></SPAN></STRONG></DT>
 <DD>Maximum time to wait for response from servers, in seconds.  Default
  is five seconds.
 </DD>
-<DT><STRONG><TT><B>-v</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-v</SPAN></SPAN></STRONG></DT>
 <DD>Display information about the host and account servers.
 </DD>
-<DT><STRONG><TT><B>-wait secs</B></TT></STRONG></DT>
-<DD>If no match is found, then retry for up to <TT>secs</TT> seconds.  Default
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-wait secs</SPAN></SPAN></STRONG></DT>
+<DD>If no match is found, then retry for up to <SPAN  CLASS="texttt">secs</SPAN> seconds.  Default
  is zero seconds, i.e., try once.
 </DD>
-<DT><STRONG><TT><B>oid ...</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oid ...</SPAN></SPAN></STRONG></DT>
 <DD>List of OOMMF ID's to display information about.  Default is all
- current applications.  If the <TT>-pid</TT> option is specified then this
+ current applications.  If the <SPAN  CLASS="texttt">-pid</SPAN> option is specified then this
  selection is by system process ID's rather than OOMMF ID's.
 </DD>
 </DL>
@@ -121,27 +123,28 @@ launched application registers with the account server.  The OID's are
 independent of the operating system PID's.  The PID is needed to obtain
 information, e.g., resource use, about a running process using system
 utilities.  The PID may also be needed to invoke the operating system
-``kill'' facility to terminate a rogue OOMMF application.  The
-<B>pidinfo</B> application can be used to correspond OID's or OOMMF application names to PID's for such purposes.
+&ldquo;kill&rdquo; facility to terminate a rogue OOMMF application.  The
+<SPAN  CLASS="textbf">pidinfo</SPAN> application can be used to correspond OID's or OOMMF application names to PID's for such purposes.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1062"
-  HREF="Platform_Independent_Make_p.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1058"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1052"
-  HREF="Oxs_Regression_Tests_oxsreg.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1060"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Platform_Independent_Make_p.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Oxs_Regression_Tests_oxsreg.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html409"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

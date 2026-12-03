@@ -1,0 +1,147 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Bypassing the oommf.tcl bootstrap</TITLE>
+<META NAME="description" CONTENT="Bypassing the oommf.tcl bootstrap">
+<META NAME="keywords" CONTENT="progman">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="progman.css">
+
+<LINK REL="next" HREF="Segfaults_other_asynchronou.html">
+<LINK REL="previous" HREF="Understanding_pimake.html">
+<LINK REL="next" HREF="Segfaults_other_asynchronou.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Segfaults_other_asynchronou.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Understanding_pimake.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html96"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Segfaults_other_asynchronou.html">Segfaults and other asynchronous</A>
+<B> Up:</B> <A
+ HREF="Debugging_OOMMF.html">Debugging OOMMF</A>
+<B> Previous:</B> <A
+ HREF="Understanding_pimake.html">Understanding pimake</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION10740000000000000000"></A><A ID="sec:debug:bootstrap"></A>
+<BR>
+Bypassing the <SPAN  CLASS="texttt">oommf.tcl</SPAN> bootstrap
+</H1>
+When an application is launched by clicking a button in <SPAN  CLASS="textbf">mmLaunch</SPAN> or from
+the command shell like
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3448">tclsh oommf.tcl mmdisp</SPAN>
+<BR></SPAN>
+</DIV>
+<BR>
+the application (here <SPAN  CLASS="textbf">mmDisp</SPAN>) is not executed directly but rather
+through the &ldquo;bootstrap&rdquo; program <SPAN  CLASS="texttt">oommf.tcl</SPAN>. The bootstrap
+constructs a list linking application names to commands
+using the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">appindex.tcl</SPAN></SPAN> files in the various application (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/</SPAN></SPAN>)
+directories, and then runs the command associated with the given
+name. This is convenient for normal use, but the additional execution
+layer can obfuscate the debugging process. You can obtain the
+direct command from the bootstrap program itself with the <SPAN  CLASS="texttt">+command</SPAN>
+option
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3457">tclsh oommf.tcl mmdisp +command</SPAN>
+<BR>
+app/mmdisp/windows-x86_64/mmdispsh.exe app/mmdisp/scripts/mmdisp.tcl &amp;
+<BR></SPAN>
+</DIV>
+<BR>
+The response is the command as used inside a Tcl shell to launch the
+application. You may need to make minor edits to run the application at
+your shell command prompt. For example, the trailing ampersand runs the
+program in the background, which is not what one usually wants when
+debugging, so you would omit this. On Windows you may want to change
+the forward slash path separators to backslashes. Another
+Windows-specific modification involves the first component of this
+command, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">app/mmdisp/windows-x86_64/mmdispsh.exe</SPAN></SPAN>. This is an
+executable containing an embedded Tcl interpreter that processes the
+Tcl script specified as the second command component. If you examine
+the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">app/mmdisp/windows-x86_64/</SPAN></SPAN> directory you'll find two
+executables, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">mmdispsh.exe</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">condispsh.exe</SPAN></SPAN>. On Unix and
+macOS these two programs are the same, but on Windows the first is
+linked as a native Windows application and the second as a console
+application. The importance of this is that only the second provides the
+usual C++ standard channels <SPAN  CLASS="texttt">stdin</SPAN>, <SPAN  CLASS="texttt">stdout</SPAN>, and
+<SPAN  CLASS="texttt">stderr</SPAN>. In case of abnormal operation programs will sometimes write
+error messages to <SPAN  CLASS="texttt">stdout</SPAN> or <SPAN  CLASS="texttt">stderr</SPAN>, which will be lost if the
+program is not running as a console application. The upshot is that for
+debugging purposes you would probably want to run <SPAN  CLASS="textbf">mmDisp</SPAN> (for
+example) from a Windows command console as
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3473">app<SPAN &nbsp;CLASS="texttt">\</SPAN>mmdisp<SPAN &nbsp;CLASS="texttt">\</SPAN>windows-x86_64<SPAN &nbsp;CLASS="texttt">\</SPAN>condispsh.exe app/mmdisp/scripts/mmdisp.tcl</SPAN>
+<BR></SPAN>
+</DIV>
+
+<P>
+It is worth noting that on the bootstrap command line, arguments
+starting with `<SPAN  CLASS="texttt">+</SPAN>' (for example, &ldquo;<SPAN  CLASS="texttt">+command</SPAN>&rdquo;) are options to
+<SPAN  CLASS="texttt">oommf.tcl</SPAN> itself. Run &ldquo;<SPAN  CLASS="texttt">tclsh oommf.tcl +h</SPAN>&rdquo; to see the
+bootstrap help message. Options to the OOMMF application follow the
+application name and start with `<SPAN  CLASS="texttt">-</SPAN>'.  For example, to see the help
+message for a particular application, run
+&ldquo;<SPAN  CLASS="texttt">tclsh oommf.tcl &lt;appName&gt; -h</SPAN>&rdquo;.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Segfaults_other_asynchronou.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Understanding_pimake.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html96"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

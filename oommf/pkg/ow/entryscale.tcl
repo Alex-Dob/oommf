@@ -28,7 +28,11 @@ Oc_Class Ow_EntryScale {
         }
     }
     public variable labelwidth = 0
-    const public variable valuewidth = 5
+    public variable valuewidth = 5 {
+       if {[winfo exists $winentry]} {
+          $winentry configure -width $valuewidth
+       }
+    }
     public variable value = {}  ;# Last committed value
     const public variable variable = {} ;# Name of a global variable to
     ## tie to committed value.  Anytime this variable is written to,
@@ -230,6 +234,10 @@ Oc_Class Ow_EntryScale {
     public variable scalestep = 0.1 {
 	$this AdjustScaleResolution $scalestep
     }
+
+    public variable scalebigstep = 0  ;# Step size bound to <Shift-Mouse>.
+    ## Defaults to 4 * scalestep if scalebigstep == 0
+    public variable scalebigstep_repeat_time = 100  ;# Repeat time in ms
 
     public variable displayfmt = "%g"
     ## Used when reading values off the slider
@@ -519,6 +527,9 @@ Oc_Class Ow_EntryScale {
 	bind $winscale <Configure> "$this WindowConfigureCallback"
 	bind $winpath <Destroy> "$this WinDestroy %W"
 
+        bind $winscale <Shift-ButtonPress> \
+           "$this ScaleAutoCommit startbig %x %y ; break"
+
 	# Make precise scale range setting
 	$this AdjustRange $rangemin $rangemax
 
@@ -699,7 +710,6 @@ Oc_Class Ow_EntryScale {
 		    [expr round($scalevalue/double($tempstep))*$tempstep]
 	}
 
-
 	# Note: The scale -from and -to values are limited by the
 	# resolution, so if we change the resolution we should
 	# also reset -from and -to.  Ditto the scale value.
@@ -754,8 +764,8 @@ Oc_Class Ow_EntryScale {
 	# slider grows, the active region shrinks.
 	if {[string match {} $winscale]} { return }
 	if {[string match {} $relsliderwidth]} {return}
-	set totalsize [expr [winfo width $winscale] \
-                         -2*[$winscale cget -borderwidth]]
+	set totalsize [expr {[winfo width $winscale] \
+                         -2*[winfo pixels . [$winscale cget -borderwidth]]}]
 	set size 2 ;# To make sure slider is visible, limit minimum
 	if {$relsliderwidth>0} {              ;## sliderlength to 2.
 	    set size [expr \
@@ -911,23 +921,25 @@ Oc_Class Ow_EntryScale {
 	    }
 	}
     }
-    callback method ScaleAutoCommit { cmd } {
-	# Call with $cmd == start to start timer,
-	#                == run   to commit current value & reschedule
-	#                == stop  to stop
-	if {![string match {} $scaleautocommitid]} {
-	    after cancel $scaleautocommitid
-	    set scaleautocommitid {}
-	}
-	if {[string match "run" $cmd]} {
-	    $this ScaleForce commit
-	}
-	if {![string match "stop" $cmd] && \
-		![string match {} $scaleautocommit]} {
-	    set scaleautocommitid \
-		    [after $scaleautocommit "$this ScaleAutoCommit run"]
-	}
+
+    method BigStep { x y } {
+       set val [$winscale get]
+       set chk [$winscale get $x $y]
+       if {$scalebigstep == 0} {
+          set offset [expr {4*$scalestep}]
+       } else {
+          set offset $scalebigstep
+       }
+       if {$chk<$val} {
+          set val [expr {$val - $offset}]
+       }
+       if {$chk>$val} {
+          set val [expr {$val + $offset}]
+       }
+       $winscale set $val
+       $this ScaleForce commit
     }
+
     method ScaleForce { cmd } {
 	# Force writing of scale widget value
 	set scalevalue [format $scalevaluefmt [$winscale get]]
@@ -941,6 +953,37 @@ Oc_Class Ow_EntryScale {
 	    $this CommitValue
 	}
     }
+
+    callback method ScaleAutoCommit { cmd {x {}} {y {}} } {
+       # Call with $cmd == start/startbig to start timer,
+       #                == run/runbig to commit current value & reschedule
+       #                == stop to stop
+       # Note: The binding for start/run works with the default
+       #       mouse binding, whereas the startbig/runbig overrides
+       #       the default binding (i.e., the bind <Shift-Mouse> command
+       #       includes a "break"). Therefore BigStep includes an explicit
+       #       scale value increment, and needs to be called in both startbig
+       #       and runbig code paths.
+       if {![string match {} $scaleautocommitid]} {
+          after cancel $scaleautocommitid
+          set scaleautocommitid {}
+       }
+       set aftertime $scaleautocommit
+       if { $cmd eq "start" } {
+          set cmd "run"
+       } elseif { $cmd eq "startbig" || $cmd eq "runbig" } {
+          set cmd "runbig"
+          $this BigStep $x $y
+          set aftertime $scalebigstep_repeat_time
+       } elseif {[string match "run" $cmd]} {
+          $this ScaleForce commit
+       }
+       if { $cmd ne "stop" && $aftertime ne "" } {
+          set scaleautocommitid \
+             [after $aftertime "$this ScaleAutoCommit $cmd $x $y"]
+       }
+    }
+
     method ScaleCommand { newvalue } {
 	set newvalue [format $scalevaluefmt $newvalue]
 	if {$newvalue == [format $scalevaluefmt $scalevalue]} {

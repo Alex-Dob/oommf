@@ -41,6 +41,9 @@ RandomSeed 10
 
 Parameter relax 0  ;# Should be either 0 or 1
 
+Parameter demag_kernel standard
+## One of standard, average, central, or dipole
+
 # Strip geometry
 Parameter thickness       5e-9
 Parameter width          15e-9
@@ -79,7 +82,7 @@ if {$relax == 0} {
    # Initial magnetization configuration
    Parameter start_m0 yoyo_start.omf
 
-   proc ShortStageSF { params } {
+   ;proc ShortStageSF { params } {
       set stage [dict get $params stage]
       set event [dict get $params event]
       set name  [dict get $params name]
@@ -98,7 +101,7 @@ if {$relax == 0} {
       return [SanitizeFilename $basename-$filename]
    }
 
-   proc ShortStageVF { params } {
+   ;proc ShortStageVF { params } {
       set filename [DefaultFieldFilename $params]
       set event [dict get $params event]
       if {[string compare Stage $event] == 0} {
@@ -158,9 +161,32 @@ Specify Oxs_UniformExchange {
 
 # Demag
 Parameter asymptotic_radius 32  ;# Units are (max) cell width
-Specify Oxs_Demag [subst {
-  asymptotic_radius $asymptotic_radius
-}]
+switch -exact $demag_kernel {
+   "standard" {
+      Specify Oxs_Demag [subst {
+         asymptotic_radius $asymptotic_radius
+      }]
+   }
+   "average" {
+      Specify Oxs_XDemag:Average {
+         demag_tensor {Oxs_AverageDemagTensor {}}
+      }
+   }
+   "central" {
+      Specify Oxs_XDemag:Central {
+         demag_tensor {Oxs_CentralizedDemagTensor {}}
+      }
+   }
+   "dipole" {
+      Specify Oxs_XDemag:Dipole  {
+         demag_tensor {Oxs_DipoleDemagTensor {}}
+      }
+   }
+   default {
+      error "Invalid demag_kernel request: \"$demag_kernel\".\
+             Should be one of standard, average, central, or dipole"
+   }
+}
 
 # Fields to offset edge demag.  These fields are pre-computed using the
 # yoyo_edgefield.mif problem description, and stored in *.ohf files.

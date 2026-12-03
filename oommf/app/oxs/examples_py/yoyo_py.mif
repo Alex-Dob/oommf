@@ -1,0 +1,294 @@
+# MIF/Python 1.0
+# MIF Example File: yoyo.mif
+# Description: Head-to-head domain wall motion in an infinite strip.
+#    Used in conjunction with:
+#
+#        yoyo_edgefield.mif
+#        yoyo_leftedge_15x5.ohf
+#        yoyo_start.omf.
+#
+#    This MIF file actually encodes two separate but related problems.
+# The main problem, selected by setting relax to 0, applies a smooth
+# field step to a long strip with a head-to-head domain wall.  As the
+# system evolves in time, the domain wall rotates about the long axis of
+# the strip and translates along the strip.  Initially the translational
+# motion is in the direction of the applied field, but after a period of
+# time this motion slows down, stops, and reverses.  This "yoyo" motion
+# repeats until either the wall falls off the strip or the motion is
+# damped out by alpha.
+#   If relax is set to 1, then instead of the dynamic problem described
+# above, a straight energy minimization is performed to find an
+# equilibrium remanent state.  The end state from the minimization is
+# used as the initial state for the relax=0 dynamic problem.
+#    An infinitely long strip is simulated by applying edge correction
+# fields.  One is included in the OOMMF distribution for a 15 nm x 5 nm
+# cross-section with 5 nm cubic cells (yoyo_leftedge_15x5.ohf).  For
+# other geometries, use the included yoyo_edgefield.mif file to compute
+# the stray field from the missing half-infinite strip.  Then run this
+# file (yoyo.mif) with relax set to 1 to compute new equilibrium initial
+# state.  Finally, the fresh edge field and equilibrium state can be
+# used as input to yoyo.mif with relax set to 0.
+#
+# For additional details about this simulation, see
+#   D. G. Porter and M. J. Donahue, "Velocity of Transverse Domain Wall
+#   Motion Along Thin, Narrow Strips," Journal of Applied Physics, 95,
+#   6729-6731 (2004).
+#
+
+import math
+TclCode(f'set pi {math.pi}')   # global pi used in Tcl SmoothStep proc
+mu0 = 4*math.pi*1e-7
+
+
+RandomSeed(10)
+
+Parameter('relax',0)  # Value should be either 0 or 1
+
+# Strip geometry
+Parameter('thickness',5e-9)
+Parameter('width',15e-9)
+Parameter('length',1250e-9)
+
+# Simulation cellsize
+Parameter('cellsize',2.5e-9)
+
+# Saturation magnetization
+Parameter('Ms',8e5)   # In A/m
+
+# Zhang-Zhang damping?
+Parameter('zhang_damping',0.0)  # Try 5e-19 for Py
+
+if relax == 0:
+   # Parameters for dynamic simulation; these values are not
+   # used in the relax==1 energy minimization problem variant.
+   Parameter('stage_time',5e-12)
+   Parameter('run_time',5e-9)
+   number_of_stages = round(run_time/stage_time)
+
+   # Applied field parameters.  NOTE: rise_time gets rounded
+   # to the nearest stage.
+   Parameter('step_height',25)   # in mT
+   Parameter('rise_time',500)    # in ps
+
+   # Damping parameter
+   Parameter('alpha',0.01)
+
+   # Initial magnetization configuration
+   Parameter('start_m0','yoyo_start.omf')
+
+   TclCode('''
+   proc ShortStageSF { params } {
+      set stage [dict get $params stage]
+      set event [dict get $params event]
+      set fullname  [dict get $params fullname]
+      set basename  [dict get $params basename]
+      set stage_fmt [dict get $params stage_fmt]
+      if {[string compare Stage $event]==0} {
+         # Special case construction
+         set filename [format $fullname-${stage_fmt}.oef $stage]
+      } else {
+         # Default construction
+         set iteration [dict get $params iteration]
+         set iteration_fmt [dict get $params iteration_fmt]
+         set filename [format $fullname-${stage_fmt}-${iteration_fmt}.oef \
+                          $stage $iteration]
+      }
+      return [SanitizeFilename $basename-$filename]
+   }''')
+
+   TclCode('''
+   proc ShortStageVF { params } {
+      set filename [DefaultFieldFilename $params]
+      set event [dict get $params event]
+      if {[string compare Stage $event] == 0} {
+         # Strip trailing iteration count (but retaining extension)
+         regsub -- {-[0-9]+(\.[a-zA-Z]+)$} $filename {\1} filename
+      }
+      return $filename
+   }''')
+
+   basename = "yoyo_{0:g}wx{1:g}t_{2:02d}mT_{3:04d}ps_{4:.3f}alpha".format(
+       width*1e9,thickness*1e9,step_height,rise_time,alpha)
+
+
+   SetOptions({'basename' : basename,
+               'scalar_field_output_filename_script' : 'ShortStageSF',
+               'vector_field_output_filename_script' : 'ShortStageVF'})
+else:  # relax == 1
+   # Static minimization simulation
+   SetOptions({'basename' : 'yoyo_relaxed'})
+
+
+# Main atlas
+Specify({'class' : 'Oxs_BoxAtlas',
+      'instance' : 'atlas',
+        'xrange' : [0, length],
+        'yrange' : [0, width],
+        'zrange' : [0, thickness]})
+
+# Supplemental atlas, used to specify fixed spins
+Specify({'class' : 'Oxs_MultiAtlas',
+      'instance' : 'Edges',
+         'atlas1' : { 'class' : 'Oxs_BoxAtlas:left_edge',
+                      'xrange' : [0, cellsize],
+                      'yrange' : [0, width],
+                      'zrange' : [0, thickness]},
+         'atlas2' : { 'class' : 'Oxs_BoxAtlas:right_edge',
+                      'xrange' : [length-cellsize, length],
+                      'yrange' : [0, width],
+                      'zrange' : [0, thickness]}
+         })
+
+Specify({'class' : 'Oxs_RectangularMesh',
+         'instance' : 'mesh',
+         'cellsize' : [cellsize, cellsize, cellsize],
+         'atlas'    : ':atlas'})
+
+# Exchange
+Specify({'class' : 'Oxs_UniformExchange',
+             'A' : 1.3e-11})
+
+# Demag
+Parameter('asymptotic_radius',32) # Units are (max) cell width
+Specify({'class' : 'Oxs_Demag',
+         'asymptotic_radius' : asymptotic_radius})
+
+# Fields to offset edge demag.  These fields are pre-computed using the
+# yoyo_edgefield.mif problem description, and stored in *.ohf files.
+# They vary by cross-sectional aspect ratio.  The code below selects the
+# appropriate file, and is set up for both 7:1 (35x5) and 3:1 (15x5)
+# cases.  However, only the 15x5 is included in the standard OOMMF
+# distribution.  The 35x5 code block is included as an example for
+# end-user extension.
+if abs(width/thickness - 7.0) < 1e-8:
+    edgefile = 'yoyo_leftedge_35x5.ohf'
+elif abs(width/thickness - 3.0) < 1e-8:
+    edgefile = 'yoyo_leftedge_15x5.ohf'
+elif abs(width/thickness - 16.0) < 1e-8:
+    edgefile = 'yoyo_leftedge_80x5.ohf'
+else:
+    sys.exit('No edge field for w/t: ' + str(width) + '/' + str(thickness))
+
+Specify({'class' : 'Oxs_FileVectorField',
+         'instance' : 'leftedge',
+         'file' : edgefile,
+         'spatial_scaling' : [1, 1, 1],
+         'spatial_offset' : [0, 0, 0]})
+
+# Field from the left edge
+Specify({'class' : 'Oxs_FixedZeeman',
+         'instance' : 'leftadj',
+         'field' : ':leftedge',
+         'multiplier' : -1})
+
+# Field from the right edge.  This is the same as the left edge field,
+# but rotated about the origin via the 'M -1' entry (the *.ohf fields
+# are located in the first octant), and translated into position with
+# the offset entry.
+Specify({'class' : 'Oxs_FixedZeeman',
+         'instance' : 'rightadj',
+         'field' : { 'class' : 'Oxs_AffineOrientVectorField',
+                     'field' : ':leftedge',
+                     'M' : -1,
+                     'offset' : [length, width, thickness] }
+         })
+
+if relax==0:
+    #####################################################################
+    ### Applied field, evolver and driver for dynamic (relax=0) problem
+
+    # Time varying applied field, step with a sinusoidal smooth edge.
+    TclCode('''
+    proc SmoothStep { Hnom risetime t } {
+      set t [expr {$t/$risetime}]
+      if {$t<=0.0} {
+	 set g 0.0
+	 set gp 0.0
+      } elseif {$t>=1.0} {
+         set g  $Hnom
+         set gp 0.0
+      } else {
+	 global pi
+	 set g [expr {0.5*$Hnom*(1-cos($pi*$t))}]
+	 set gp [expr {0.5*$Hnom*$pi*sin($pi*$t)/$risetime}]
+      }
+      return [list $g 0 0 $gp 0 0]
+    }''')
+    Specify({'class' : 'Oxs_ScriptUZeeman',
+            'script_args' : 'total_time',
+             'script' : ' '.join(['SmoothStep',str(step_height),str(rise_time*1e-12)]),
+             'multiplier' : 0.001/mu0})
+
+    # Evolver
+    rkdict = {'class' : 'Oxs_RungeKuttaEvolve',
+              'alpha' : alpha,
+              'relative_step_error' : 0.001,
+              'fixed_spins' : [':Edges','left_edge','right_edge']}
+    if zhang_damping != 0.0:
+        rkdict['zhang_damping'] = zhang_damping
+
+    Specify(rkdict)
+
+    # Use default filename format for Oxs_TimeDriver vector field outputs
+    SetOptions({'vector_field_output_filename_script' : '{}',
+                               'scalar_output_format' : '%.12g'})
+
+    # Driver
+    Specify({'class' : 'Oxs_TimeDriver',
+           'evolver' : 'Oxs_RungeKuttaEvolve',
+              'mesh' : ':mesh',
+                'Ms' : Ms,
+                'm0' : {'class' : 'Oxs_FileVectorField',
+                        'file' : start_m0,
+                        'atlas': ':atlas'},
+             'stopping_time' : [[stage_time, number_of_stages], ':expand:']
+             })
+
+    # Sample Destination and Schedule commands.  Uncomment and modify as
+    # desired.
+    #
+    TclCode('''
+    proc EvenFilter { offset cnt } {
+       return [expr { $cnt % 2 == $offset }]
+    }''')
+    #Destination('archive','mmArchive')
+    #Destination('datatable','mmDataTable')
+    #Schedule('DataTable','datatable','Step',3,['EvenFilter',1])
+    #Schedule('DataTable','archive','Step',3,['EvenFilter',1])
+    #Schedule('DataTable','archive','Step',3)
+    #Schedule('DataTable','archive','Stage',1)
+    #Schedule('Oxs_TimeDriver::Magnetization','archive','stage',9)
+    #Schedule('Oxs_Demag::Energy density','archive','stage',9)
+
+else:
+    #####################################################################
+    ### Evolver and driver for energy minimization (relax=1) problem
+    # Evolver
+    Specify({'class' : 'Oxs_CGEvolve', 'instance' : 'evolve'})
+
+    # Driver
+    TclCode('''
+    proc HeadToHead { x y z } {
+      # (x,y,z) are relative components, each in range [0,1]
+      set centerpt 0.1661972
+      set mx [expr {-1*tanh(12.0*($x-$centerpt)/double($centerpt))}]
+      set my [expr {sqrt(1.0-$mx*$mx)}]
+      set mz 0.01 ;# Just to break xy-plane symmetry
+      return [list $mx $my $mz]
+    }''')
+
+    Specify({'class' : 'Oxs_MinDriver',
+             'evolver' : ':evolve',
+             'mesh' : ':mesh',
+             'Ms' : Ms,
+             'm0' : {'class' : 'Oxs_ScriptVectorField',
+                     'script': 'HeadToHead',
+                     'atlas' : ':atlas',
+                     'norm' : 1.0},
+             'stopping_mxHxm' : 0.001
+             })
+
+    # Output
+    Destination('archive','mmArchive')
+    Schedule('Oxs_MinDriver::Spin','archive','stage',1)
+

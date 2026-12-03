@@ -36,7 +36,7 @@ OC_INT4m Vf_VioFile::OpenFileForInput(const char *filename)
 #undef MEMBERNAME
 }
 
-OC_INT4m Vf_VioFile::ReadHeader(void)
+OC_INT4m Vf_VioFile::ReadHeader()
 {
 #define MEMBERNAME "ReadHeader"
   // Init class member variables to 0 (in case of errors).
@@ -124,22 +124,22 @@ OC_INT4m Vf_VioFile::ReadHeader(void)
 #undef MEMBERNAME
 }
 
-OC_INT4m Vf_VioFile::FillArray(Vf_GridVec3f &grid)
+OC_INT4m Vf_VioFile::FillArray(Vf_GridVec<OC_REAL8> &grid)
 { // Reads magnetization vector array.
   // Assumes fptr is correctly positioned.
 #define MEMBERNAME "FillArray"
   if(fptr==(FILE *)NULL)
-    FatalError(-1,STDDOC,"File stream not initialized");
+    throw(Oc_Exception(-1,STDDOC,"File stream not initialized"));
   OC_INDEX grid_width,grid_height,grid_depth;
-  grid.GetDimens(grid_width,grid_height,grid_depth);
+  grid.GetSpatialDimensions(grid_width,grid_height,grid_depth);
   if(grid_width!=width || grid_height!=height || grid_depth!=depth)
-    FatalError(-1,STDDOC,"Grid not properly sized for incoming data."
-	       "  Try using Vf_VioFile::GetDimensions().");
+    throw(Oc_Exception(-1,STDDOC,
+                       "Grid not properly sized for incoming data."));
 
   // Read in data, 1 column at a time (vio file is stored columnwise)
   assert(height>=0);
   OC_REAL8 *rowbuf=new OC_REAL8[size_t(height)*VECDIM];
-  if(rowbuf==NULL) FatalError(-1,STDDOC,ErrNoMem);
+  if(rowbuf==NULL) throw(Oc_Exception(-1,STDDOC,ErrNoMem));
   for(OC_INDEX k=0;k<depth;k++) for(OC_INDEX i=0;i<width;i++) {
     if(fread((char *)rowbuf,sizeof(OC_REAL8)*VECDIM,size_t(height),fptr)
        !=(size_t)height) {
@@ -160,11 +160,10 @@ OC_INT4m Vf_VioFile::FillArray(Vf_GridVec3f &grid)
         delete[] rowbuf;
         return 1;
       }
-      grid(i,j,k)=Nb_Vec3<OC_REAL8>(OC_REAL8(rowbuf[3*j]),
-                                    OC_REAL8(rowbuf[3*j+2]),
-                                    -OC_REAL8(rowbuf[3*j+1]));
       // vio file   uses x => left, z => up, y => into plane,
       // while grid uses x => left, y => up, z => out of plane.
+      Nb_Vec3<OC_REAL8> nodedata(rowbuf[3*j],rowbuf[3*j+2],-rowbuf[3*j+1]);
+      grid.SetNodeValue(i,j,k,nodedata);
     }
   }
   delete[] rowbuf;

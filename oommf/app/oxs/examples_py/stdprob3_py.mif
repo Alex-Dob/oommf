@@ -1,0 +1,239 @@
+# MIF/Python 1.0
+# MIF Example File: stdprob3.mif
+# Description: Sample problem description for muMAG Standard Problem #3
+
+from math import pi, sqrt
+mu0 = 4*pi*1e-7
+
+TclCode(f'set pi {pi}')   # Place 'pi' into the MIF/Tcl interpreter
+
+Parameter('seed', 0)
+RandomSeed(seed)   # Initialize seed to '' to get a seed
+## value from the system clock.
+
+
+########################################################################
+# Simulation parameters
+
+Parameter('L', 8.47)   # Cube dimension, in units of exchange length
+Parameter('N', 32)     # Number of cells along one edge of cube
+
+Parameter('initial_state', 'random')   # Initial state should be
+## one of "uniform", "vortex", "canted", "cantedvortex", "twisted",
+## "random" or "file <filename>"; in the last case <filename> is the
+## name of a file to use as the initial configuration.
+
+Parameter('stop', 1e-3)
+
+########################################################################
+# Auxiliary variables:
+
+# Work out Ms so magnetostatic energy density, Km=0.5*mu0*Ms^2,
+# is 1e6 J/m^3
+Km = 1e6
+Ms = sqrt(2*Km/mu0)
+
+# Arbitrarily set cube dimension to 100 nm, and compute cellsize and
+# exchange length based on parameters L and N.
+cubesize = 100e-9      # Cube dimension in meters
+cellsize = cubesize/N  # cellsize in meters
+lex = cubesize/L       # exchange length (in meters)
+
+# Set K1 to 0.1*Km
+K1 = Km/10.
+
+# Compute A so that cubesize is requested number of exchange lengths
+A = 0.5*mu0*Ms*Ms*lex*lex   # Exchange coefficient, J/m
+
+########################################################################
+
+TclCode('Report {{A={}, K1={}, Ms={}, lex={}, L={}, seed={}}}'
+        .format(A,K1,Ms,lex,L,seed))
+
+########################################################################
+# Tcl script for CantedVortex proc
+#
+# Coordinate transform to select initial vortex orientation:
+TclCode('''
+proc CantedVortexInit { vec } {
+   proc Mag { v } {
+      set v0  [lindex $v 0]
+      set v1  [lindex $v 1]
+      set v2  [lindex $v 2]
+      return [expr {sqrt($v0*$v0+$v1*$v1+$v2*$v2)}]
+   }
+   proc Scale { a v } {
+      set w0  [expr {$a*[lindex $v 0]}]
+      set w1  [expr {$a*[lindex $v 1]}]
+      set w2  [expr {$a*[lindex $v 2]}]
+      return [list $w0 $w1 $w2]
+   }
+   proc Normalize { v } {
+      set mag [Mag $v]
+      return [Scale [expr {1.0/$mag}] $v]
+   }
+   proc Dot { v w } {
+      return [expr {[lindex $v 0]*[lindex $w 0]
+                    + [lindex $v 1]*[lindex $w 1]
+                    + [lindex $v 2]*[lindex $w 2]}]
+   }
+   proc Cross { v w } {
+      set v0  [lindex $v 0]
+      set v1  [lindex $v 1]
+      set v2  [lindex $v 2]
+      set w0  [lindex $w 0]
+      set w1  [lindex $w 1]
+      set w2  [lindex $w 2]
+      set u0 [expr {$v1*$w2-$v2*$w1}]
+      set u1 [expr {$v2*$w0-$v0*$w2}]
+      set u2 [expr {$v0*$w1-$v1*$w0}]
+      return [list $u0 $u1 $u2]
+   }
+   set v1 [Normalize $vec] 
+   set v2 [Cross $v1 [list 1 0 0]] ;# Construct orthogonal vector
+   if {[Mag $v2]<0.5} {
+      set v2 [Cross $v1 [list 0 1 0]]
+      if {[Mag $v2]<0.5} {
+         set v2 [Cross $v1 [list 0 0 1]]
+      }
+   }
+   set v2 [Normalize $v2]
+   set v3 [Normalize [Cross $v1 $v2]] ;# Normalize just safety
+
+   global a11 a12 a13 a21 a22 a23 a31 a32 a33
+   set a11  [lindex $v2 0]
+   set a21  [lindex $v2 1]
+   set a31  [lindex $v2 2]
+
+   set a12  [lindex $v3 0]
+   set a22  [lindex $v3 1]
+   set a32  [lindex $v3 2]
+
+   set a13  [lindex $v1 0]
+   set a23  [lindex $v1 1]
+   set a33  [lindex $v1 2]
+
+   proc CantedVortex { x y z } {
+      global a11 a12 a13 a21 a22 a23 a31 a32 a33
+      set x [expr {$x-0.5}]  ;# Shift origin
+      set y [expr {$y-0.5}]
+      set z [expr {$z-0.5}]
+      set nx [expr {$a11*$x+$a21*$y+$a31*$z}] ;# Rotate, frontside
+      set ny [expr {$a12*$x+$a22*$y+$a32*$z}]
+      set nz [expr {$a13*$x+$a23*$y+$a33*$z}]
+      foreach {nvx nvy nvz} [CantedVortexBaseCompute $nx $ny $nz] {}
+      set vx [expr {$a11*$nvx+$a12*$nvy+$a13*$nvz}] ;# Rotate, backside
+      set vy [expr {$a21*$nvx+$a22*$nvy+$a23*$nvz}]
+      set vz [expr {$a31*$nvx+$a32*$nvy+$a33*$nvz}]
+      return [list $vx $vy $vz]
+   }
+
+   proc CantedVortexBaseCompute { x y z } {
+      set normsq [expr {$x*$x+$y*$y}]
+      if {$normsq <= 0.0125} {
+         return [list [expr {0.125*rand()}] [expr {0.125*rand()}] 1.0]
+      }
+      return [list [expr {-1*$y}] $x 0]
+   }
+}
+''')
+########################################################################
+
+# Additional Tcl support procs
+TclCode('''
+proc Vortex { x y z } {
+   set yrad [expr {2.*$y-1.}]
+   set zrad [expr {2.*$z-1.}]
+   set normsq [expr {$yrad*$yrad+$zrad*$zrad}]
+   if {$normsq <= 0.05} {return "1 0 0"}
+   return [list 0.0 $zrad [expr {-1*$yrad}]]
+}
+proc Twisted { x y z } {
+   global pi
+   set vx 0
+   set vy [expr {sin(($pi/2.)*($x-0.5))}]
+   set vz [expr {cos(($pi/2.)*($x-0.5))}]
+   return [list $vx $vy $vz]
+}
+''')
+
+
+chk = initial_state
+if chk[0:4] == 'file':
+    m0file = chk[4:].strip()
+    chk = 'file'
+    chkname = 'file_' + m0file
+else:
+    chkname = chk
+match chk.lower():    # NB: 'match' new in Python 3.10
+    case "uniform":
+        m0 = [0, 0, 1]
+    case "vortex":
+        m0 = {'class' : 'Oxs_ScriptVectorField',
+              'atlas' : ':atlas',
+              'script' : 'Vortex',
+              'norm' : 1.0}
+    case "canted":
+        m0 = [1, 1, 1]
+    case "cantedvortex":
+        TclCode('CantedVortexInit [list 1. 1. 1.]') # Initialize MIF/Tcl code
+        m0 = { 'class'  : 'Oxs_ScriptVectorField',
+               'atlas'  : ':atlas',
+               'script' : 'CantedVortex',
+               'norm'   : 1.0}
+    case "twisted":
+        m0 = {'class'  : 'Oxs_ScriptVectorField',
+              'atlas'  : ':atlas',
+              'script' : 'Twisted',
+              'norm'   :   1.0}
+    case "random":
+        m0 = {'class'    : 'Oxs_RandomVectorField',
+              'min_norm' : 1.0,
+              'max_norm' : 1.0}
+    case "file":
+        m0 = {'class' : 'Oxs_FileVectorField',
+              'atlas' : ':atlas',
+              'file'  : m0file,
+              'norm'  : 1.0}
+    case _:
+        raise ValueError(f'Unrecognized initial_state: {initial_state}; should\
+ be one of uniform, vortex, canted,\
+ cantedvortex, twisted, random, or file <filename>')
+
+
+Specify({'class' : 'Oxs_BoxAtlas', 'instance' : 'atlas',
+   'xrange' : [0, cubesize],
+   'yrange' : [0, cubesize],
+   'zrange' : [0, cubesize]})
+
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'})
+
+# Uniaxial anistropy.  K1 should be 0.1*Km, where Km = 0.5*mu0*Ms^2.
+Specify({'class' : 'Oxs_UniaxialAnisotropy',
+            'K1' : K1,
+          'axis' : [0, 0, 1]})
+
+# Exchange
+Specify({'class' : 'Oxs_UniformExchange', 'A' : A})
+
+# Demag
+Specify({'class' : 'Oxs_Demag'})
+
+# Evolver
+Specify({'class' : 'Oxs_CGEvolve'})
+
+# Driver
+basename = 'sp3-{:s}-seed{:04d}'.format(chkname,seed)
+SetOptions({'basename' : basename})
+
+Specify({'class'          : 'Oxs_MinDriver',
+         'evolver'        : 'Oxs_CGEvolve',
+         'stopping_mxHxm' : stop,
+         'mesh'           : ':mesh',
+         'Ms'             : Ms,
+         'm0'             : m0})
+
+Destination('archive', 'mmArchive')
+Schedule('DataTable', 'archive', 'Stage', 1)

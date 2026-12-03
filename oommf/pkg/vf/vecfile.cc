@@ -9,8 +9,20 @@
 #include <cassert>
 #include <cctype>
 #include <climits>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
+
+#include <fstream>
+#include <iterator>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <regex>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 #include "oc.h"
 #include "nb.h"
@@ -43,7 +55,7 @@ Vf_FileInputID::Vf_FileInputID(const char *new_filetype,
 #define MEMBERNAME "Vf_FileInputID"
   pIsType=newpIsType;
   pMakeNew=newpMakeNew;
-  if(pRegister!=NULL)  (*pRegister)(*this);
+  if(pRegister!=nullptr)  (*pRegister)(*this);
 #undef MEMBERNAME
 }
 
@@ -72,8 +84,8 @@ Vf_FileInputID::Vf_FileInputID
 Vf_FileInputID::Vf_FileInputID()
 { // Default constructor; Needed by Nb_List<T>
 #define MEMBERNAME "Vf_FileInputID()"
-  pIsType=NULL;
-  pMakeNew=NULL;
+  pIsType=nullptr;
+  pMakeNew=nullptr;
 #undef MEMBERNAME
 }
 
@@ -84,7 +96,7 @@ Vf_FileInputID::Vf_FileInputID()
 Vf_FileInputID::Vf_FileInputID(const char*)
 {
 #define MEMBERNAME "Vf_FileInputID(const char*)"
-    FatalError(-1,STDDOC,"Illegal constructor call.");
+  throw(Oc_Exception(-1,STDDOC,"Illegal constructor call."));
 #undef MEMBERNAME
 }
 
@@ -123,9 +135,9 @@ Vf_FileInput::Vf_FileInput(const char *input_filename,
 Vf_FileInput::~Vf_FileInput()
 {
 #define MEMBERNAME "~Vf_FileInput"
-  if(infile!=NULL)  fclose(infile);
+  if(infile!=nullptr)  fclose(infile);
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(channel!=NULL && interp!=NULL) {
+  if(channel!=nullptr && interp!=nullptr) {
     Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
     Tcl_UnregisterChannel(interp, channel);
     Tcl_RestoreInterpState(interp, saved);
@@ -144,11 +156,11 @@ OC_BOOL Vf_FileInput::RegisterChild(const Vf_FileInputID &id)
 #define MEMBERNAME "RegisterChild"
   Vf_FileInputID *id_ptr;
   // Check for repeats
-  for(id_ptr=child_list.GetFirst(); id_ptr!=NULL;
+  for(id_ptr=child_list.GetFirst(); id_ptr!=nullptr;
       id_ptr=child_list.GetNext()) {
     if(StringCompare(id.filetype,id_ptr->filetype)==0)
-      FatalError(-1,STDDOC,"Type %s already registered",
-                 (const char*)id_ptr->filetype);
+      throw(Oc_Exception(-1,STDDOC,"Type %s already registered",
+                         (const char*)id_ptr->filetype));
   }
   child_list.Append(id);
   return 0;
@@ -165,26 +177,27 @@ Vf_FileInput *Vf_FileInput::NewReader(const char *new_file,
 #define MEMBERNAME "NewReader"
   // Open to both a FILE* and a Tcl_Channel
   FILE *fptr=Nb_FOpen(new_file,"rb");
-  if(fptr==NULL) {
-    if(errmsg==NULL) {
+  if(fptr==nullptr) {
+    if(errmsg==nullptr) {
       ClassMessage(STDDOC,"Unable to open file \"%s\" for reading",new_file);
     } else {
       *errmsg = "Unable to open file \"";
       *errmsg += new_file;
       *errmsg += "\" for reading";
     }
-    return NULL;
+    return nullptr;
   }
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL)
-    FatalError(-1,STDDOC,"Tcl interpretor not initialized");
+  if(interp==nullptr) {
+    throw(Oc_Exception(-1,STDDOC,"Tcl interpretor not initialized"));
+  }
   Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
   char *tmpbuf=new char[strlen(new_file)+16];
   strcpy(tmpbuf,new_file);
   Tcl_Channel mychannel=Tcl_OpenFileChannel(interp,tmpbuf, "r",0);
   delete[] tmpbuf;
-  if(mychannel==NULL) {
-    if(errmsg==NULL) {
+  if(mychannel==nullptr) {
+    if(errmsg==nullptr) {
       ClassMessage(STDDOC,"Unable to open file \"%s\" for Tcl reading",
                    new_file);
     } else {
@@ -194,22 +207,23 @@ Vf_FileInput *Vf_FileInput::NewReader(const char *new_file,
     }
     Tcl_RestoreInterpState(interp, saved);
     fclose(fptr);
-    return NULL;
+    return nullptr;
   }
   // Note: I had intended to just associate "mychannel" with the input
-  // stream "fptr" via a call to Tcl_MakeFileChannel, but I ran into several
-  // problems: 1) there appear likely to be portability difficulties between
-  // Unix and Windows, 2)  the Tcl_MakeFileChannel interface is different in
-  // Tcl 8.0 than in 7.x (though this can be handled with a simple #ifdef),
-  // 3) Tcl closes the file itself when the file is "unregistered", but
-  // Tcl_MakeFileChannel takes a file descriptor, *not* a FILE* stream pointer,
-  // so I don't know if the stream gets properly closed (and "fclose"-ing a
-  // file more than once has undefined behavior, and in particular crashes
-  // on Linux/Axp, and 4) the file descriptor, fileno(fptr), is passed as
-  // type ClientData, which is a void*, so you need a call like
+  // stream "fptr" via a call to Tcl_MakeFileChannel, but I ran into
+  // several problems: 1) there appear likely to be portability
+  // difficulties between Unix and Windows, 2) the Tcl_MakeFileChannel
+  // interface is different in Tcl 8.0 than in 7.x (though this can be
+  // handled with a simple #ifdef), 3) Tcl closes the file itself when
+  // the file is "unregistered", but Tcl_MakeFileChannel takes a file
+  // descriptor, *not* a FILE* stream pointer, so I don't know if the
+  // stream gets properly closed (and "fclose"-ing a file more than once
+  // has undefined behavior, and in particular crashes on Linux/Axp, and
+  // 4) the file descriptor, fileno(fptr), is passed as type ClientData,
+  // which is a void*, so you need a call like
   //
   //  int handle=fileno(fptr);
-  //  Tcl_Channel mychannel=Tcl_MakeFileChannel((void *)handle,NULL,
+  //  Tcl_Channel mychannel=Tcl_MakeFileChannel((void *)handle,nullptr,
   //                                            TCL_READABLE);
   //
   // (_not_ ...((void *)(&handle)).  This causes the "int handle" to be
@@ -226,41 +240,41 @@ Vf_FileInput *Vf_FileInput::NewReader(const char *new_file,
   // Check that this is not an empty file (special case)
   char empty_check;
   if(Tcl_Read(mychannel,&empty_check,1) != 1) {
-    if(errmsg==NULL) {
+    if(errmsg==nullptr) {
       ClassMessage(STDDOC,"File \"%s\" is empty or unreadable",new_file);
     } else {
       *errmsg = "File \"";
       *errmsg += new_file;
       *errmsg += "\" is empty or unreadable";
     }
-    if(fptr!=NULL)      fclose(fptr);
-    if(mychannel!=NULL) Tcl_UnregisterChannel(interp, mychannel);
-    return NULL;
+    if(fptr!=nullptr)      fclose(fptr);
+    if(mychannel!=nullptr) Tcl_UnregisterChannel(interp, mychannel);
+    return nullptr;
   }
 
   // Determine file type
   Vf_FileInputID *id_ptr;
   try {
-    for(id_ptr=child_list.GetFirst(); id_ptr!=NULL;
+    for(id_ptr=child_list.GetFirst(); id_ptr!=nullptr;
         id_ptr=child_list.GetNext()) {
       rewind(fptr);  Tcl_Seek(mychannel,0,SEEK_SET);  // Rewind both streams
       if((id_ptr->pIsType)(new_file,fptr,mychannel,mychannelName)) break;
     }
   } catch(...) {
-    id_ptr = NULL;
+    id_ptr = nullptr;
   }
 
-  if(id_ptr==NULL) {
-    if(errmsg==NULL) {
+  if(id_ptr==nullptr) {
+    if(errmsg==nullptr) {
       ClassMessage(STDDOC,"File \"%s\" is of unknown type",new_file);
     } else {
       *errmsg = "File \"";
       *errmsg += new_file;
       *errmsg += "\" is of unknown type";
     }
-    if(fptr!=NULL)      fclose(fptr);
-    if(mychannel!=NULL) Tcl_UnregisterChannel(interp, mychannel);
-    return NULL;
+    if(fptr!=nullptr)      fclose(fptr);
+    if(mychannel!=nullptr) Tcl_UnregisterChannel(interp, mychannel);
+    return nullptr;
   }
 
   rewind(fptr);  Tcl_Seek(mychannel,0,SEEK_SET);  // Rewind both streams
@@ -284,7 +298,7 @@ const OC_REAL8 Vf_OvfFileFormatSpecs::CheckValue8=OC_REAL8(123456789012345.);
 Vf_OvfFileVersion Vf_OvfFileFormatSpecs::GetFileVersion(const char *test)
 { // Returns version, or invalid if test isn't a valid version string
 
-  Vf_OvfFileVersion result = vf_ovf_invalid;
+  Vf_OvfFileVersion result = Vf_OvfFileVersion::vf_ovf_invalid;
 
   char *buf=new char[strlen(test)+1];
 
@@ -301,7 +315,7 @@ Vf_OvfFileVersion Vf_OvfFileFormatSpecs::GetFileVersion(const char *test)
   // "#oommfovf2.0".
   const char* idstring20="#oommfovf2.0";
   if(strcmp(buf,idstring20)==0) {
-    result = vf_ovf_20;
+    result = Vf_OvfFileVersion::vf_ovf_20;
   } else {
     // Older OVF files, prior to verson 2.0
     // The first part of the string should match "#oommf"
@@ -313,13 +327,13 @@ Vf_OvfFileVersion Vf_OvfFileFormatSpecs::GetFileVersion(const char *test)
       // headers by mmsolve, and v0.99 by mmDisp prior to
       // 15-July-1999.)
       char *cptr=strrchr(buf,'v');
-      if(cptr!=NULL) {
+      if(cptr!=nullptr) {
         cptr++;
         if(strcmp(cptr,"0.0a0")==0) {
-          result=vf_ovf_10;
+          result=Vf_OvfFileVersion::vf_ovf_10;
         } else {
           double version=Nb_Atof(cptr);
-          if(version>0.98) result=vf_ovf_10;
+          if(version>0.98) result=Vf_OvfFileVersion::vf_ovf_10;
         }
       }
     }
@@ -444,17 +458,18 @@ const ClassDoc Vf_OvfSegmentHeader::class_doc("Vf_OvfSegmentHeader",
               "1.0.0","24-Mar-1997");
 
 Vf_OvfSegmentHeader::Vf_OvfSegmentHeader()
+  : xbase(0), ybase(0), zbase(0), xstepsize(0), ystepsize(0), zstepsize(0),
+    xnodes(0), ynodes(0), znodes(0), pointcount(0),
+    xmin(0), ymin(0), zmin(0), xmax(0), ymax(0), zmax(0),
+    valuemultiplier(1),valuerangemaxmag(0),valuerangeminmag(0),
+    valuedim(3) // Default setting for OVF pre-2.0
 {
 #define MEMBERNAME "Vf_OvfSegmentHeader"
   SetBools(0);
-  meshtype = vf_oshmt_rectangular;  // Default setting, for backwards
-  /// compatibility with some old OVF versions that did not require
-  /// a meshtype record.
+  meshtype = Vf_OvfSegmentHeadMeshType::vf_oshmt_rectangular;  // Default
+  /// setting, for backwards compatibility with some old OVF versions
+  /// that did not require a meshtype record.
 #undef MEMBERNAME
-}
-
-Vf_OvfSegmentHeader::~Vf_OvfSegmentHeader()
-{
 }
 
 void Vf_OvfSegmentHeader::SetBools(OC_BOOL newval)
@@ -473,7 +488,7 @@ void Vf_OvfSegmentHeader::SetBools(OC_BOOL newval)
 #undef MEMBERNAME
 }
 
-OC_BOOL Vf_OvfSegmentHeader::ValidSet(void) const
+OC_BOOL Vf_OvfSegmentHeader::ValidSet() const
 { // Returns 1 iff a complete and valid set of the OC_BOOLS are set,
   //  and the associated values match some sanity checks
 #define MEMBERNAME "ValidSet"
@@ -504,16 +519,16 @@ OC_BOOL Vf_OvfSegmentHeader::ValidSet(void) const
   if(!set_code) return set_code;
 
   // Check fields by file version
-  if(fileversion==vf_ovf_20) {
+  if(fileversion==Vf_OvfFileVersion::vf_ovf_20) {
     // OVF version 2.0
     set_code = set_code && (valuedim>0)
       && valueunits_list_bool && valuelabels_list_bool
       && meshtype_bool && (!valueunit_bool) && (!valuemultiplier_bool)
       && (!valuerangemaxmag_bool) && (!valuerangeminmag_bool);
-  } else if(fileversion==vf_ovf_10) {
+  } else if(fileversion==Vf_OvfFileVersion::vf_ovf_10) {
     // OVF version 1.0
     if(!meshtype_bool) {
-      if(meshtype != vf_oshmt_rectangular) {
+      if(meshtype != Vf_OvfSegmentHeadMeshType::vf_oshmt_rectangular) {
         // Check default setting
         ClassMessage(STDDOC,"Coding error: meshtype default not set");
         set_code=0;
@@ -530,13 +545,13 @@ OC_BOOL Vf_OvfSegmentHeader::ValidSet(void) const
   if(!set_code) return set_code;
 
   // Check fields by mesh type
-  if(meshtype==vf_oshmt_rectangular) {
+  if(meshtype==Vf_OvfSegmentHeadMeshType::vf_oshmt_rectangular) {
     set_code = set_code && xbase_bool && ybase_bool && zbase_bool
        && xstepsize_bool && ystepsize_bool && zstepsize_bool
        && xnodes_bool && ynodes_bool && znodes_bool;
     set_code = set_code && (!pointcount_bool);
   }
-  else if(meshtype==vf_oshmt_irregular) {
+  else if(meshtype==Vf_OvfSegmentHeadMeshType::vf_oshmt_irregular) {
     set_code = set_code && pointcount_bool;
     set_code = set_code && (!xbase_bool) && (!ybase_bool) && (!zbase_bool)
        && (!xnodes_bool) && (!ynodes_bool) && (!znodes_bool);
@@ -557,14 +572,14 @@ OC_BOOL Vf_OvfSegmentHeader::ValidSet(void) const
       set_code = 0;
     } else {
       const OC_INDEX listlen = valueunits_list.GetSize();
-      assert(listlen == OC_INDEX(OC_INT4(listlen)));
-      if(static_cast<OC_INT4>(listlen) != valuedim && listlen != 1) {
+      assert(listlen == OC_INDEX(OC_INT4(listlen))); // Overflow check
+      if(static_cast<size_t>(listlen) != valuedim && listlen != 1) {
         set_code = 0;
       }
     }
   }
   if(valuelabels_list_bool &&
-     (!valuedim_bool || valuelabels_list.GetSize() != valuedim)) {
+     (!valuedim_bool || valuelabels_list.GetUSize() != valuedim)) {
     set_code = 0;
   }
 
@@ -583,7 +598,7 @@ void Vf_OvfSegmentHeader::SetFieldValue(const Nb_DString &field,
   //   calling this routine.
 #define MEMBERNAME "Vf_OvfSetFieldValue"
 
-  if(!fileversion_bool || fileversion == vf_ovf_invalid) {
+  if(!fileversion_bool || fileversion == Vf_OvfFileVersion::vf_ovf_invalid) {
     ClassMessage(STDDOC,"Programming error: fileversion not set");
   }
 
@@ -604,10 +619,12 @@ void Vf_OvfSegmentHeader::SetFieldValue(const Nb_DString &field,
     value_lower.Trim();
     value_lower.ToLower();
     if(strcmp((const char *)value_lower,"rectangular")==0) {
-      meshtype=vf_oshmt_rectangular;   meshtype_bool=1;
+      meshtype=Vf_OvfSegmentHeadMeshType::vf_oshmt_rectangular;
+      meshtype_bool=1;
     }
     else if(strcmp((const char *)value_lower,"irregular")==0) {
-      meshtype=vf_oshmt_irregular;     meshtype_bool=1;
+      meshtype=Vf_OvfSegmentHeadMeshType::vf_oshmt_irregular;
+      meshtype_bool=1;
     }
     else {
       ClassMessage(STDDOC,"Unknown ovf mesh type value: %s (skipping)",
@@ -668,17 +685,17 @@ void Vf_OvfSegmentHeader::SetFieldValue(const Nb_DString &field,
     Nb_Vec3<OC_REAL8> point;
     char *nexttoken = work;
     char *cptr=Nb_StrSep(&nexttoken," \t");
-    while(cptr!=NULL && *cptr!='#') {
+    while(cptr!=nullptr && *cptr!='#') {
       // Load points into boundary list
       point.x=OC_REAL8(Nb_Atof(cptr));
       cptr=Nb_StrSep(&nexttoken," \t");
-      if(cptr==NULL || *cptr=='#') {
+      if(cptr==nullptr || *cptr=='#') {
         ClassMessage(STDDOC,"Incomplete boundary point (skipping)");
         break;
       }
       point.y=OC_REAL8(Nb_Atof(cptr));
       cptr=Nb_StrSep(&nexttoken," \t");
-      if(cptr==NULL || *cptr=='#') {
+      if(cptr==nullptr || *cptr=='#') {
         ClassMessage(STDDOC,"Incomplete boundary point (skipping)");
         break;
       }
@@ -689,7 +706,7 @@ void Vf_OvfSegmentHeader::SetFieldValue(const Nb_DString &field,
     bdryline_bool=1;
     delete[] work;
   }
-  else if(fileversion==vf_ovf_10
+  else if(fileversion==Vf_OvfFileVersion::vf_ovf_10
           && strcmp((const char *)field,"valueunit")==0) {
     valueunit=value;   valueunit_bool=1;
   }
@@ -702,7 +719,7 @@ void Vf_OvfSegmentHeader::SetFieldValue(const Nb_DString &field,
   else if(strcmp((const char *)field,"valuerangeminmag")==0) {
     valuerangeminmag=Nb_Atof((const char *)value); valuerangeminmag_bool=1;
   }
-  else if(fileversion==vf_ovf_20
+  else if(fileversion==Vf_OvfFileVersion::vf_ovf_20
           && strcmp((const char *)field,"valueunits")==0) {
     valueunits_list.TclSplit(value);
     valueunits_list_bool=1;
@@ -772,7 +789,8 @@ OC_BOOL Vf_OvfFileInput::IsType(const char *,
   }
 
   // Do string comparison
-  return (Vf_OvfFileFormatSpecs::GetFileVersion(buf) != vf_ovf_invalid);
+  return (Vf_OvfFileFormatSpecs::GetFileVersion(buf)
+          != Vf_OvfFileVersion::vf_ovf_invalid);
 #undef MEMBERNAME
 }
 
@@ -790,7 +808,7 @@ OC_INT4m Vf_OvfFileInput::ReadLine(Nb_DString &buf)
   do {
     readbuf[SCRATCH_BUF_SIZE-2]='\0';  // Used for line-too-long check
     cptr=fgets(readbuf,SCRATCH_BUF_SIZE,infile);
-    if(cptr==NULL) return 1; // Error
+    if(cptr==nullptr) return 1; // Error
     if(readbuf[SCRATCH_BUF_SIZE-2]!='\0') {
       // Line longer than buffer.  Try to detect binary input
       for(OC_INDEX i=0;i<SCRATCH_BUF_SIZE;i++) {
@@ -827,11 +845,11 @@ OC_INT4m Vf_OvfFileInput::ParseContentLine(const Nb_DString &buf,
 
   // Tokenize workspace
   char *fieldstart=strchr(work,'#');
-  if(fieldstart==NULL) return 0;  // Possibly illegal line, but assume blank
+  if(fieldstart==nullptr) return 0;  // Possibly illegal line, but assume blank
   fieldstart++;
   if(*fieldstart=='#') return 0;  // Comment line; treat as blank
   char *valuestart=strchr(fieldstart,':');
-  if(valuestart==NULL) return 0;  // Possibly illegal line, but assume blank
+  if(valuestart==nullptr) return 0;  // Possibly illegal line, but assume blank
   *valuestart='\0'; valuestart++;
 
   // Collapse field string (remove all non alpha-numeric characters) and
@@ -856,8 +874,8 @@ OC_INT4m Vf_OvfFileInput::ParseContentLine(const Nb_DString &buf,
 
   // Otherwise strip trailing comment (if any).
   cptr1=valuestart;
-  while((cptr1=strchr(cptr1,'#'))!=NULL) if(*(++cptr1)=='#') break;
-  if(cptr1!=NULL) *(cptr1-1)='\0';
+  while((cptr1=strchr(cptr1,'#'))!=nullptr) if(*(++cptr1)=='#') break;
+  if(cptr1!=nullptr) *(cptr1-1)='\0';
 
   // Strip trailing whitespace
   cptr1=strchr(valuestart,'\0');
@@ -888,12 +906,13 @@ OC_INT4m Vf_OvfFileInput::ParseContentLine(const Nb_DString &buf,
 // Returns 0 on success, 1 on file read error, 2 if input is a nan or
 // inf.
 //
-OC_INT4m Vf_OvfFileInput::ReadTextVec3f(int Nin, Nb_Vec3<OC_REAL8> &data)
+int Vf_OvfFileInput::ReadTextVec3f
+(size_t Nin, Nb_Vec3<OC_REAL8> &data)
 {
 #define MEMBERNAME "ReadTextVec3f"
   static char buf[SCRATCH_BUF_SIZE];
-  int ch=0,bufindex;
-  int elt=0;  // Next element to fill; 0->x, 1->y, 2->z
+  int ch=0;
+  size_t elt=0;  // Next element to fill; 0->x, 1->y, 2->z
   OC_REAL8 value;
   data.x = data.y = data.z = 0.0;
   while(elt<Nin) {
@@ -931,7 +950,7 @@ OC_INT4m Vf_OvfFileInput::ReadTextVec3f(int Nin, Nb_Vec3<OC_REAL8> &data)
     }
 
     // Fill buffer with data up to next white space character
-    bufindex=0;
+    size_t bufindex=0;
     do {
       if(ch=='d' || ch=='D') ch='e';  // Convert FORTRAN 'd' exponent
       buf[bufindex++]=(char)ch;       // designator to C 'e' designator
@@ -950,7 +969,7 @@ OC_INT4m Vf_OvfFileInput::ReadTextVec3f(int Nin, Nb_Vec3<OC_REAL8> &data)
     // Convert to floating point and store
     char* endptr;
     value=OC_REAL8(Nb_Strtod(buf,&endptr));
-    if( (endptr-buf) != bufindex ) {
+    if( (endptr-buf) != static_cast<std::ptrdiff_t>(bufindex) ) {
       ClassMessage(STDDOC,"Non-numeric data ->%s<- in data block of file %s",
                     buf,(const char *)filename);
       return 1;
@@ -980,15 +999,17 @@ OC_INT4m Vf_OvfFileInput::ReadTextVec3f(int Nin, Nb_Vec3<OC_REAL8> &data)
 // Returns 0 on success, 1 on file read error, 2 if input is a nan or
 // inf.
 //
-OC_INT4m Vf_OvfFileInput::ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
-                                 Nb_Vec3<OC_REAL8> &data,
-                                 OC_REAL8m* badvalue)
+int Vf_OvfFileInput::ReadVec3f
+(Vf_OvfDataStyle datastyle,
+ size_t Nin,
+ Nb_Vec3<OC_REAL8> &data,
+ OC_REAL8m* badvalue)
 {
 #define MEMBERNAME "ReadVec3f"
-  if(datastyle == vf_oascii) return ReadTextVec3f(Nin,data);
-  if(datastyle == vf_obin4)      {  // 4-byte binary type
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) return ReadTextVec3f(Nin,data);
+  if(datastyle == Vf_OvfDataStyle::vf_obin4)      {  // 4-byte binary type
     OC_REAL4 databuf[3];
-    int count = 3;
+    size_t count = 3;
     if(Nin<count) {
       count = Nin;
       databuf[0] = databuf[1] = databuf[2] = 0.0;
@@ -998,7 +1019,9 @@ OC_INT4m Vf_OvfFileInput::ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
     }
     if(count<Nin) {
       // Skip extra values in input file.
-      if(fseek(infile,(Nin-count)*(long int)sizeof(OC_REAL4),SEEK_CUR)!=0) {
+      if(fseek(infile,
+               static_cast<long>((Nin-count)*sizeof(OC_REAL4)),
+               SEEK_CUR)!=0) {
         return 1; // Presumably EOF
       }
     }
@@ -1006,20 +1029,20 @@ OC_INT4m Vf_OvfFileInput::ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
     data.y=static_cast<OC_REAL8>(databuf[1]);
     data.z=static_cast<OC_REAL8>(databuf[2]);
     if(!Nb_IsFinite(databuf[0])) {
-      if(badvalue!=NULL) *badvalue=data.x;
+      if(badvalue!=nullptr) *badvalue=data.x;
       return 2;
     }
     if(!Nb_IsFinite(databuf[1])) {
-      if(badvalue!=NULL) *badvalue=data.y;
+      if(badvalue!=nullptr) *badvalue=data.y;
       return 2;
     }
     if(!Nb_IsFinite(databuf[2])) {
-      if(badvalue!=NULL) *badvalue=data.z;
+      if(badvalue!=nullptr) *badvalue=data.z;
       return 2;
     }
-  } else if(datastyle == vf_obin8) {  // 8-byte binary type
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {  // 8-byte binary type
     OC_REAL8 databuf[3];
-    int count = 3;
+    size_t count = 3;
     if(Nin<count) {
       count = Nin;
       databuf[0] = databuf[1] = databuf[2] = 0.0;
@@ -1029,21 +1052,23 @@ OC_INT4m Vf_OvfFileInput::ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
     }
     if(count<Nin) {
       // Skip extra values in input file.
-      if(fseek(infile,(Nin-count)*(long int)sizeof(OC_REAL8),SEEK_CUR)!=0) {
+      if(fseek(infile,
+               static_cast<long>((Nin-count)*sizeof(OC_REAL8)),
+               SEEK_CUR)!=0) {
         return 1; // Presumably EOF
       }
     }
     data.x=databuf[0];    data.y=databuf[1];    data.z=databuf[2];
     if(!Nb_IsFinite(databuf[0])) {
-      if(badvalue!=NULL) *badvalue=databuf[0];
+      if(badvalue!=nullptr) *badvalue=databuf[0];
       return 2;
     }
     if(!Nb_IsFinite(databuf[1])) {
-      if(badvalue!=NULL) *badvalue=databuf[1];
+      if(badvalue!=nullptr) *badvalue=databuf[1];
       return 2;
     }
     if(!Nb_IsFinite(databuf[2])) {
-      if(badvalue!=NULL) *badvalue=databuf[2];
+      if(badvalue!=nullptr) *badvalue=databuf[2];
       return 2;
     }
   }
@@ -1051,15 +1076,17 @@ OC_INT4m Vf_OvfFileInput::ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
 #undef MEMBERNAME
 }
 
-OC_INT4m Vf_OvfFileInput::ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
-                                        Nb_Vec3<OC_REAL8> &data,
-                                        OC_REAL8m* badvalue)
+int Vf_OvfFileInput::ReadVec3fFromLSB
+(Vf_OvfDataStyle datastyle,
+ size_t Nin,
+ Nb_Vec3<OC_REAL8> &data,
+ OC_REAL8m* badvalue)
 {
 #define MEMBERNAME "ReadVec3fFromLSB"
-  if(datastyle == vf_oascii) return ReadTextVec3f(Nin,data);
-  if(datastyle == vf_obin4)      {  // 4-byte binary type
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) return ReadTextVec3f(Nin,data);
+  if(datastyle == Vf_OvfDataStyle::vf_obin4)      {  // 4-byte binary type
     OC_REAL4 databuf[3];
-    int count = 3;
+    size_t count = 3;
     if(Nin<count) {
       count = Nin;
       databuf[0] = databuf[1] = databuf[2] = 0.0;
@@ -1070,7 +1097,9 @@ OC_INT4m Vf_OvfFileInput::ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
     }
     if(count<Nin) {
       // Skip extra values in input file.
-      if(fseek(infile,(Nin-count)*(long int)sizeof(OC_REAL4),SEEK_CUR)!=0) {
+      if(fseek(infile,
+               static_cast<long>((Nin-count)*sizeof(OC_REAL4)),
+               SEEK_CUR)!=0) {
         return 1; // Presumably EOF
       }
     }
@@ -1078,20 +1107,20 @@ OC_INT4m Vf_OvfFileInput::ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
     data.y=static_cast<OC_REAL8>(databuf[1]);
     data.z=static_cast<OC_REAL8>(databuf[2]);
     if(!Nb_IsFinite(databuf[0])) {
-      if(badvalue!=NULL) *badvalue=data.x;
+      if(badvalue!=nullptr) *badvalue=data.x;
       return 2;
     }
     if(!Nb_IsFinite(databuf[1])) {
-      if(badvalue!=NULL) *badvalue=data.y;
+      if(badvalue!=nullptr) *badvalue=data.y;
       return 2;
     }
     if(!Nb_IsFinite(databuf[2])) {
-      if(badvalue!=NULL) *badvalue=data.z;
+      if(badvalue!=nullptr) *badvalue=data.z;
       return 2;
     }
-  } else if(datastyle == vf_obin8) {  // 8-byte binary type
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {  // 8-byte binary type
     OC_REAL8 databuf[3];
-    int count = 3;
+    size_t count = 3;
     if(Nin<count) {
       count = Nin;
       databuf[0] = databuf[1] = databuf[2] = 0.0;
@@ -1102,21 +1131,23 @@ OC_INT4m Vf_OvfFileInput::ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
     }
     if(count<Nin) {
       // Skip extra values in input file.
-      if(fseek(infile,(Nin-count)*(long int)sizeof(OC_REAL8),SEEK_CUR)!=0) {
+      if(fseek(infile,
+               static_cast<long>((Nin-count)*sizeof(OC_REAL8)),
+               SEEK_CUR)!=0) {
         return 1; // Presumably EOF
       }
     }
     data.x=databuf[0];    data.y=databuf[1];    data.z=databuf[2];
     if(!Nb_IsFinite(databuf[0])) {
-      if(badvalue!=NULL) *badvalue=databuf[0];
+      if(badvalue!=nullptr) *badvalue=databuf[0];
       return 2;
     }
     if(!Nb_IsFinite(databuf[1])) {
-      if(badvalue!=NULL) *badvalue=databuf[1];
+      if(badvalue!=nullptr) *badvalue=databuf[1];
       return 2;
     }
     if(!Nb_IsFinite(databuf[2])) {
-      if(badvalue!=NULL) *badvalue=databuf[2];
+      if(badvalue!=nullptr) *badvalue=databuf[2];
       return 2;
     }
   }
@@ -1133,15 +1164,15 @@ OC_INT4m Vf_OvfFileInput::ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
 // Returns 0 on success, 1 on file read error, 2 if input is a nan or
 // inf.
 //
-OC_INT4m Vf_OvfFileInput::ReadTextVecN(std::vector<OC_REAL8> &data)
+int Vf_OvfFileInput::ReadTextVecN(std::vector<OC_REAL8> &data)
 {
 #define MEMBERNAME "ReadTextVecN"
   static char buf[SCRATCH_BUF_SIZE];
-  const int Nin = static_cast<int>(data.size());
+  const size_t Nin = data.size();
 
-  int ch=0,bufindex;
+  int ch=0;
   int return_value = 0;
-  int elt=0;  // Next element to fill
+  size_t elt=0;  // Next element to fill
   while(elt<Nin) {
     // Skip leading white space and comments
     while(1) {
@@ -1177,7 +1208,7 @@ OC_INT4m Vf_OvfFileInput::ReadTextVecN(std::vector<OC_REAL8> &data)
     }
 
     // Fill buffer with data up to next white space character
-    bufindex=0;
+    size_t bufindex=0;
     do {
       if(ch=='d' || ch=='D') ch='e';  // Convert FORTRAN 'd' exponent
       buf[bufindex++]=(char)ch;       // designator to C 'e' designator
@@ -1196,7 +1227,7 @@ OC_INT4m Vf_OvfFileInput::ReadTextVecN(std::vector<OC_REAL8> &data)
     // Convert to floating point and store
     char* endptr;
     const OC_REAL8m value=OC_REAL8(Nb_Strtod(buf,&endptr));
-    if( (endptr-buf) != bufindex ) {
+    if( (endptr-buf) != static_cast<std::ptrdiff_t>(bufindex) ) {
       ClassMessage(STDDOC,"Non-numeric data ->%s<- in data block of file %s",
                     buf,(const char *)filename);
       return 1;
@@ -1219,57 +1250,42 @@ OC_INT4m Vf_OvfFileInput::ReadTextVecN(std::vector<OC_REAL8> &data)
 //
 // Returns 0 on success, 1 on file read error, 2 if input includes a NaN
 // or Inf.
-//
-OC_INT4m Vf_OvfFileInput::ReadVecN(Vf_OvfDataStyle datastyle,
-                                   std::vector<OC_REAL8> &data)
+int Vf_OvfFileInput::ReadVecN
+(Vf_OvfDataStyle datastyle,
+ Vf_OvfFileVersion fileversion,
+ std::vector<OC_REAL8> &data)
 {
 #define MEMBERNAME "ReadVecN"
-  const OC_INDEX Nin = static_cast<OC_INDEX>(data.size());
-  if(datastyle == vf_oascii) return ReadTextVecN(data);
-  if(datastyle == vf_obin4)      {  // 4-byte binary type
+  const size_t Nin = data.size();
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) return ReadTextVecN(data);
+  if(datastyle == Vf_OvfDataStyle::vf_obin4)      {  // 4-byte binary type
     // Kludge: Fill back end of OC_REAL8 array with shorter OC_REAL4
     // values, and then move values forward, converting on the fly.
     OC_REAL4* databuf = reinterpret_cast<OC_REAL4*>(data.data()+Nin) - Nin;
-    if(Vf_OvfFileFormatSpecs::ReadBinary(infile,databuf,Nin)!=0) {
-      return 1;
+    if(fileversion == Vf_OvfFileVersion::vf_ovf_20) {
+      if(Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,databuf,Nin)!=0) {
+        return 1;
+      }
+    } else {
+      if(Vf_OvfFileFormatSpecs::ReadBinary(infile,databuf,Nin)!=0) {
+        return 1;
+      }
     }
-    for(int i=0;i<Nin;++i) {
+    for(size_t i=0;i<Nin;++i) {
       data[i]=static_cast<OC_REAL8>(databuf[i]);
     }
-  } else if(datastyle == vf_obin8) {  // 8-byte binary type
-    if(Vf_OvfFileFormatSpecs::ReadBinary(infile,data.data(),Nin)!=0) {
-      return 1;
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {  // 8-byte binary type
+    if(fileversion == Vf_OvfFileVersion::vf_ovf_20) {
+      if(Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,data.data(),Nin)!=0) {
+        return 1;
+      }
+    } else {
+      if(Vf_OvfFileFormatSpecs::ReadBinary(infile,data.data(),Nin)!=0) {
+        return 1;
+      }
     }
   }
-  for(int i=0;i<Nin;++i) {
-    if(!Nb_IsFinite(data[i])) { return 2; }
-  }
-  return 0;
-#undef MEMBERNAME
-}
-
-OC_INT4m Vf_OvfFileInput::ReadVecNFromLSB(Vf_OvfDataStyle datastyle,
-                                          std::vector<OC_REAL8> &data)
-{
-#define MEMBERNAME "ReadVecNFromLSB"
-  const OC_INDEX Nin = static_cast<OC_INDEX>(data.size());
-  if(datastyle == vf_oascii) return ReadTextVecN(data);
-  if(datastyle == vf_obin4)      {  // 4-byte binary type
-    // Kludge: Fill back end of OC_REAL8 array with shorter OC_REAL4
-    // values, and then move values forward, converting on the fly.
-    OC_REAL4* databuf = reinterpret_cast<OC_REAL4*>(data.data()+Nin) - Nin;
-    if(Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,databuf,Nin)!=0) {
-      return 1;
-    }
-    for(int i=0;i<Nin;++i) {
-      data[i]=static_cast<OC_REAL8>(databuf[i]);
-    }
-  } else if(datastyle == vf_obin8) {  // 8-byte binary type
-    if(Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,data.data(),Nin)!=0) {
-      return 1;
-    }
-  }
-  for(int i=0;i<Nin;++i) {
+  for(size_t i=0;i<Nin;++i) {
     if(!Nb_IsFinite(data[i])) { return 2; }
   }
   return 0;
@@ -1277,8 +1293,10 @@ OC_INT4m Vf_OvfFileInput::ReadVecNFromLSB(Vf_OvfDataStyle datastyle,
 }
 
 
-Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
-{ // Returns a *Vf_EmptyMesh on error (not NULL).  Either way, the
+// TODO: Change return type to std::unique_ptr
+// TODO: Template Vf_Ovf* to support higher precision data
+Vf_Mesh<OC_REAL8> *Vf_OvfFileInput::NewMesh(int* baddata_status)
+{ // Returns a *Vf_EmptyMesh on error (not nullptr).  Either way, the
   // client is responsible for destroying (via delete) the returned
   // mesh. If baddata_status is non-null, then non-finite floating point
   // data (i.e., NaN or infinity) is not treated as an error, and
@@ -1287,8 +1305,8 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
 
 #define MEMBERNAME "NewMesh"
   Nb_DString buf,field,value;
-  Vf_OvfDataStyle datastyle=vf_oascii;
-  const char *datastylestring=NULL;
+  Vf_OvfDataStyle datastyle=Vf_OvfDataStyle::vf_oascii;
+  const char *datastylestring=nullptr;
 
   if(baddata_status!=0) {
     *baddata_status = 0;  // Assume data is good until shown otherwise.
@@ -1302,17 +1320,17 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
     ClassMessage(STDDOC,"Premature EOF in file %s "
                  "(file type line missing)",
                  (const char *)filename);
-    return new Vf_EmptyMesh();
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
   ovfseghead.fileversion = Vf_OvfFileFormatSpecs::GetFileVersion(buf);
-  if(ovfseghead.fileversion == vf_ovf_20) {
+  if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
     ovfseghead.fileversion_bool = 1;
-  } else if(ovfseghead.fileversion == vf_ovf_10) {
+  } else if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_10) {
     ovfseghead.fileversion_bool = 1;
   } else {
     ClassMessage(STDDOC,"Invalid file type identifier \"%s\" in file %s",
                  buf.GetStr(),filename.GetStr());
-    return new Vf_EmptyMesh();
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
 
   // Skip remainder of preamble
@@ -1321,7 +1339,7 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,"Premature EOF in file %s "
                     "(no segment header found)",
                     (const char *)filename);
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
     ParseContentLine(buf,field,value);
     if(strcmp(field,"begin")==0  && strcmp(value,"header")==0) break;
@@ -1336,7 +1354,7 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,"Premature EOF in file %s "
                     "(missing segment header end mark)",
                     (const char *)filename);
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
     ParseContentLine(buf,field,value);
     if(strcmp(field,"end")==0 && strcmp(value,"header")==0) break;
@@ -1346,7 +1364,7 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,
         "Incomplete or invalid segment header in file %s; Skipping",
         (const char *)filename);
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
   }
 
 #ifdef OLD_CODE
@@ -1360,25 +1378,25 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
     if(ReadLine(buf)!=0) {
       ClassMessage(STDDOC,"Premature EOF in file %s (no data section found)",
                     (const char *)filename);
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
     ParseContentLine(buf,field,value);
     if(strcmp(field,"begin")==0) {
       if(strcmp(value,"datatext")==0) {
         // ASCII data
-        datastyle=vf_oascii;
+        datastyle=Vf_OvfDataStyle::vf_oascii;
         datastylestring="datatext";
         break;
       }
       if(strcmp(value,"databinary4")==0) {
         // 4-byte binary
-        datastyle=vf_obin4;
+        datastyle=Vf_OvfDataStyle::vf_obin4;
         datastylestring="databinary4";
         break;
       }
       if(strcmp(value,"databinary8")==0) {
         // 8-byte binary
-        datastyle=vf_obin8;
+        datastyle=Vf_OvfDataStyle::vf_obin8;
         datastylestring="databinary8";
         break;
       }
@@ -1390,14 +1408,14 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
   // expand to include all data points.  See "Rectangular grid"
   // initialization section below.)
   Nb_BoundingBox<OC_REAL8> total_range;
-  Nb_Vec3<OC_REAL8> corner1(OC_REAL8(ovfseghead.xmin),OC_REAL8(ovfseghead.ymin),
-                         OC_REAL8(ovfseghead.zmin));
-  Nb_Vec3<OC_REAL8> corner2(OC_REAL8(ovfseghead.xmax),OC_REAL8(ovfseghead.ymax),
-                         OC_REAL8(ovfseghead.zmax));
+  Nb_Vec3<OC_REAL8> corner1(OC_REAL8(ovfseghead.xmin),
+                      OC_REAL8(ovfseghead.ymin),OC_REAL8(ovfseghead.zmin));
+  Nb_Vec3<OC_REAL8> corner2(OC_REAL8(ovfseghead.xmax),
+                      OC_REAL8(ovfseghead.ymax),OC_REAL8(ovfseghead.zmax));
   total_range.SortAndSet(corner1,corner2);
 
   if(ovfseghead.bdryline_bool) {
-    for(Nb_Vec3<OC_REAL8> *vptr=ovfseghead.bdryline.GetFirst();vptr!=NULL;
+    for(Nb_Vec3<OC_REAL8> *vptr=ovfseghead.bdryline.GetFirst();vptr!=nullptr;
         vptr=ovfseghead.bdryline.GetNext()) {
       total_range.ExpandWith(*vptr);
     }
@@ -1411,78 +1429,116 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
   // now in case we find something gets broken. -mjd, 15-Mar-2007
 #if 0
   double norm=1.0;
-  if(ovfseghead.fileversion == vf_ovf_10) {
+  if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_10) {
     // valuerangemaxmag not supported in OVF 2.0
     norm=ovfseghead.valuerangemaxmag;
     if(norm>OC_SQRT_REAL8_EPSILON) norm=1./norm;
   }
 #else
-  const double norm = 1.0;
+  constexpr double norm = 1.0;
 #endif
 
-  // Value units and multiplier.  In OVF 2.0, value units
-  // is a list and value multiplier is not supported.  Also,
-  // value labels in OVF 2.0 are not supported in OVF 1.0.
-  // So, ignore valuelabels_list and kludge the others.
-  const char* valunit = "";
-  if(ovfseghead.valueunit_bool) {
-    valunit = (const char *)ovfseghead.valueunit;
-  } else if(ovfseghead.valueunits_list_bool) {
-    // Vf_Mesh only supports one valueunits string,
-    // so punt and just take the first one.
-    Nb_List_Index< Nb_DString > key;
-    valunit
-      = ovfseghead.valueunits_list.GetFirst(key)->GetStr();
+  // OVF 2.0 files should set ovfseghead.valuedim. Older
+  // versions the value dimension is always 3.
+  const size_t filevaldim
+    = (ovfseghead.valuedim_bool ? (size_t)ovfseghead.valuedim : 3);
+
+  // Value units, labels, and multiplier. In OVF 2.0, value units is a
+  // list and value multiplier is not supported. Also, value labels in
+  // OVF 2.0 are not supported in OVF 1.0. So, workaround as best one
+  // can.
+  std::vector<std::string> valueunits_vec;
+  if(ovfseghead.valueunits_list_bool) {
+    for(auto id_ptr=ovfseghead.valueunits_list.GetFirst();
+        id_ptr!=nullptr;
+        id_ptr=ovfseghead.valueunits_list.GetNext()) {
+      valueunits_vec.push_back(std::string(id_ptr->GetStr()));
+    }
+    // valueunits_vec.size() is suppose to have length filevaldim.  We
+    // might want to throw a warning or error if not, but for now just
+    // paper over it.
+    valueunits_vec.resize(filevaldim,std::string(""));
+  } else if(ovfseghead.valueunit_bool) {
+    std::string valunit = ovfseghead.valueunit.GetStr();
+    for(size_t i=0; i<filevaldim; ++i) {
+      valueunits_vec.push_back(valunit);
+    }
+  } else {
+    for(size_t i=0; i<filevaldim; ++i) {
+      valueunits_vec.push_back("");
+    }
   }
+
+  std::vector<std::string> valuelabels_vec;
+  if(ovfseghead.valuelabels_list_bool) {
+    for(auto id_ptr=ovfseghead.valuelabels_list.GetFirst();
+        id_ptr!=nullptr;
+        id_ptr=ovfseghead.valuelabels_list.GetNext()) {
+      valuelabels_vec.push_back(std::string(id_ptr->GetStr()));
+    }
+    // As with valueunits_vec, if valuelabels_list is set
+    // it should have filevaldim elements.
+  }
+  valuelabels_vec.resize(filevaldim,std::string(""));
+
   OC_REAL8 valmult = 1.0;
   if(ovfseghead.valuemultiplier_bool) {
     valmult = ovfseghead.valuemultiplier;
   }
-  valmult /= norm;
+  // valmult /= norm;
+  static_assert(norm == 1.0, "Value normalization code disabled" );
 
   // Initialize mesh
-  Vf_GridVec3f *mesh_rect=NULL;
-  Vf_GeneralMesh3f *mesh_irreg=NULL;
-  Vf_Mesh *mesh=NULL;
-  if(ovfseghead.meshtype!=vf_oshmt_irregular) {
+  std::unique_ptr< Vf_Mesh<OC_REAL8> > mesh;
+
+  if(ovfseghead.meshtype!=Vf_OvfSegmentHeadMeshType::vf_oshmt_irregular) {
     // Rectangular grid
-    Nb_Vec3<OC_REAL8> basept(OC_REAL8(ovfseghead.xbase),
-                             OC_REAL8(ovfseghead.ybase),
-                             OC_REAL8(ovfseghead.zbase));
-    Nb_Vec3<OC_REAL8> lastpt(OC_REAL8((ovfseghead.xnodes-1)*ovfseghead.xstepsize),
-                          OC_REAL8((ovfseghead.ynodes-1)*ovfseghead.ystepsize),
-                          OC_REAL8((ovfseghead.znodes-1)*ovfseghead.zstepsize));
+    Nb_Vec3<OC_REAL8> basept
+      (OC_REAL8(ovfseghead.xbase),
+       OC_REAL8(ovfseghead.ybase),
+       OC_REAL8(ovfseghead.zbase));
+    Nb_Vec3<OC_REAL8> lastpt
+      (OC_REAL8((ovfseghead.xnodes-1)*ovfseghead.xstepsize),
+       OC_REAL8((ovfseghead.ynodes-1)*ovfseghead.ystepsize),
+       OC_REAL8((ovfseghead.znodes-1)*ovfseghead.zstepsize));
     lastpt+=basept;
     total_range.ExpandWith(basept); // Expand to include all datapoints.
     total_range.ExpandWith(lastpt);
     Nb_BoundingBox<OC_REAL8> data_range; data_range.SortAndSet(basept,lastpt);
 
     Nb_Vec3<OC_REAL8> gridstep(OC_REAL8(ovfseghead.xstepsize),
-                            OC_REAL8(ovfseghead.ystepsize),
-                            OC_REAL8(ovfseghead.zstepsize));
+                               OC_REAL8(ovfseghead.ystepsize),
+                               OC_REAL8(ovfseghead.zstepsize));
 
-    Nb_List< Nb_Vec3<OC_REAL8> > *bdryptr=NULL;
+    Nb_List< Nb_Vec3<OC_REAL8> > *bdryptr=nullptr;
     if(ovfseghead.bdryline_bool) {
       bdryptr= &ovfseghead.bdryline;
     }
 
-    mesh_rect=new Vf_GridVec3f((const char *)filename,
-                               (const char *)ovfseghead.title,
-                               (const char *)ovfseghead.desc,
-                               (const char *)ovfseghead.meshunit,
-                               valunit,valmult,
-                               ovfseghead.xnodes,
-                               ovfseghead.ynodes,ovfseghead.znodes,
-                               basept,gridstep,
-                               data_range,total_range,bdryptr);
-    mesh=mesh_rect;
+    mesh = std::make_unique< Vf_GridVec<OC_REAL8> >
+      (filevaldim,
+       (const char *)filename,
+       (const char *)ovfseghead.title,
+       (const char *)ovfseghead.desc,
+       (const char *)ovfseghead.meshunit,
+       valueunits_vec, valuelabels_vec, valmult,
+       ovfseghead.xnodes, ovfseghead.ynodes, ovfseghead.znodes,
+       basept, gridstep,
+       data_range, total_range,bdryptr);
+
   } else {
     // Irregular grid
-    mesh_irreg=new Vf_GeneralMesh3f((const char *)filename,
-                                    (const char *)ovfseghead.title,
-                                    (const char *)ovfseghead.desc,
-                                    (const char *)ovfseghead.meshunit,
-                                    valunit,valmult);
+    mesh = std::make_unique< Vf_GeneralMesh<OC_REAL8> >
+      (filevaldim,
+       (const char *)filename,(const char *)ovfseghead.title,
+       (const char *)ovfseghead.desc,
+       (const char *)ovfseghead.meshunit,
+       valueunits_vec,valuelabels_vec,valmult);
+
+    // mesh_irreg is for temporary use only; ownership remains with mesh
+    Vf_GeneralMesh<OC_REAL8>* mesh_irreg
+      = dynamic_cast< Vf_GeneralMesh<OC_REAL8>* >(mesh.get());
+
     if(ovfseghead.bdryline_bool) {
       mesh_irreg->SetBoundaryList(ovfseghead.bdryline);
     }
@@ -1497,13 +1553,13 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       else                           step.z=OC_REAL8(ovfseghead.zstepsize);
       mesh_irreg->SetStepHints(step);
     }
-    mesh=mesh_irreg;
+    // mesh_irreg goes out of scope; ownership remains with mesh
   }
 
   // If binary data, verify check value
-  if(datastyle == vf_obin4) {
+  if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     OC_REAL4 test=OC_REAL4(0.);
-    if(ovfseghead.fileversion == vf_ovf_20) {
+    if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
       Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,&test,1);
     } else {
       Vf_OvfFileFormatSpecs::ReadBinary(infile,&test,1);
@@ -1512,15 +1568,14 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,
             "Invalid data block check value in file %s; Wrong byte order?",
                     (const char *)filename);
-      delete mesh;
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
   }
-  else if(datastyle == vf_obin8) {
+  else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     OC_REAL8 test;
     // OVF 2.0 files write binary blocks in LSB (little endian) order.
     // The older formats use MSB (big endian).
-    if(ovfseghead.fileversion == vf_ovf_20) {
+    if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
       Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,&test,1);
     } else {
       Vf_OvfFileFormatSpecs::ReadBinary(infile,&test,1);
@@ -1529,126 +1584,70 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,
             "Invalid data block check value in file %s; Wrong byte order?",
                     (const char *)filename);
-      delete mesh;
-      return new Vf_EmptyMesh();
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
   }
 
   // Read data
-  int filevaldim = 3;  // Dimension of values in input file.
-  if(ovfseghead.valuedim_bool) {
-    filevaldim = ovfseghead.valuedim;
-  }
-  /// Vf_Mesh values are always three dimensional.  Therefore,
-  /// support for filevaldim != 3 is a kludge.  If filevaldim>3,
-  /// then we fill .x, .y, .z in order with the first three value
-  /// indexes from the file, and drop the remainder.  If we wanted,
-  /// this could be modified to allow the user to specify which
-  /// value indexes to keep.  If filevaldim<3, then we fill the
-  /// Vf_Mesh value output in the same .x, .y, .z order, but set
-  /// unfilled indexes to 0.0.  This too could be generalized, if
-  /// desired.
-  if(ovfseghead.meshtype!=vf_oshmt_irregular) {
+  // Note: Legacy code assumed Vf_Mesh values were always
+  //       three dimensional, so watch carefully for value
+  //       dimension assumptions and issues.
+  if(ovfseghead.meshtype!=Vf_OvfSegmentHeadMeshType::vf_oshmt_irregular) {
     // Rectangular grid
+
+    // mesh_rect is for temporary use only; ownership remains with mesh
+    Vf_GridVec<OC_REAL8>* mesh_rect
+      = dynamic_cast< Vf_GridVec<OC_REAL8>* >(mesh.get());
+
     OC_INDEX i,j,k;
-    Nb_Vec3<OC_REAL8> data;
-    OC_REAL8m baddata; // For debugging
-    int baddata_flag=0;
+    std::vector<OC_REAL8> data(filevaldim);
     for(k=0;k<ovfseghead.znodes;k++) {
       for(j=0;j<ovfseghead.ynodes;j++) {
         for(i=0;i<ovfseghead.xnodes;i++) {
-          // Read one entry
-          int float_error=0;
-          if(ovfseghead.fileversion == vf_ovf_20) {
-            float_error = ReadVec3fFromLSB(datastyle,filevaldim,data,&baddata);
-          } else {
-            float_error = ReadVec3f(datastyle,filevaldim,data,&baddata);
+          OC_INT4m float_error = 0;
+          float_error = ReadVecN(datastyle,ovfseghead.fileversion,data);
+          if(float_error != 0) {
+            std::string warnmsg = "Error reading file "
+              + filename.GetStdString() + " at index ("
+              + std::to_string(i) + "," + std::to_string(j) + ","
+              + std::to_string(k) + ")"
+              + ", Error code " + std::to_string(float_error);
+            ClassMessage(STDDOC,warnmsg.c_str());
+            // mesh automatically deletes on return
+            return new Vf_EmptyMesh<OC_REAL8>();
           }
-          if(float_error == 0) {
-            data*=norm; // Normalize data
-          } else if(float_error == 1) {
-            ClassMessage(STDDOC,"Premature EOF in file %s"
-                         " in data section",
-                         (const char *)filename);
-            delete mesh;
-            return new Vf_EmptyMesh();
-          } else { // float_error == 2
-            if(!baddata_flag) {
-              baddata_flag = 1; // Don't dump more than one bad data
-                               /// error message.
-              if(datastyle == vf_obin8) {
-                unsigned char* cptr=(unsigned char*)(&baddata);
-                fprintf(stderr,"Bad data at index (%ld,%ld,%ld)\n",
-                        long(i),long(j),long(k));
-                fprintf(stderr,"   Bit pattern: "
-                        "0x%02X%02X%02X%02X%02X%02X%02X%02X\n",
-                        cptr[0],cptr[1],cptr[2],cptr[3],
-                        cptr[4],cptr[5],cptr[6],cptr[7]);
-                fprintf(stderr,"      FP value: %g\n",
-                        static_cast<double>(baddata));
-              }
-              ClassMessage(STDDOC,
-                           "Invalid floating point data detected"
-                           " in file %s, at index (%d,%d,%d)",
-                           (const char *)filename,i,j,k);
-              if(baddata_status==0) {
-                delete mesh;
-                return new Vf_EmptyMesh();
-              } else {
-                *baddata_status=1;
-              }
-            }
-          }
-          (*mesh_rect)(i,j,k)=data;
+          // NB: "norm" operation disabled. If normalization or other
+          // arithmetic operations are needed, data might be changed
+          // into a Vf_GridVec::GridVal type.
+          static_assert(norm == 1.0, "Value normalization code disabled" );
+          mesh_rect->SetNodeValue(i,j,k,data);
         }  // for-i
       } // for-j
     } // for-k
+
   } else {
     // Irregular grid
+
+    // mesh_irreg is for temporary use only; ownership remains with mesh
+    Vf_GeneralMesh<OC_REAL8>* mesh_irreg
+      = dynamic_cast< Vf_GeneralMesh<OC_REAL8>* >(mesh.get());
+
     OC_INDEX i;
-    Nb_LocatedVector<OC_REAL8> lv;
-    int baddata_flag=0;
+    std::vector<OC_REAL8> data(3+filevaldim);
     for(i=0;i<ovfseghead.pointcount;i++) {
       // Read one entry.  Note that location dimension is always 3
-      int float_error_loc = 0, float_error_val = 0;
-      OC_REAL8m baddata_loc, baddata_val;
-      if(ovfseghead.fileversion == vf_ovf_20) {
-        float_error_loc = ReadVec3fFromLSB(datastyle,3,lv.location,
-                                           &baddata_loc);
-        float_error_val = ReadVec3fFromLSB(datastyle,filevaldim,
-                                           lv.value,&baddata_val);
-      } else {
-        float_error_loc = ReadVec3f(datastyle,3,lv.location,
-                                    &baddata_loc);
-        float_error_val = ReadVec3f(datastyle,filevaldim,
-                                    lv.value,&baddata_val);
+      OC_INT4m float_error = 0;
+      float_error = ReadVecN(datastyle,ovfseghead.fileversion,data);
+      if(float_error != 0) {
+        std::string warnmsg = "Error reading file "
+          + filename.GetStdString() + " at index " + std::to_string(i);
+        ClassMessage(STDDOC,warnmsg.c_str());
+        // mesh automatically deletes on return
+        return new Vf_EmptyMesh<OC_REAL8>();
       }
-      if(float_error_val==0) {
-        lv.value*=norm; // Normalize data.
-      }
-      if(float_error_loc!=0 || float_error_val!=0) {
-        // Error detected
-        if(float_error_loc == 1 || float_error_val == 1) {
-          ClassMessage(STDDOC,"Premature EOF in file %s in data section",
-                       (const char *)filename);
-          delete mesh;
-          return new Vf_EmptyMesh();
-        }
-        if(baddata_flag == 0) {
-          // Only report first baddata instance
-          baddata_flag = 1;
-          ClassMessage(STDDOC,
-                       "Invalid floating point data detected in file %s",
-                       (const char *)filename);
-          if(baddata_status==0) {
-            delete mesh;
-            return new Vf_EmptyMesh();
-          } else {
-            *baddata_status=1;
-          }
-        }
-      }
-      mesh_irreg->AddPoint(lv);
+      // NB: "norm" operation disabled. Adjust if needed.
+      static_assert(norm == 1.0, "Value normalization code disabled" );
+      mesh_irreg->AddPoint(data);
     }
     mesh_irreg->SortPoints();
   }
@@ -1661,15 +1660,15 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
     if(feof(infile)) {
       ClassMessage(STDDOC,"Premature EOF in file %s (no data end marker)",
                    (const char *)filename);
-      delete mesh;
-      return new Vf_EmptyMesh();
+      // mesh automatically deletes on return
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
     if(ferror(infile)) {
       ClassMessage(STDDOC,
                    "Error detected in file %s (looking for data end marker)",
                    (const char *)filename);
-      delete mesh;
-      return new Vf_EmptyMesh();
+      // mesh automatically deletes on return
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
 
     if(isspace(ch)) continue; // Skip blank
@@ -1679,8 +1678,8 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
       ClassMessage(STDDOC,"Error in file %s:"
                    " Binary data (%02X) detected past end of data block",
                    (const char *)filename,ch);
-      delete mesh;
-      return new Vf_EmptyMesh();
+      // mesh automatically deletes on return
+      return new Vf_EmptyMesh<OC_REAL8>();
     }
 
     // Otherwise, we have a non-space character.  Save in endmark
@@ -1694,8 +1693,8 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
   if(ReadLine(tempbuf)!=0) {
     ClassMessage(STDDOC,"Premature EOF in file %s (no data end marker)",
                  (const char *)filename);
-    delete mesh;
-    return new Vf_EmptyMesh();
+    // mesh automatically deletes on return
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
   buf=endmark;
   buf.Append(tempbuf);
@@ -1705,27 +1704,16 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
     ClassMessage(STDDOC,"Error in file %s:"
                  " Data block too long, or end data marker missing.",
                  (const char *)filename);
-    delete mesh;
-    return new Vf_EmptyMesh();
+    // mesh automatically deletes on return
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
   if(strcmp(value,datastylestring)!=0) {
     ClassMessage(STDDOC,"Data end marker wrong type in file %s "
                  "(->%s<- instead of ->%s<-)",
                  (const char *)filename,
                  (const char *)value,datastylestring);
-    delete mesh;
-    return new Vf_EmptyMesh();
-  }
-
-  // Skip to segment end
-  while(1) {
-    if(ReadLine(buf)!=0) {
-      ClassMessage(STDDOC,"Premature EOF in file %s (no segment end marker)",
-                    (const char *)filename);
-      return mesh;
-    }
-    ParseContentLine(buf,field,value);
-    if(strcmp(field,"end")==0  && strcmp(value,"segment")==0) break;
+    // mesh automatically deletes on return
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
 
   OC_BOOL hints_set = 0;
@@ -1748,10 +1736,22 @@ Vf_Mesh *Vf_OvfFileInput::NewMesh(int* baddata_status)
     mesh->SetMagHints(minhint,maxhint);
   }
 
+  // Skip to segment end
+  while(1) {
+    if(ReadLine(buf)!=0) {
+      ClassMessage(STDDOC,"Premature EOF in file %s (no segment end marker)",
+                    (const char *)filename);
+      break;
+    }
+    ParseContentLine(buf,field,value);
+    if(strcmp(field,"end")==0  && strcmp(value,"segment")==0) break;
+  }
+
   // NOTE: *infile is closed by base destructor
   // (Moreover, there may be additional segments in this file.)
 
-  return mesh;
+  // TODO: Change return to std::unique_ptr with ownership
+  return mesh.release(); // Caller is responsible for deletion
 #undef MEMBERNAME
 }
 
@@ -1776,9 +1776,9 @@ void Vf_OvfFileInput::ReadHeader
                             + std::string(" (file type line missing)")));
   }
   ovfseghead.fileversion = Vf_OvfFileFormatSpecs::GetFileVersion(buf);
-  if(ovfseghead.fileversion == vf_ovf_20) {
+  if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
     ovfseghead.fileversion_bool = 1;
-  } else if(ovfseghead.fileversion == vf_ovf_10) {
+  } else if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_10) {
     ovfseghead.fileversion_bool = 1;
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_OvfFileInput",MEMBERNAME,
@@ -1841,8 +1841,8 @@ void Vf_OvfFileInput::ReadHeader
   // This routine throws an Oc_Exception on error
 #define MEMBERNAME "ReadData"
   Nb_DString buf,field,value;
-  Vf_OvfDataStyle datastyle=vf_oascii;
-  const char *datastylestring=NULL;
+  Vf_OvfDataStyle datastyle=Vf_OvfDataStyle::vf_oascii;
+  const char *datastylestring=nullptr;
 
   const bool do_component_select = (component_select.size()>0 ? true : false );
 
@@ -1860,19 +1860,19 @@ void Vf_OvfFileInput::ReadHeader
     if(strcmp(field,"begin")==0) {
       if(strcmp(value,"datatext")==0) {
         // ASCII data
-        datastyle=vf_oascii;
+        datastyle=Vf_OvfDataStyle::vf_oascii;
         datastylestring="datatext";
         break;
       }
       if(strcmp(value,"databinary4")==0) {
         // 4-byte binary
-        datastyle=vf_obin4;
+        datastyle=Vf_OvfDataStyle::vf_obin4;
         datastylestring="databinary4";
         break;
       }
       if(strcmp(value,"databinary8")==0) {
         // 8-byte binary
-        datastyle=vf_obin8;
+        datastyle=Vf_OvfDataStyle::vf_obin8;
         datastylestring="databinary8";
         break;
       }
@@ -1900,15 +1900,15 @@ void Vf_OvfFileInput::ReadHeader
   }
 #endif // valunit and valmult not used
 
-  int filevaldim = 3;  // Default dimension of values in input file.
+  size_t filevaldim = 3;  // Default dimension of values in input file.
   if(ovfseghead.valuedim_bool) {
     filevaldim = ovfseghead.valuedim;
   }
 
   // If binary data, verify check value
-  if(datastyle == vf_obin4) {
+  if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     OC_REAL4 test=OC_REAL4(0.);
-    if(ovfseghead.fileversion == vf_ovf_20) {
+    if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
       Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,&test,1);
     } else {
       Vf_OvfFileFormatSpecs::ReadBinary(infile,&test,1);
@@ -1919,11 +1919,11 @@ void Vf_OvfFileInput::ReadHeader
                      + filename.GetStdString()
                      + std::string("; Wrong byte order?")));
     }
-  } else if(datastyle == vf_obin8) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     OC_REAL8 test;
     // OVF 2.0 files write binary blocks in LSB (little endian) order.
     // The older formats use MSB (big endian).
-    if(ovfseghead.fileversion == vf_ovf_20) {
+    if(ovfseghead.fileversion == Vf_OvfFileVersion::vf_ovf_20) {
       Vf_OvfFileFormatSpecs::ReadBinaryFromLSB(infile,&test,1);
     } else {
       Vf_OvfFileFormatSpecs::ReadBinary(infile,&test,1);
@@ -1939,7 +1939,7 @@ void Vf_OvfFileInput::ReadHeader
   // Allocate storage
   OC_INDEX file_record_length = 0;
   OC_INDEX point_count = 0;
-  if(ovfseghead.meshtype != vf_oshmt_irregular) {
+  if(ovfseghead.meshtype != Vf_OvfSegmentHeadMeshType::vf_oshmt_irregular) {
     // Rectangular mesh
     file_record_length = filevaldim;
     point_count = ovfseghead.xnodes*ovfseghead.ynodes*ovfseghead.znodes;
@@ -1958,12 +1958,8 @@ void Vf_OvfFileInput::ReadHeader
   data_block.reserve(point_count * output_record_length);
   for(OC_INDEX i=0;i<point_count;++i) {
     // Read one record
-    int float_error=0;
-    if(ovfseghead.fileversion == vf_ovf_20) {
-      float_error = ReadVecNFromLSB(datastyle,record_buffer);
-    } else {
-      float_error = ReadVecN(datastyle,record_buffer);
-    }
+    int float_error
+      = ReadVecN(datastyle,ovfseghead.fileversion,record_buffer);
     if(float_error == 1) {
       OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_OvfFileInput",
                             MEMBERNAME,
@@ -2015,13 +2011,13 @@ void Vf_OvfFileInput::ReadHeader
       const unsigned char uc = static_cast<unsigned char>(ch & 0xFF);
       const char* hexbits = "0123456789abcdef";
       OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_OvfFileInput",
-                            MEMBERNAME,
-                            std::string("Error in file ")
-                            + filename.GetStdString()
-                            + std::string(": Binary data (0x")
-                            + std::string(1,hexbits[uc>>4])
-                            + std::string(1,hexbits[uc & 0x0F])
-                            + std::string(") detected past end of data block")));
+                  MEMBERNAME,
+                  std::string("Error in file ")
+                  + filename.GetStdString()
+                  + std::string(": Binary data (0x")
+                  + std::string(1,hexbits[uc>>4])
+                  + std::string(1,hexbits[uc & 0x0F])
+                  + std::string(") detected past end of data block")));
     }
 
     // Otherwise, we have a non-space character.  Save in endmark
@@ -2097,12 +2093,12 @@ const ClassDoc Vf_OvfFileOutput::class_doc("Vf_OvfFileOutput",
               "Michael J. Donahue (michael.donahue@nist.gov)",
               "1.0.1","5-Oct-1997");
 
-OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh *mesh,
-                                  Tcl_Channel channel,
-                                  Vf_OvfDataStyle datastyle,
-                                  OC_BOOL force_irreg,
-                                  const char *title,
-                                  const char *desc)
+OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh<OC_REAL8> *mesh,
+                                     Tcl_Channel channel,
+                                     Vf_OvfDataStyle datastyle,
+                                     OC_BOOL force_irreg,
+                                     const char *title,
+                                     const char *desc)
 { // Returns -1 if mesh type not supported,
   //          0 on success,
   //         >0 on other error.
@@ -2110,173 +2106,157 @@ OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh *mesh,
   // grid file format (location & value) even if input data lies
   // on a rectangular grid.
 
+  std::stringstream ss;
   enum { mt_rect, mt_irreg } meshtype=mt_rect;
   OC_INDEX xdim=0,ydim=0,zdim=0,pointcount=0;
   Nb_BoundingBox<OC_REAL8> range;
   Nb_List< Nb_Vec3<OC_REAL8> > bdryline;
 
-  if(strcmp(mesh->GetMeshType(),"Vf_GridVec3f")==0) {
+  // Downcast mesh
+  Vf_GridVec<OC_REAL8> *mesh_rect=nullptr;
+  Vf_GeneralMesh<OC_REAL8>* mesh_irreg=nullptr;
+  mesh_rect = dynamic_cast< Vf_GridVec<OC_REAL8>* >(mesh);
+  if(mesh_rect != nullptr) {
     meshtype=mt_rect;
-  } else if(strcmp(mesh->GetMeshType(),"Vf_GeneralMesh3f")==0) {
-    meshtype=mt_irreg;
   } else {
-    // Unsupported mesh type
-    return -1;
+    mesh_irreg = dynamic_cast< Vf_GeneralMesh<OC_REAL8>* >(mesh);
+    if(mesh_irreg != nullptr) {
+      meshtype=mt_irreg;
+    } else {
+      return -1; // Unsupported mesh type
+    }
   }
 
-  // Downcast mesh
-  Vf_GridVec3f *mesh_rect=NULL;
-  Vf_GeneralMesh3f *mesh_irreg=NULL;
   try {
     switch(meshtype) {
     case mt_rect:
-      mesh_rect=(Vf_GridVec3f *)mesh;
       pointcount=mesh_rect->GetSize();
       if(force_irreg) {
-        Nb_FprintfChannel(channel, NULL, 1024,
-                          "# OOMMF: irregular mesh v1.0\n");
+        ss << "# OOMMF: irregular mesh v1.0\n";
       } else {
-        Nb_FprintfChannel(channel, NULL, 1024,
-                          "# OOMMF: rectangular mesh v1.0\n");
+        ss << "# OOMMF: rectangular mesh v1.0\n";
       }
       break;
     case mt_irreg:
     default:  // Safety
-      mesh_irreg=(Vf_GeneralMesh3f *)mesh;
       pointcount=mesh_irreg->GetSize();
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# OOMMF: irregular mesh v1.0\n");
+      ss << "# OOMMF: irregular mesh v1.0\n";
       break;
     }
 
     // Write header
-    Nb_FprintfChannel(channel, NULL, 1024, "# Segment count: 1\n");
-    Nb_FprintfChannel(channel, NULL, 1024, "# Begin: Segment\n");
-    Nb_FprintfChannel(channel, NULL, 1024, "# Begin: Header\n");
-    if(title==NULL) {
-      Nb_FprintfChannel(channel,NULL,1024,"# Title: %s\n",mesh->GetTitle());
+    ss << "# Segment count: 1\n"
+       << "# Begin: Segment\n"
+       << "# Begin: Header\n";
+    if(title==nullptr) {
+      ss << "# Title: " << mesh->GetTitle() << "\n";
     } else {
-      Nb_FprintfChannel(channel,NULL,1024,"# Title: %s\n",title);
+      ss << "# Title: " << title << "\n";
     }
-    if(desc==NULL) desc=mesh->GetDescription();
-    if(desc==NULL || desc[0]=='\0') {
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# Desc: Ovf file created by class %s v%s (%s)\n",
-                        class_doc.classname,class_doc.revision,
-                        class_doc.revdate);
+    if(desc==nullptr) desc=mesh->GetDescription();
+    if(desc==nullptr || desc[0]=='\0') {
+      ss << "# Desc: Ovf file created by class << class_doc.classname"
+         << "v" << class_doc.revision
+         << " ("<< class_doc.revdate << ")\n";
     } else {
       // Print out description, breaking at newlines as necessary.
-      const char *cptr1,*cptr2;
-      cptr1=desc;
-      while((cptr2=strchr(cptr1,'\n'))!=NULL) {
-        Nb_FprintfChannel(channel, NULL, 1024,
-                          "# Desc: %.*s\n",(int)(cptr2-cptr1),cptr1);
-        cptr1=cptr2+1;
-      }
-      if(*cptr1!='\0') {
-        Nb_FprintfChannel(channel, NULL, 1024, "# Desc: %s\n",cptr1);
-      }
+      constexpr int desc_size_limit = 10000;
+      /// Safety: Arbitrary limit to description field size. Adjust as
+      /// necessary.
+      int desc_size = 0;
+      ss << "# Desc: ";
+      const char* cptr = desc;
+      do {
+        if(*cptr == '\n') {
+          ss << "\n# Desc: ";
+        } else {
+          ss << *cptr;
+        }
+      } while(*(++cptr) != '\0' && ++desc_size < desc_size_limit);
+      ss << std::endl;
     }
 
+    ss << std::setprecision(17)
+       << std::defaultfloat;
     if(meshtype==mt_rect && !force_irreg) {
       Nb_Vec3<OC_REAL8> basept=mesh_rect->GetBasePoint();
       Nb_Vec3<OC_REAL8> gridstep=mesh_rect->GetGridStep();
-      mesh_rect->GetDimens(xdim,ydim,zdim);
-      Nb_FprintfChannel(channel, NULL, 1024, "# meshtype: rectangular\n");
+      mesh_rect->GetSpatialDimensions(xdim,ydim,zdim);
+      ss << "# meshtype: rectangular\n";
       const char *mu=mesh->GetMeshUnit();
-      if(mu!=NULL && mu[0]!='\0') {
-        Nb_FprintfChannel(channel, NULL, 1024, "# meshunit: %s\n",mu);
+      if(mu!=nullptr && mu[0]!='\0') {
+        ss << "# meshunit: " << mu;
       } else {
-        Nb_FprintfChannel(channel, NULL, 1024, "# meshunit: unknown\n");
+        ss << "# meshunit: unknown";
       }
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# xbase: %.17g\n# ybase: %.17g\n# zbase: %.17g\n",
-                        static_cast<double>(basept.x),
-                        static_cast<double>(basept.y),
-                        static_cast<double>(basept.z));
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# xstepsize: %.17g\n# ystepsize: %.17g\n"
-                        "# zstepsize: %.17g\n",
-                        static_cast<double>(gridstep.x),
-                        static_cast<double>(gridstep.y),
-                        static_cast<double>(gridstep.z));
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# xnodes: %ld\n# ynodes: %ld\n# znodes: %ld\n",
-                        long(xdim),long(ydim),long(zdim));
+      ss << "\n# xbase: " << basept.x
+         << "\n# ybase: " << basept.y
+         << "\n# zbase: " << basept.z
+         << "\n# xstepsize: " << gridstep.x
+         << "\n# ystepsize: " << gridstep.y
+         << "\n# zstepsize: " << gridstep.z
+         << "\n# xnodes: " << xdim
+         << "\n# ynodes: " << ydim
+         << "\n# znodes: " << zdim;
     } else {
       Nb_Vec3<OC_REAL8> stephints;
       if(meshtype==mt_irreg)   stephints=mesh_irreg->GetStepHints();
       else if(meshtype==mt_rect) stephints=mesh_rect->GetGridStep();
-      Nb_FprintfChannel(channel, NULL, 1024, "# meshtype: irregular\n");
+      ss << "# meshtype: irregular\n";
       const char *mu=mesh->GetMeshUnit();
-      if(mu!=NULL && mu[0]!='\0') {
-        Nb_FprintfChannel(channel, NULL, 1024, "# meshunit: %s\n",mu);
+      if(mu!=nullptr && mu[0]!='\0') {
+        ss << "# meshunit: " << mu;
       } else {
-        Nb_FprintfChannel(channel, NULL, 1024, "# meshunit: unknown\n");
+        ss << "# meshunit: unknown";
       }
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# pointcount: %ld\n",long(pointcount));
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# xstepsize: %.17g\n# ystepsize: %.17g\n"
-                        "# zstepsize: %.17g\n",
-                        static_cast<double>(stephints.x),
-                        static_cast<double>(stephints.y),
-                        static_cast<double>(stephints.z));
+      ss << "\n# pointcount: " << pointcount
+         << "\n# xstepsize: " << stephints.x
+         << "\n# ystepsize: " << stephints.y
+         << "\n# zstepsize: " << stephints.z;
     }
 
-    mesh->GetPreciseRange(range);
-    mesh->GetPreciseBoundaryList(bdryline);
+    mesh->GetRange(range);
+    mesh->GetBoundaryList(bdryline);
 
     Nb_Vec3<OC_REAL8> minpt,maxpt;
     range.GetExtremes(minpt,maxpt);
-    Nb_FprintfChannel(channel, NULL, 1024,
-                      "# xmin: %.17g\n# ymin: %.17g\n# zmin: %.17g\n",
-                      static_cast<double>(minpt.x),
-                      static_cast<double>(minpt.y),
-                      static_cast<double>(minpt.z));
-    Nb_FprintfChannel(channel, NULL, 1024,
-                      "# xmax: %.17g\n# ymax: %.17g\n# zmax: %.17g\n",
-                      static_cast<double>(maxpt.x),
-                      static_cast<double>(maxpt.y),
-                      static_cast<double>(maxpt.z));
+    ss << "\n# xmin: " << minpt.x
+       << "\n# ymin: " << minpt.y
+       << "\n# zmin: " << minpt.z
+       << "\n# xmax: " << maxpt.x
+       << "\n# ymax: " << maxpt.y
+       << "\n# zmax: " << maxpt.z;
 
     if(!mesh->IsBoundaryFromData()) {
-      Nb_FprintfChannel(channel, NULL, 1024, "# boundary:");
+      ss << "\n# boundary: ";
       for(Nb_Vec3<OC_REAL8> *v=bdryline.GetFirst();
-          v!=NULL;v=bdryline.GetNext()) {
-        Nb_FprintfChannel(channel, NULL, 1024,
-                          " %.17g %.17g %.17g",
-                          static_cast<double>(v->x),
-                          static_cast<double>(v->y),
-                          static_cast<double>(v->z));
+          v!=nullptr;v=bdryline.GetNext()) {
+        ss << " " << v->x << " " << v->y << " " << v->z;
       }
-      Nb_FprintfChannel(channel, NULL, 1024, "\n");
     }
 
-    Nb_FprintfChannel(channel, NULL, 1024,
-                      "# valueunit: %s\n",mesh->GetValueUnit());
-    Nb_FprintfChannel(channel, NULL, 1024,
-                      "# valuemultiplier: %.17g\n",
-                      static_cast<double>(mesh->GetValueMultiplier()));
+    // Note: OVF 1.x files allow only a single valueunit value
+    std::vector<std::string> valueunits = mesh->GetValueUnits();
+    const char* vu = (valueunits.size()>0 ? valueunits[0].c_str() : "");
+    ss << "\n# valueunit: " << vu
+       << "\n# valuemultiplier: " << mesh->GetValueMultiplier();
 
     OC_REAL8m minmaghint,maxmaghint;
     mesh->GetMagHints(minmaghint,maxmaghint);
     OC_REAL8m magscaling = mesh->GetValueMultiplier();
     if(magscaling>=1. || maxmaghint<DBL_MAX*magscaling) {
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# ValueRangeMinMag: %.17g\n",
-                        static_cast<double>(minmaghint/magscaling));
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# ValueRangeMaxMag: %.17g\n",
-                        static_cast<double>(maxmaghint/magscaling));
+      ss << "\n# ValueRangeMinMag: " << minmaghint/magscaling
+         << "\n# ValueRangeMaxMag: " << maxmaghint/magscaling;
     } else {
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# ValueRangeMinMag: %.17g\n",1e-8);
-      Nb_FprintfChannel(channel, NULL, 1024,
-                        "# ValueRangeMaxMag: %.17g\n",1.);
+      ss << "\n# ValueRangeMinMag: " << 1e-8
+         << "\n# ValueRangeMaxMag: " << 1.;
     }
 
-    Nb_FprintfChannel(channel, NULL, 1024, "# End: Header\n");
+    ss << "\n# End: Header\n";
+    Tcl_WriteChars(channel,ss.str().c_str(),
+                   static_cast<int>(ss.str().size()));
+    ss.str(""); // Clear buffer
+
   } catch(...) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_OvfFileOutput","WriteMesh",
                           "Error writing OVF file header; disk full?"));
@@ -2284,60 +2264,72 @@ OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh *mesh,
 
   try {
     // Write data header
-    if(datastyle==vf_obin4) {
+    if(datastyle==Vf_OvfDataStyle::vf_obin4) {
       OC_REAL4 check;
       Vf_OvfFileFormatSpecs::GetCheckValue(check);
-      Nb_FprintfChannel(channel, NULL, 1024, "# Begin: Data Binary 4\n");
+      Tcl_WriteChars(channel, "# Begin: Data Binary 4\n", -1);
       if(Vf_OvfFileFormatSpecs::WriteBinary(channel,&check,1)) {
         throw 1; // Dummy throw; real exception thrown in catch(...) block.
       }
-    } else if(datastyle==vf_obin8) {
+    } else if(datastyle==Vf_OvfDataStyle::vf_obin8) {
       OC_REAL8 check;
       Vf_OvfFileFormatSpecs::GetCheckValue(check);
-      Nb_FprintfChannel(channel, NULL, 1024, "# Begin: Data Binary 8\n");
+      Tcl_WriteChars(channel, "# Begin: Data Binary 8\n", -1);
       if(Vf_OvfFileFormatSpecs::WriteBinary(channel,&check,1)) {
         throw 1; // Dummy throw; real exception thrown in catch(...) block.
       }
-    } else if(datastyle==vf_oascii) {
-      Nb_FprintfChannel(channel, NULL, 1024, "# Begin: Data Text\n");
+    } else if(datastyle==Vf_OvfDataStyle::vf_oascii) {
+      Tcl_WriteChars(channel, "# Begin: Data Text\n", -1);
     }
 
     // Write data
+    ss << std::showpoint; // Older versions of OOMMF used "%# .17g"
+    /// as the data block format spec in OVF 1. Stream settings
+    /// std::defaultfloat plus std::setprecision(17) mimic "%.17g", and
+    /// std::showpoint keeps trailing zeros like "%#.17g", but there
+    /// doesn't appear to be a stream equivalent for inserting a leading
+    /// space on positive values (i.e., the space in "%# .17g"). So the
+    /// output from older versions of OOMMF will be slightly different.
     if(meshtype==mt_rect && !force_irreg) {
       // Regular mesh
       OC_INDEX i,j,k;
-      Nb_Vec3<OC_REAL8> *v;
       for(k=0;k<zdim;k++) for(j=0;j<ydim;j++) for(i=0;i<xdim;i++) {
-        v=&(mesh_rect->GridVec(i,j,k));
-        if(datastyle==vf_obin4) {
+        // Note: Arbitrary ValDim support provided by FetchThree(),
+        // which expands or truncates as necessary to produce
+        // exactly three values from the import mesh. (Note that the
+        // OVF 1.x formats support 3-dimensional values only.)
+        Nb_Vec3<OC_REAL8> v  = mesh_rect->FetchThree(i,j,k);
+        if(datastyle==Vf_OvfDataStyle::vf_obin4) {
           OC_REAL4 buf[3];
-          buf[0]=static_cast<OC_REAL4>(v->x);
-          buf[1]=static_cast<OC_REAL4>(v->y);
-          buf[2]=static_cast<OC_REAL4>(v->z);
+          buf[0]=static_cast<OC_REAL4>(v.x);
+          buf[1]=static_cast<OC_REAL4>(v.y);
+          buf[2]=static_cast<OC_REAL4>(v.z);
           if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,3)) {
             throw 1; // Dummy throw
           }
-        } else if(datastyle==vf_obin8) {
-          OC_REAL8 buf[6];
-          buf[0]=v->x; buf[1]=v->y; buf[2]=v->z;
-          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,3)) {
+        } else if(datastyle==Vf_OvfDataStyle::vf_obin8) {
+          std::array<OC_REAL8,3> vtmp = v.CopyArray();
+          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,vtmp.data(),3)) {
             throw 1; // Dummy throw
           }
-        } else if(datastyle==vf_oascii) {
-          Nb_FprintfChannel(channel, NULL, 1024,
-                            "%# .17g %# .17g %# .17g\n",
-                            static_cast<double>(v->x),
-                            static_cast<double>(v->y),
-                            static_cast<double>(v->z));
+        } else if(datastyle==Vf_OvfDataStyle::vf_oascii) {
+          ss << v.x << " " << v.y << " " << v.z << "\n";
+          Tcl_WriteChars(channel,ss.str().c_str(),
+                         static_cast<int>(ss.str().size()));
+          ss.str("");
         }
       }
     } else {
       // Irregular mesh
       Nb_LocatedVector<OC_REAL8> lv;
-      Vf_Mesh_Index* key;
+      std::unique_ptr<Vf_Mesh_Index> key;
       for(OC_INDEX index_code=mesh->GetFirstPt(key,lv);index_code;
           index_code=mesh->GetNextPt(key,lv)) {
-        if(datastyle==vf_obin4) {
+        // Note: The Get{First,Last}Pt interface provides arbitrary
+        // ValDim support by expanding or truncating the mesh values to
+        // exactly 3 dimensions. (OVF 1.x formats support 3-dimensional
+        // values only.)
+        if(datastyle==Vf_OvfDataStyle::vf_obin4) {
           OC_REAL4 buf[6];
           buf[0] = OC_REAL4(lv.location.x);
           buf[1] = OC_REAL4(lv.location.y);
@@ -2348,7 +2340,7 @@ OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh *mesh,
           if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,6)) {
             throw 1; // Dummy throw
           }
-        } else if(datastyle==vf_obin8) {
+        } else if(datastyle==Vf_OvfDataStyle::vf_obin8) {
           OC_REAL8 buf[6];
           buf[0] = lv.location.x;
           buf[1] = lv.location.y;
@@ -2359,29 +2351,29 @@ OC_INT4m Vf_OvfFileOutput::WriteMesh(Vf_Mesh *mesh,
           if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,6)) {
             throw 1; // Dummy throw
           }
-        } else if(datastyle==vf_oascii) {
-          Nb_FprintfChannel(channel, NULL, 1024,
-             "%# .17g %# .17g %# .17g %# .17g %# .17g %# .17g\n",
-             static_cast<double>(lv.location.x),
-             static_cast<double>(lv.location.y),
-             static_cast<double>(lv.location.z),
-             static_cast<double>(lv.value.x),
-             static_cast<double>(lv.value.y),
-             static_cast<double>(lv.value.z));
+        } else if(datastyle==Vf_OvfDataStyle::vf_oascii) {
+          ss << lv.location.x << " "
+                 << lv.location.y << " "
+                 << lv.location.z << " "
+                 << lv.value.x << " "
+                 << lv.value.y << " "
+                 << lv.value.z << "\n";
+          Tcl_WriteChars(channel,ss.str().c_str(),
+                         static_cast<int>(ss.str().size()));
+          ss.str("");
         }
       }
-      delete key;
     }
 
     // Write trailer
-    if(datastyle==vf_obin4) {
-      Nb_FprintfChannel(channel, NULL, 1024, "\n# End: Data Binary 4\n");
-    } else if(datastyle==vf_obin8)  {
-      Nb_FprintfChannel(channel, NULL, 1024, "\n# End: Data Binary 8\n");
-    } else if(datastyle==vf_oascii) {
-      Nb_FprintfChannel(channel, NULL, 1024, "# End: Data Text\n");
+    if(datastyle==Vf_OvfDataStyle::vf_obin4) {
+      Tcl_WriteChars(channel, "\n# End: Data Binary 4\n", -1);
+    } else if(datastyle==Vf_OvfDataStyle::vf_obin8)  {
+      Tcl_WriteChars(channel, "\n# End: Data Binary 8\n", -1);
+    } else if(datastyle==Vf_OvfDataStyle::vf_oascii) {
+      Tcl_WriteChars(channel, "# End: Data Text\n", -1);
     }
-    Nb_FprintfChannel(channel, NULL, 1024, "# End: Segment\n");
+    Tcl_WriteChars(channel, "# End: Segment\n", -1);
   } catch(Oc_Exception& err) {
     Oc_AutoBuf caught_msg; err.ConstructMessage(caught_msg);
     Oc_AutoBuf rethrow_msg = "Error writing OVF file data block: ";
@@ -2403,8 +2395,8 @@ const ClassDoc Vf_VioFileOutput::class_doc("Vf_VioFileOutput",
               "Michael J. Donahue (michael.donahue@nist.gov)",
               "1.0.0","25-Feb-1998");
 
-OC_INT4m Vf_VioFileOutput::WriteMesh(Vf_Mesh *mesh,Tcl_Channel channel,
-                                  const char *desc)
+OC_INT4m Vf_VioFileOutput::WriteMesh(const Vf_Mesh<OC_REAL8> *mesh,
+                                     Tcl_Channel channel,const char *desc)
 { // Returns -1 if mesh type not supported,
   //          0 on success,
   //         >0 on other error.
@@ -2412,17 +2404,18 @@ OC_INT4m Vf_VioFileOutput::WriteMesh(Vf_Mesh *mesh,Tcl_Channel channel,
 
   OC_INDEX i,j,xdim,ydim,zdim;
 
-  if(strcmp(mesh->GetMeshType(),"Vf_GridVec3f")!=0) {
-    // Unsupported mesh type
-    return -1;
+  // Downcast mesh
+  const Vf_GridVec<OC_REAL8>* mesh_rect
+    = dynamic_cast< const Vf_GridVec<OC_REAL8>* >(mesh);
+  if(mesh_rect == nullptr) {
+    return -1; // Unsupported mesh type
   }
 
-  // Downcast mesh
-  Vf_GridVec3f& mesh_rect=(Vf_GridVec3f&)(*mesh);
-  mesh_rect.GetDimens(xdim,ydim,zdim);
+  mesh_rect->GetSpatialDimensions(xdim,ydim,zdim);
   if(zdim!=1) {
-    // Unsupported mesh type
-    return -1;
+    ClassMessage(STDDOC,
+                 "Error: Vio format is 2D spatial only");
+    return -1; // Unsupported mesh type (Vio is 2D spatial only)
   }
 
   // Write header
@@ -2457,16 +2450,18 @@ OC_INT4m Vf_VioFileOutput::WriteMesh(Vf_Mesh *mesh,Tcl_Channel channel,
 
   for(i=0;static_cast<size_t>(i)<sizeof(fh.Reserved);i++) fh.Reserved[i]='\0';
   for(i=0;static_cast<size_t>(i)<sizeof(fh.Note);i++)     fh.Note[i]='\0';
-  if(desc!=NULL) strncpy((char *)fh.Note,desc,sizeof(fh.Note)-1);
+  if(desc!=nullptr) strncpy((char *)fh.Note,desc,sizeof(fh.Note)-1);
 
   if(Nb_WriteChannel(channel,(char *)(&fh),OC_INDEX(sizeof(fh))) != sizeof(fh))
     return 1;
 
   // Write data
+  // NB: Vio is 2D spatial and 3D value. Note the value coordinate
+  //     change.
   OC_REAL8 arr[3];
+  constexpr OC_INDEX bytecount = 3 * sizeof(OC_REAL8);
   for(i=0;i<xdim;i++) for(j=0;j<ydim;j++) {
-    Nb_Vec3<OC_REAL8>& v=mesh_rect(i,j,0);
-    OC_INDEX bytecount = 3 * sizeof(arr[0]);
+    Nb_Vec3<OC_REAL8> v =  mesh_rect->FetchThree(i,j,0);
     arr[0]=v.x; arr[1]=-v.z; arr[2]=v.y;  // Change coord system
     if(Nb_WriteChannel(channel, (char *)arr, bytecount) != bytecount)
       return 1;
@@ -2524,7 +2519,7 @@ OC_BOOL Vf_VioFileInput::IsType(const char *,
 #undef MEMBERNAME
 }
 
-Vf_Mesh *Vf_VioFileInput::NewMesh(int* baddata_status)
+Vf_Mesh<OC_REAL8> *Vf_VioFileInput::NewMesh(int* baddata_status)
 {
 #define MEMBERNAME "NewMesh"
 
@@ -2533,19 +2528,22 @@ Vf_Mesh *Vf_VioFileInput::NewMesh(int* baddata_status)
     *baddata_status = -1;
   }
 
-  Vf_Mesh *newmesh=NewRectGrid();
-  if(newmesh==NULL) newmesh=new Vf_EmptyMesh();
+  Vf_Mesh<OC_REAL8> *newmesh=NewRectGrid();
+  if(newmesh==nullptr) newmesh=new Vf_EmptyMesh<OC_REAL8>();
   return newmesh;
 #undef MEMBERNAME
 }
 
-Vf_GridVec3f *Vf_VioFileInput::NewRectGrid()
+Vf_GridVec<OC_REAL8> *Vf_VioFileInput::NewRectGrid()
 {
 #define MEMBERNAME "NewRectGrid"
   Vf_VioFile viofile;
 
+  // NB: Value dimension for Vio files is always 3
+  constexpr size_t filevaldim = 3;
+
   // Open file and get grid dimensions
-  if(viofile.SetFilePtr(infile)!=0) return NULL;
+  if(viofile.SetFilePtr(infile)!=0) return nullptr;
   OC_INDEX xsize,ysize,zsize;
   viofile.GetDimensions(xsize,ysize,zsize);
   // Set bounding box and boundary list
@@ -2560,18 +2558,20 @@ Vf_GridVec3f *Vf_VioFileInput::NewRectGrid()
                                     OC_REAL8(ysize-0.5),OC_REAL8(zsize-0.5)));
 
   // Initialize mesh
-  Vf_GridVec3f *mesh=new Vf_GridVec3f(filename,filename,"vio file",
-                              NULL,NULL,1.0,xsize,ysize,zsize,
-                              Nb_Vec3<OC_REAL8>(OC_REAL8(0.),
-                                                OC_REAL8(0.),OC_REAL8(0.)),
-                              Nb_Vec3<OC_REAL8>(OC_REAL8(1.),
-                                                OC_REAL8(1.),OC_REAL8(1.)),
-                              data_range,total_range,NULL);
+  std::vector<std::string> dummy(filevaldim,"");
+  std::unique_ptr< Vf_GridVec<OC_REAL8> > mesh =
+    std::make_unique< Vf_GridVec<OC_REAL8> >
+    (filevaldim,filename,filename,"vio file",
+     nullptr,dummy,dummy,1.0,xsize,ysize,zsize,
+     Nb_Vec3<OC_REAL8>(OC_REAL8(0.),
+                       OC_REAL8(0.),OC_REAL8(0.)),
+     Nb_Vec3<OC_REAL8>(OC_REAL8(1.),
+                       OC_REAL8(1.),OC_REAL8(1.)),
+     data_range,total_range,nullptr);
 
   // Fill grid
   if(viofile.FillArray(*mesh)!=0) {
-    delete mesh;
-    return NULL;
+    return nullptr; // mesh auto-destructs on return
   }
 
   // Set hint values from data span
@@ -2581,7 +2581,7 @@ Vf_GridVec3f *Vf_VioFileInput::NewRectGrid()
 
   // NOTE: *infile is closed by base destructor
 
-  return mesh;
+  return mesh.release();
 #undef MEMBERNAME
 }
 
@@ -2640,8 +2640,9 @@ OC_BOOL Vf_SvfFileInput::IsType(const char * test_filename,
   snprintf(cmd,cmdlen,"%s [list %s] [list %s]",
           CheckProcName,test_filename,test_channelName);
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL)
-    FatalError(-1,STDDOC,"Tcl interpretor not initialized");
+  if(interp==nullptr) {
+    throw(Oc_Exception(-1,STDDOC,"Tcl interpretor not initialized"));
+  }
   Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
   int return_code=Tcl_Eval(interp,cmd);
   if(return_code!=TCL_OK) NonFatalError(STDDOC,"Error in Tcl proc %s: %s",
@@ -2654,22 +2655,28 @@ OC_BOOL Vf_SvfFileInput::IsType(const char * test_filename,
 #undef MEMBERNAME
 }
 
-Vf_Mesh *Vf_SvfFileInput::NewMesh(int* baddata_status)
+Vf_Mesh<OC_REAL8> *Vf_SvfFileInput::NewMesh(int* baddata_status)
 {
 #define MEMBERNAME "NewMesh"
+
+  // NB: Value dimension for Svf files is always 3
+  constexpr size_t filevaldim = 3;
 
   // Non-finite floating point status check not supported
   if(baddata_status!=0) {
     *baddata_status = -1;
   }
 
-  // Initialize mesh, using filename as default title
-  mesh=new Vf_GeneralMesh3f(filename,filename);
+  // Initialize mesh, using filename as default title.
+  std::vector<std::string> dummy(filevaldim,"");
+  mesh=new Vf_GeneralMesh<OC_REAL8>(filevaldim,filename,filename,
+                                      "svf file",nullptr,dummy,dummy,1.0);
   mesh->ResetMesh();
 
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL)
-    FatalError(-1,STDDOC,"Tcl interpretor not initialized");
+  if(interp==nullptr) {
+    throw(Oc_Exception(-1,STDDOC,"Tcl interpretor not initialized"));
+  }
 
   // If needed, register Vf_SvfFileInputTA with interpreter.
   Tcl_CmdInfo info;
@@ -2699,7 +2706,7 @@ Vf_Mesh *Vf_SvfFileInput::NewMesh(int* baddata_status)
     Tcl_RestoreInterpState(interp, saved);
     delete[] cmd;
     delete mesh;
-    return new Vf_EmptyMesh();
+    return new Vf_EmptyMesh<OC_REAL8>();
   }
   Tcl_RestoreInterpState(interp, saved);
 
@@ -2708,7 +2715,7 @@ Vf_Mesh *Vf_SvfFileInput::NewMesh(int* baddata_status)
                   (const char *)filename);
     delete[] cmd;
     delete mesh;
-    return new Vf_EmptyMesh();
+    return new Vf_EmptyMesh<OC_REAL8>();
 
   }
   delete[] cmd;
@@ -2719,17 +2726,17 @@ Vf_Mesh *Vf_SvfFileInput::NewMesh(int* baddata_status)
   // so adjust its z-value to be in the middle of the data range.
   if(!mesh->IsBoundaryFromData()) {
     Nb_BoundingBox<OC_REAL8> datarange;
-    mesh->GetPreciseDataRange(datarange);
+    mesh->GetDataRange(datarange);
     Nb_Vec3<OC_REAL8> minpt,maxpt;
     datarange.GetExtremes(minpt,maxpt);
     OC_REAL8m zmid=(minpt.z+maxpt.z)/2.0;
 
     Nb_List< Nb_Vec3<OC_REAL8> > bdry;
-    mesh->GetPreciseBoundaryList(bdry);
+    mesh->GetBoundaryList(bdry);
 
     Nb_Vec3<OC_REAL8> *vptr;
     Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
-    for(vptr=bdry.GetFirst(key);vptr!=NULL;vptr=bdry.GetNext(key)) {
+    for(vptr=bdry.GetFirst(key);vptr!=nullptr;vptr=bdry.GetNext(key)) {
       vptr->z=zmid;
     }
 
@@ -2745,7 +2752,7 @@ Vf_Mesh *Vf_SvfFileInput::NewMesh(int* baddata_status)
   mesh->SetMagHints(minhint,maxhint);
 
   // All done!
-  return (Vf_Mesh *)mesh;
+  return (Vf_Mesh<OC_REAL8>*)mesh;
 #undef MEMBERNAME
 }
 
@@ -2761,15 +2768,15 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
              "Vf_SvfFileInputTA must be called with"
              " at least 2 arguments: <subcommand> <sfi_id> [parameters]"
              " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   Vf_SvfFileInput *sfip=(Vf_SvfFileInput *)Omf_AsciiPtr::AsciiToPtr(argv[2]);
-  if(sfip==NULL || strcmp(sfip->class_doc.classname,"Vf_SvfFileInput")!=0) {
+  if(sfip==nullptr || strcmp(sfip->class_doc.classname,"Vf_SvfFileInput")!=0) {
     snprintf(buf,sizeof(buf),
              "Sfip (%s -> %p) invalid ptr handle",argv[2],sfip);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -2791,7 +2798,7 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       snprintf(buf,sizeof(buf),
                "processline subcommand requires 2 parameters:"
               " mesh_id line; %d passed",argc-2);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       return TCL_ERROR;
     }
 
@@ -2803,7 +2810,7 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
     char* data_ptr=line_ptr+strspn(line_ptr," \t");
     /// Skip leading whitespace
     if(*data_ptr=='#') { // Comment line
-      Tcl_AppendResult(interp,"0",(char *)NULL);
+      Tcl_AppendResult(interp,"0",(char *)nullptr);
       return TCL_OK;
     }
     // Work under the assumption that this is a valid data line.
@@ -2811,14 +2818,14 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
     int i=0;
     char* nexttoken=data_ptr;
     data_ptr=Nb_StrSep(&nexttoken," \t");
-    while(i<6 && data_ptr!=NULL && *data_ptr!='#') {
+    while(i<6 && data_ptr!=nullptr && *data_ptr!='#') {
       data[i++]=Nb_Atof(data_ptr);
       data_ptr=Nb_StrSep(&nexttoken," \t");
     }
     Tcl_DStringFree(&copy);
     if(i<5) {
       // Bad data line
-      Tcl_AppendResult(interp,"-1",(char *)NULL);
+      Tcl_AppendResult(interp,"-1",(char *)nullptr);
       return TCL_OK;
     }
 
@@ -2826,17 +2833,24 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
     // LocatedVector and stick it into mesh.  These should be in the
     // order "x y z mx my mz", but some older files (version Svf-01)
     // may have only "x y mx my mz".
-    Nb_LocatedVector<OC_REAL8> lv;
+    std::vector<OC_REAL8> locval;
     if(i==5) {
-      lv.location.Set(OC_REAL8(data[0]),OC_REAL8(data[1]),OC_REAL8(0.0));
-      lv.value.Set(OC_REAL8(data[2]),OC_REAL8(data[3]),OC_REAL8(data[4]));
+      locval.push_back(data[0]);
+      locval.push_back(data[1]);
+      locval.push_back(0.0);
+      locval.push_back(data[2]);
+      locval.push_back(data[3]);
+      locval.push_back(data[4]);
+    } else {
+      locval.push_back(data[0]);
+      locval.push_back(data[1]);
+      locval.push_back(data[2]);
+      locval.push_back(data[3]);
+      locval.push_back(data[4]);
+      locval.push_back(data[5]);
     }
-    else {
-      lv.location.Set(OC_REAL8(data[0]),OC_REAL8(data[1]),OC_REAL8(data[2]));
-      lv.value.Set(OC_REAL8(data[3]),OC_REAL8(data[4]),OC_REAL8(data[5]));
-    }
-    sfip->mesh->AddPoint(lv);
-    Tcl_AppendResult(interp,"1",(char *)NULL);
+    sfip->mesh->AddPoint(locval);
+    Tcl_AppendResult(interp,"1",(char *)nullptr);
     return TCL_OK;
   }
   else if(strcmp(argv[1],"addpoint")==0) {        // Add Point
@@ -2844,20 +2858,17 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       snprintf(buf,sizeof(buf),
                "addpoint subcommand requires 7 parameters:"
                " mesh_id x y z mx my mz; %d passed",argc-2);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       return TCL_ERROR;
     }
 
-    Nb_LocatedVector<OC_REAL8> lv;
-    lv.location.x=OC_REAL8(Nb_Atof(argv[3]));
-    lv.location.y=OC_REAL8(Nb_Atof(argv[4]));
-    lv.location.z=OC_REAL8(Nb_Atof(argv[5]));
-    lv.value.x=OC_REAL8(Nb_Atof(argv[6]));
-    lv.value.y=OC_REAL8(Nb_Atof(argv[7]));
-    lv.value.z=OC_REAL8(Nb_Atof(argv[8]));
+    std::vector<OC_REAL8> locval {
+      std::stod(argv[3]), std::stod(argv[4]), std::stod(argv[5]),
+      std::stod(argv[6]), std::stod(argv[7]), std::stod(argv[8])
+    };
 
     // Enter data into mesh
-    sfip->mesh->AddPoint(lv);
+    sfip->mesh->AddPoint(locval);
     return TCL_OK;
   }
   else if(strcmp(argv[1],"getpointcount")==0) {   // Get Point Count
@@ -2865,13 +2876,13 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       snprintf(buf,sizeof(buf),
                "getpointcount subcommand requires 1 parameter:"
                " mesh_id ; %d passed",argc-2);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       return TCL_ERROR;
     }
     // Query mesh
     snprintf(buf,sizeof(buf),
              "%ld",long(sfip->mesh->GetSize()));
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_OK;
   }
   else if(strcmp(argv[1],"setbdry")==0) {         // Set Boundary
@@ -2881,10 +2892,10 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       Nb_Vec3<OC_REAL8> v;  char* cptr;
       char* nexttoken=pointstr;
       cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
-      while(cptr!=NULL) {
+      while(cptr!=nullptr) {
         v.x=OC_REAL8(Nb_Atof(cptr));
         cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
-        if(cptr!=NULL) {
+        if(cptr!=nullptr) {
           v.y=OC_REAL8(Nb_Atof(cptr));
           v.z=OC_REAL8(0.0);
           boundary_list.Append(v); // Add point to list
@@ -2895,7 +2906,7 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
                    "setbdry subcommand requires x y pairs;"
                   " %" OC_INDEX_MOD "d values passed.",
                   2*boundary_list.GetSize()+1);
-          Tcl_AppendResult(interp,buf,(char *)NULL);
+          Tcl_AppendResult(interp,buf,(char *)nullptr);
           return TCL_ERROR;
         }
         cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
@@ -2910,22 +2921,23 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       snprintf(buf,sizeof(buf),
               "addpoint subcommand requires 2-4 parameters:"
               " mesh_id xstep [ystep [zstep]];  %d passed",argc-2);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       return TCL_ERROR;
     }
     Nb_List< Nb_Vec3<OC_REAL8> > step_list;
     char *pointstr=Tcl_Concat(argc-3,argv+3);
-    Nb_Vec3<OC_REAL8> step(OC_REAL8(0.),OC_REAL8(0.),OC_REAL8(0.));  char* cptr;
+    Nb_Vec3<OC_REAL8> step(OC_REAL8(0.),OC_REAL8(0.),OC_REAL8(0.));
+    char* cptr;
     char* nexttoken=pointstr;
     cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
-    if(cptr!=NULL) {
+    if(cptr!=nullptr) {
       step.x=OC_REAL8(Nb_Atof(cptr));
       cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
-      if(cptr==NULL) { step.y=step.z=step.x; }
+      if(cptr==nullptr) { step.y=step.z=step.x; }
       else {
         step.y=OC_REAL8(Nb_Atof(cptr));
         cptr=Nb_StrSep(&nexttoken," \t\n\r\f");
-        if(cptr!=NULL) {
+        if(cptr!=nullptr) {
           step.z=OC_REAL8(Nb_Atof(cptr));
         }
       }
@@ -2939,7 +2951,7 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
       snprintf(buf,sizeof(buf),
               "settitle subcommand requires 2 parameters:"
               " mesh_id title;  %d passed",argc-2);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       return TCL_ERROR;
     }
     sfip->mesh->SetMeshTitle(argv[3]);
@@ -2952,7 +2964,7 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
           " \"processline\", \"addpoint\", \"getpointcount\","
           " \"setbdry\",  or \"stephints\"",
           argv[1]);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_ERROR;
 }
 
@@ -2962,176 +2974,97 @@ int Vf_SvfFileInputTA(ClientData,Tcl_Interp *interp,
 ////////////////////////////////////////////////////////////////////////
 // Vf_Ovf20FileHeader
 
-OC_BOOL Vf_Ovf20FileHeader::IsValid() const
+OC_BOOL Vf_Ovf20FileHeader::IsValidGeom(std::string& errmsg) const
 {
-  OC_BOOL result = 1;
-
-  // File version set?
-  if(ovfversion == vf_ovf_invalid) return 0;
-
-  // Check that all fields required for all files are set
-  result = result && title.IsSet() && meshtype.IsSet() && meshunit.IsSet()
-     && xmin.IsSet() && ymin.IsSet() && zmin.IsSet()
-     && xmax.IsSet() && ymax.IsSet() && zmax.IsSet()
-     && valuedim.IsSet() && valuelabels.IsSet() && valueunits.IsSet();
-  if(!result) return 0;
+  errmsg.clear();
+  if(!meshtype.IsSet()) errmsg += std::string(" No mesh type :");
+  if(!meshunit.IsSet()) errmsg += std::string(" No mesh unit :");
+  if(!xmin.IsSet())     errmsg += std::string(" xmin not set :");
+  if(!ymin.IsSet())     errmsg += std::string(" ymin not set :");
+  if(!zmin.IsSet())     errmsg += std::string(" zmin not set :");
+  if(!xmax.IsSet())     errmsg += std::string(" xmax not set :");
+  if(!ymax.IsSet())     errmsg += std::string(" ymax not set :");
+  if(!zmax.IsSet())     errmsg += std::string(" zmax not set :");
 
   // Check mesh type specific fields
-  if(meshtype.Value() == vf_ovf20mesh_rectangular) {
-    result = result && xbase.IsSet() && ybase.IsSet() && zbase.IsSet()
-      && xnodes.IsSet() && ynodes.IsSet() && znodes.IsSet()
-      && xstepsize.IsSet() && ystepsize.IsSet() && zstepsize.IsSet()
-      && !pointcount.IsSet();
-  } else if(meshtype.Value() == vf_ovf20mesh_irregular) {
-    result = result && pointcount.IsSet()
-      && !xbase.IsSet() && !ybase.IsSet() && !zbase.IsSet()
-      && !xnodes.IsSet() && !ynodes.IsSet() && !znodes.IsSet();
-  } else {
-    result = 0;
-  }
-  if(!result) return 0;
-
-  // Sanity checks
-  if(valuedim.Value()<1) {
-    result = 0;
-  } else {
-    if(valuelabels.Value().size()!=1 &&
-       valuelabels.Value().size() != static_cast<size_t>(valuedim.Value())) {
-      result = 0;
-    }
-    if(valueunits.Value().size()!=1 &&
-       valueunits.Value().size() != static_cast<size_t>(valuedim.Value())) {
-      result = 0;
-    }
-  }
-
-  if(pointcount.IsSet() && pointcount.Value()<0) result = 0;
-  if(xnodes.IsSet() && xnodes.Value()<0) result = 0;
-  if(ynodes.IsSet() && ynodes.Value()<0) result = 0;
-  if(znodes.IsSet() && znodes.Value()<0) result = 0;
-  if(xstepsize.IsSet() && xstepsize.Value()<0.) result = 0;
-  if(ystepsize.IsSet() && ystepsize.Value()<0.) result = 0;
-  if(zstepsize.IsSet() && zstepsize.Value()<0.) result = 0;
-
-  return result;
-}
-
-OC_BOOL Vf_Ovf20FileHeader::IsValid(String& errmsg) const
-{
-  errmsg.erase();  // Some older C++ compilers don't know
-  /// the newer .clear() member function.
-
-  // File version set?
-  if(ovfversion == vf_ovf_invalid) {
-    errmsg = String("Bad version");
-    return 0;
-  }
-
-  // Check that all fields required for all files are set
-  if(!title.IsSet()) errmsg += String(" No title :");
-  if(!meshtype.IsSet()) errmsg += String(" No mesh type :");
-  if(!meshunit.IsSet()) errmsg += String(" No mesh unit :");
-  if(!xmin.IsSet()) errmsg += String(" xmin not set :");
-  if(!ymin.IsSet()) errmsg += String(" ymin not set :");
-  if(!zmin.IsSet()) errmsg += String(" zmin not set :");
-  if(!xmax.IsSet()) errmsg += String(" xmax not set :");
-  if(!ymax.IsSet()) errmsg += String(" ymax not set :");
-  if(!zmax.IsSet()) errmsg += String(" zmax not set :");
-  if(!valuedim.IsSet()) errmsg += String(" valuedim not set :");
-  if(!valuelabels.IsSet()) String(" valuelabels not set :");
-  if(!valueunits.IsSet()) errmsg += String(" valueunits not set :");
-  if(errmsg.size()>0) return 0;
-
-  // Check mesh type specific fields
-  if(meshtype.Value() == vf_ovf20mesh_rectangular) {
-    if(!xbase.IsSet()) errmsg += String(" xbase not set :");
-    if(!ybase.IsSet()) errmsg += String(" ybase not set :");
-    if(!zbase.IsSet()) errmsg += String(" zbase not set :");
-    if(!xnodes.IsSet()) errmsg += String(" xnodes not set :");
-    if(!ynodes.IsSet()) errmsg += String(" ynodes not set :");
-    if(!znodes.IsSet()) errmsg += String(" znodes not set :");
-    if(!xstepsize.IsSet()) errmsg += String(" xstepsize not set :");
-    if(!ystepsize.IsSet()) errmsg += String(" ystepsize not set :");
-    if(!zstepsize.IsSet()) errmsg += String(" zstepsize not set :");
+  if(meshtype.Value() == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
+    if(!xbase.IsSet())     errmsg += std::string(" xbase not set :");
+    if(!ybase.IsSet())     errmsg += std::string(" ybase not set :");
+    if(!zbase.IsSet())     errmsg += std::string(" zbase not set :");
+    if(!xnodes.IsSet())    errmsg += std::string(" xnodes not set :");
+    if(!ynodes.IsSet())    errmsg += std::string(" ynodes not set :");
+    if(!znodes.IsSet())    errmsg += std::string(" znodes not set :");
+    if(!xstepsize.IsSet()) errmsg += std::string(" xstepsize not set :");
+    if(!ystepsize.IsSet()) errmsg += std::string(" ystepsize not set :");
+    if(!zstepsize.IsSet()) errmsg += std::string(" zstepsize not set :");
     if(pointcount.IsSet()) {
-      errmsg += String(" pointcount set for rectangular mesh :");
+      errmsg += std::string(" pointcount set for rectangular mesh :");
     }
-  } else if(meshtype.Value() == vf_ovf20mesh_irregular) {
-    if(xbase.IsSet()) errmsg += String(" xbase set for irregular mesh :");
-    if(ybase.IsSet()) errmsg += String(" ybase set for irregular mesh :");
-    if(zbase.IsSet()) errmsg += String(" zbase set for irregular mesh :");
-    if(xnodes.IsSet()) errmsg += String(" xnodes set for irregular mesh :");
-    if(ynodes.IsSet()) errmsg += String(" ynodes set for irregular mesh :");
-    if(znodes.IsSet()) errmsg += String(" znodes set for irregular mesh :");
-    if(!pointcount.IsSet()) errmsg += String(" pointcount not set :");
+  } else if(meshtype.Value() == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
+    if(xbase.IsSet())  errmsg+=std::string(" xbase set for irregular mesh :");
+    if(ybase.IsSet())  errmsg+=std::string(" ybase set for irregular mesh :");
+    if(zbase.IsSet())  errmsg+=std::string(" zbase set for irregular mesh :");
+    if(xnodes.IsSet()) errmsg+=std::string(" xnodes set for irregular mesh :");
+    if(ynodes.IsSet()) errmsg+=std::string(" ynodes set for irregular mesh :");
+    if(znodes.IsSet()) errmsg+=std::string(" znodes set for irregular mesh :");
+    if(!pointcount.IsSet()) errmsg+=std::string(" pointcount not set :");
   } else {
-    errmsg += String("Invalid meshtype");
+    errmsg += std::string("Invalid meshtype :");
   }
-  if(errmsg.size()>0) return 0;
+
+  // Sanity checks
+  if(pointcount.IsSet() && pointcount.Value()<0) {
+    errmsg += std::string(" pointcount < 0 :");
+  }
+  if(xnodes.IsSet() && xnodes.Value()<0) errmsg+=std::string(" xnodes < 0 :");
+  if(ynodes.IsSet() && ynodes.Value()<0) errmsg+=std::string(" ynodes < 0 :");
+  if(znodes.IsSet() && znodes.Value()<0) errmsg+=std::string(" znodes < 0 :");
+  // Note: {x,y,z}stepsize are allowed to be positive, zero, or negative
+
+  return errmsg.empty();
+}
+
+OC_BOOL Vf_Ovf20FileHeader::IsValid(std::string& errmsg) const
+{
+  errmsg.clear();
+  // File version set?
+  if(ovfversion == Vf_OvfFileVersion::vf_ovf_invalid) {
+    errmsg += std::string("Bad version");
+    return false;
+  }
+
+  // Check that fields required for all files are set
+  if(!title.IsSet())       errmsg += std::string(" No title :");
+  if(!valuedim.IsSet())    errmsg += std::string(" valuedim not set :");
+  if(!valuelabels.IsSet()) errmsg += std::string(" valuelabels not set :");
+  if(!valueunits.IsSet())  errmsg += std::string(" valueunits not set :");
 
   // Sanity checks
   if(valuedim.Value()<1) {
-    errmsg += String(" valuedim<1 :");
+    errmsg += std::string(" valuedim<1 :");
   } else {
-    if(valuelabels.Value().size()!=1 &&
+    if(valuelabels.Value().size() != 1 &&
        valuelabels.Value().size() != static_cast<size_t>(valuedim.Value())) {
-      errmsg += String(" valuelabels length doesn't match valuedim :");
+      errmsg += " valuelabels length "
+              + std::to_string(valuelabels.Value().size())
+              + " doesn't match valuedim "
+              + std::to_string(valuedim.Value()) +" :";
     }
     if(valueunits.Value().size()!=1 &&
        valueunits.Value().size() != static_cast<size_t>(valuedim.Value())) {
-      errmsg += String(" valueunits length doesn't match valuedim :");
+      errmsg += " valueunits length "
+              + std::to_string(valueunits.Value().size())
+              + " doesn't match valuedim "
+              + std::to_string(valuedim.Value()) +" :";
     }
   }
 
-  if(pointcount.IsSet() && pointcount.Value()<0) {
-    errmsg += String(" pointcount < 0 :");
-  }
-  if(xnodes.IsSet() && xnodes.Value()<0) errmsg += String(" xnodes < 0 :");
-  if(ynodes.IsSet() && ynodes.Value()<0) errmsg += String(" ynodes < 0 :");
-  if(znodes.IsSet() && znodes.Value()<0) errmsg += String(" znodes < 0 :");
-  if(xstepsize.IsSet() && xstepsize.Value()<0.) errmsg += String(" xstepsize < 0 :");
-  if(ystepsize.IsSet() && ystepsize.Value()<0.) errmsg += String(" ystepsize < 0 :");
-  if(zstepsize.IsSet() && zstepsize.Value()<0.) errmsg += String(" zstepsize < 0 :");
+  // Check geometry
+  std::string tmperrmsg;
+  IsValidGeom(tmperrmsg); // Note: IsValidGeom clears errmsg import
+  errmsg += tmperrmsg;
 
-  if(errmsg.size()>0) return 0;
-  return 1;
-}
-
-OC_BOOL Vf_Ovf20FileHeader::IsValidGeom() const
-{
-  OC_BOOL result = 1;
-
-  // Check that all fields required for all files are set
-  result = result && meshtype.IsSet() && meshunit.IsSet()
-    && xmin.IsSet() && ymin.IsSet() && zmin.IsSet()
-    && xmax.IsSet() && ymax.IsSet() && zmax.IsSet();
-  if(!result) return 0;
-
-  // Check mesh type specific fields
-  if(meshtype.Value() == vf_ovf20mesh_rectangular) {
-    result = result && xbase.IsSet() && ybase.IsSet() && zbase.IsSet()
-      && xnodes.IsSet() && ynodes.IsSet() && znodes.IsSet()
-      && xstepsize.IsSet() && ystepsize.IsSet() && zstepsize.IsSet()
-      && !pointcount.IsSet();
-  } else if(meshtype.Value() == vf_ovf20mesh_irregular) {
-    result = result && pointcount.IsSet()
-      && !xbase.IsSet() && !ybase.IsSet() && !zbase.IsSet()
-      && !xnodes.IsSet() && !ynodes.IsSet() && !znodes.IsSet();
-  } else {
-    result = 0;
-  }
-  if(!result) return 0;
-
-  // Sanity checks
-  if(pointcount.IsSet() && pointcount.Value()<0) result = 0;
-  if(xnodes.IsSet() && xnodes.Value()<0) result = 0;
-  if(ynodes.IsSet() && ynodes.Value()<0) result = 0;
-  if(znodes.IsSet() && znodes.Value()<0) result = 0;
-  if(xstepsize.IsSet() && xstepsize.Value()<0.) result = 0;
-  if(ystepsize.IsSet() && ystepsize.Value()<0.) result = 0;
-  if(zstepsize.IsSet() && zstepsize.Value()<0.) result = 0;
-
-  return result;
+  return errmsg.empty();
 }
 
 void Vf_Ovf20FileHeader::CollapseHeaderLine(char* line) const
@@ -3148,9 +3081,9 @@ void Vf_Ovf20FileHeader::CollapseHeaderLine(char* line) const
 
 int
 Vf_Ovf20FileHeader::ParseHeaderLine
-(char* line,
- String& field,
- String& value) const
+(char* line, // NB: This routine may modify line
+ std::string& field,
+ std::string& value) const
 { // Returns 0 on success, 1 on error.  If the line is a comment or
   // empty line, then field.size() will be 0.  "field" value is
   // converted to lowercase, and all non-alphanumeric characters are
@@ -3170,11 +3103,11 @@ Vf_Ovf20FileHeader::ParseHeaderLine
 
   // Tokenize workspace
   char *fieldstart=strchr(line,'#');
-  if(fieldstart==NULL) return 0;  // Possibly illegal line, but assume blank
+  if(fieldstart==nullptr) return 0;  // Possibly illegal line, but assume blank
   fieldstart++;
   if(*fieldstart=='#') return 0;  // Comment line; treat as blank
   char *valuestart=strchr(fieldstart,':');
-  if(valuestart==NULL) return 0;  // Possibly illegal line, but assume blank
+  if(valuestart==nullptr) return 0;  // Possibly illegal line, but assume blank
   *valuestart='\0'; valuestart++;
 
   // Collapse field string (remove all non alpha-numeric characters) and
@@ -3193,8 +3126,8 @@ Vf_Ovf20FileHeader::ParseHeaderLine
 
   // Strip trailing comment (if any).
   cptr1=valuestart;
-  while((cptr1=strchr(cptr1,'#'))!=NULL) if(*(++cptr1)=='#') break;
-  if(cptr1!=NULL) *(cptr1-1)='\0';
+  while((cptr1=strchr(cptr1,'#'))!=nullptr) if(*(++cptr1)=='#') break;
+  if(cptr1!=nullptr) *(cptr1-1)='\0';
 
   // Strip trailing whitespace
   cptr1=strchr(valuestart,'\0');
@@ -3228,7 +3161,6 @@ void Vf_Ovf20FileHeader::ReadTextFloat
 
   static unsigned char buf[SCRATCH_BUF_SIZE];
   unsigned char ch;
-  OC_INDEX bufindex;
 
   // Skip leading white space and comments
   while(1) {
@@ -3256,7 +3188,7 @@ void Vf_Ovf20FileHeader::ReadTextFloat
   }
 
   // Fill buffer with data up to next white space character
-  bufindex=0;
+  size_t bufindex=0;
   do {
     if(ch=='d' || ch=='D') ch='e';  // Convert FORTRAN 'd' exponent
     buf[bufindex++]=ch;             // designator to C 'e' designator
@@ -3281,7 +3213,7 @@ void Vf_Ovf20FileHeader::ReadTextFloat
   // Convert to floating point and store
   unsigned char* endptr;
   value = Nb_Strtod(buf,&endptr);
-  if( (endptr-buf) != bufindex ) {
+  if( (endptr-buf) != static_cast<std::ptrdiff_t>(bufindex) ) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
              "Vf_Ovf20FileHeader","ReadTextFloat",1024+SCRATCH_BUF_SIZE,
              "Non-numeric data ->%s<- in data block of input file",
@@ -3299,8 +3231,8 @@ void Vf_Ovf20FileHeader::ReadHeader
   Tcl_DString linebuf;
   Tcl_DStringInit(&linebuf);
   char* cptr;
-  String field,value;
-  String origline; // Copy of line as read, for error messages (if needed)
+  std::string field,value;
+  std::string origline; // Copy of line as read, for error messages (if needed)
 
   //////////////////////////////////////////////////////////////////////
   // Read outer wrapper lines.
@@ -3320,7 +3252,7 @@ void Vf_Ovf20FileHeader::ReadHeader
                           "Vf_Ovf20FileHeader","ReadHeader",
                           "Bad identifier (first) line."));
   }
-  ovfversion = vf_ovf_20;
+  ovfversion = Vf_OvfFileVersion::vf_ovf_20;
 
   // Segment count line
   do {
@@ -3397,7 +3329,7 @@ void Vf_Ovf20FileHeader::ReadHeader
 
     if(field.compare("end")==0) {
       if(value.compare("header")==0) break;  // End: Header found
-      String errmsg = "Invalid header line: ";
+      std::string errmsg = "Invalid header line: ";
       errmsg += origline;
       Tcl_DStringFree(&linebuf);
       OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -3409,7 +3341,7 @@ void Vf_Ovf20FileHeader::ReadHeader
 
     if(field.compare("desc")==0) {
       // Special case handling for "descriptor" lines
-      String tmp;
+      std::string tmp;
       if(desc.IsSet()) {
         desc.WriteToString(tmp);
         desc.Clear();
@@ -3420,12 +3352,12 @@ void Vf_Ovf20FileHeader::ReadHeader
       continue;
     }
 
-    vector<Vf_Ovf20FieldWrap*>::iterator it;
+    std::vector<Vf_Ovf20FieldWrap*>::iterator it;
     for(it = field_list.begin() ; it!= field_list.end() ; ++it) {
       if(field.compare((*it)->GetName())!= 0) continue;
       if((*it)->IsSet()) {
-        String errmsg = String("Header field ")
-          + field + String(" set more than once.");
+        std::string errmsg = std::string("Header field ")
+          + field + std::string(" set more than once.");
         Tcl_DStringFree(&linebuf);
         OC_THROW(Oc_Exception(__FILE__,__LINE__,
                               "Vf_Ovf20FileHeader","ReadHeader",
@@ -3435,7 +3367,7 @@ void Vf_Ovf20FileHeader::ReadHeader
       break;
     }
     if( it == field_list.end() ) {
-      String errmsg = String("Unrecognized header field: ")
+      std::string errmsg = std::string("Unrecognized header field: ")
         + field;
       Tcl_DStringFree(&linebuf);
       OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -3449,7 +3381,7 @@ void Vf_Ovf20FileHeader::ReadHeader
   // Header successfully read, up to "# End: Header" line.
   // Check for validity.
   if(!IsValid()) {
-    String errmsg = "Invalid segment header.";
+    std::string errmsg = "Invalid segment header.";
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Vf_Ovf20FileHeader","ReadHeader",
                           errmsg.c_str()));
@@ -3464,7 +3396,7 @@ void Vf_Ovf20FileHeader::ReadHeader
 void
 Vf_Ovf20FileHeader::ReadData
 (Tcl_Channel inchan,
- const vector<Vf_Ovf20VecArray>& data_array,
+ const std::vector<Vf_Ovf20VecArray>& data_array,
  const Vf_Ovf20VecArray* node_locations) const
 {
   // node_locations must be non-null for irregular grids
@@ -3498,9 +3430,9 @@ Vf_Ovf20FileHeader::ReadData
 
   OC_INDEX nodecount = 0;
   const Vf_Ovf20_MeshType input_meshtype = meshtype.Value();
-  if(input_meshtype == vf_ovf20mesh_rectangular) {
+  if(input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
     nodecount = xnodes.Value() * ynodes.Value() * znodes.Value();
-  } else if(input_meshtype == vf_ovf20mesh_irregular) {
+  } else if(input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     nodecount = pointcount.Value();
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -3513,7 +3445,8 @@ Vf_Ovf20FileHeader::ReadData
        "Allocated data length doesn't match node count specified in header"));
   }
 
-  if(!node_locations && input_meshtype == vf_ovf20mesh_irregular) {
+  if(!node_locations &&
+     input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Vf_Ovf20FileHeader","ReadData",
                           "No node_location storage specified."));
@@ -3528,11 +3461,12 @@ Vf_Ovf20FileHeader::ReadData
     }
   }
 
-  // If node_location fill is requested (i.e., node_locations != NULL),
+  // If node_location fill is requested (i.e., node_locations != nullptr),
   // and if the mesh type is regular, then fill node_location with
   // locations computed out of the header information --- otherwise,
   // node_location is filled farther below from file data.
-  if(node_locations && input_meshtype == vf_ovf20mesh_rectangular) {
+  if(node_locations &&
+     input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
     OC_INDEX istop = xnodes.Value();
     OC_INDEX jstop = ynodes.Value();
     OC_INDEX kstop = znodes.Value();
@@ -3557,9 +3491,9 @@ Vf_Ovf20FileHeader::ReadData
   }
 
   // Read data header
-  Vf_OvfDataStyle datastyle = vf_oinvalid;
+  Vf_OvfDataStyle datastyle = Vf_OvfDataStyle::vf_oinvalid;
   Tcl_DString linebuf;
-  String field,value;
+  std::string field,value;
   Tcl_DStringInit(&linebuf);
   do {
     Tcl_DStringSetLength(&linebuf,0);
@@ -3578,11 +3512,11 @@ Vf_Ovf20FileHeader::ReadData
                           "Bad \"Begin: data\" line."));
   }
   if(value.compare("datatext")==0) {
-    datastyle = vf_oascii;
+    datastyle = Vf_OvfDataStyle::vf_oascii;
   } else if(value.compare("databinary4")==0) {
-    datastyle = vf_obin4;
+    datastyle = Vf_OvfDataStyle::vf_obin4;
   } else if(value.compare("databinary8")==0) {
-    datastyle = vf_obin8;
+    datastyle = Vf_OvfDataStyle::vf_obin8;
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
               "Vf_Ovf20FileHeader","ReadData",
@@ -3591,11 +3525,11 @@ Vf_Ovf20FileHeader::ReadData
 
 
   // Read data
-  if(datastyle == vf_oascii) {
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) {
     // Text-style input /////////////////////////////////////////////
     unsigned char dummy;
     for(OC_INDEX node=0;node<nodecount;++node) {
-      if(input_meshtype == vf_ovf20mesh_irregular) {
+      if(input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
         OC_REAL8m x,y,z;
         ReadTextFloat(inchan,x,dummy);
         ReadTextFloat(inchan,y,dummy);
@@ -3612,7 +3546,7 @@ Vf_Ovf20FileHeader::ReadData
         }
       }
     }
-  } else if(datastyle == vf_obin4) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     // 4-byte binary output (little endian order) ////////////////////
     OC_REAL4 check;
     if(Tcl_Read(inchan,(char*)&check,sizeof(check))
@@ -3624,9 +3558,9 @@ Vf_Ovf20FileHeader::ReadData
     }
     // OVF 1.0 uses MSB order, 2.0 uses LSB order
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-    if(ovfversion != vf_ovf_10) Oc_Flip4(&check);
+    if(ovfversion != Vf_OvfFileVersion::vf_ovf_10) Oc_Flip4(&check);
 #else                       // Input is LSB
-    if(ovfversion == vf_ovf_10) Oc_Flip4(&check);
+    if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) Oc_Flip4(&check);
 #endif
     if(!Vf_OvfFileFormatSpecs::CheckValue(check)) {
       OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -3638,14 +3572,15 @@ Vf_Ovf20FileHeader::ReadData
     const OC_INDEX stride = 1024; // Number of nodes blocked together for input
     OC_INDEX record_count = stride;
     const OC_INDEX reclen = veclen
-      + (input_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     OC_INDEX inwords = reclen*stride;
     OC_INDEX inbytes = inwords*OC_INDEX(sizeof(OC_REAL4));
 
     Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
     workbuf.SetLength(inbytes+sizeof(OC_REAL4)-1 + 10000);
     char* foo_align = workbuf.GetStr();
-    int foo_offset = static_cast<int>((foo_align-(char*)0)% sizeof(OC_REAL4));
+    int foo_offset = static_cast<int>
+      (reinterpret_cast<std::uintptr_t>(foo_align) % sizeof(OC_REAL4));
     if(foo_offset>0) foo_align += sizeof(OC_REAL4) - foo_offset;
     OC_REAL4* const d4buf = reinterpret_cast<OC_REAL4*>(foo_align);
 
@@ -3668,17 +3603,19 @@ Vf_Ovf20FileHeader::ReadData
                               "while reading data block."));
       }
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_SwapWords4(d4buf,inwords);
+      if(ovfversion
+         != Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords4(d4buf,inwords);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_SwapWords4(d4buf,inwords);
+      if(ovfversion
+         == Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords4(d4buf,inwords);
 #endif
 
-      if(input_meshtype == vf_ovf20mesh_irregular) {
+      if(input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
         OC_REAL4* din = d4buf - 1;
         for(OC_INDEX j=0;j<record_count;++j) {
-          node_locations->data[3*(node+j)]   = static_cast<OC_REAL8m>(*(++din));
-          node_locations->data[3*(node+j)+1] = static_cast<OC_REAL8m>(*(++din));
-          node_locations->data[3*(node+j)+2] = static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)]  =static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)+1]=static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)+2]=static_cast<OC_REAL8m>(*(++din));
           for(OC_INDEX ida=0;ida<data_array_count;++ida) {
             const OC_INDEX ddim = data_array[ida].vector_dimension;
             OC_REAL8m* da = data_array[ida].data + (node+j)*ddim;
@@ -3700,7 +3637,7 @@ Vf_Ovf20FileHeader::ReadData
         }
       }
     }
-  } else if(datastyle == vf_obin8) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     // 8-byte binary output (little endian order) ////////////////////
     // NOTE: An optimization is possible here for the case where
     // data_array_dimension == 1 and OC_REAL8m == OC_REAL8 --- the
@@ -3717,9 +3654,9 @@ Vf_Ovf20FileHeader::ReadData
     }
     // OVF 1.0 uses MSB order, 2.0 uses LSB order
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-    if(ovfversion != vf_ovf_10) Oc_Flip8(&check);
+    if(ovfversion != Vf_OvfFileVersion::vf_ovf_10) Oc_Flip8(&check);
 #else                       // Input is LSB
-    if(ovfversion == vf_ovf_10) Oc_Flip8(&check);
+    if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) Oc_Flip8(&check);
 #endif
     if(!Vf_OvfFileFormatSpecs::CheckValue(check)) {
       OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -3731,14 +3668,15 @@ Vf_Ovf20FileHeader::ReadData
     const OC_INDEX stride = 1024; // Number of nodes blocked together for input
     OC_INDEX record_count = stride;
     const OC_INDEX reclen = veclen
-      + (input_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     OC_INDEX inwords = reclen*stride;
     OC_INDEX inbytes = inwords*OC_INDEX(sizeof(OC_REAL8));
 
     Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
     workbuf.SetLength(inbytes+sizeof(OC_REAL8)-1 + 10000);
     char* foo_align = workbuf.GetStr();
-    int foo_offset = static_cast<int>((foo_align-(char*)0)% sizeof(OC_REAL8));
+    int foo_offset = static_cast<int>
+      (reinterpret_cast<std::uintptr_t>(foo_align) % sizeof(OC_REAL8));
     if(foo_offset>0) foo_align += sizeof(OC_REAL8) - foo_offset;
     OC_REAL8* const d8buf = reinterpret_cast<OC_REAL8*>(foo_align);
 
@@ -3761,17 +3699,19 @@ Vf_Ovf20FileHeader::ReadData
                               "while reading data block."));
       }
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_SwapWords8(d8buf,inwords);
+      if(ovfversion
+         != Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords8(d8buf,inwords);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_SwapWords8(d8buf,inwords);
+      if(ovfversion
+         == Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords8(d8buf,inwords);
 #endif
 
-      if(input_meshtype == vf_ovf20mesh_irregular) {
+      if(input_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
         OC_REAL8* din = d8buf - 1;
         for(OC_INDEX j=0;j<record_count;++j) {
-          node_locations->data[3*(node+j)]   = static_cast<OC_REAL8m>(*(++din));
-          node_locations->data[3*(node+j)+1] = static_cast<OC_REAL8m>(*(++din));
-          node_locations->data[3*(node+j)+2] = static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)]  =static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)+1]=static_cast<OC_REAL8m>(*(++din));
+          node_locations->data[3*(node+j)+2]=static_cast<OC_REAL8m>(*(++din));
           for(OC_INDEX ida=0;ida<data_array_count;++ida) {
             const OC_INDEX ddim = data_array[ida].vector_dimension;
             OC_REAL8m* da = data_array[ida].data + (node+j)*ddim;
@@ -3844,7 +3784,7 @@ Vf_Ovf20FileHeader::ReadData
  const Vf_Ovf20VecArray& data_info,
  const Vf_Ovf20VecArray* node_locations) const
 {
-  vector<Vf_Ovf20VecArray> data_array;
+  std::vector<Vf_Ovf20VecArray> data_array;
   data_array.push_back(data_info);
   ReadData(inchan,data_array,node_locations);
 }
@@ -3852,53 +3792,54 @@ Vf_Ovf20FileHeader::ReadData
 
 void
 Vf_Ovf20FileHeader::WriteHeader
-(Tcl_Channel outchan) const
+(std::string& outstr) const
 {
-  if(!IsValid()) {
+  std::stringstream ss;
+  std::string errmsg;
+  if(!IsValid(errmsg)) {
+    errmsg = "Invalid header: " + errmsg;
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Vf_Ovf20FileHeader","WriteHeader",
-                          "Invalid header"));
+                          errmsg));
   }
 
-  if(ovfversion == vf_ovf_invalid) {
+  if(ovfversion == Vf_OvfFileVersion::vf_ovf_invalid) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Vf_Ovf20FileHeader","WriteHeader",
                           "Invalid file version request"));
   }
 
-  if(ovfversion != vf_ovf_10 && ovfversion != vf_ovf_20) {
+  if(ovfversion != Vf_OvfFileVersion::vf_ovf_10 && ovfversion
+     != Vf_OvfFileVersion::vf_ovf_20) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Vf_Ovf20FileHeader","WriteHeader",
                           "Unsupported file version request"));
   }
 
-  if(ovfversion == vf_ovf_10 && valuedim.Value() != 3) {
+  if(ovfversion == Vf_OvfFileVersion::vf_ovf_10 && valuedim.Value() != 3) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
              "Vf_Ovf20FileHeader","WriteHeader",
              "OVF 1.0 format only supports output of 3-vectors"));
   }
 
-  if(ovfversion == vf_ovf_10) {
-    if(meshtype.Value() == vf_ovf20mesh_rectangular) {
-      Nb_FprintfChannel(outchan, NULL, 1024,
-                        "# OOMMF: rectangular mesh v1.0\n");
+  if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) {
+    if(meshtype.Value() == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
+      ss << "# OOMMF: rectangular mesh v1.0\n";
     } else {
-      Nb_FprintfChannel(outchan, NULL, 1024,
-                        "# OOMMF: irregular mesh v1.0\n");
+      ss << "# OOMMF: irregular mesh v1.0\n";
     }
   } else {
-    Nb_FprintfChannel(outchan, NULL, 1024, "# OOMMF OVF 2.0\n");
+    ss << "# OOMMF OVF 2.0\n";
   }
-  Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "# Segment count: 1\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Segment\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Header\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
+
+  ss << "#\n# Segment count: 1\n"
+     << "#\n# Begin: Segment\n"
+     << "# Begin: Header\n"
+     << "#\n";
 
   // Dump segment header
-  String valuebuf;
-  for(vector<Vf_Ovf20FieldWrap*>::const_iterator it = field_list.begin();
+  std::string valuebuf;
+  for(std::vector<Vf_Ovf20FieldWrap*>::const_iterator it = field_list.begin();
       it!= field_list.end(); ++it) {
     if(!(*it)->IsSet()) continue;
     (*it)->WriteToString(valuebuf);
@@ -3906,10 +3847,10 @@ Vf_Ovf20FileHeader::WriteHeader
       // Special case handling for "descriptor" field:
       // newlines are changed to multiple Desc records.
       // Note special case handling of "desc" field label
-      // in Nb_FprintfChannel call below.
+      // in stringstream writes below.
       const char* record_leader = "# Desc: ";
-      String::size_type offset=0;
-      while((offset=valuebuf.find("\n",offset))!=String::npos) {
+      std::string::size_type offset=0;
+      while((offset=valuebuf.find("\n",offset))!=std::string::npos) {
         if( offset+1 == valuebuf.size() ) {
           valuebuf.erase(offset);
           break;
@@ -3921,24 +3862,20 @@ Vf_Ovf20FileHeader::WriteHeader
     } else {
       // In all other fields, replace any embedded newlines
       // with spaces.
-      String::size_type offset=0;
-      while((offset=valuebuf.find("\n",offset))!=String::npos) {
+      std::string::size_type offset=0;
+      while((offset=valuebuf.find("\n",offset))!=std::string::npos) {
         valuebuf[offset] = ' ';
       }
     }
-    if(ovfversion == vf_ovf_10) {
+    if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) {
       if((*it)->GetNameString().compare("valuedim")==0 ||
          (*it)->GetNameString().compare("valuelabels")==0) {
         // These records don't exist in OVF 1.0
         continue;
       }
       if((*it)->GetNameString().compare("valueunits")==0) {
-        const vector<String>& vu = valueunits.Value();
-        size_t namelen = strlen("valueunit");
-        size_t valuelen = vu[0].size();
-        Nb_FprintfChannel(outchan, NULL,
-                          static_cast<OC_INDEX>(namelen+valuelen+32),
-                          "# valueunit: %s\n",vu[0].c_str());
+        const std::vector<std::string>& vu = valueunits.Value();
+        ss << "# valueunit: " << vu[0] << "\n";
         continue;
       }
     }
@@ -3950,310 +3887,71 @@ Vf_Ovf20FileHeader::WriteHeader
     if((*it)->GetNameString().compare("title")==0) {
       // Special case handling for "prettier" output that
       // helps backwards compatibility with broken parsers.
-      Nb_FprintfChannel(outchan, NULL, OC_INDEX(nbufsize),
-                        "# %s: %s\n","Title",valuebuf.c_str());
+      ss << "# Title: " << valuebuf << "\n";
     } else if((*it)->GetNameString().compare("desc")==0) {
       // Special case handling for "prettier" output that
       // helps backwards compatibility with broken parsers.
       // Note that this should agree with the "record_leader"
       // value above for multiple-line desc records.
-      Nb_FprintfChannel(outchan, NULL, OC_INDEX(nbufsize),
-                        "# %s: %s\n","Desc",valuebuf.c_str());
+      ss << "# Desc: " << valuebuf << "\n";
     } else {
       // General case --- field names are written all lowercase
-      Nb_FprintfChannel(outchan, NULL, OC_INDEX(nbufsize),
-                        "# %s: %s\n",(*it)->GetName(),valuebuf.c_str());
+      ss << "# " << (*it)->GetName() << ": " << valuebuf << "\n";
     }
   }
 
-  if(ovfversion == vf_ovf_10) {
+  if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) {
     // Include fields required in OVF 1.0 that don't exist in OVF 2.0
     // NOTE: Max/min values aren't available at this point in the code,
     //       and it goes against the spirit of the OVF 2.0 code to muddy
     //       its design trying to support obsolete features.  So instead,
     //       just dump dummy values for ValueRangeMin(Max)Mag, and live
     //       with the resulting incompatibility. -mjd, 25-Aug-2008
-    const char* vmultline = "# valuemultiplier: 1.0\n";
-    const char* vminmagline = "# ValueRangeMinMag: 0.0\n";
-    const char* vmaxmagline = "# ValueRangeMaxMag: 0.0\n";
-    Nb_FprintfChannel(outchan, NULL, sizeof(vmultline)+32,vmultline);
-    Nb_FprintfChannel(outchan, NULL, sizeof(vminmagline)+32,vminmagline);
-    Nb_FprintfChannel(outchan, NULL, sizeof(vmaxmagline)+32,vmaxmagline);
+    ss << "# valuemultiplier: 1.0\n"
+       << "# ValueRangeMinMag: 0.0\n"
+       << "# ValueRangeMaxMag: 0.0\n";
   }
 
-  Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
-  Nb_FprintfChannel(outchan, NULL, 1024, "# End: Header\n");
+  ss << "#\n"
+     << "# End: Header\n";
+
+  outstr = ss.str();
 }
 
+void
+Vf_Ovf20FileHeader::WriteHeader
+(Tcl_Channel outchan) const
+{
+  std::string header_string;
+  WriteHeader(header_string);
+  Tcl_WriteChars(outchan, header_string.data(),
+                 static_cast<int>(header_string.size()));
+}
+
+// Simple wrapper around version taking vector<Vf_Ovf20VecArray>&
+// data_array.
 void
 Vf_Ovf20FileHeader::WriteData
 (Tcl_Channel outchan,
  Vf_OvfDataStyle datastyle,
- const char* textfmt, // Only active if datastyle == vf_oascii
+ const char* textfmt, // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
  const Vf_Ovf20_MeshNodes* mesh, // Only needed for irregular grids.
  const Vf_Ovf20VecArrayConst& data_info,
  OC_BOOL bare) const
-{
-  // NOTE: For maintenance ease, we might want to consider using a light
-  // wrapper to roll this member into the WriteData member using
-  // vector<Vf_Ovf20VecArray>& data_array; we keep them separate at
-  // present for historical reasons, but also because this case has
-  // slightly lower overhead.
-
-
-  // Dump data
-  OC_INDEX veclen = valuedim.Value();
-  OC_INDEX nodecount = 0;
-
-  const Vf_Ovf20_MeshType output_meshtype = meshtype.Value();
-  if(output_meshtype == vf_ovf20mesh_rectangular) {
-    nodecount = xnodes.Value() * ynodes.Value() * znodes.Value();
-  } else if(output_meshtype == vf_ovf20mesh_irregular) {
-    nodecount = pointcount.Value();
-  } else {
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                          "Vf_Ovf20FileHeader","WriteData",
-                          "Unrecognized mesh type."));
-  }
-
-  // Check that parameters in data_info agree with that in the header
-  if(data_info.array_length != nodecount ||
-     data_info.vector_dimension != veclen) {
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                          "Vf_Ovf20FileHeader","WriteData",
-                          "data size doesn't match header info."));
-  }
-  const OC_REAL8m* data = data_info.data;
-
-  if(!bare) Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
-  if(datastyle == vf_oascii) {
-    // Text-style output /////////////////////////////////////////////
-    String outfmt;
-    if(textfmt == NULL || textfmt[0] == '\0') {
-      outfmt = " %# .17g";
-    } else {
-      if(textfmt[0]!=' ' && textfmt[0]!='\t') {
-        outfmt = " "; // Make sure we have at least some whitespace
-        /// between items.
-      }
-      outfmt += textfmt;
-    }
-    String location_fmt = outfmt + outfmt + outfmt;
-    char databuf[1024];
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Text\n");
-    }
-    for(OC_INDEX node=0;node<nodecount;++node) {
-      if(output_meshtype == vf_ovf20mesh_irregular) {
-        OC_REAL8m x,y,z;
-        mesh->GetCellCenter(static_cast<OC_INDEX>(node),x,y,z);
-        Nb_FprintfChannel(outchan,databuf,sizeof(databuf),
-                          location_fmt.c_str(),
-                          static_cast<double>(x),
-                          static_cast<double>(y),
-                          static_cast<double>(z));
-      }
-      for(OC_INDEX elt=0;elt<veclen;++elt) {
-        Nb_FprintfChannel(outchan,databuf,sizeof(databuf),
-                          outfmt.c_str(),
-                          static_cast<double>(*data));
-        ++data;
-      }
-      Nb_FprintfChannel(outchan,databuf,sizeof(databuf),"\n");
-    }
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# End: Data Text\n");
-    }
-  } else if(datastyle == vf_obin4) {
-    // 4-byte binary output (little endian order) ////////////////////
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Binary 4\n");
-      OC_REAL4 check;
-      Vf_OvfFileFormatSpecs::GetCheckValue(check);
-
-      // OVF 1.0 uses MSB order, 2.0 uses LSB order
-#if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_Flip4(&check);
-#else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_Flip4(&check);
-#endif
-      if(Nb_WriteChannel(outchan,reinterpret_cast<const char*>(&check),
-                         sizeof(check)) != sizeof(check)) {
-        OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                              "Vf_Ovf20FileHeader","WriteData",
-                              "Write error (device full?)"));
-      }
-    }
-
-    const OC_INDEX stride = 1024; // Number of nodes blocked together for output
-    OC_INDEX record_count = stride;
-    const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
-    OC_INDEX outwords = reclen*stride;
-    OC_INDEX outbytes = outwords*OC_INDEX(sizeof(OC_REAL4));
-
-    Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
-    workbuf.SetLength(outbytes+sizeof(OC_REAL4)-1 + 10000);
-    char* foo_align = workbuf.GetStr();
-    int foo_offset = static_cast<int>((foo_align-(char*)0)% sizeof(OC_REAL4));
-    if(foo_offset>0) foo_align += sizeof(OC_REAL4) - foo_offset;
-    OC_REAL4* const d4buf = reinterpret_cast<OC_REAL4*>(foo_align);
-
-    const OC_REAL8m* d8ptr = data;
-    for(OC_INDEX node=0;node<nodecount;node+=stride) {
-      if(node+stride>nodecount) {
-        record_count = nodecount-node;
-        outwords = reclen * record_count;
-        outbytes = outwords * OC_INDEX(sizeof(OC_REAL4));
-      }
-
-      if(output_meshtype == vf_ovf20mesh_irregular) {
-        for(OC_INDEX j=0;j<record_count;++j) {
-          OC_REAL8m x,y,z;
-          mesh->GetCellCenter(static_cast<OC_INDEX>(node+j),x,y,z);
-          d4buf[j*reclen]   = static_cast<OC_REAL4>(x);
-          d4buf[j*reclen+1] = static_cast<OC_REAL4>(y);
-          d4buf[j*reclen+2] = static_cast<OC_REAL4>(z);
-          for(OC_INDEX k=0;k<veclen;++k) {
-            d4buf[j*reclen+3+k] = static_cast<OC_REAL4>(d8ptr[j*veclen+k]);
-          }
-        }
-      } else {
-        for(OC_INDEX j=0;j<outwords;++j) {
-          d4buf[j] = static_cast<OC_REAL4>(d8ptr[j]);
-        }
-      }
-#if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
-#else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
-#endif
-      if(Nb_WriteChannel(outchan,reinterpret_cast<char*>(d4buf),
-                         outbytes)!= outbytes) {
-        OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                              "Vf_Ovf20FileHeader","WriteData",
-                              "Write error (device full?)"));
-      }
-      d8ptr += veclen*record_count;
-    }
-
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "\n# End: Data Binary 4\n");
-    }
-
-  } else if(datastyle == vf_obin8) {
-    // 8-byte binary output (little endian order) ////////////////////
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Binary 8\n");
-      OC_REAL8 check;
-      Vf_OvfFileFormatSpecs::GetCheckValue(check);
-#if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_Flip8(&check);
-#else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_Flip8(&check);
-#endif
-
-      if(Nb_WriteChannel(outchan,reinterpret_cast<const char*>(&check),
-                         sizeof(check)) != sizeof(check)) {
-        OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                              "Vf_Ovf20FileHeader","WriteData",
-                              "Write error (device full?)"));
-      }
-    }
-
-    const OC_INDEX stride = 1024; // Number of nodes blocked together for output
-    OC_INDEX record_count = stride;
-    const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
-    OC_INDEX outwords = reclen*stride;
-    OC_INDEX outbytes = outwords*OC_INDEX(sizeof(OC_REAL8));
-
-#if (OC_BYTEORDER == 4321)  // Input is LSB; flip may not be required
-    if(output_meshtype != vf_ovf20mesh_irregular
-       && sizeof(OC_REAL8m) == sizeof(OC_REAL8)
-       && ovfversion != vf_ovf_10) {
-      // We can do a direct dump from input data buffer
-      const char *cptr=reinterpret_cast<const char *>(data);
-      for(OC_INDEX node=0;node<nodecount;node+=stride) {
-        if(node+stride>nodecount) {
-          outbytes = reclen * (nodecount-node) * OC_INDEX(sizeof(OC_REAL8));
-        }
-        if(Nb_WriteChannel(outchan,cptr,outbytes) != outbytes) {
-          OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                                "Vf_Ovf20FileHeader","WriteData",
-                                "Write error (device full?)"));
-        }
-        cptr += outbytes;
-      }
-
-    } else {
-#endif // OC_BYTEORDER
-      // Otherwise we must copy input data buffer into an intermediate
-      // buffer before we can write it.
-      Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
-      workbuf.SetLength(outbytes+sizeof(OC_REAL8)-1);
-      char* foo_align = workbuf.GetStr();
-      int foo_offset = static_cast<int>((foo_align-(char*)0) % sizeof(OC_REAL8));
-      if(foo_offset>0) foo_align += sizeof(OC_REAL8) - foo_offset;
-      OC_REAL8* const dout = reinterpret_cast<OC_REAL8*>(foo_align);
-      const OC_REAL8m* din = data;
-      for(OC_INDEX node=0;node<nodecount;node+=stride) {
-        if(node+stride>nodecount) {
-          record_count = nodecount-node;
-          outwords = reclen * record_count;
-          outbytes = outwords * OC_INDEX(sizeof(OC_REAL8));
-        }
-
-        if(output_meshtype == vf_ovf20mesh_irregular) {
-          for(OC_INDEX j=0;j<record_count;++j) {
-            OC_REAL8m x,y,z;
-            mesh->GetCellCenter(static_cast<OC_INDEX>(node+j),x,y,z);
-            dout[j*reclen]   = static_cast<OC_REAL8>(x);
-            dout[j*reclen+1] = static_cast<OC_REAL8>(y);
-            dout[j*reclen+2] = static_cast<OC_REAL8>(z);
-            for(OC_INDEX k=0;k<veclen;++k) {
-              dout[j*reclen+3+k] = static_cast<OC_REAL8>(din[j*veclen+k]);
-            }
-          }
-        } else {
-          for(OC_INDEX j=0;j<outwords;++j) {
-            dout[j] = static_cast<OC_REAL8>(din[j]);
-          }
-        }
-#if (OC_BYTEORDER != 4321)  // Input is MSB
-        if(ovfversion != vf_ovf_10) Oc_SwapWords8(dout,outwords);
-#else                    // Input is LSB
-        if(ovfversion == vf_ovf_10) Oc_SwapWords8(dout,outwords);
-#endif
-        if(Nb_WriteChannel(outchan,reinterpret_cast<const char*>(dout),
-                           outbytes) != outbytes) {
-          OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                                "Vf_Ovf20FileHeader","WriteData",
-                                "Write error (device full?)"));
-        }
-        din += veclen*record_count;
-      }
-#if (OC_BYTEORDER == 4321)  // Input is LSB; flip may not be required
-    }
-#endif // OC_BYTEORDER
-    if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "\n# End: Data Binary 8\n");
-    }
-  }
-
-  if(!bare) {
-    Nb_FprintfChannel(outchan, NULL, 1024, "# End: Segment\n");
-  }
-
+{ // Simple wrapper around version that takes a vector of
+  // Vf_Ovf20VecArrayConst objects.
+  std::vector<Vf_Ovf20VecArrayConst> data_array;
+  data_array.push_back(data_info);
+  WriteData(outchan,datastyle,textfmt,mesh,data_array,bare);
 }
 
 void
 Vf_Ovf20FileHeader::WriteData
 (Tcl_Channel outchan,
  Vf_OvfDataStyle datastyle,
- const char* textfmt, // Only active if datastyle == vf_oascii
- const Vf_Ovf20_MeshNodes* mesh, // Only needed for irregular grids.
- const vector<Vf_Ovf20VecArrayConst>& data_array,
+ const char* textfmt, // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
+ const Vf_Ovf20_MeshNodes* mesh, // Only used with irregular grids.
+ const std::vector<Vf_Ovf20VecArrayConst>& data_array,
  OC_BOOL bare) const
 {
   // Check that data_array structure is consistent with file header
@@ -4286,9 +3984,9 @@ Vf_Ovf20FileHeader::WriteData
 
   OC_INDEX nodecount = 0;
   const Vf_Ovf20_MeshType output_meshtype = meshtype.Value();
-  if(output_meshtype == vf_ovf20mesh_rectangular) {
+  if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
     nodecount = xnodes.Value() * ynodes.Value() * znodes.Value();
-  } else if(output_meshtype == vf_ovf20mesh_irregular) {
+  } else if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     nodecount = pointcount.Value();
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -4302,60 +4000,100 @@ Vf_Ovf20FileHeader::WriteData
   }
 
   // Dump data
-  if(!bare) Nb_FprintfChannel(outchan, NULL, 1024, "#\n");
-  if(datastyle == vf_oascii) {
+  if(!bare) Tcl_WriteChars(outchan,"#\n",-1);
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) {
     // Text-style output /////////////////////////////////////////////
-    String outfmt;
-    if(textfmt == NULL || textfmt[0] == '\0') {
-      outfmt = " %# .17g";
+    std::string outfmt;
+    if(textfmt == nullptr || textfmt[0] == '\0') {
+      outfmt = "%# .17g";  // Default format
     } else {
-      if(textfmt[0]!=' ' && textfmt[0]!='\t') {
-        outfmt = " "; // Make sure we have at least some whitespace
-        /// between items.
-      }
-      outfmt += textfmt;
+      outfmt = textfmt;
     }
-    String location_fmt = outfmt + outfmt + outfmt;
-    char databuf[1024];
+
+    // Append trailing space to format to ensure at lease some whitespace between items.
+    // This is stripped off the last element in each line.
+    outfmt += " ";
+
+    std::string location_fmt = outfmt + outfmt + outfmt;
+
+    // Set up line buffer. C++ specs say snprintf returns the number of
+    // characters that would have been written, not counting the
+    // terminating null, given a sufficently large buffer. A negative
+    // value indicates an error --- presumably some issue with the format
+    // string. Amusingly, the length parameter to sprintf is size_t and
+    // the return is int. You can't make this stuff up...
+    //
+    // Note: Using Tcl_AppendPrintfToObj() in place of Oc_Snprintf() is
+    //       two to three times slower.
+    std::vector<char> databuf(64);
+    {
+      int fmtsize = snprintf(databuf.data(),0,outfmt.c_str(),
+                             -1*std::numeric_limits<double>::min());
+                                      /// Note type double
+      if(fmtsize<1) {
+        std::string errmsg = "Bad format detected: \"" + outfmt + "\"";
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,
+                              "Vf_Ovf20FileHeader","WriteData",errmsg));
+      }
+      size_t rowelts = 0;
+      if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
+        rowelts += 3;
+      }
+      for(const auto& da_elt : data_array) {
+        rowelts += da_elt.vector_dimension;
+      }
+      databuf.resize(rowelts*static_cast<size_t>(fmtsize)+1+64);
+      /// +1 for null byte, +64 for fun.
+    }
+
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Text\n");
+      Tcl_WriteChars(outchan,"# Begin: Data Text\n",-1);
     }
     for(OC_INDEX node=0;node<nodecount;++node) {
-      if(output_meshtype == vf_ovf20mesh_irregular) {
-        OC_REAL8m x,y,z;
+      OC_INDEX offset=0; // Oc_Snprintf return type is OC_INDEX
+      if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
+        OC_REAL8m x,y,z; // TODO: Support wider types
         mesh->GetCellCenter(static_cast<OC_INDEX>(node),x,y,z);
-        Nb_FprintfChannel(outchan,databuf,sizeof(databuf),
+        offset = Oc_Snprintf(databuf.data(),databuf.size(),
                           location_fmt.c_str(),
                           static_cast<double>(x),
                           static_cast<double>(y),
                           static_cast<double>(z));
+        /// TODO: Support wider output types
       }
-      for(OC_INDEX ida=0;ida<data_array_count;++ida) {
-        const OC_INDEX ddim = data_array[ida].vector_dimension;
-        const OC_REAL8m* data = data_array[ida].data + node*ddim;
+      for(const auto& da_elt : data_array) {
+        const OC_INDEX ddim = da_elt.vector_dimension;
+        const OC_REAL8m* data = da_elt.data + node*ddim;
         for(OC_INDEX elt=0;elt<ddim;++elt) {
-          Nb_FprintfChannel(outchan,databuf,sizeof(databuf),
-                            outfmt.c_str(),
-                            static_cast<double>(data[elt]));
+          offset += Oc_Snprintf(databuf.data()+offset,
+                                databuf.size()-offset,
+                                outfmt.c_str(),
+                                static_cast<double>(data[elt]));
         }
       }
-      Nb_FprintfChannel(outchan,databuf,sizeof(databuf),"\n");
+      if(static_cast<size_t>(offset)<databuf.size()) {
+        if(offset>0) {
+          databuf[offset-1] = '\n';
+        }
+        Tcl_WriteChars(outchan,databuf.data(),static_cast<int>(offset));
+      }
     }
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# End: Data Text\n");
+      Tcl_WriteChars(outchan,"# End: Data Text\n",-1);
     }
-  } else if(datastyle == vf_obin4) {
+
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     // 4-byte binary output (little endian order) ////////////////////
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Binary 4\n");
+      Tcl_WriteChars(outchan,"# Begin: Data Binary 4\n",-1);
       OC_REAL4 check;
       Vf_OvfFileFormatSpecs::GetCheckValue(check);
 
       // OVF 1.0 uses MSB order, 2.0 uses LSB order
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_Flip4(&check);
+      if(ovfversion != Vf_OvfFileVersion::vf_ovf_10) Oc_Flip4(&check);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_Flip4(&check);
+      if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) Oc_Flip4(&check);
 #endif
       if(Nb_WriteChannel(outchan,reinterpret_cast<const char*>(&check),
                          sizeof(check)) != sizeof(check)) {
@@ -4365,27 +4103,27 @@ Vf_Ovf20FileHeader::WriteData
       }
     }
 
-    const OC_INDEX stride = 1024; // Number of nodes blocked together for output
+    const OC_INDEX stride = 1024; // Node count blocked together for output
     OC_INDEX record_count = stride;
     const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     OC_INDEX outwords = reclen*stride;
     OC_INDEX outbytes = outwords*OC_INDEX(sizeof(OC_REAL4));
 
     Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
     workbuf.SetLength(outbytes+sizeof(OC_REAL4)-1 + 10000);
     char* foo_align = workbuf.GetStr();
-    int foo_offset = static_cast<int>((foo_align-(char*)0)% sizeof(OC_REAL4));
+    int foo_offset = static_cast<int>
+      (reinterpret_cast<std::uintptr_t>(foo_align) % sizeof(OC_REAL4));
     if(foo_offset>0) foo_align += sizeof(OC_REAL4) - foo_offset;
     OC_REAL4* const d4buf = reinterpret_cast<OC_REAL4*>(foo_align);
-
     for(OC_INDEX node=0;node<nodecount;node+=stride) {
       if(node+stride>nodecount) {
         record_count = nodecount-node;
         outwords = reclen * record_count;
         outbytes = outwords * OC_INDEX(sizeof(OC_REAL4));
       }
-      if(output_meshtype == vf_ovf20mesh_irregular) {
+      if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
         OC_REAL4* dout = d4buf - 1;
         for(OC_INDEX j=0;j<record_count;++j) {
           OC_REAL8m x,y,z;
@@ -4414,9 +4152,11 @@ Vf_Ovf20FileHeader::WriteData
         }
       }
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
+      if(ovfversion
+         != Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
+      if(ovfversion
+         == Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords4(d4buf,outwords);
 #endif
       if(Nb_WriteChannel(outchan,reinterpret_cast<char*>(d4buf),
                          outbytes)!= outbytes) {
@@ -4427,19 +4167,19 @@ Vf_Ovf20FileHeader::WriteData
     }
 
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "\n# End: Data Binary 4\n");
+      Tcl_WriteChars(outchan,"\n# End: Data Binary 4\n",-1);
     }
 
-  } else if(datastyle == vf_obin8) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     // 8-byte binary output (little endian order) ////////////////////
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "# Begin: Data Binary 8\n");
+      Tcl_WriteChars(outchan,"# Begin: Data Binary 8\n",-1);
       OC_REAL8 check;
       Vf_OvfFileFormatSpecs::GetCheckValue(check);
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_Flip8(&check);
+      if(ovfversion != Vf_OvfFileVersion::vf_ovf_10) Oc_Flip8(&check);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_Flip8(&check);
+      if(ovfversion == Vf_OvfFileVersion::vf_ovf_10) Oc_Flip8(&check);
 #endif
 
       if(Nb_WriteChannel(outchan,reinterpret_cast<const char*>(&check),
@@ -4450,17 +4190,18 @@ Vf_Ovf20FileHeader::WriteData
       }
     }
 
-    const OC_INDEX stride = 1024; // Number of nodes blocked together for output
+    const OC_INDEX stride = 1024; // Node count blocked together for output
     OC_INDEX record_count = stride;
     const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     OC_INDEX outwords = reclen*stride;
     OC_INDEX outbytes = outwords*OC_INDEX(sizeof(OC_REAL8));
 
     Oc_AutoBuf workbuf; // Workspace.  Tweak to insure good alignment
     workbuf.SetLength(outbytes+sizeof(OC_REAL8)-1 + 10000);
     char* foo_align = workbuf.GetStr();
-    int foo_offset = static_cast<int>((foo_align-(char*)0)% sizeof(OC_REAL8));
+    int foo_offset = static_cast<int>
+      (reinterpret_cast<std::uintptr_t>(foo_align) % sizeof(OC_REAL8));
     if(foo_offset>0) foo_align += sizeof(OC_REAL8) - foo_offset;
     OC_REAL8* const d8buf = reinterpret_cast<OC_REAL8*>(foo_align);
 
@@ -4470,7 +4211,7 @@ Vf_Ovf20FileHeader::WriteData
         outwords = reclen * record_count;
         outbytes = outwords * OC_INDEX(sizeof(OC_REAL8));
       }
-      if(output_meshtype == vf_ovf20mesh_irregular) {
+      if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
         OC_REAL8* dout = d8buf - 1;
         for(OC_INDEX j=0;j<record_count;++j) {
           OC_REAL8m x,y,z;
@@ -4499,9 +4240,11 @@ Vf_Ovf20FileHeader::WriteData
         }
       }
 #if (OC_BYTEORDER != 4321)  // Input is MSB
-      if(ovfversion != vf_ovf_10) Oc_SwapWords8(d8buf,outwords);
+      if(ovfversion
+         != Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords8(d8buf,outwords);
 #else                    // Input is LSB
-      if(ovfversion == vf_ovf_10) Oc_SwapWords8(d8buf,outwords);
+      if(ovfversion
+         == Vf_OvfFileVersion::vf_ovf_10) Oc_SwapWords8(d8buf,outwords);
 #endif
       if(Nb_WriteChannel(outchan,reinterpret_cast<char*>(d8buf),
                          outbytes)!= outbytes) {
@@ -4511,15 +4254,16 @@ Vf_Ovf20FileHeader::WriteData
       }
     }
     if(!bare) {
-      Nb_FprintfChannel(outchan, NULL, 1024, "\n# End: Data Binary 8\n");
+      Tcl_WriteChars(outchan,"\n# End: Data Binary 8\n",-1);
     }
   }
 
   if(!bare) {
-    Nb_FprintfChannel(outchan, NULL, 1024, "# End: Segment\n");
+    Tcl_WriteChars(outchan,"# End: Segment\n",-1);
   }
 
 }
+
 
 void
 Vf_Ovf20FileHeader::WriteNPY
@@ -4527,12 +4271,12 @@ Vf_Ovf20FileHeader::WriteNPY
  Vf_OvfDataStyle datastyle,
  const Vf_Ovf20VecArrayConst& data_info,
  const Vf_Ovf20_MeshNodes* mesh, // Only needed for irregular grids.
- const int textwidth, // Only active if datastyle == vf_oascii
- const char* textfmt  // Only active if datastyle == vf_oascii
+ const int textwidth, // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
+ const char* textfmt  // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
 ) const
 { // Simple wrapper around version that takes a vector of
   // Vf_Ovf20VecArrayConst objects.
-  vector<Vf_Ovf20VecArrayConst> data_array;
+  std::vector<Vf_Ovf20VecArrayConst> data_array;
   data_array.push_back(data_info);
   WriteNPY(outchan,datastyle,data_array,mesh,textwidth,textfmt);
 }
@@ -4541,10 +4285,10 @@ void
 Vf_Ovf20FileHeader::WriteNPY
 (Tcl_Channel outchan,
  Vf_OvfDataStyle datastyle,
- const vector<Vf_Ovf20VecArrayConst>& data_array,
+ const std::vector<Vf_Ovf20VecArrayConst>& data_array,
  const Vf_Ovf20_MeshNodes* mesh, // Only needed for irregular grids.
- const int textwidth, // Only active if datastyle == vf_oascii
- const char* textfmt  // Only active if datastyle == vf_oascii
+ const int textwidth, // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
+ const char* textfmt  // Only active if datastyle == Vf_OvfDataStyle::vf_oascii
 ) const
 {
   // Check that data_array structure is consistent with file header
@@ -4577,9 +4321,9 @@ Vf_Ovf20FileHeader::WriteNPY
 
   OC_INDEX nodecount = 0;
   const Vf_Ovf20_MeshType output_meshtype = meshtype.Value();
-  if(output_meshtype == vf_ovf20mesh_rectangular) {
+  if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
     nodecount = xnodes.Value() * ynodes.Value() * znodes.Value();
-  } else if(output_meshtype == vf_ovf20mesh_irregular) {
+  } else if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     nodecount = pointcount.Value();
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -4635,7 +4379,7 @@ Vf_Ovf20FileHeader::WriteNPY
   //
   // The NPY version 3.0 format replaces the ASCII string (which in
   //    practice was really latin1) with a utf-8 encoded string.
-  String header;
+  std::string header;
   header.push_back('\x93');
   header += "NUMPY";
   header.push_back('\x01');  header.push_back('\x00');
@@ -4645,16 +4389,16 @@ Vf_Ovf20FileHeader::WriteNPY
   /// because the RHS is treated as a null-terminated string.
   header.push_back('\x00');  header.push_back('\x00');
   /// Placeholder for HEADER_LEN
-  if(datastyle == vf_oascii) {
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) {
     if(textwidth<1) {
       OC_THROW(Oc_Exception(__FILE__,__LINE__,
                             "Vf_Ovf20FileHeader","WriteNPY",
                             "Invalid text width request"));
     }
     header += "{'descr': 'S" + std::to_string(textwidth) + "',";
-  } else if(datastyle == vf_obin4) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     header += "{'descr': '<f4',";
-  } else if(datastyle == vf_obin8) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     header += "{'descr': '<f8',";
   } else {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
@@ -4664,13 +4408,13 @@ Vf_Ovf20FileHeader::WriteNPY
   // Note: Use C (not Fortran) order to avoid confusion
   header += " 'fortran_order': False, 'shape': ";
 
-  if(output_meshtype == vf_ovf20mesh_rectangular) {
+  if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
     header += "(" + std::to_string(znodes.Value())
       + "," + std::to_string(ynodes.Value())
       + "," + std::to_string(xnodes.Value())
       + "," + std::to_string(veclen)
       + ") }";
-  } else if(output_meshtype == vf_ovf20mesh_irregular) {
+  } else if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     header += "(" + std::to_string(nodecount)
       + "," + std::to_string(veclen + 3)
       + ") }";
@@ -4702,14 +4446,14 @@ Vf_Ovf20FileHeader::WriteNPY
   }
 
   // Dump data
-  if(datastyle == vf_oascii) {
+  if(datastyle == Vf_OvfDataStyle::vf_oascii) {
     // Text-style output /////////////////////////////////////////////
     const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     const OC_INDEX recbytes = reclen * textwidth;
-    vector<char> workbuf(recbytes+1);
-    vector<char> tmpbuf(textwidth+1);
-    if(output_meshtype == vf_ovf20mesh_irregular) {
+    std::vector<char> workbuf(recbytes+1);
+    std::vector<char> tmpbuf(textwidth+1);
+    if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
       OC_REAL8m x,y,z;
       for(OC_INDEX node=0;node<nodecount;++node) {
         char* wptr = workbuf.data();
@@ -4769,13 +4513,13 @@ Vf_Ovf20FileHeader::WriteNPY
         } // for-j
       } // for-k
     } // if(output_meshtype == ...)
-  } else if(datastyle == vf_obin4) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin4) {
     // 4-byte binary output (little endian order) ////////////////////
     const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     const OC_INDEX recbytes = reclen * sizeof(OC_REAL4);
-    vector<OC_REAL4> workbuf(reclen);
-    if(output_meshtype == vf_ovf20mesh_irregular) {
+    std::vector<OC_REAL4> workbuf(reclen);
+    if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
       OC_REAL8m x,y,z;
       for(OC_INDEX node=0;node<nodecount;++node) {
         mesh->GetCellCenter(node,x,y,z);
@@ -4828,13 +4572,13 @@ Vf_Ovf20FileHeader::WriteNPY
         } // for-j
       } // for-k
     } // if(output_meshtype == ...)
-  } else if(datastyle == vf_obin8) {
+  } else if(datastyle == Vf_OvfDataStyle::vf_obin8) {
     // 8-byte binary output (little endian order) ////////////////////
     const OC_INDEX reclen = veclen
-      + (output_meshtype == vf_ovf20mesh_irregular ? 3 : 0);
+      + (output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular ? 3 : 0);
     const OC_INDEX recbytes = reclen * sizeof(OC_REAL8);
-    vector<OC_REAL8> workbuf(reclen);
-    if(output_meshtype == vf_ovf20mesh_irregular) {
+    std::vector<OC_REAL8> workbuf(reclen);
+    if(output_meshtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
       OC_REAL8m x,y,z;
       for(OC_INDEX node=0;node<nodecount;++node) {
         mesh->GetCellCenter(node,x,y,z);
@@ -4892,22 +4636,20 @@ Vf_Ovf20FileHeader::WriteNPY
 
 // Vf_Ovf20_MeshNodes wrapper for Vf_Mesh.
 
-Vf_Mesh_MeshNodes::Vf_Mesh_MeshNodes(const Vf_Mesh* mesh)
-  : type(vf_ovf20mesh_irregular), size(0),
+Vf_Mesh_MeshNodes::Vf_Mesh_MeshNodes(const Vf_Mesh<OC_REAL8>* mesh)
+  : type(Vf_Ovf20_MeshType::vf_ovf20mesh_irregular), size(0),
     dimens(0,0,0), basept(0.,0.,0.), cellsize(0.,0.,0.)
 {
-  const Vf_GridVec3f* rectgrid = dynamic_cast<const Vf_GridVec3f*>(mesh);
+  const Vf_GridVec<OC_REAL8>* rectgrid
+    = dynamic_cast<const Vf_GridVec<OC_REAL8>*>(mesh);
   if(rectgrid) {
-    type = vf_ovf20mesh_rectangular;
+    type = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular;
   }
 
-  meshunit = String(mesh->GetMeshUnit());
-  mesh->GetPreciseRange(meshrange);
+  meshunit = std::string(mesh->GetMeshUnit());
+  mesh->GetRange(meshrange);
 
   size = mesh->GetSize();
-  values.SetSize(size);
-
-  OC_REAL8m multiplier = mesh->GetValueMultiplier();
 
   if(!rectgrid) {
     Nb_Vec3<OC_REAL4> shortcellsize = mesh->GetApproximateCellDimensions();
@@ -4918,33 +4660,20 @@ Vf_Mesh_MeshNodes::Vf_Mesh_MeshNodes(const Vf_Mesh* mesh)
     centers.SetSize(size);
 
     Nb_LocatedVector<OC_REAL8> lv;
-    Vf_Mesh_Index* key;
+    std::unique_ptr<Vf_Mesh_Index> key;
     OC_INDEX offset = 0;
     for(OC_INDEX index_code=mesh->GetFirstPt(key,lv);index_code;
         index_code=mesh->GetNextPt(key,lv)) {
       centers[offset] = lv.location;
-      values[offset]  = multiplier*static_cast< Nb_Vec3<OC_REAL8m> >(lv.value);
       ++offset;
     }
-    delete key;
   } else {
     OC_INDEX xdim,ydim,zdim;
-    rectgrid->GetDimens(xdim,ydim,zdim);
+    rectgrid->GetSpatialDimensions(xdim,ydim,zdim);
     dimens.x = xdim; dimens.y = ydim; dimens.z = zdim;
     basept = rectgrid->GetBasePoint();
     cellsize = rectgrid->GetGridStep();
-
-    Nb_LocatedVector<OC_REAL8> lv;
-    Vf_Mesh_Index* key;
-    OC_INDEX offset = 0;
-    for(OC_INDEX index_code=mesh->GetFirstPt(key,lv);index_code;
-        index_code=mesh->GetNextPt(key,lv)) {
-      values[offset] = multiplier*static_cast< Nb_Vec3<OC_REAL8m> >(lv.value);
-      ++offset;
-    }
-    delete key;
   }
-
 }
 
 void
@@ -4954,7 +4683,7 @@ Vf_Mesh_MeshNodes::DumpGeometry
 {
   // Mesh type
   if(reqtype != type &&
-     reqtype != vf_ovf20mesh_irregular) {
+     reqtype != Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     OC_THROW("Invalid output mesh type request;"
              " can't convert an irregular mesh to a rectangular mesh");
   }
@@ -4978,7 +4707,7 @@ Vf_Mesh_MeshNodes::DumpGeometry
   header.ystepsize.Set(cellsize.y);
   header.zstepsize.Set(cellsize.z);
 
-  if(reqtype == vf_ovf20mesh_irregular) {
+  if(reqtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     header.pointcount.Set(size);
   } else { // Rectangular grid
     header.xbase.Set(basept.x);
@@ -4988,6 +4717,463 @@ Vf_Mesh_MeshNodes::DumpGeometry
     header.ynodes.Set(dimens.y);
     header.znodes.Set(dimens.z);
   }
+}
+
+////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////
+// OOMMF Integer Field format
+// Ideally, this should be merged in some way with the OVF formats,
+// but use the following as a first exploratory pass.
+
+std::string Vf_Oif::ToLower(std::string str)
+{ // Breaks on non-ASCII. Upgrade as needed.
+  std::transform(str.begin(),str.end(),str.begin(),
+                 [](unsigned char c){
+                   return static_cast<unsigned char>(std::tolower(c));
+                 });
+  return str;
+}
+
+bool Vf_Oif::ProcessHeaderLine
+(const std::string& line,
+ std::string& label,
+ std::string& value)
+{
+  std::smatch match;
+  if(!std::regex_search(line,match,std::regex("^#([^:]+):(.*)"))) {
+    return 0;
+  }
+  std::regex trim("(^\\s+)|(\\s+$)");
+  std::regex compress("\\s+");
+  label = ToLower(match[1]);
+  label = std::regex_replace(label,trim,"");
+  label = std::regex_replace(label,compress," ");
+  value = match[2];
+  value = std::regex_replace(value,trim,"");
+  value = std::regex_replace(value,compress," ");
+  return 1;
+}
+
+
+int Vf_Oif::ReadFile
+(const char* filename,
+ Vf_Oif::DataBlock& datablock)
+{
+  // Supported labels. Must be lowercase.
+  // Notes: 1) Consider support for binary data blocks.
+  //        2) OVF-style Begin/End Segment header lines
+  //           are accepted but ignored.
+  //        3) In some future version (2.x), may add support
+  //           for multidimensional values, in which case the
+  //           putative valuedim setting would defaults to 1
+  //           for backwards compatibility.
+  std::unordered_map<std::string,std::string> header = {
+    {"meshtype", ""},
+    {"xbase", ""},
+    {"ybase", ""},
+    {"zbase", ""},
+    {"xstepsize", ""},
+    {"ystepsize", ""},
+    {"zstepsize", ""},
+    {"xnodes", ""},
+    {"ynodes", ""},
+    {"znodes", ""},
+    {"labels", ""}
+  };
+
+  // Open input file.
+  //
+  // NOTE: We need to open the file in binary mode, otherwise reading
+  // the binary data block on Windows will terminate if a 0x1A (Ctrl-Z)
+  // character is encountered. The only issue with reading in binary
+  // mode is that on Windows lines are terminated with a carriage return
+  // + newline (\r\n) pair, and in binary mode std::getline swallows the
+  // newline but leaves the carriage return at the end of the returned
+  // string. The documentation for the C++ default expression grammar
+  // ECMAScript defines the "." atom thusly:
+  //
+  //   The Atom . matches and consumes any one character from the input
+  //   string except for LineTerminator (U+000D, U+000A, U+2029, or
+  //   U+2028)
+  //
+  // Newline is 0x0A and carriage return is 0x0D. (U+2028 and U+2029 are
+  // the unicode "Line Separator" and "Paragraph Separator" characters,
+  // respectively.) This means that the regexp ".*$" will not match ANY
+  // string with a trailing \r. To work around this all regexps below
+  // use "\r?$" to match end-of-line.
+  //
+  // My testing with the other standard regexp grammars (basic,
+  // extended, awk, grep, and egrep) is mixed. With Visual C++ 20 "."
+  // doesn't match carriage returns for any of the six. Conversely with
+  // g++ 12, "." doesn't match carriage returns in ECMA, but it does in
+  // the other five variants.
+  //
+  // The regexp code in this routine uses the default ECMA grammar,
+  // because it is probably the most portable and best tested of the
+  // six, but regardless one should test carefully because there are
+  // significant differences in the regexp grammar between
+  // compilers. For reference, I found this regexp sample at multiple
+  // places online:
+  //
+  //   #include <iostream>
+  //   #include <string>
+  //   #include <regex>
+  //
+  //   int main()
+  //   {
+  //       std::string str = "zzxayyzz";
+  //       std::regex re1(".*(a|xayy)"); // ECMA
+  //       std::regex re2(".*(a|xayy)", std::regex::extended); // POSIX
+  //
+  //       std::cout << "Searching for .*(a|xayy) in zzxayyzz:\n";
+  //       std::smatch m;
+  //       std::regex_search(str, m, re1);
+  //       std::cout << " ECMA (depth first search) match: " << m[0] << '\n';
+  //       std::regex_search(str, m, re2);
+  //       std::cout << " POSIX (leftmost longest)  match: " << m[0] << '\n';
+  //   }
+  //
+  // This is intended to illustrate the difference between depth-first
+  // search by ECMA and first+longest by POSIX; the output is suppose to
+  // be:
+  //
+  //   Searching for .*(a|xayy) in zzxayyzz:
+  //    ECMA (depth first search) match: zzxa
+  //    POSIX (leftmost longest)  match: zzxayy
+  //
+  // However, in my testing Visual C++ gives
+  //
+  //    ECMA (depth first search) match: zzxayy
+  //    POSIX (leftmost longest)  match: zzxayy
+  //
+  // and g++ produces
+  //
+  //    ECMA (depth first search) match: zzxa
+  //    POSIX (leftmost longest)  match: zzxa
+  //
+  // FWIW, Tcl 8.6 agrees with Visual C++. Also, "." in Tcl matches
+  // \r and \n.
+  // YMMV.
+
+  std::ifstream infile;
+  infile.open(filename,std::ifstream::binary);
+  if(!infile.good()) {
+    std::string errmsg = "ERROR: Unable to open input file "
+      + std::string(filename);
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  datablock.filename = filename;
+
+  // Check magic
+  std::smatch match;
+  std::string line;
+  std::getline(infile,line);
+  if(!std::regex_search(line,match,
+                        std::regex("^#\\s*OOMMF\\s+OIF\\s+(\\S+).*\r?$"))) {
+    std::string errmsg
+      = "ERROR: Input file " + std::string(filename)
+      + " is not a valid OIF file.";
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  datablock.version = match[1];
+  datablock.base_set = 0;
+  datablock.stepsize_set = 0;
+  datablock.labels.clear();
+  datablock.data.clear();
+
+  // Skip to header start. Ignore commend and segment records, if any.
+  while(infile.good()) {
+    line.clear();
+    std::getline(infile,line);
+    if(std::regex_search(line,std::regex("^#\\s*begin\\s*:\\s*header\\s*\r?$",
+                                         std::regex_constants::icase))) {
+      break;
+    }
+  }
+
+  // Process Header
+  line.clear();
+  std::string buffer;
+  bool continuation_line = 0;
+  while(infile.good()) {
+    buffer.clear();
+    std::getline(infile,buffer);
+    if(std::regex_search(buffer,std::regex("^(\\s*|#(\\s*|#.*))\r?$"))) {
+      continue;  // Skip blank lines and comments
+    }
+    if(continuation_line) {
+      // Strip leader
+      if(std::regex_search(buffer,match,std::regex("^(#\\s*)"))) {
+        buffer = match.suffix();
+      }
+    }
+    // Does this line continue?
+    if(buffer.back() == '\\') {
+      continuation_line = 1;
+      buffer.erase(buffer.end()-1);
+    } else {
+      continuation_line = 0;
+    }
+    line += buffer;
+    if(!continuation_line) {
+      std::string label;
+      std::string value;
+      if(ProcessHeaderLine(line,label,value)) {
+        if(label == "end" && ToLower(value) == "header") {
+          break;  // End of header
+        }
+        if(header.count(label) == 0) {
+          std::string errmsg =
+            "ERROR LINE: -->" + line + "<--\n"
+            + "ERROR: Invalid header label: -->"
+            + label + "<--, value: -->"
+            + value + "<--";
+          OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif",
+                                "ReadFile",errmsg));
+        }
+        header[label] = value;
+      }
+      line.erase();
+    }
+  }
+
+  // Store header info in data struct
+  if(header["xbase"].length()>0 && header["ybase"].length()>0
+     && header["zbase"].length()>0) {
+    datablock.xbase = std::stod(header["xbase"]);
+    datablock.ybase = std::stod(header["ybase"]);
+    datablock.zbase = std::stod(header["zbase"]);
+    datablock.base_set = 1;
+  }
+  if(header["xstepsize"].length()>0 && header["ystepsize"].length()>0
+     && header["zstepsize"].length()>0) {
+    datablock.xstepsize = std::stod(header["xstepsize"]);
+    datablock.ystepsize = std::stod(header["ystepsize"]);
+    datablock.zstepsize = std::stod(header["zstepsize"]);
+    datablock.stepsize_set = 1;
+  }
+  datablock.xnodes = std::stoi(header["xnodes"]);
+  datablock.ynodes = std::stoi(header["ynodes"]);
+  datablock.znodes = std::stoi(header["znodes"]);
+
+  // Use Tcl_SplitList to convert label string into a list of strings.
+  Nb_SplitList region_list;
+  if(region_list.Split(header["labels"].c_str())!=TCL_OK) {
+    // Input string not a valid Tcl list; Throw exception
+    std::string errmsg = std::string("Format error in OIF header block---"
+                           "\"labels\" string not a valid Tcl list: ");
+    errmsg += header["labels"];
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  for(int i=0;i<region_list.Count();++i) {
+    datablock.labels.push_back(region_list[i]);
+  }
+
+  // Skip to start of data block
+  std::string teststr; // Match references into the test string, so
+                      /// this must be declared outside the loop.
+  while(infile.good()) {
+    line.clear();
+    std::getline(infile,line);
+    // Testing has shown that the std::regex below can segfault if fed
+    // binary data and/or very long strings. Perform some clean up before
+    // hand off.
+    bool bad_line = false;
+    constexpr size_t max_header_line_length = 500; // Arbitrary?!
+    if(line.size()>max_header_line_length) {
+      bad_line = true;
+      teststr = line.substr(0,max_header_line_length);
+    } else {
+      teststr = line;
+    }
+    size_t zeropos = teststr.find('\0');
+    if(zeropos != std::string::npos) {
+      bad_line = true;
+      teststr = teststr.substr(0,zeropos);
+    }
+
+    // Does this look like a begin data line?
+    if(!std::regex_search(teststr,match,
+                         std::regex("^#\\s*begin\\s*(.)\\s*data\\s+",
+                                    std::regex_constants::icase))) {
+      continue; // Not a 'begin: data' line. Skip
+    }
+
+    // Looks like a data record. Examine more closely
+    if(!bad_line && std::regex_search(teststr,match,
+          std::regex("^#\\s*begin\\s*:\\s*data\\s+(\\S+)\\s*(\\d*)\\s*\r?$",
+                     std::regex_constants::icase))) {
+      // Good # Begin: data record found
+      break;
+    }
+
+    // Otherwise the record looks like a mangled begin data record.
+    // Try to identify the problem
+    if(std::regex_search(teststr,match,
+       std::regex("^#\\s*begin\\s*(.)\\s*data\\s+(\\S+)\\s*(\\d*)\\s*(.*)\r?$",
+       std::regex_constants::icase))) {
+      if(match[1].compare(":") != 0) {
+        std::string errmsg
+          = "ERROR: Invalid OIF file; Data block start record in input file "
+          + std::string(filename) + " is missing ':' following \"Begin\"";
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+      if(bad_line || match.str(match.size()-1).size()!= 0) {
+        std::string errmsg
+          = "ERROR: Invalid OIF file; Data block start record in input file "
+          + std::string(filename) + " has trailing data before newline.";
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+    }
+    // Else report general data begin record error
+    std::string errmsg
+      = "ERROR: Invalid OIF file; Bad data block start record in input file "
+      + std::string(filename);
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  if(!infile.good()) {
+    std::string errmsg
+      = "ERROR: No data block in input file " + std::string(filename);
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+
+  // Read data depending on data block type
+  DATA_TYPE maxval=0;
+  const OC_INDEX itemcount
+    = datablock.xnodes*datablock.ynodes*datablock.znodes;
+  if(match[1] == "text") {
+    while(infile.good()) {
+      line.clear();
+      std::getline(infile,line);
+      if(std::regex_search(line,std::regex("^#\\s*end\\s*:\\s*data\\s+.*\r?$",
+                                           std::regex_constants::icase))) {
+        break;
+      }
+      DATA_TYPE val;
+      std::stringstream ss(line);
+      while(ss >> val) { // returns false if conversion fails
+        if(val>maxval) maxval = val;
+        datablock.data.push_back(val);
+      }
+    }
+  } else if(match[1] == "binary") {
+    // Binary data block check values. These are designed to test
+    // byte order, accidental stripping of high bits, and channel
+    // sensitivity to control codes (1A = Ctrl-Z, 1C is ASCII file
+    // separator, and 04 is ASCII end of transmission). Also, FWIW,
+    // the CHECK4 and CHECK8 values are non-negative values in the
+    // corresponding signed integer type.
+    const unsigned char CHECK1 = 0xFF;
+    const uint16_t CHECK2 = 0xFF1A;
+    const uint32_t CHECK4 = 0x04FF1A1C;
+    const uint64_t CHECK8 = 0x07060504FF1C1A08;
+    if(match[2] == "1") {
+      unsigned char val;
+      infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+      if(val != CHECK1) {
+        std::string errmsg = "File byte order check failure in OIF file "
+          + std::string(filename);
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+      for(OC_INDEX i=0;i<itemcount && infile >> std::noskipws >> val; ++i) {
+        datablock.data.push_back(val);
+      }
+    } else if(match[2] == "2") {
+      uint16_t val;
+      infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+      Oc_Flip2(&val);
+#elif OC_BYTEORDER != 4321
+#     error Unsupported machine byte-order
+#endif
+      if(val != CHECK2) {
+        std::string errmsg = "File byte order check failure in OIF file "
+          + std::string(filename);
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+      for(OC_INDEX i=0;i<itemcount && infile.good(); ++i) {
+        infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+        Oc_Flip2(&val);
+#endif
+        datablock.data.push_back(val);
+      }
+    } else if(match[2] == "4") {
+      uint32_t val;
+      infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+      Oc_Flip4(&val);
+#elif OC_BYTEORDER != 4321
+#     error Unsupported machine byte-order
+#endif
+      if(val != CHECK4) {
+        std::string errmsg = "File byte order check failure in OIF file "
+          + std::string(filename);
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+      for(OC_INDEX i=0;i<itemcount && infile.good(); ++i) {
+        infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+        Oc_Flip4(&val);
+#endif
+        datablock.data.push_back(val);
+      }
+    } else if(match[2] == "8") {
+      uint64_t val;
+      infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+      Oc_Flip8(&val);
+#elif OC_BYTEORDER != 4321
+#     error Unsupported machine byte-order
+#endif
+      if(val != CHECK8) {
+        std::string errmsg = "File byte order check failure in OIF file "
+          + std::string(filename);
+        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+      }
+      for(OC_INDEX i=0;i<itemcount && infile.good(); ++i) {
+        infile.read(reinterpret_cast<char*>(&val),sizeof(val));
+#if OC_BYTEORDER == 1234
+        Oc_Flip8(&val);
+#endif
+        const Vf_Oif::DATA_TYPE tmpval = static_cast<Vf_Oif::DATA_TYPE>(val);
+        assert(val == tmpval);
+        datablock.data.push_back(tmpval);
+      }
+    } else {
+      std::string errmsg = "ERROR reading OIF file" + std::string(filename)
+        + ": ";
+      if(match.str(2).size() == 0) {
+        errmsg += std::string("Unspecified data binary block type");
+      } else {
+        errmsg += std::string("Invalid data binary block type: ")
+          + match.str(2);
+      }
+      OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+    }
+  } else {
+    std::string errmsg = std::string("ERROR: Invalid data block type: ")
+      + match.str(1);
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  // Note: No check for data block trailer
+  infile.close();
+
+  // Consistency checks
+  if(datablock.data.size() != static_cast<size_t>(itemcount)) {
+    std::string errmsg
+      = "Datum read count " + std::to_string(datablock.data.size())
+      + " does not match specified node dimensions "
+      + std::to_string(datablock.xnodes) + " x "
+      + std::to_string(datablock.ynodes) + " x "
+      + std::to_string(datablock.znodes);
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Oif","ReadFile",errmsg));
+  }
+  // Note: The labels record is optional, so it doesn't make sense
+  //       to compare labels.size() vs. maxval;
+
+  return maxval;
 }
 
 ////////////////////////////////////////////////////////////////////////

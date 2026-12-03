@@ -4,7 +4,17 @@
  *
  */
 
+#define DO_TIMING 0   // Enable profile timing harness
+
+#if DO_TIMING
+#include <chrono>
+#include <iomanip>
+#include <iostream>
+#endif // DO_TIMING
+
+#include <algorithm>
 #include <cstring>
+#include <memory>     // std::unique_ptr
 
 #include "display.h"
 #include "psdraw.h"
@@ -14,14 +24,18 @@
                        // that excludes the remainder of the file from
                        // '#include ".*"' dependency building
 
+using COLORSTR = ColorMapNS::COLORSTR;
+
 namespace { // unnamed namespace. Utility routines confined to this file
-  inline OC_REAL4m PickMedian(Nb_Vec3<OC_REAL4>& v)
+#if 0 // preserved for future use
+  inline OC_REAL8 PickMedian(Nb_Vec3<OC_REAL8>& v)
   { // Returns the middle (median) component value
     return (v.x<=v.y ?
             /* v.x<=v.y */ (v.y<=v.z ? v.y : (v.x<=v.z ? v.z : v.x)) :
             /* v.x >v.y */ (v.x<=v.z ? v.x : (v.y<=v.z ? v.z : v.y)));
   }
-  inline OC_REAL4m PickMinimum(Nb_Vec3<OC_REAL4>& v)
+#endif
+  inline OC_REAL8 PickMinimum(Nb_Vec3<OC_REAL8>& v)
   { // Returns the smallest component value
     return (v.x<=v.y ?
             /* v.x<=v.y */ (v.x<=v.z ? v.x : v.z) :
@@ -37,7 +51,7 @@ const ClassDoc PlotConfiguration::class_doc("PlotConfiguration",
                     "1.0.1","16-Jul-1998");
 PlotConfiguration::PlotConfiguration()
   : displaystate(1),autosample(0),subsample(0.),size(1.),viewscale(1),
-    antialias(0),outlinewidth(0),stipple(""),phase(0.),invert(0)
+    antialias(0),outlinewidth(0),opaque(1.0),coloroffset(0.),invert(0)
 {}
 
 PlotConfiguration& PlotConfiguration::operator=(const PlotConfiguration& pc)
@@ -50,9 +64,9 @@ PlotConfiguration& PlotConfiguration::operator=(const PlotConfiguration& pc)
   antialias=pc.antialias;
   outlinewidth=pc.outlinewidth;
   outlinecolor=pc.outlinecolor;
-  stipple=pc.stipple;
+  opaque=pc.opaque;
   colorquantity=pc.colorquantity;
-  phase=pc.phase;
+  coloroffset=pc.coloroffset;
   invert=pc.invert;
   colormap=pc.colormap;
   return *this;
@@ -64,21 +78,21 @@ PlotConfiguration::PlotConfiguration(const PlotConfiguration& pc)
     size(pc.size),viewscale(pc.viewscale),
     antialias(pc.antialias),
     outlinewidth(pc.outlinewidth),outlinecolor(pc.outlinecolor),
-    stipple(pc.stipple),
-    colorquantity(pc.colorquantity),phase(pc.phase),invert(pc.invert),
+    opaque(pc.opaque),
+    colorquantity(pc.colorquantity),coloroffset(pc.coloroffset),invert(pc.invert),
     colormap(pc.colormap)
 {}
 
 //////////////////////////////////////////////////////////////////////////
 // CoordinateSystem helper function
 OC_INT4m CoordinateAngleDifference(CoordinateSystem cs1,CoordinateSystem cs2,
-                                OC_REAL4m &angle)
+                                OC_REAL8 &angle)
 { // Calculates the difference (in degrees, from 0 to 360) of cs1 - cs2, if
   // both are CS_DISPLAY_* coordinates, sets the difference in 'angle' and
   // returns 0;  If cs1 is not a CS_DISPLAY_* c.s., then the return value
   // is 1; if cs2 is not a CS_DISPLAY_* c.s., then the return value is 2.
   // In these latter two cases angle is 0.0 on return.
-  OC_REAL4m ang1,ang2;
+  OC_REAL8 ang1,ang2;
   angle=0.0;
   switch(cs1) {
   case CS_DISPLAY_STANDARD: ang1=  0; break;
@@ -107,14 +121,14 @@ const ClassDoc DisplayFrame::class_doc("DisplayFrame",
                     "Michael J. Donahue (michael.donahue@nist.gov)",
                     "1.0.0","14-Dec-1996");
 // Recommended display window width, height and cellsize, in pixels:
-const OC_REAL4m DisplayFrame::default_arrow_cellsize=OC_REAL4m(20);
-const OC_REAL4m DisplayFrame::default_pixel_cellsize=OC_REAL4m(4);
-const OC_REAL4m DisplayFrame::default_arrow_ratio=OC_REAL4m(0.85);
-const OC_REAL4m DisplayFrame::default_pixel_ratio=OC_REAL4m(1.00);
-const OC_REAL4m DisplayFrame::max_display_object_dimension=OC_REAL4m(1024.);
+const OC_REAL8 DisplayFrame::default_arrow_cellsize = 20.;
+const OC_REAL8 DisplayFrame::default_pixel_cellsize = 4.;
+const OC_REAL8 DisplayFrame::default_arrow_ratio    = 0.85;
+const OC_REAL8 DisplayFrame::default_pixel_ratio    = 1.00;
+const OC_REAL8 DisplayFrame::max_display_object_dimension = 1024.;
 
-void DisplayFrame::SetMesh(Vf_Mesh *newmesh) {
-  if(newmesh==NULL) {
+void DisplayFrame::SetMesh(Vf_Mesh<OC_REAL8> *newmesh) {
+  if(newmesh==nullptr) {
     ClearFrame();
   } else {
     mesh=newmesh;
@@ -138,7 +152,7 @@ void DisplayFrame::SetMesh(Vf_Mesh *newmesh) {
 
 void DisplayFrame::ClearFrame()
 {
-  mesh=(Vf_Mesh *)NULL;
+  mesh=(Vf_Mesh<OC_REAL8> *)nullptr;
   tcl_interp=Oc_GlobalInterpreter();
   coords=CS_DISPLAY_STANDARD;
   arrow_valid=pixel_valid=boundary_valid=0;
@@ -149,6 +163,29 @@ void DisplayFrame::ClearFrame()
   boundary_on_top=1;
   preferred_arrow_cellsize=default_arrow_cellsize;
   preferred_pixel_cellsize=default_pixel_cellsize;
+  // There is a bug in the Tcl 8.5 library that throws a
+  //
+  //    "called Tcl_FindHashEntry on deleted table"
+  // if
+  //    Tcl_DecrRefCount(obj)
+  //
+  // triggers obj deletion after Tcl exit cleanup has begun. To
+  // workaround this we need the {pixel,arrow}_slicetags vectors to
+  // release their Tcl_Obj's before entering the Tcl-specific exit
+  // cleanup. In mmdispcmds.cc, the Mmdispcmds_Cleanup() routine is
+  // registered as an application-specific exit handler, and so it is
+  // run during shutdown prior to the Tcl-specific exit cleanup.
+  // Mmdispcmds_Cleanup() calls
+  //
+  //    myFrame.SetMesh(nullptr);
+  //
+  // which in turn calls DisplayFrame::ClearFrame(), and so we can
+  // workaround the Tcl 8.5 bug by clearing the *slicetags vectors
+  // here. This is not needed with Tcl 8.6, or indeed at anytime aside
+  // from application shutdown, but it seems unlikely to have a
+  // performance impact so KISS.
+  pixel_slicetags.clear();
+  arrow_slicetags.clear();
 }
 
 DisplayFrame::DisplayFrame() {
@@ -156,18 +193,18 @@ DisplayFrame::DisplayFrame() {
 }
 
 void
-DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
-                                CoordinateSystem new_coords,
-                                Nb_List<Vf_DisplayVector> &display_list) const
+DisplayFrame::ChangeCoordinates
+(CoordinateSystem old_coords,CoordinateSystem new_coords,
+ Nb_List< Vf_DisplayVector<OC_REAL8> > &display_list) const
 {
 #define MEMBERNAME "ChangeCoordinates(CS,CS,Nb_List<Vf_DisplayVector> &)"
   if(old_coords==new_coords) return;
   if(mesh_per_pixel<=0.0)
     FatalError(-1,STDDOC,"mesh_per_pixel = %g <= 0.0",
                static_cast<double>(mesh_per_pixel));
-  OC_REAL4m pixel_per_mesh=static_cast<OC_REAL4m>(1.0/mesh_per_pixel);
-  Nb_Vec3<OC_REAL4> mesh_min,mesh_max;
-  Nb_BoundingBox<OC_REAL4> mesh_range;
+  OC_REAL8 pixel_per_mesh=1.0/mesh_per_pixel;
+  Nb_Vec3<OC_REAL8> mesh_min,mesh_max;
+  Nb_BoundingBox<OC_REAL8> mesh_range;
   mesh->GetRange(mesh_range);
   mesh_range.GetExtremes(mesh_min,mesh_max);
 
@@ -175,8 +212,8 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
   if(old_coords==CS_CALCULATION_STANDARD
      && new_coords==CS_DISPLAY_STANDARD) {
     // Convert from mesh coordinates to display coordinates
-    for(Vf_DisplayVector* display_vector=display_list.GetFirst();
-        display_vector!=(Vf_DisplayVector *)NULL;
+    for(Vf_DisplayVector<OC_REAL8>* display_vector=display_list.GetFirst();
+        display_vector!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         display_vector=display_list.GetNext()) {
       display_vector->location.x -= mesh_min.x;
       display_vector->location.y  = mesh_max.y - display_vector->location.y;
@@ -188,8 +225,8 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
   else if(old_coords==CS_DISPLAY_STANDARD
      && new_coords==CS_CALCULATION_STANDARD) {
     // Convert from display coordinates to mesh coordinates
-    for(Vf_DisplayVector* display_vector=display_list.GetFirst();
-        display_vector!=(Vf_DisplayVector *)NULL;
+    for(Vf_DisplayVector<OC_REAL8>* display_vector=display_list.GetFirst();
+        display_vector!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         display_vector=display_list.GetNext()) {
       display_vector->location*=mesh_per_pixel;
       display_vector->location.x += mesh_min.x;
@@ -210,52 +247,52 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
     ChangeCoordinates(CS_DISPLAY_STANDARD,new_coords,display_list);
   }
   else {  // Flipping between 2 "DISPLAY" coordinate systems
-    OC_REAL4m dangle_diff;
+    OC_REAL8 dangle_diff;
     if(CoordinateAngleDifference(new_coords,old_coords,dangle_diff)!=0)
       FatalError(-1,STDDOC,"Non-comparable coordinate systems (%d & %d)",
                  old_coords,new_coords);
     OC_INT4m angle_diff=OC_INT4m(OC_ROUND(dangle_diff));
-    OC_REAL4m display_max_x = (mesh_max.x - mesh_min.x)*pixel_per_mesh;
-    OC_REAL4m display_max_y = (mesh_max.y - mesh_min.y)*pixel_per_mesh;
+    OC_REAL8 display_max_x = (mesh_max.x - mesh_min.x)*pixel_per_mesh;
+    OC_REAL8 display_max_y = (mesh_max.y - mesh_min.y)*pixel_per_mesh;
     if(old_coords==CS_DISPLAY_ROT_90 || old_coords==CS_DISPLAY_ROT_270) {
-      OC_REAL4 temp = display_max_x;
+      OC_REAL8 temp = display_max_x;
       display_max_x = display_max_y;
       display_max_y = temp;
     }
     if(angle_diff==90) {
-      for(Vf_DisplayVector* display_vector=display_list.GetFirst();
-          display_vector!=(Vf_DisplayVector *)NULL;
+      for(Vf_DisplayVector<OC_REAL8>* display_vector=display_list.GetFirst();
+          display_vector!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           display_vector=display_list.GetNext()) {
-        OC_REAL4 ltempx = display_vector->location.x;
-        OC_REAL4 ltempy = display_vector->location.y;
-        OC_REAL4 vtempx = display_vector->value.x;
-        OC_REAL4 vtempy = display_vector->value.y;
+        OC_REAL8 ltempx = display_vector->location.x;
+        OC_REAL8 ltempy = display_vector->location.y;
+        OC_REAL8 vtempx = display_vector->value.x;
+        OC_REAL8 vtempy = display_vector->value.y;
         display_vector->location.x = ltempy;
         display_vector->location.y = display_max_x - ltempx;
         display_vector->value.x =  vtempy;
         display_vector->value.y = -vtempx;
       }
     } else if(angle_diff==270) {
-      for(Vf_DisplayVector* display_vector=display_list.GetFirst();
-          display_vector!=(Vf_DisplayVector *)NULL;
+      for(Vf_DisplayVector<OC_REAL8>* display_vector=display_list.GetFirst();
+          display_vector!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           display_vector=display_list.GetNext()) {
-        OC_REAL4 ltempx = display_vector->location.x;
-        OC_REAL4 ltempy = display_vector->location.y;
-        OC_REAL4 vtempx = display_vector->value.x;
-        OC_REAL4 vtempy = display_vector->value.y;
+        OC_REAL8 ltempx = display_vector->location.x;
+        OC_REAL8 ltempy = display_vector->location.y;
+        OC_REAL8 vtempx = display_vector->value.x;
+        OC_REAL8 vtempy = display_vector->value.y;
         display_vector->location.x = display_max_y - ltempy;
         display_vector->location.y = ltempx;
         display_vector->value.x = -vtempy;
         display_vector->value.y =  vtempx;
       }
     } else if(angle_diff==180) {
-      for(Vf_DisplayVector* display_vector=display_list.GetFirst();
-          display_vector!=(Vf_DisplayVector *)NULL;
+      for(Vf_DisplayVector<OC_REAL8>* display_vector=display_list.GetFirst();
+          display_vector!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           display_vector=display_list.GetNext()) {
-        OC_REAL4 ltempx = display_vector->location.x;
-        OC_REAL4 ltempy = display_vector->location.y;
-        OC_REAL4 vtempx = display_vector->value.x;
-        OC_REAL4 vtempy = display_vector->value.y;
+        OC_REAL8 ltempx = display_vector->location.x;
+        OC_REAL8 ltempy = display_vector->location.y;
+        OC_REAL8 vtempx = display_vector->value.x;
+        OC_REAL8 vtempy = display_vector->value.y;
         display_vector->location.x = display_max_x - ltempx;
         display_vector->location.y = display_max_y - ltempy;
         display_vector->value.x = -1*vtempx;
@@ -272,16 +309,16 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
 void
 DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
                                 CoordinateSystem new_coords,
-                                Nb_List< Nb_Vec3<OC_REAL4> > &pt_list) const
+                                Nb_List< Nb_Vec3<OC_REAL8> > &pt_list) const
 { // Same as previous, but for locations only
-#define MEMBERNAME "ChangeCoordinates(CS,CS,Nb_List< Nb_Vec3<OC_REAL4> > &)"
+#define MEMBERNAME "ChangeCoordinates(CS,CS,Nb_List< Nb_Vec3<OC_REAL8> > &)"
   if(old_coords==new_coords) return;
   if(mesh_per_pixel<=0.0)
     FatalError(-1,STDDOC,"mesh_per_pixel = %g <= 0.0",
                static_cast<double>(mesh_per_pixel));
-  OC_REAL4m pixel_per_mesh=static_cast<OC_REAL4m>(1.0/mesh_per_pixel);
-  Nb_Vec3<OC_REAL4> mesh_min,mesh_max;
-  Nb_BoundingBox<OC_REAL4> mesh_range;
+  OC_REAL8 pixel_per_mesh=1.0/mesh_per_pixel;
+  Nb_Vec3<OC_REAL8> mesh_min,mesh_max;
+  Nb_BoundingBox<OC_REAL8> mesh_range;
   mesh->GetRange(mesh_range);
   mesh_range.GetExtremes(mesh_min,mesh_max);
 
@@ -289,7 +326,7 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
   if(old_coords==CS_CALCULATION_STANDARD
      && new_coords==CS_DISPLAY_STANDARD) {
     // Convert from mesh coordinates to display coordinates
-    for(Nb_Vec3<OC_REAL4>* pt=pt_list.GetFirst();pt!=(Nb_Vec3<OC_REAL4> *)NULL;
+    for(Nb_Vec3<OC_REAL8>* pt=pt_list.GetFirst();pt!=(Nb_Vec3<OC_REAL8> *)NULL;
         pt=pt_list.GetNext()) {
       pt->x -= mesh_min.x;
       pt->y  = mesh_max.y - pt->y;
@@ -300,7 +337,7 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
   else if(old_coords==CS_DISPLAY_STANDARD
      && new_coords==CS_CALCULATION_STANDARD) {
     // Convert from display coordinates to mesh coordinates
-    for(Nb_Vec3<OC_REAL4>* pt=pt_list.GetFirst();pt!=(Nb_Vec3<OC_REAL4> *)NULL;
+    for(Nb_Vec3<OC_REAL8>* pt=pt_list.GetFirst();pt!=(Nb_Vec3<OC_REAL8> *)NULL;
         pt=pt_list.GetNext()) {
       (*pt) *= mesh_per_pixel;
       pt->x += mesh_min.x;
@@ -320,13 +357,13 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
     ChangeCoordinates(CS_DISPLAY_STANDARD,new_coords,pt_list);
   }
   else {  // Flipping between 2 "DISPLAY" coordinate systems
-    OC_REAL4m dangle_diff;
-    OC_REAL4 temp;
+    OC_REAL8 dangle_diff;
+    OC_REAL8 temp;
     if(CoordinateAngleDifference(new_coords,old_coords,dangle_diff)!=0)
       FatalError(-1,STDDOC,"Non-comparable coordinate systems (%d & %d)",
                  old_coords,new_coords);
     OC_INT4m angle_diff=OC_INT4m(OC_ROUND(dangle_diff));
-    Nb_Vec3<OC_REAL4> display_max=mesh_max;
+    Nb_Vec3<OC_REAL8> display_max=mesh_max;
     display_max-=mesh_min;
     display_max*=pixel_per_mesh;
     if(old_coords==CS_DISPLAY_ROT_90 || old_coords==CS_DISPLAY_ROT_270) {
@@ -334,8 +371,8 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
       display_max.x = display_max.y;
       display_max.y = temp;
     }
-    for(Nb_Vec3<OC_REAL4>* pt=pt_list.GetFirst() ;
-        pt!=(Nb_Vec3<OC_REAL4> *)NULL ; pt=pt_list.GetNext()) {
+    for(Nb_Vec3<OC_REAL8>* pt=pt_list.GetFirst() ;
+        pt!=(Nb_Vec3<OC_REAL8> *)NULL ; pt=pt_list.GetNext()) {
       switch(angle_diff) {
       case 90:
         temp=pt->x;
@@ -364,16 +401,16 @@ DisplayFrame::ChangeCoordinates(CoordinateSystem old_coords,
 void DisplayFrame::CoordinatePointTransform
 (CoordinateSystem old_coords,
  CoordinateSystem new_coords,
- Nb_Vec3<OC_REAL4> &pt) const
+ Nb_Vec3<OC_REAL8> &pt) const
 { // Same as ChangeCoordinates, but for one point only
-#define MEMBERNAME "CoordinatePointTransform(CS,CS,Nb_Vec3<OC_REAL4> &)"
+#define MEMBERNAME "CoordinatePointTransform(CS,CS,Nb_Vec3<OC_REAL8> &)"
   if(old_coords==new_coords) return;
   if(mesh_per_pixel<=0.0)
     FatalError(-1,STDDOC,"mesh_per_pixel = %g <= 0.0",
                static_cast<double>(mesh_per_pixel));
-  OC_REAL4m pixel_per_mesh=static_cast<OC_REAL4m>(1.0/mesh_per_pixel);
-  Nb_Vec3<OC_REAL4> mesh_min,mesh_max;
-  Nb_BoundingBox<OC_REAL4> mesh_range;
+  OC_REAL8 pixel_per_mesh=1.0/mesh_per_pixel;
+  Nb_Vec3<OC_REAL8> mesh_min,mesh_max;
+  Nb_BoundingBox<OC_REAL8> mesh_range;
   mesh->GetRange(mesh_range);
   mesh_range.GetExtremes(mesh_min,mesh_max);
 
@@ -406,13 +443,13 @@ void DisplayFrame::CoordinatePointTransform
     CoordinatePointTransform(CS_DISPLAY_STANDARD,new_coords,pt);
   }
   else {  // Flipping between 2 "DISPLAY" coordinate systems
-    OC_REAL4m dangle_diff;
-    OC_REAL4 temp;
+    OC_REAL8 dangle_diff;
+    OC_REAL8 temp;
     if(CoordinateAngleDifference(new_coords,old_coords,dangle_diff)!=0)
       FatalError(-1,STDDOC,"Non-comparable coordinate systems (%d & %d)",
                  old_coords,new_coords);
     OC_INT4m angle_diff=OC_INT4m(OC_ROUND(dangle_diff));
-    Nb_Vec3<OC_REAL4> display_max=mesh_max;
+    Nb_Vec3<OC_REAL8> display_max=mesh_max;
     display_max-=mesh_min;
     display_max*=pixel_per_mesh;
     if(old_coords==CS_DISPLAY_ROT_90 || old_coords==CS_DISPLAY_ROT_270) {
@@ -447,13 +484,13 @@ void DisplayFrame::CoordinatePointTransform
 OC_INT4m DisplayFrame::GetDisplayList(SampleInfo &si)
 {
   // Use full-size mesh bounding box
-  Nb_BoundingBox<OC_REAL4> mesh_box;
+  Nb_BoundingBox<OC_REAL8> mesh_box;
   mesh->GetRange(mesh_box);
   return GetDisplayList(mesh_box,si);
 }
 
 OC_INT4m
-DisplayFrame::GetDisplayList(const Nb_BoundingBox<OC_REAL4>& select_box,
+DisplayFrame::GetDisplayList(const Nb_BoundingBox<OC_REAL8>& select_box,
                              SampleInfo &si)
 { // Fills display_list from *mesh using requested step size and
   // color quantity. Use step_request=0 to get _all_ points in mesh.
@@ -467,36 +504,58 @@ DisplayFrame::GetDisplayList(const Nb_BoundingBox<OC_REAL4>& select_box,
   if(si.subsample<0)
     FatalError(-1,STDDOC,"%s: step_request=%g",
                ErrBadParam,static_cast<double>(si.subsample));
-  if(mesh==(Vf_Mesh *)NULL) FatalError(-1,STDDOC,"Mesh pointer not set.");
+  if(mesh==(Vf_Mesh<OC_REAL8> *)NULL) FatalError(-1,STDDOC,"Mesh pointer not set.");
+
+#if DO_TIMING
+  static int pass_count = -1;
+  ++pass_count;
+  std::chrono::time_point<std::chrono::system_clock> startclick
+    = std::chrono::system_clock::now();
+#endif // DO_TIMING
 
   // Limit input to intersection of select_box and mesh bounding box
-  Nb_BoundingBox<OC_REAL4> mesh_box;
+  Nb_BoundingBox<OC_REAL8> mesh_box;
   mesh->GetRange(mesh_box);
   mesh_box.IntersectWith(select_box);
 
   // Determine stepping rates.  The code below is awkward; It is a
   // result of legacy code/design (or non-design, as the case may be).
-  Nb_Vec3<OC_REAL4> mesh_celldim=mesh->GetApproximateCellDimensions();
+  Nb_Vec3<OC_REAL8> mesh_celldim=mesh->GetApproximateCellDimensions();
   if(mesh_celldim.x<=0.0) mesh_celldim.x=1.0; //Safety
   if(mesh_celldim.y<=0.0) mesh_celldim.y=1.0; //Safety
-  OC_REAL4m mesh_cellsize
-    = (mesh_celldim.x<mesh_celldim.y ? mesh_celldim.x :mesh_celldim.y);
+  if(mesh_celldim.z<=0.0) mesh_celldim.z=1.0; //Safety
+  OC_REAL8 mesh_cellsize  // Include z?
+    = std::min({mesh_celldim.x,mesh_celldim.y,mesh_celldim.z});
 
   // Get list of vectors to display
-  OC_REAL4m xstep=mesh_celldim.x*si.subsample;
-  OC_REAL4m ystep=mesh_celldim.y*si.subsample;
-  OC_REAL4m zstep=0.;
+  OC_REAL8 xstep=mesh_celldim.x*si.subsample;
+  OC_REAL8 ystep=mesh_celldim.y*si.subsample;
+  OC_REAL8 zstep=mesh_celldim.z*si.subsample;
   mesh->GetDisplayList(xstep,ystep,zstep,mesh_box,
-                       si.colorquantity,si.phase,
+                       si.colorquantity,si.coloroffset,
                        si.invert,si.trimtiny,
                        si.dvlist);
   xstep/=mesh_celldim.x;
   ystep/=mesh_celldim.y;
-  si.subsample=OC_MAX(xstep,ystep);
-  OC_REAL4m grit=mesh->GetSubsampleGrit()*mesh_cellsize;
+  zstep/=mesh_celldim.z; // Include z?
+  si.subsample=std::max({xstep,ystep,zstep});
+  OC_REAL8 grit=mesh->GetSubsampleGrit()*mesh_cellsize;
   if(0.<si.subsample && si.subsample<grit/2.) si.subsample=grit;
 
   ChangeCoordinates(CS_CALCULATION_STANDARD,coords,si.dvlist);
+
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> stopclick
+    = std::chrono::system_clock::now();
+  double elapsed_time
+    = (std::chrono::duration_cast<std::chrono::milliseconds>
+       (stopclick - startclick).count())/1000.;
+  std::cerr << "   DisplayFrame::GetDisplayList() Pass "
+            << std::setw(2) << pass_count
+            << " time: "
+            << std::fixed << std::setprecision(3) << std::setw(5)
+            << elapsed_time << std::endl;
+#endif // DO_TIMING
 
   return 0;
 #undef MEMBERNAME
@@ -516,22 +575,22 @@ void DisplayFrame::SetPlotConfiguration(
   pixel_valid=0;
 }
 
-OC_REAL4m DisplayFrame::GetAutoSampleRate(OC_REAL4m cellsize) const
+OC_REAL8 DisplayFrame::GetAutoSampleRate(OC_REAL8 cellsize) const
 { // Returns a recommended subsample rate, for the current mesh at
   // current zoom.
-  Nb_Vec3<OC_REAL4> celldim=mesh->GetApproximateCellDimensions();
-  OC_REAL8m minxy = (celldim.x<celldim.y ? celldim.x : celldim.y);
-  OC_REAL8m step=OC_ROUND(cellsize*mesh_per_pixel/minxy);
+  Nb_Vec3<OC_REAL8> celldim=mesh->GetApproximateCellDimensions();
+  OC_REAL8 minxy = (celldim.x<celldim.y ? celldim.x : celldim.y);
+  OC_REAL8 step=OC_ROUND(cellsize*mesh_per_pixel/minxy);
   step=OC_ROUND(step*100.)/100.;  // Make "round" value
   if(step<=1.) step=0.;
-  return static_cast<OC_REAL4m>(step);
+  return step;
 }
 
 OC_BOOL DisplayFrame::MakeTkColor
 (const char* req_color,Nb_DString& tkcolor) const
-{ // Converts "color" to Tk 8-bit format, "#XXXXXX", and stores
-  // result in color.  If color cannot be interpreted, then
-  // a warning message is printed, and tkcolor is unchanged.
+{ // Converts "req_color" to Tk 8-bit format, "#XXXXXX", and stores
+  // result in tkcolor.  If color cannot be interpreted, then a
+  // warning message is printed, and tkcolor is unchanged.
   // Returns 1 on success, 0 on failure.
 #define MEMBERNAME "MakeTkColor(const char*,Nb_DString&)"
   OC_REAL8m red,green,blue;
@@ -573,20 +632,19 @@ OC_BOOL DisplayFrame::SetBoundaryColor(const char* req_color) {
 void
 DisplayFrame::SetDrawPixelBaseCmd
 (const char* canvas_name,
- const char* stipple,
- OC_BOOL hide,
- OC_REAL4m xsize,
- OC_REAL4m ysize,
+ OC_REAL8m opaque,
+ OC_REAL8 xsize,
+ OC_REAL8 ysize,
  DrawPixelData& draw_data) const
 {
   draw_data.xsize = xsize;
   draw_data.ysize = ysize;
 
   Nb_TclCommand& cmd = draw_data.pixelcmd; // For convenience
-  String buf = canvas_name;
+  std::string buf = canvas_name;
   buf += " create rectangle";
   cmd.SetBaseCommand("DisplayFrame::DrawPixel",
-                     tcl_interp,buf.c_str(),12 + (hide ? 2 : 0));
+                     tcl_interp,buf.c_str(),14);
   // Args 0,1,2,3 are rectangle corner coordinates
   cmd.SetCommandArg(4,"-fill");
   // Arg 5 is fill color
@@ -594,30 +652,85 @@ DisplayFrame::SetDrawPixelBaseCmd
   cmd.SetCommandArg(7,"");
   cmd.SetCommandArg(8,"-tag");
   // Arg 9 is a two item list, "pixels p%d" where %d is zslice
+
+  // Transparency support via stippling. Default Tk bitmaps that can
+  // be used for stippling are
+  //
+  //    gray12 gray25 gray50 gray75
+  //
+  // where the first is actually 12.5% coverage. The stipple pattern "" is
+  // treated as solid fill, i.e., gray100.
+  //
+  // Note 1: Any opaque value under 0.125, in particular 0.0, is treated
+  //         as 0.125.  Opaque == 0.0 nominally indicates fully
+  //         transparent, but in that case one should just disable pixel
+  //         rendering altogether. (Also, there is no gray00 bitmap.)
+  //
+  // Note 2: The Tk docs warn that
+  //
+  //           ... stipples are not well supported on platforms that do not
+  //           use X11 as their drawing API.
+  //
+  //         Testing shows stipple support working on Linux and Windows,
+  //         but on macOS stipple requests ignored, rendered instead as
+  //         solid fills.
   cmd.SetCommandArg(10,"-stipple");
+  const char* stipple = "";
+  if(opaque<(0.125+0.25)/2) {
+    stipple = "gray12";
+  } else if(opaque<(0.25+0.5)/2) {
+    stipple = "gray25";
+  } else if(opaque<(0.5+0.75)/2) {
+    stipple = "gray50";
+  } else if(opaque<(0.75+1.0)/2) {
+    stipple = "gray75";
+  } // Else stipple == "" => solid fill
   cmd.SetCommandArg(11,stipple);
-  if(hide) {
-    cmd.SetCommandArg(12,"-state");
-    cmd.SetCommandArg(13,"hidden");
+
+
+  cmd.SetCommandArg(12,"-state");
+  cmd.SetCommandArg(13,"hidden");
+
+  // Initialize slicetags so all possible slices have a pre-formatted
+  // tag. NOTE: This code assumes the slice levels are integers in the
+  // range [0,slicelevels), and moreover that the pixel tag format is
+  // the same for all images and view configurations --- in other
+  // words, the tags initialized for one pass can be reused in
+  // another.
+  constexpr size_t lowthresh = 1024; // Arbitrary
+  const OC_INDEX slicelevels = mesh->GetZsliceCount();
+  if(pixel_slicetags.size()>=static_cast<size_t>(slicelevels)) {
+    if(pixel_slicetags.size() > lowthresh
+       && static_cast<size_t>(slicelevels) < pixel_slicetags.size()/4) {
+      pixel_slicetags.resize(slicelevels); // Release unused memory
+    }
+  } else {
+    pixel_slicetags.reserve(slicelevels); // Expand slice tag list
+    OC_INDEX i = static_cast<OC_INDEX>(pixel_slicetags.size());
+    while(i<slicelevels) {
+      Tcl_Obj* newobj = Tcl_ObjPrintf("pixels p%d",static_cast<int>(i));
+      pixel_slicetags.push_back(Nb_TclObjWrapper(newobj));
+      ++i;
+    }
   }
 }
 
 void
 DisplayFrame::DrawPixel
-(const Vf_DisplayVector& dspvec,
+(const Vf_DisplayVector<OC_REAL8>& dspvec,
  DrawPixelData& draw_data) const
 { // Based on code contributed by SLW
 #define MEMBERNAME "DrawPixel"
 
   Nb_TclCommand& cmd = draw_data.pixelcmd; // For convenience
-  OC_REAL4& xsize = draw_data.xsize;
-  OC_REAL4& ysize = draw_data.ysize;
+  OC_REAL8& xsize = draw_data.xsize;
+  OC_REAL8& ysize = draw_data.ysize;
 
   // For some reason, the rendering code runs significantly faster if
   // coordinates are converted to integer before passing into the canvas
   // create rectangle command --- at least on the tested system which is
   // a 64-bit Linux/Xeon box running Tcl/Tk 8.5.5.
-  const Nb_Vec3<OC_REAL4> *postemp=&(dspvec.location);
+  const Nb_Vec3<OC_REAL8> *postemp=&(dspvec.location);
   OC_REAL8m x1 = (postemp->x)-xsize/2;
   OC_INT4m ix1 = static_cast<OC_INT4m>(floor(x1));
   OC_INT4m ix2 = static_cast<OC_INT4m>(ceil(x1+xsize));
@@ -629,32 +742,39 @@ DisplayFrame::DrawPixel
   cmd.SetCommandArg(2,ix2);  cmd.SetCommandArg(3,iy2);
 
   // Color
-  const char *color=pixel_config.Color(dspvec.shade);
-  cmd.SetCommandArg(5,color);
+  cmd.SetCommandArg(5,pixel_config.Color(dspvec.shadevec).data());
 
   // Slice
-  Oc_Snprintf(draw_data.slicetag,DrawPixelData::SCRATCHSIZE,
-              "pixels p%d",dspvec.zslice);
-  cmd.SetCommandArg(9,draw_data.slicetag);
+  // Note 1: I tested replacing the string argument with a list of two
+  //     strings, but this way ran faster, at least on Tcl/Tk 8.6.12.
+  // Note 2: The cmd.SetCommandArg(int,Tcl_Obj*) call increments the
+  //     refcount on the Tcl_Obj*.
+  assert(static_cast<size_t>(dspvec.zslice) < pixel_slicetags.size());
+
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+  cmd.SetCommandArg(9,pixel_slicetags[dspvec.zslice].GetString());
+#else
+  cmd.SetCommandArg(9,pixel_slicetags[dspvec.zslice].Get());
+#endif
 
   cmd.Eval();
 #undef MEMBERNAME
 }
 
-Nb_Vec3<OC_REAL4> DisplayFrame::GetPixelDimensions() const {
-  Nb_Vec3<OC_REAL4> dimens = mesh->GetApproximateCellDimensions();
+Nb_Vec3<OC_REAL8> DisplayFrame::GetPixelDimensions() const {
+  Nb_Vec3<OC_REAL8> dimens = mesh->GetApproximateCellDimensions();
   dimens *= default_pixel_ratio * pixel_config.size / mesh_per_pixel;
   if(pixel_sample.subsample>1.)
     dimens *= pixel_sample.subsample;
   return dimens;
 }
 
-OC_REAL4m DisplayFrame::GetViewArrowScale() const
+OC_REAL8 DisplayFrame::GetViewArrowScale() const
 { // Returns a recommended arrow scaling adjustment based
   // on current view axis.
-  Nb_Vec3<OC_REAL4> celldim=mesh->GetApproximateCellDimensions();
-  OC_REAL8m scale = 1.0;
-  OC_REAL8m minxyz = PickMinimum(celldim);
+  Nb_Vec3<OC_REAL8> celldim=mesh->GetApproximateCellDimensions();
+  OC_REAL8 scale = 1.0;
+  OC_REAL8 minxyz = PickMinimum(celldim);
   if(minxyz>0.0) {
     scale = (celldim.x<celldim.y ? celldim.x : celldim.y)/minxyz;
     if(scale>1e8) {
@@ -662,15 +782,15 @@ OC_REAL4m DisplayFrame::GetViewArrowScale() const
     }
   }
   scale = OC_ROUND(scale*100.)/100.; // Make "round" value
-  return static_cast<OC_REAL4m>(scale);
+  return scale;
 }
 
 OC_REAL8m DisplayFrame::GetArrowSize() const
 { // Returns base arrow size, including zoom, subsampling, and
   // configured arrow size. View axis scaling is also included if (and
   // only if) arrow_config.viewscale is true.
-  Nb_Vec3<OC_REAL4> dimens = mesh->GetApproximateCellDimensions();
-  OC_REAL4m arrowsize = PickMinimum(dimens);
+  Nb_Vec3<OC_REAL8> dimens = mesh->GetApproximateCellDimensions();
+  OC_REAL8 arrowsize = PickMinimum(dimens);
   arrowsize *= default_arrow_ratio * arrow_config.size / mesh_per_pixel;
   if(arrow_sample.subsample>1.) {
     arrowsize*=arrow_sample.subsample;
@@ -684,10 +804,9 @@ OC_REAL8m DisplayFrame::GetArrowSize() const
 void
 DisplayFrame::SetDrawArrowBaseCmd
 (const char* canvas_name,
- OC_BOOL hide,
  DrawArrowData& draw_data) const
 {
-  String buf; // Work space
+  std::string buf; // Work space
 
   Nb_TclCommand& arrowcmd     = draw_data.arrowcmd;  // For convenience
   Nb_TclCommand& inarrowcmdA  = draw_data.inarrowcmdA;
@@ -699,7 +818,7 @@ DisplayFrame::SetDrawArrowBaseCmd
   buf = canvas_name;
   buf += " create line";
   arrowcmd.SetBaseCommand("DisplayFrame::DrawArrow",
-                          tcl_interp,buf.c_str(),14 + (hide ? 2 : 0));
+                          tcl_interp,buf.c_str(),16);
   // Args 0,1,2,3 are line endpoint coordinates
   arrowcmd.SetCommandArg(4,"-tag");
   // Arg 5 is a two item list, "arrows a%d" where %d is zslice
@@ -711,16 +830,14 @@ DisplayFrame::SetDrawArrowBaseCmd
   // Arg 11 is width value
   arrowcmd.SetCommandArg(12,"-fill");
   // Arg 13 is fill color
-  if(hide) {
-    arrowcmd.SetCommandArg(14,"-state");
-    arrowcmd.SetCommandArg(15,"hidden");
-  }
+  arrowcmd.SetCommandArg(14,"-state");
+  arrowcmd.SetCommandArg(15,"hidden");
 
   // Commands (two) for arrows pointing into-the-plane
   buf = canvas_name;
   buf += " create rectangle";
   inarrowcmdA.SetBaseCommand("DisplayFrame::DrawArrow",
-                             tcl_interp,buf.c_str(),10 + (hide ? 2 : 0));
+                             tcl_interp,buf.c_str(),12);
   // Args 0,1,2,3 are rectangle corner coordinates
   inarrowcmdA.SetCommandArg(4,"-tag");
   // Arg 5 is a two item list, "arrows a%d" where %d is zslice
@@ -728,15 +845,13 @@ DisplayFrame::SetDrawArrowBaseCmd
   // Arg 7 is fill color
   inarrowcmdA.SetCommandArg(8,"-outline");
   // Arg 9 is outline color
-  if(hide) {
-    inarrowcmdA.SetCommandArg(10,"-state");
-    inarrowcmdA.SetCommandArg(11,"hidden");
-  }
+  inarrowcmdA.SetCommandArg(10,"-state");
+  inarrowcmdA.SetCommandArg(11,"hidden");
 
   buf = canvas_name;
   buf += " create rectangle";
   inarrowcmdB.SetBaseCommand("DisplayFrame::DrawArrow",
-                             tcl_interp,buf.c_str(),10 + (hide ? 2 : 0));
+                             tcl_interp,buf.c_str(),12);
   // Args 0,1,2,3 are rectangle corner coordinates
   inarrowcmdB.SetCommandArg(4,"-tag");
   // Arg 5 is a two item list, "arrows a%d" where %d is zslice
@@ -744,16 +859,14 @@ DisplayFrame::SetDrawArrowBaseCmd
   // Arg 7 is fill color
   inarrowcmdB.SetCommandArg(8,"-width");
   inarrowcmdB.SetCommandArg(9,0);
-  if(hide) {
-    inarrowcmdB.SetCommandArg(10,"-state");
-    inarrowcmdB.SetCommandArg(11,"hidden");
-  }
+  inarrowcmdB.SetCommandArg(10,"-state");
+  inarrowcmdB.SetCommandArg(11,"hidden");
 
   // Commands (two) for arrows pointing out-of-the-plane
   buf = canvas_name;
   buf += " create polygon";
   outarrowcmdA.SetBaseCommand("DisplayFrame::DrawArrow",
-                             tcl_interp,buf.c_str(),16 + (hide ? 2 : 0));
+                             tcl_interp,buf.c_str(),18);
   // Args 0,1,2,3,4,5,6,7 are corner coordinates
   outarrowcmdA.SetCommandArg(8,"-tag");
   // Arg 9 is a two item list, "arrows a%d" where %d is zslice
@@ -763,15 +876,13 @@ DisplayFrame::SetDrawArrowBaseCmd
   // Arg 13 is outline color
   outarrowcmdA.SetCommandArg(14,"-width");
   // Arg 15 is outline width
-  if(hide) {
-    outarrowcmdA.SetCommandArg(16,"-state");
-    outarrowcmdA.SetCommandArg(17,"hidden");
-  }
+  outarrowcmdA.SetCommandArg(16,"-state");
+  outarrowcmdA.SetCommandArg(17,"hidden");
 
   buf = canvas_name;
   buf += " create line";
   outarrowcmdB.SetBaseCommand("DisplayFrame::DrawArrow",
-                             tcl_interp,buf.c_str(),10 + (hide ? 2 : 0));
+                             tcl_interp,buf.c_str(),12);
   // Args 0,1,2,3 are line endpoint coordinates
   outarrowcmdB.SetCommandArg(4,"-tag");
   // Arg 5 is a two item list, "arrows a%d" where %d is zslice
@@ -779,31 +890,51 @@ DisplayFrame::SetDrawArrowBaseCmd
   // Arg 7 is fill color
   outarrowcmdB.SetCommandArg(8,"-width");
   // Arg 9 is outline width
-  if(hide) {
-    outarrowcmdB.SetCommandArg(10,"-state");
-    outarrowcmdB.SetCommandArg(11,"hidden");
+  outarrowcmdB.SetCommandArg(10,"-state");
+  outarrowcmdB.SetCommandArg(11,"hidden");
+
+  // Initialize slicetags so all possible slices have a pre-formatted
+  // tag. NOTE: This code assumes the slice levels are integers in the
+  // range [0,slicelevels), and moreover that the pixel tag format is
+  // the same for all images and view configurations --- in other
+  // words, the tags initialized for one pass can be reused in
+  // another.
+  constexpr size_t lowthresh = 1024; // Arbitrary
+  const OC_INDEX slicelevels = mesh->GetZsliceCount();
+  if(arrow_slicetags.size()>=static_cast<size_t>(slicelevels)) {
+    if(arrow_slicetags.size() > lowthresh
+       && static_cast<size_t>(slicelevels) < arrow_slicetags.size()/4) {
+      arrow_slicetags.resize(slicelevels); // Release unused memory
+    }
+  } else {
+    arrow_slicetags.reserve(slicelevels); // Expand slice tag list
+    OC_INDEX i = static_cast<OC_INDEX>(arrow_slicetags.size());
+    while(i<slicelevels) {
+      Tcl_Obj* newobj = Tcl_ObjPrintf("arrows a%d",static_cast<int>(i));
+      arrow_slicetags.push_back(Nb_TclObjWrapper(newobj));
+      ++i;
+    }
   }
 }
 
 void
 DisplayFrame::DrawArrow
-(const Vf_DisplayVector& dspvec,
- OC_REAL4m arrowsize,
+(const Vf_DisplayVector<OC_REAL8>& dspvec,
+ OC_REAL8 arrowsize,
  DrawArrowData& draw_data) const
 {
 #define MEMBERNAME "DrawArrow"
 #ifndef SQRT3
 #define SQRT3 1.7320508075688772
 #endif
-  const Nb_Vec3<OC_REAL4> *postemp;
-  const Nb_Vec3<OC_REAL4> *vtemp;
+  const Nb_Vec3<OC_REAL8> *postemp;
+  const Nb_Vec3<OC_REAL8> *vtemp;
 
   Nb_TclCommand& arrowcmd     = draw_data.arrowcmd;  // For convenience
   Nb_TclCommand& inarrowcmdA  = draw_data.inarrowcmdA;
   Nb_TclCommand& inarrowcmdB  = draw_data.inarrowcmdB;
   Nb_TclCommand& outarrowcmdA = draw_data.outarrowcmdA;
   Nb_TclCommand& outarrowcmdB = draw_data.outarrowcmdB;
-  char* slicetag = draw_data.slicetag;
 
   OC_REAL8m x1,y1,x2,y2,arrow_len,proj_len;
   OC_INT4m r0,c0,r1,c1,r2,c2,ioff,a1,a2,a3;
@@ -835,7 +966,7 @@ DisplayFrame::DrawArrow
     delz *= rescale;
   }
   arrow_len = delx*delx + dely*dely + delz*delz;
-  if(arrow_len<OC_REAL4_EPSILON*OC_REAL4_EPSILON) {
+  if(arrow_len<OC_REAL8_EPSILON*OC_REAL8_EPSILON) {
     return;  // This is a zero vector --- nothing to do.
   }
   arrow_len = sqrt(arrow_len);
@@ -852,18 +983,10 @@ DisplayFrame::DrawArrow
   if(linewidth<1) linewidth=1;
 
   // Main color
-  const char* pcolor1=arrow_config.Color(dspvec.shade);
+  COLORSTR pcolor1=arrow_config.Color(dspvec.shadevec);
 
   // Slice
-  // Note: Testing (Apr-2015) indicates that outside of the .Eval()
-  //       calls, about 20% of the runtime of this function is spent in
-  //       the Oc_Snprintf call, so time improvement could be made by
-  //       using a fast itoa-like substitute.  OTOH, this same testing
-  //       indicates that 98% of the function runtime is tied up in the
-  //       .Eval() calls, so the Oc_Sprintf overhead is rather
-  //       meaningless unless the .Eval() calls can be made faster.
-  Oc_Snprintf(slicetag,DrawArrowData::SCRATCHSIZE,
-              "arrows a%d",dspvec.zslice);
+  Tcl_Obj* const slicetag = arrow_slicetags[dspvec.zslice].Get();
 
   if(proj_len>=arrow_len*0.15) { // Standard arrow ////////////////////////
     x1=(postemp->x)-delx/2;   x2=x1+delx;
@@ -875,7 +998,11 @@ DisplayFrame::DrawArrow
     arrowcmd.SetCommandArg(1,OC_REAL8m(c1));
     arrowcmd.SetCommandArg(2,OC_REAL8m(r2));
     arrowcmd.SetCommandArg(3,OC_REAL8m(c2));
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+    arrowcmd.SetCommandArg(5,std::string(Tcl_GetString(slicetag)));
+#else
     arrowcmd.SetCommandArg(5,slicetag);
+#endif
 
     // Arrowhead shape
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
@@ -890,16 +1017,17 @@ DisplayFrame::DrawArrow
 #endif // NB_TCL_COMMAND_USE_STRING_INTERFACE
 
     arrowcmd.SetCommandArg(11,linewidth);
-    arrowcmd.SetCommandArg(13,pcolor1);
+    arrowcmd.SetCommandArg(13,pcolor1.data());
 
     arrowcmd.Eval();
   }  else { // Small projection with undefined direction.  Draw a dot
-    OC_REAL4m backshade=dspvec.shade+0.5f;  // Maybe there's a better way
-    backshade-=static_cast<OC_REAL4m>(floor(backshade));  /// to do this?
-    const char* pcolor2=arrow_config.Color(backshade);
+    Vf::ShadeVec backshade = dspvec.shadevec;
+    backshade[0] += 0.5f; // Maybe there's a better way to do this?
+    backshade[0] -= floor(backshade[0]);
+    COLORSTR pcolor2=arrow_config.Color(backshade);
     r0=(int)OC_ROUND(postemp->x); c0=(int)OC_ROUND(postemp->y);
     if(vtemp->z<0) { // Arrow pointing into-plane /////////////////////////
-      ioff=(int)OC_ROUND(OC_REAL4m(a3)/2.);
+      ioff=(int)OC_ROUND(OC_REAL8(a3)/2.);
       r1=r0-ioff;  c1=c0-ioff;
       r2=r0+ioff;  c2=c0+ioff;
 
@@ -908,26 +1036,34 @@ DisplayFrame::DrawArrow
       inarrowcmdA.SetCommandArg(1,OC_REAL8m(c1));
       inarrowcmdA.SetCommandArg(2,OC_REAL8m(r2));
       inarrowcmdA.SetCommandArg(3,OC_REAL8m(c2));
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+      inarrowcmdA.SetCommandArg(5,std::string(Tcl_GetString(slicetag)));
+#else
       inarrowcmdA.SetCommandArg(5,slicetag);
-      inarrowcmdA.SetCommandArg(7,pcolor1);
-      inarrowcmdA.SetCommandArg(9,pcolor1);
+#endif
+      inarrowcmdA.SetCommandArg(7,pcolor1.data());
+      inarrowcmdA.SetCommandArg(9,pcolor1.data());
       inarrowcmdA.Eval();
 
       if(a3>6) {
         // Draw inner rectangle
-        ioff=(int)OC_ROUND(OC_REAL4m(a3)/6.);
+        ioff=(int)OC_ROUND(OC_REAL8(a3)/6.);
         r1=r0-ioff;  c1=c0-ioff;
         r2=r0+ioff;  c2=c0+ioff;
         inarrowcmdB.SetCommandArg(0,OC_REAL8m(r1));
         inarrowcmdB.SetCommandArg(1,OC_REAL8m(c1));
         inarrowcmdB.SetCommandArg(2,OC_REAL8m(r2));
         inarrowcmdB.SetCommandArg(3,OC_REAL8m(c2));
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+        inarrowcmdB.SetCommandArg(5,std::string(Tcl_GetString(slicetag)));
+#else
         inarrowcmdB.SetCommandArg(5,slicetag);
-        inarrowcmdB.SetCommandArg(7,pcolor2);
+#endif
+        inarrowcmdB.SetCommandArg(7,pcolor2.data());
         inarrowcmdB.Eval();
       }
     } else { // Arrow pointing out-of-plane ///////////////////////////////
-      ioff=(int)OC_ROUND(OC_REAL4m(a3)*(SQRT2/2.));
+      ioff=(int)OC_ROUND(OC_REAL8(a3)*(SQRT2/2.));
       r1=r0-ioff;  c1=c0-ioff;
       r2=r0+ioff;  c2=c0+ioff;
 
@@ -940,9 +1076,13 @@ DisplayFrame::DrawArrow
       outarrowcmdA.SetCommandArg(5,OC_REAL8m(c0));
       outarrowcmdA.SetCommandArg(6,OC_REAL8m(r0));
       outarrowcmdA.SetCommandArg(7,OC_REAL8m(c1));
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+      outarrowcmdA.SetCommandArg(9,std::string(Tcl_GetString(slicetag)));
+#else
       outarrowcmdA.SetCommandArg(9,slicetag);
-      outarrowcmdA.SetCommandArg(11,pcolor1);
-      outarrowcmdA.SetCommandArg(13,pcolor1);
+#endif
+      outarrowcmdA.SetCommandArg(11,pcolor1.data());
+      outarrowcmdA.SetCommandArg(13,pcolor1.data());
       outarrowcmdA.SetCommandArg(15,linewidth/3);
       outarrowcmdA.Eval();
       if(a3>6) {
@@ -951,8 +1091,12 @@ DisplayFrame::DrawArrow
         outarrowcmdB.SetCommandArg(1,OC_REAL8m(c0));
         outarrowcmdB.SetCommandArg(2,OC_REAL8m(r2));
         outarrowcmdB.SetCommandArg(3,OC_REAL8m(c0));
+#if NB_TCL_COMMAND_USE_STRING_INTERFACE
+        outarrowcmdB.SetCommandArg(5,std::string(Tcl_GetString(slicetag)));
+#else
         outarrowcmdB.SetCommandArg(5,slicetag);
-        outarrowcmdB.SetCommandArg(7,pcolor2);
+#endif
+        outarrowcmdB.SetCommandArg(7,pcolor2.data());
         outarrowcmdB.SetCommandArg(9,linewidth/3);
         outarrowcmdB.Eval();
         outarrowcmdB.SetCommandArg(0,OC_REAL8m(r0));
@@ -967,7 +1111,7 @@ DisplayFrame::DrawArrow
 }
 
 OC_INT4m DisplayFrame::DrawLine(const char* canvas_name,
-                             const Nb_List< Nb_Vec3<OC_REAL4> >& pts,
+                             const Nb_List< Nb_Vec3<OC_REAL8> >& pts,
                              OC_REAL8m width,
                              const char* color,
                              const char* tags)
@@ -993,12 +1137,12 @@ OC_INT4m DisplayFrame::DrawLine(const char* canvas_name,
   OC_INDEX worklen =
     Oc_Snprintf(buf,sizeof(buf),"%s create line ",canvas_name);
 
-  Nb_List_Index< Nb_Vec3<OC_REAL4> > key;
-  const Nb_Vec3<OC_REAL4>* tmppt = pts.GetFirst(key);
+  Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
+  const Nb_Vec3<OC_REAL8>* tmppt = pts.GetFirst(key);
   worklen += Oc_Snprintf(buf+worklen,sizeof(buf)-worklen,"%g %g ",
                          static_cast<double>(tmppt->x),
                          static_cast<double>(tmppt->y));
-  while((tmppt=pts.GetNext(key))!=(Nb_Vec3<OC_REAL4> *)NULL) {
+  while((tmppt=pts.GetNext(key))!=(Nb_Vec3<OC_REAL8> *)NULL) {
     worklen +=
       Oc_Snprintf(buf+worklen,sizeof(buf)-worklen,"%g %g ",
                   static_cast<double>(tmppt->x),
@@ -1038,7 +1182,7 @@ OC_BOOL DisplayFrame::SetCoordinates(CoordinateSystem new_coords)
     return 1;
 }
 
-const char* DisplayFrame::GetVecColor(const Nb_Vec3<OC_REAL4>& v) const
+COLORSTR DisplayFrame::GetVecColor(const Nb_Vec3<OC_REAL8>& v) const
 {
   // Access to the underlying Vf_Mesh::GetVecShade function.  See that
   // routine for details on shade determination.  The mapping from
@@ -1047,27 +1191,36 @@ const char* DisplayFrame::GetVecColor(const Nb_Vec3<OC_REAL4>& v) const
   // colormap are used, unless pixels are turned off and arrows are
   // turned on, in which case arrow config colorquantity and colormap
   // are used.
-  OC_REAL4m shade;
-  const char* color="";
+  Vf::ShadeVec shade;
+  COLORSTR color{'\0'};
   if(!pixel_config.displaystate && arrow_config.displaystate) {
     // Use arrow_config data
     shade=mesh->GetVecShade(arrow_config.colorquantity,
-                            arrow_config.phase,arrow_config.invert,
+                            arrow_config.coloroffset,arrow_config.invert,
                             v);
-    if(shade>=0.) color=arrow_config.Color(shade);
+    if(shade[0]>=0.) color=arrow_config.Color(shade);
   } else {
     // Use pixel_config data
     shade=mesh->GetVecShade(pixel_config.colorquantity,
-                            pixel_config.phase,pixel_config.invert,
+                            pixel_config.coloroffset,pixel_config.invert,
                             v);
-    if(shade>=0.) color=pixel_config.Color(shade);
+    if(shade[0]>=0.) color=pixel_config.Color(shade);
   }
   return color;
 }
 
-OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
+OC_INT4m DisplayFrame::Render(const char *canvas_name)
 {
 #define MEMBERNAME "Render"
+
+#if DO_TIMING
+  static int pass_count = -1;
+  ++pass_count;
+  std::chrono::time_point<std::chrono::system_clock> startclick
+    = std::chrono::system_clock::now();
+  std::cerr << "\nDisplayFrame::Render() pass "
+            << std::setw(2) << pass_count << " start\n";
+#endif // DO_TIMING
 
   // Check initialization
   if(tcl_interp==NULL)
@@ -1104,7 +1257,7 @@ OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
       if(pixel_config.autosample || pixel_sample.subsample<0.)
         pixel_sample.subsample=GetAutoSampleRate(preferred_pixel_cellsize);
       pixel_sample.colorquantity=pixel_config.colorquantity;
-      pixel_sample.phase=pixel_config.phase;
+      pixel_sample.coloroffset=pixel_config.coloroffset;
       pixel_sample.invert=pixel_config.invert;
       pixel_sample.trimtiny=0;
       GetDisplayList(pixel_sample);
@@ -1112,31 +1265,49 @@ OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
     }
 
     // Respect max_display_object_dimension restriction
-    Nb_Vec3<OC_REAL4> pixel_dimens = GetPixelDimensions();
+    Nb_Vec3<OC_REAL8> pixel_dimens = GetPixelDimensions();
     if(coords == CS_DISPLAY_ROT_90 || coords == CS_DISPLAY_ROT_270) {
-      OC_REAL4 temp=pixel_dimens.x;
+      OC_REAL8 temp=pixel_dimens.x;
       pixel_dimens.x = pixel_dimens.y;
       pixel_dimens.y = temp;
     }
-    OC_REAL4m xsize = pixel_dimens.x;
+    OC_REAL8 xsize = pixel_dimens.x;
     if(xsize>max_display_object_dimension) {
       xsize=max_display_object_dimension;
     }
-    OC_REAL4m ysize = pixel_dimens.y;
+    OC_REAL8 ysize = pixel_dimens.y;
     if(ysize>max_display_object_dimension) {
       ysize=max_display_object_dimension;
     }
 
     DrawPixelData draw_cmd;
-    SetDrawPixelBaseCmd(canvas_name,pixel_config.stipple,hide,
+    SetDrawPixelBaseCmd(canvas_name,pixel_config.opaque,
                         xsize,ysize,draw_cmd);
 
-    Vf_DisplayVector *dspvec;
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> pixelstart
+    = std::chrono::system_clock::now();
+#endif // DO_TIMING
+
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=pixel_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=pixel_sample.dvlist.GetNext()) {
       DrawPixel(*dspvec,draw_cmd);
     }
+
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> pixelstop
+    = std::chrono::system_clock::now();
+  double pixeltime
+    = (std::chrono::duration_cast<std::chrono::milliseconds>
+       (pixelstop - pixelstart).count())/1000.;
+  std::cerr << " DisplayFrame::Render() "
+            << std::setw(2) << pass_count
+            << " pixel draw time: "
+            << std::fixed << std::setprecision(3) << std::setw(5)
+            << pixeltime << std::endl;
+#endif // DO_TIMING
   }
 
   // Draw arrows, if requested
@@ -1146,22 +1317,39 @@ OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
       if(arrow_config.autosample || arrow_sample.subsample<0.)
         arrow_sample.subsample=GetAutoSampleRate(preferred_arrow_cellsize);
       arrow_sample.colorquantity=arrow_config.colorquantity;
-      arrow_sample.phase=arrow_config.phase;
+      arrow_sample.coloroffset=arrow_config.coloroffset;
       arrow_sample.invert=arrow_config.invert;
       arrow_sample.trimtiny=1;  // Exclude small arrows from DisplayList
       GetDisplayList(arrow_sample);
       arrow_valid=1;
     }
-    const OC_REAL4m arrowsize=static_cast<OC_REAL4m>(GetArrowSize());
+    const OC_REAL8 arrowsize=GetArrowSize();
     Nb_TclCommand arrowcmd;
     DrawArrowData draw_cmds;
-    SetDrawArrowBaseCmd(canvas_name,hide,draw_cmds);
-    Vf_DisplayVector *dspvec;
+    SetDrawArrowBaseCmd(canvas_name,draw_cmds);
+
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> arrowstart
+    = std::chrono::system_clock::now();
+#endif // DO_TIMING
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=arrow_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=arrow_sample.dvlist.GetNext()) {
       DrawArrow(*dspvec,arrowsize,draw_cmds);
     }
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> arrowstop
+    = std::chrono::system_clock::now();
+  double arrowtime
+    = (std::chrono::duration_cast<std::chrono::milliseconds>
+       (arrowstop - arrowstart).count())/1000.;
+  std::cerr << " DisplayFrame::Render() "
+            << std::setw(2) << pass_count
+            << " arrow draw time: "
+            << std::fixed << std::setprecision(3) << std::setw(5)
+            << arrowtime << std::endl;
+#endif // DO_TIMING
   }
 
   // Draw mesh edge box, if requested
@@ -1183,6 +1371,19 @@ OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
   // returns TCL_ERROR.  One might want to harmonize these error
   // handling methods... <g>
 
+#if DO_TIMING
+  std::chrono::time_point<std::chrono::system_clock> stopclick
+    = std::chrono::system_clock::now();
+  double elapsed_time
+    = (std::chrono::duration_cast<std::chrono::milliseconds>
+       (stopclick - startclick).count())/1000.;
+  std::cerr << "DisplayFrame::Render() pass "
+            << std::setw(2) << pass_count
+            << " time: "
+            << std::fixed << std::setprecision(3) << std::setw(5)
+            << elapsed_time << std::endl;
+#endif // DO_TIMING
+
   return TCL_OK;
 #undef MEMBERNAME
 }
@@ -1190,13 +1391,13 @@ OC_INT4m DisplayFrame::Render(const char *canvas_name,OC_BOOL hide)
 OC_INT4m
 DisplayFrame::FillBitmap(OC_BOOL reverse_layers,OommfBitmap& bitmap)
 {
-  Nb_BoundingBox<OC_REAL4> display_box; // Empty box
+  Nb_BoundingBox<OC_REAL8> display_box; // Empty box
   return FillBitmap(display_box,display_box,reverse_layers,bitmap);
 }
 
 OC_INT4m
-DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
-                         const Nb_BoundingBox<OC_REAL4>& pixel_box,
+DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL8>& arrow_box,
+                         const Nb_BoundingBox<OC_REAL8>& pixel_box,
                          OC_BOOL reverse_layers,OommfBitmap& bitmap)
 { // Writes output into bitmap.  Imports arrow_box and pixel_box are in
   // mesh coordinates.  Empty boxes are interpreted as no restraint,
@@ -1223,15 +1424,15 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
 
   // Get pixel data, if needed
   OC_BOOL clip_pixels=0;
-  Nb_Vec3<OC_REAL4> pixelbox_minpt,pixelbox_maxpt;
-  Nb_Vec3<OC_REAL4> pixel_dimens;
+  Nb_Vec3<OC_REAL8> pixelbox_minpt,pixelbox_maxpt;
+  Nb_Vec3<OC_REAL8> pixel_dimens;
   if(pixel_config.displaystate && !pixel_valid) {
     pixel_sample.subsample=pixel_config.subsample;
     if(pixel_config.autosample || pixel_sample.subsample<0.) {
       pixel_sample.subsample=GetAutoSampleRate(preferred_pixel_cellsize);
     }
     pixel_sample.colorquantity=pixel_config.colorquantity;
-    pixel_sample.phase=pixel_config.phase;
+    pixel_sample.coloroffset=pixel_config.coloroffset;
     pixel_sample.invert=pixel_config.invert;
     pixel_sample.trimtiny=0;
     if(pixel_box.IsEmpty()) {
@@ -1239,14 +1440,14 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
     } else {
       GetDisplayList(pixel_box,pixel_sample);
     }
-    Nb_BoundingBox<OC_REAL4> bdry_box,data_box;  OC_REAL8m data_pad;
+    Nb_BoundingBox<OC_REAL8> bdry_box,data_box;  OC_REAL8m data_pad;
     GetBoundingBoxes(bdry_box,data_box,data_pad);
     data_box.ExpandWith(bdry_box); // Ignore data_pad
     data_box.GetExtremes(pixelbox_minpt,pixelbox_maxpt);
     clip_pixels = !data_box.IsEmpty();
     pixel_dimens = GetPixelDimensions();
     if(coords == CS_DISPLAY_ROT_90 || coords == CS_DISPLAY_ROT_270) {
-      OC_REAL4 temp=pixel_dimens.x;
+      OC_REAL8 temp=pixel_dimens.x;
       pixel_dimens.x = pixel_dimens.y;
       pixel_dimens.y = temp;
     }
@@ -1260,7 +1461,7 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
       arrow_sample.subsample=GetAutoSampleRate(preferred_arrow_cellsize);
     }
     arrow_sample.colorquantity=arrow_config.colorquantity;
-    arrow_sample.phase=arrow_config.phase;
+    arrow_sample.coloroffset=arrow_config.coloroffset;
     arrow_sample.invert=arrow_config.invert;
     arrow_sample.trimtiny=1;  // Exclude small arrows from DisplayList
     if(arrow_box.IsEmpty()) {
@@ -1276,13 +1477,14 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
   if(slice_count<1) {
     slice_count=1;  // Safety; Presumably this is an empty mesh
   }
-  Nb_List<Vf_DisplayVector> *pixel_level_sample = NULL;
-  Nb_List<Vf_DisplayVector> *arrow_level_sample = NULL;
+  Nb_List< Vf_DisplayVector<OC_REAL8> > *pixel_level_sample = NULL;
+  Nb_List< Vf_DisplayVector<OC_REAL8> > *arrow_level_sample = NULL;
   if(pixel_config.displaystate) {
-    pixel_level_sample = new Nb_List<Vf_DisplayVector>[slice_count];
-    Vf_DisplayVector *dspvec;
+    pixel_level_sample
+      = new Nb_List< Vf_DisplayVector<OC_REAL8> >[slice_count];
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=pixel_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=pixel_sample.dvlist.GetNext()) {
       OC_INDEX level = dspvec->zslice;
       if(level>=0 && level<slice_count)
@@ -1290,10 +1492,11 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
     }
   }
   if(arrow_config.displaystate) {
-    arrow_level_sample = new Nb_List<Vf_DisplayVector>[slice_count];
-    Vf_DisplayVector *dspvec;
+    arrow_level_sample
+      = new Nb_List< Vf_DisplayVector<OC_REAL8> >[slice_count];
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=arrow_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=arrow_sample.dvlist.GetNext()) {
       OC_INDEX level = dspvec->zslice;
       if(level>=0 && level<slice_count)
@@ -1310,8 +1513,8 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
     }
     PlanePoint pt;
     Nb_List<PlanePoint> vlist;
-    const Nb_Vec3<OC_REAL4> *bdry;
-    Nb_List_Index< Nb_Vec3<OC_REAL4> > key;
+    const Nb_Vec3<OC_REAL8> *bdry;
+    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
     for(bdry=boundary_list.GetFirst(key);bdry!=NULL;
         bdry=boundary_list.GetNext(key)) {
       pt.x=OC_ROUND(bdry->x);
@@ -1334,12 +1537,13 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
 
     // Pixels
     if(pixel_config.displaystate) {
-      Vf_DisplayVector *dspvec;
-      Nb_List<Vf_DisplayVector>& pixlist = pixel_level_sample[level];
+      Vf_DisplayVector<OC_REAL8> *dspvec;
+      Nb_List< Vf_DisplayVector<OC_REAL8> >&
+        pixlist = pixel_level_sample[level];
       for(dspvec=pixlist.GetFirst();
-          dspvec!=(Vf_DisplayVector *)NULL;
+          dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           dspvec=pixlist.GetNext()) {
-        OC_REAL4m x1,x2,y1,y2;
+        OC_REAL8 x1,x2,y1,y2;
         x1=(dspvec->location.x)-pixel_dimens.x/2;  x2=x1+pixel_dimens.x-1;
         y1=(dspvec->location.y)-pixel_dimens.y/2;  y2=y1+pixel_dimens.y-1;
         /// Unlike the Tk canvas widget, OommfBitmap DrawFilledRectangle
@@ -1354,21 +1558,22 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
           if(y2>pixelbox_maxpt.y) y2=pixelbox_maxpt.y;
         }
         bitmap.DrawFilledRectangle(x1,y1,x2,y2,
-                                   pixel_config.PackedColor(dspvec->shade),
-                                   pixel_config.stipple);
+                                   pixel_config.PackedColor(dspvec->shadevec),
+                                   pixel_config.opaque);
       }
     }
 
     // Arrows
     if(arrow_config.displaystate) {
       OC_REAL8m arrowsize=GetArrowSize();
-      Vf_DisplayVector *dspvec;
-      Nb_List<Vf_DisplayVector>& arrlist = arrow_level_sample[level];
+      Vf_DisplayVector<OC_REAL8> *dspvec;
+      Nb_List< Vf_DisplayVector<OC_REAL8> >&
+        arrlist = arrow_level_sample[level];
       for(dspvec=arrlist.GetFirst();
-          dspvec!=(Vf_DisplayVector *)NULL;
+          dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           dspvec=arrlist.GetNext()) {
         OC_REAL8m arrmag=dspvec->value.MagSq();
-        if(arrmag<OC_REAL4_EPSILON) continue; // This is a zero vector; skip.
+        if(arrmag<OC_REAL8_EPSILON) continue; // This is a zero vector; skip.
         arrmag=sqrt(arrmag);
         OC_REAL8m arrmaginv=1./arrmag;
         OC_REAL8m xcos=dspvec->value.x*arrmaginv;
@@ -1380,21 +1585,22 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
           // Angle with xy-plane smaller than 80 degrees => draw arrow
           bitmap.DrawFilledArrow(xpos,ypos,
                                  arrowsize*arrmag,xcos,ycos,zcos,
-                                 arrow_config.PackedColor(dspvec->shade),
+                                 arrow_config.PackedColor(dspvec->shadevec),
                                  arrow_config.antialias,
                                  arrow_config.outlinewidth,
                                  arrow_config.outlinecolor);
         } else {
-          OC_REAL4m foreshade=dspvec->shade;
-          OC_REAL4m backshade=foreshade+0.5f;   // Maybe there's a better way
-          backshade-=static_cast<OC_REAL4m>(floor(backshade)); // to do this?
+          Vf::ShadeVec foreshade=dspvec->shadevec;
+          Vf::ShadeVec backshade=dspvec->shadevec;
+          backshade[0] += 0.5f;   // Maybe there's a better way to do this?
+          backshade[0] -= floor(backshade[0]);
           if(zcos>0) {
             // Vector is almost complete out-of-plane.  Draw diamond-plus
             bitmap.DrawDiamondWithCross(xpos,ypos,arrowsize*arrmag,
                                         arrow_config.PackedColor(foreshade),
                                         arrow_config.PackedColor(backshade));
           } else {
-            // Vector is almost complete in-to-plane.  Draw dotted-square
+            // Vector is almost completely in-to-plane.  Draw dotted-square
             bitmap.DrawSquareWithDot(xpos,ypos,arrowsize*arrmag,
                                      arrow_config.PackedColor(foreshade),
                                      arrow_config.PackedColor(backshade));
@@ -1414,8 +1620,8 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
     }
     PlanePoint pt;
     Nb_List<PlanePoint> vlist;
-    const Nb_Vec3<OC_REAL4> *bdry;
-    Nb_List_Index< Nb_Vec3<OC_REAL4> > key;
+    const Nb_Vec3<OC_REAL8> *bdry;
+    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
     for(bdry=boundary_list.GetFirst(key);bdry!=NULL;
         bdry=boundary_list.GetNext(key)) {
       pt.x=OC_ROUND(bdry->x);
@@ -1437,15 +1643,16 @@ DisplayFrame::FillBitmap(const Nb_BoundingBox<OC_REAL4>& arrow_box,
 }
 
 OC_INT4m
-DisplayFrame::PSDump
+DisplayFrame::ScalableVectorDump
 (Tcl_Channel channel,
+ FileFormat filetype,
  OC_REAL8m pxoff,OC_REAL8m pyoff,
  OC_REAL8m printwidth,OC_REAL8m printheight,
  const char* page_orientation,
  OC_REAL8m xmin,OC_REAL8m ymin,
  OC_REAL8m xmax,OC_REAL8m ymax,
- const Nb_BoundingBox<OC_REAL4>& arrow_box,
- const Nb_BoundingBox<OC_REAL4>& pixel_box,
+ const Nb_BoundingBox<OC_REAL8>& arrow_box,
+ const Nb_BoundingBox<OC_REAL8>& pixel_box,
  OC_BOOL reverse_layers,
  OC_REAL8m mat_width,
  Nb_DString mat_color,
@@ -1475,30 +1682,49 @@ DisplayFrame::PSDump
   }
 
   // Initialize OommfPSDraw object and write file header
-  OommfPSDraw psdraw(channel,
-                     pxoff,pyoff,
-                     printwidth,printheight,
-                     page_orientation,
-                     xmin,ymin,xmax,ymax,
-                     OommfPackedRGB(background_color.GetStr()),
-                     mat_width,
-                     OommfPackedRGB(mat_color.GetStr()),
-                     OommfPackedRGB(arrow_outline_color.GetStr()),
-                     arrow_outline_width,
-                     arrow_width,arrow_tip_width,arrow_length,
-                     arrow_head_width,arrow_head_ilen,arrow_head_olen);
+  std::unique_ptr<OommfDrawVectorGraphics> drawsv;
+  if(filetype == FileFormat::EPS) {
+    drawsv.reset(new OommfPSDraw(channel,
+             pxoff,pyoff,
+             printwidth,printheight,
+             page_orientation,
+             xmin,ymin,xmax,ymax,
+             OommfPackedRGB(background_color.GetStr()),
+             mat_width,
+             OommfPackedRGB(mat_color.GetStr()),
+             OommfPackedRGB(arrow_outline_color.GetStr()),
+             arrow_outline_width,
+             arrow_width,arrow_tip_width,arrow_length,
+             arrow_head_width,arrow_head_ilen,arrow_head_olen));
+  } else if(filetype == FileFormat::SVG) {
+    drawsv.reset(new OommfSVGDraw(channel,
+             pxoff,pyoff,
+             printwidth,printheight,
+             page_orientation,
+             xmin,ymin,xmax,ymax,
+             OommfPackedRGB(background_color.GetStr()),
+             mat_width,
+             OommfPackedRGB(mat_color.GetStr()),
+             OommfPackedRGB(arrow_outline_color.GetStr()),
+             arrow_outline_width,
+             arrow_width,arrow_tip_width,arrow_length,
+             arrow_head_width,arrow_head_ilen,arrow_head_olen));
+  } else {
+    OC_THROW("Programming error? Invalid output file type request"
+             " in DisplayFrame::ScalableVectorDump");
+  }
 
-  // Get pixel data, if requested
+ // Get pixel data, if requested
   OC_BOOL clip_pixels=0;
-  Nb_Vec3<OC_REAL4> pixelbox_minpt,pixelbox_maxpt;
-  Nb_Vec3<OC_REAL4> pixel_dimens;
+  Nb_Vec3<OC_REAL8> pixelbox_minpt,pixelbox_maxpt;
+  Nb_Vec3<OC_REAL8> pixel_dimens;
   if(pixel_config.displaystate) {
     pixel_sample.subsample=pixel_config.subsample;
     if(pixel_config.autosample || pixel_sample.subsample<0.) {
       pixel_sample.subsample=GetAutoSampleRate(preferred_pixel_cellsize);
     }
     pixel_sample.colorquantity=pixel_config.colorquantity;
-    pixel_sample.phase=pixel_config.phase;
+    pixel_sample.coloroffset=pixel_config.coloroffset;
     pixel_sample.invert=pixel_config.invert;
     pixel_sample.trimtiny=0;
     if(pixel_box.IsEmpty()) {
@@ -1506,14 +1732,14 @@ DisplayFrame::PSDump
     } else {
       GetDisplayList(pixel_box,pixel_sample);
     }
-    Nb_BoundingBox<OC_REAL4> bdry_box,data_box;  OC_REAL8m data_pad;
+    Nb_BoundingBox<OC_REAL8> bdry_box,data_box;  OC_REAL8m data_pad;
     GetBoundingBoxes(bdry_box,data_box,data_pad);
     data_box.ExpandWith(bdry_box); // Ignore data_pad
     data_box.GetExtremes(pixelbox_minpt,pixelbox_maxpt);
     clip_pixels = !data_box.IsEmpty();
     pixel_dimens = GetPixelDimensions();
     if(coords == CS_DISPLAY_ROT_90 || coords == CS_DISPLAY_ROT_270) {
-      OC_REAL4 temp=pixel_dimens.x;
+      OC_REAL8 temp=pixel_dimens.x;
       pixel_dimens.x = pixel_dimens.y;
       pixel_dimens.y = temp;
     }
@@ -1527,7 +1753,7 @@ DisplayFrame::PSDump
       arrow_sample.subsample=GetAutoSampleRate(preferred_arrow_cellsize);
     }
     arrow_sample.colorquantity=arrow_config.colorquantity;
-    arrow_sample.phase=arrow_config.phase;
+    arrow_sample.coloroffset=arrow_config.coloroffset;
     arrow_sample.invert=arrow_config.invert;
     arrow_sample.trimtiny=1;  // Exclude small arrows from DisplayList
     if(arrow_box.IsEmpty()) {
@@ -1543,13 +1769,14 @@ DisplayFrame::PSDump
   if(slice_count<1) {
     slice_count=1;  // Safety; Presumably this is an empty mesh
   }
-  Nb_List<Vf_DisplayVector> *pixel_level_sample = NULL;
-  Nb_List<Vf_DisplayVector> *arrow_level_sample = NULL;
+  Nb_List< Vf_DisplayVector<OC_REAL8> > *pixel_level_sample = NULL;
+  Nb_List< Vf_DisplayVector<OC_REAL8> > *arrow_level_sample = NULL;
   if(pixel_config.displaystate) {
-    pixel_level_sample = new Nb_List<Vf_DisplayVector>[slice_count];
-    Vf_DisplayVector *dspvec;
+    pixel_level_sample
+      = new Nb_List< Vf_DisplayVector<OC_REAL8> >[slice_count];
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=pixel_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=pixel_sample.dvlist.GetNext()) {
       OC_INDEX level = dspvec->zslice;
       if(level>=0 && level<slice_count)
@@ -1557,10 +1784,11 @@ DisplayFrame::PSDump
     }
   }
   if(arrow_config.displaystate) {
-    arrow_level_sample = new Nb_List<Vf_DisplayVector>[slice_count];
-    Vf_DisplayVector *dspvec;
+    arrow_level_sample
+      = new Nb_List< Vf_DisplayVector<OC_REAL8> >[slice_count];
+    Vf_DisplayVector<OC_REAL8> *dspvec;
     for(dspvec=arrow_sample.dvlist.GetFirst();
-        dspvec!=(Vf_DisplayVector *)NULL;
+        dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
         dspvec=arrow_sample.dvlist.GetNext()) {
       OC_INDEX level = dspvec->zslice;
       if(level>=0 && level<slice_count)
@@ -1577,8 +1805,8 @@ DisplayFrame::PSDump
     }
     PlanePoint pt;
     Nb_List<PlanePoint> vlist;
-    const Nb_Vec3<OC_REAL4> *bdry;
-    Nb_List_Index< Nb_Vec3<OC_REAL4> > key;
+    const Nb_Vec3<OC_REAL8> *bdry;
+    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
     for(bdry=boundary_list.GetFirst(key);bdry!=NULL;
         bdry=boundary_list.GetNext(key)) {
       pt.x=OC_ROUND(bdry->x);
@@ -1587,7 +1815,7 @@ DisplayFrame::PSDump
     }
     int joinstyle=2;
     OommfPackedRGB color(boundary_color);
-    psdraw.DrawPolyLine(vlist,boundary_width,color,joinstyle);
+    drawsv->DrawPolyLine(vlist,boundary_width,color,joinstyle);
   }
 
 
@@ -1600,12 +1828,13 @@ DisplayFrame::PSDump
 
     // Pixels
     if(pixel_config.displaystate) {
-      Vf_DisplayVector *dspvec;
-      Nb_List<Vf_DisplayVector>& pixlist = pixel_level_sample[level];
+      Vf_DisplayVector<OC_REAL8> *dspvec;
+      Nb_List< Vf_DisplayVector<OC_REAL8> >&
+        pixlist = pixel_level_sample[level];
       for(dspvec=pixlist.GetFirst();
-          dspvec!=(Vf_DisplayVector *)NULL;
+          dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           dspvec=pixlist.GetNext()) {
-        OC_REAL4m x1,x2,y1,y2;
+        OC_REAL8 x1,x2,y1,y2;
         x1=(dspvec->location.x)-pixel_dimens.x/2;  x2=x1+pixel_dimens.x;
         y1=(dspvec->location.y)-pixel_dimens.y/2;  y2=y1+pixel_dimens.y;
         if(clip_pixels &&
@@ -1617,22 +1846,23 @@ DisplayFrame::PSDump
           if(y1<pixelbox_minpt.y) y1=pixelbox_minpt.y;
           if(y2>pixelbox_maxpt.y) y2=pixelbox_maxpt.y;
         }
-        psdraw.DrawFilledRectangle(x1,y1,x2,y2,
-                                   pixel_config.PackedColor(dspvec->shade),
-                                   pixel_config.stipple);
+        drawsv->DrawFilledRectangle(x1,y1,x2,y2,
+                                   pixel_config.PackedColor(dspvec->shadevec),
+                                   pixel_config.opaque);
       }
     }
 
     // Arrows
     if(arrow_config.displaystate) {
       OC_REAL8m arrowsize=GetArrowSize();
-      Vf_DisplayVector *dspvec;
-      Nb_List<Vf_DisplayVector>& arrlist = arrow_level_sample[level];
+      Vf_DisplayVector<OC_REAL8> *dspvec;
+      Nb_List< Vf_DisplayVector<OC_REAL8> >&
+        arrlist = arrow_level_sample[level];
       for(dspvec=arrlist.GetFirst();
-          dspvec!=(Vf_DisplayVector *)NULL;
+          dspvec!=(Vf_DisplayVector<OC_REAL8> *)NULL;
           dspvec=arrlist.GetNext()) {
         OC_REAL8m arrmag=dspvec->value.MagSq();
-        if(arrmag<OC_REAL4_EPSILON) continue; // This is a zero vector; skip.
+        if(arrmag<OC_REAL8_EPSILON) continue; // This is a zero vector; skip.
         arrmag=sqrt(arrmag);
         OC_REAL8m arrmaginv=1./arrmag;
         OC_REAL8m xcos=dspvec->value.x*arrmaginv;
@@ -1642,23 +1872,26 @@ DisplayFrame::PSDump
         OC_REAL8m ypos=dspvec->location.y;
         if(fabs(zcos)<0.985) {
           // Angle with xy-plane smaller than 80 degrees => draw arrow
-          psdraw.DrawFilledArrow(xpos,ypos,
+          drawsv->DrawFilledArrow(xpos,ypos,
                                  arrowsize*arrmag,xcos,ycos,zcos,
-                                 arrow_config.PackedColor(dspvec->shade));
+                                 arrow_config.PackedColor(dspvec->shadevec));
         } else {
-          OC_REAL4m foreshade=dspvec->shade;
-          OC_REAL4m backshade=foreshade+0.5f;   // Maybe there's a better way
-          backshade-=static_cast<OC_REAL4m>(floor(backshade)); // to do this?
+          Vf::ShadeVec foreshade=dspvec->shadevec;
+          Vf::ShadeVec backshade=dspvec->shadevec;
+          backshade[0] += 0.5f;   // Maybe there's a better way to do this?
+          backshade[0] -= floor(backshade[0]);
           if(zcos>0) {
-            // Vector is almost completely out-of-plane.  Draw diamond-plus
-            psdraw.DrawDiamondWithCross(xpos,ypos,arrowsize*arrmag,
+            // Vector is almost completely out-of-plane.
+            // Draw diamond-plus.
+            drawsv->DrawOutofPlaneArrow(xpos,ypos,arrowsize*arrmag,
                                         arrow_config.PackedColor(foreshade),
                                         arrow_config.PackedColor(backshade));
           } else {
-            // Vector is almost completely in-to-plane.  Draw dotted-square
-            psdraw.DrawSquareWithDot(xpos,ypos,arrowsize*arrmag,
-                                     arrow_config.PackedColor(foreshade),
-                                     arrow_config.PackedColor(backshade));
+            // Vector is almost completely in-to-plane.
+            // Draw dotted-square or dotted-disk
+            drawsv->DrawIntoPlaneArrow(xpos,ypos,arrowsize*arrmag,
+                                       arrow_config.PackedColor(foreshade),
+                                       arrow_config.PackedColor(backshade));
           }
         }
       }
@@ -1675,8 +1908,8 @@ DisplayFrame::PSDump
     }
     PlanePoint pt;
     Nb_List<PlanePoint> vlist;
-    const Nb_Vec3<OC_REAL4> *bdry;
-    Nb_List_Index< Nb_Vec3<OC_REAL4> > key;
+    const Nb_Vec3<OC_REAL8> *bdry;
+    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
     for(bdry=boundary_list.GetFirst(key);bdry!=NULL;
         bdry=boundary_list.GetNext(key)) {
       pt.x=OC_ROUND(bdry->x);
@@ -1685,7 +1918,7 @@ DisplayFrame::PSDump
     }
     int joinstyle=2;
     OommfPackedRGB color(boundary_color);
-    psdraw.DrawPolyLine(vlist,boundary_width,color,joinstyle);
+    drawsv->DrawPolyLine(vlist,boundary_width,color,joinstyle);
   }
 
   if(arrow_level_sample!=NULL) delete[] arrow_level_sample;
@@ -1694,7 +1927,7 @@ DisplayFrame::PSDump
   pixel_valid=arrow_valid=0; // Restricted display bounding
   /// box invalidates subsample arrays.
 
-  // Mat (if any) and PostScript trailer automatically written on psdraw
+  // Mat (if any) and PostScript trailer automatically written on drawsv
   // destruction.
 
   return TCL_OK;
@@ -1704,20 +1937,20 @@ DisplayFrame::PSDump
 
 // NOTE: "zoom" in the next several routines is in units of "pixels per
 //       approx cell size".
-OC_REAL4m DisplayFrame::GetZoom(void) const
+OC_REAL8 DisplayFrame::GetZoom(void) const
 {
-  Nb_Vec3<OC_REAL4> celldim=mesh->GetApproximateCellDimensions();
-  OC_REAL4m mesh_per_cell = PickMinimum(celldim);
+  Nb_Vec3<OC_REAL8> celldim=mesh->GetApproximateCellDimensions();
+  OC_REAL8 mesh_per_cell = PickMinimum(celldim);
   if(mesh_per_cell<=0.) mesh_per_cell=1.0;  // Safety
   return mesh_per_cell/mesh_per_pixel;
 }
 
-OC_REAL4m DisplayFrame::SetZoom(OC_REAL4m zoom)
+OC_REAL8 DisplayFrame::SetZoom(OC_REAL8 zoom)
 { // Returns zoom value
-  Nb_Vec3<OC_REAL4> celldim=mesh->GetApproximateCellDimensions();
-  OC_REAL4m mesh_per_cell = PickMinimum(celldim);
+  Nb_Vec3<OC_REAL8> celldim=mesh->GetApproximateCellDimensions();
+  OC_REAL8 mesh_per_cell = PickMinimum(celldim);
   if(mesh_per_cell<=0.) mesh_per_cell=1.0;  // Safety
-  if(OC_REAL4_EPSILON<zoom && zoom<1/OC_REAL4_EPSILON) {
+  if(OC_REAL8_EPSILON<zoom && zoom<1/OC_REAL8_EPSILON) {
     mesh_per_pixel=mesh_per_cell/zoom;
     if(mesh_per_pixel<=0.) mesh_per_pixel=1.0; // Safety
     arrow_valid=pixel_valid=boundary_valid=0;
@@ -1725,11 +1958,11 @@ OC_REAL4m DisplayFrame::SetZoom(OC_REAL4m zoom)
   return mesh_per_cell/mesh_per_pixel;
 }
 
-OC_REAL4m DisplayFrame::SetZoom
-(OC_REAL4m width,
- OC_REAL4m height,
- OC_REAL4m margin,
- OC_REAL4m scrollbar_cross_dimension)
+OC_REAL8 DisplayFrame::SetZoom
+(OC_REAL8 width,
+ OC_REAL8 height,
+ OC_REAL8 margin,
+ OC_REAL8 scrollbar_cross_dimension)
 { // Adjusts mesh_per_pixel scaling factor so that entire
   // mesh will just fit inside width and height.  Marks display
   // lists as out-of-date.  New zoom value is returned.
@@ -1754,7 +1987,7 @@ OC_REAL4m DisplayFrame::SetZoom
     width -= scrollbar_cross_dimension;
   }
 
-  Nb_BoundingBox<OC_REAL4> bdry,data;
+  Nb_BoundingBox<OC_REAL8> bdry,data;
   OC_REAL8m data_pad;
 
   GetBoundingBoxes(bdry,data,data_pad);
@@ -1775,10 +2008,10 @@ OC_REAL4m DisplayFrame::SetZoom
   if(scale>0.) new_mesh_per_pixel*=scale;
 
 
-  Nb_Vec3<OC_REAL4> celldim=mesh->GetApproximateCellDimensions();
-  OC_REAL4m mesh_per_cell = PickMinimum(celldim);
+  Nb_Vec3<OC_REAL8> celldim=mesh->GetApproximateCellDimensions();
+  OC_REAL8 mesh_per_cell = PickMinimum(celldim);
   if(mesh_per_cell<=0.) mesh_per_cell=1.0;  // Safety
-  OC_REAL8m zoom=mesh_per_cell/new_mesh_per_pixel; // User value
+  OC_REAL8 zoom=mesh_per_cell/new_mesh_per_pixel; // User value
 
   // Make zoom a "round" (%.2f) value
   if(zoom>0.01) {
@@ -1788,21 +2021,21 @@ OC_REAL4m DisplayFrame::SetZoom
     /// outcome on initial value of mesh_per_pixel.  Moreover, there
     /// is now (June-1998) some slack in the calculation of whether
     /// scroll bars are required.
-    new_mesh_per_pixel=static_cast<OC_REAL8m>(mesh_per_cell)/zoom;
+    new_mesh_per_pixel=mesh_per_cell/zoom;
   }
 
-  if(mesh_per_pixel!=static_cast<OC_REAL4m>(new_mesh_per_pixel)) {
-    mesh_per_pixel=static_cast<OC_REAL4m>(new_mesh_per_pixel);
+  if(mesh_per_pixel!=static_cast<OC_REAL8>(new_mesh_per_pixel)) {
+    mesh_per_pixel=static_cast<OC_REAL8>(new_mesh_per_pixel);
     MarkAllSampleListsInvalid();
   }
 
   if(mesh_per_pixel<=0.0) mesh_per_pixel = 1.0; // Safety
 
-  return static_cast<OC_REAL4m>(zoom);
+  return zoom;
 }
 
-void DisplayFrame::GetBoundingBoxes(Nb_BoundingBox<OC_REAL4> &bdry,
-                                    Nb_BoundingBox<OC_REAL4> &data,
+void DisplayFrame::GetBoundingBoxes(Nb_BoundingBox<OC_REAL8> &bdry,
+                                    Nb_BoundingBox<OC_REAL8> &data,
                                     OC_REAL8m &data_pad) const
 { // Returns bounding boxes for display, in pixels (at current zoom):
   //   'bdry' is the bounding box for the boundary
@@ -1814,10 +2047,10 @@ void DisplayFrame::GetBoundingBoxes(Nb_BoundingBox<OC_REAL4> &bdry,
   // NB: Either of the returning boxes, in particular bdry, may
   //  be an "empty" box, in which case max<min.
 
-  Nb_Vec3<OC_REAL4> min,max;
+  Nb_Vec3<OC_REAL8> min,max;
 
   // Check for an empty mesh
-  Nb_BoundingBox<OC_REAL4> bbox;
+  Nb_BoundingBox<OC_REAL8> bbox;
   mesh->GetRange(bbox);
   if(bbox.IsEmpty()) {
     data.Reset();
@@ -1829,7 +2062,7 @@ void DisplayFrame::GetBoundingBoxes(Nb_BoundingBox<OC_REAL4> &bdry,
   // Calculate bounding box for data points
   mesh->GetDataRange(data);
   data.GetExtremes(min,max);
-  Nb_List< Nb_Vec3<OC_REAL4> > datalist;
+  Nb_List< Nb_Vec3<OC_REAL8> > datalist;
   datalist.SetFirst(min); datalist.Append(max);
   ChangeCoordinates(CS_CALCULATION_STANDARD,coords,datalist);
   min= *(datalist.GetFirst()); max= *(datalist.GetNext());
@@ -1841,24 +2074,24 @@ void DisplayFrame::GetBoundingBoxes(Nb_BoundingBox<OC_REAL4> &bdry,
   // boundary list, one at a time.  Use supplemental list (instead of
   // boundary_list) so we don't have to worry about updating boundary_list
   // and loosing the 'const' property of this method.
-  Nb_List< Nb_Vec3<OC_REAL4> > bdrylist;
+  Nb_List< Nb_Vec3<OC_REAL8> > bdrylist;
   mesh->GetBoundaryList(bdrylist);
   ChangeCoordinates(CS_CALCULATION_STANDARD,coords,bdrylist);
   bdry.Reset();
-  for(Nb_Vec3<OC_REAL4>* bp=bdrylist.GetFirst() ; bp!=NULL ;
+  for(Nb_Vec3<OC_REAL8>* bp=bdrylist.GetFirst() ; bp!=NULL ;
       bp=bdrylist.GetNext()) {
     bdry.ExpandWith(*bp);
   }
 }
 
-Nb_BoundingBox<OC_REAL4> DisplayFrame::GetDisplayBox() const
+Nb_BoundingBox<OC_REAL8> DisplayFrame::GetDisplayBox() const
 { // Returns bounding box for display, in pixels (at current zoom)
   // Box extents will be (0,0,0) x (0,0,0) in empty case.
-  Nb_Vec3<OC_REAL4> min,max;
-  Nb_BoundingBox<OC_REAL4> bdry,data,total_box;
+  Nb_Vec3<OC_REAL8> min,max;
+  Nb_BoundingBox<OC_REAL8> bdry,data,total_box;
   OC_REAL8m wide_data_pad;
   GetBoundingBoxes(bdry,data,wide_data_pad);
-  OC_REAL4m data_pad = static_cast<OC_REAL4>(wide_data_pad);
+  OC_REAL8 data_pad = wide_data_pad;
 
   // Add padding to data box.
   if(!data.IsEmpty()) {
@@ -1869,9 +2102,8 @@ Nb_BoundingBox<OC_REAL4> DisplayFrame::GetDisplayBox() const
     // since data_pad is derived from in-plane cell sizes.
     // So instead just pad z with z component of base cell
     // dimension.
-    Nb_Vec3<OC_REAL4> celldim = mesh->GetApproximateCellDimensions();
-    OC_REAL4m half_zstep
-      = static_cast<OC_REAL4m>(celldim.z/(2.0*mesh_per_pixel));
+    Nb_Vec3<OC_REAL8> celldim = mesh->GetApproximateCellDimensions();
+    OC_REAL8 half_zstep = celldim.z/(2.0*mesh_per_pixel);
     min.z -= half_zstep;    max.z += half_zstep;
     total_box.Set(min,max);
   } else {
@@ -1882,7 +2114,7 @@ Nb_BoundingBox<OC_REAL4> DisplayFrame::GetDisplayBox() const
   total_box.ExpandWith(bdry);
   if(!data.IsEmpty()) {
     // Don't change z-depth for sake of boundary
-    Nb_Vec3<OC_REAL4> temp_min,temp_max;
+    Nb_Vec3<OC_REAL8> temp_min,temp_max;
     total_box.GetExtremes(temp_min,temp_max);
     temp_min.z=min.z;
     temp_max.z=max.z;
@@ -1891,7 +2123,7 @@ Nb_BoundingBox<OC_REAL4> DisplayFrame::GetDisplayBox() const
 
   // Special handling for empty case.
   if(total_box.IsEmpty()) {
-    Nb_Vec3<OC_REAL4> mesh_min(0,0,0),mesh_max(0,0,0);
+    Nb_Vec3<OC_REAL8> mesh_min(0,0,0),mesh_max(0,0,0);
     total_box.Set(mesh_min,mesh_max);
   }
 

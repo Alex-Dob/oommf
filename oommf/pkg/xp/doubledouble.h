@@ -88,6 +88,8 @@ class Xp_DoubleDouble {
   const static Xp_DoubleDouble DD_PI;
   const static Xp_DoubleDouble DD_HALFPI;
 
+  static size_t Alignment() { return alignof(XP_DDFLOAT_TYPE); }
+
   // Public constructors
   Xp_DoubleDouble() {}
   Xp_DoubleDouble(float x);
@@ -143,7 +145,7 @@ class Xp_DoubleDouble {
     // in error handling code only.
     hi=a0;  lo=a1;
   }
-  
+
   // NB: Don't provide a double or float type cast, as that makes
   // operations with mixed types ambiguous.  Instead, client code
   // should make explict Hi() or DownConvert() calls.
@@ -169,7 +171,7 @@ class Xp_DoubleDouble {
   // if refulp is zero.
   XP_DDFLOAT_TYPE ComputeDiffULP(const Xp_DoubleDouble& ref,
                                  XP_DDFLOAT_TYPE refulp) const;
-  
+
   // Member operator functions
   Xp_DoubleDouble& operator+=(const Xp_DoubleDouble& x) {
     *this = *this + x;
@@ -235,7 +237,7 @@ class Xp_DoubleDouble {
   friend Xp_DoubleDouble fabs(const Xp_DoubleDouble& x);
   friend Xp_DoubleDouble ldexp(const Xp_DoubleDouble& x,int m);
   friend int signbit(Xp_DoubleDouble x); // Returns 1 if x<=-0.0, 0 otherwise
-  
+
   // Friend transcendental functions
   friend void sincos(const Xp_DoubleDouble& x,
                      Xp_DoubleDouble& sinx,Xp_DoubleDouble& cosx);
@@ -247,6 +249,10 @@ class Xp_DoubleDouble {
   friend Xp_DoubleDouble log(const Xp_DoubleDouble& x);
   friend Xp_DoubleDouble expm1(const Xp_DoubleDouble& x); // exp(x)-1
   friend Xp_DoubleDouble log1p(const Xp_DoubleDouble& x); // log(1+x)
+
+  // Split and accumulate duet parts into two Xp_DoubleDouble objects
+  friend void Xp_DualAccum(Xp_DoubleDouble& a,Xp_DoubleDouble& b,
+                           const Oc_Duet& duet);
 
   // Friend test classes
   friend class Xp_TestHarness;
@@ -409,7 +415,7 @@ class Xp_DoubleDouble {
   // AuxiliaryRecip computes 1/x, where y0 is the lead term in the
   // export (i.e., z.a0).
   // For both AuxiliaryDivide and AuxiliaryRecip, export must be
-  // physically distinct from imports.  
+  // physically distinct from imports.
 };
 
 
@@ -425,6 +431,10 @@ inline Xp_DoubleDouble cos(const Xp_DoubleDouble& x) {
   sincos(x,sinx,cosx);
   return cosx;
 }
+
+inline void Xp_DualAccum
+(Xp_DoubleDouble& a,Xp_DoubleDouble& b,const Oc_Duet& duet)
+{ a += duet.GetA(); b += duet.GetB(); }
 
 int Xp_FindRatApprox
 (const Xp_DoubleDouble& x,const Xp_DoubleDouble& y,

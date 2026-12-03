@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Platform-Independent Make Operational Details</TITLE>
 <META NAME="description" CONTENT="Platform-Independent Make Operational Details">
@@ -9,112 +9,115 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
-<LINK REL="next" HREF="OOMMF_Variable_Types_Macros.html">
+<LINK REL="next" HREF="Oc_Option_Database.html">
 <LINK REL="previous" HREF="Programming_Overview_OOMMF.html">
-<LINK REL="up" HREF="progman.html">
-<LINK REL="next" HREF="Anatomy_TT_makerules.tcl_TT.html">
+<LINK REL="next" HREF="Anatomy_makerules_tcl_files.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html85"
-  HREF="Anatomy_TT_makerules.tcl_TT.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html81"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html75"
-  HREF="Programming_Overview_OOMMF.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html83"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Anatomy_makerules_tcl_files.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Programming_Overview_OOMMF.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html55"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html86"
-  HREF="Anatomy_TT_makerules.tcl_TT.html">Anatomy of makerules.tcl files</A>
-<B> Up:</B> <A NAME="tex2html82"
-  HREF="progman.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html76"
-  HREF="Programming_Overview_OOMMF.html">Programming Overview of OOMMF</A>
+<B> Next:</B> <A
+ HREF="Anatomy_makerules_tcl_files.html">Anatomy of makerules.tcl files</A>
+<B> Up:</B> <A
+ HREF="progman.html">OOMMF Programming Manual</A>
+<B> Previous:</B> <A
+ HREF="Programming_Overview_OOMMF.html">Programming Overview of OOMMF</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00300000000000000000"></A><A NAME="sec:pimake"></A>
+<H1><A ID="SECTION10300000000000000000"></A><A ID="sec:pimake"></A>
 <BR>
 Platform-Independent Make Operational Details
 </H1>
 
 <P>
-The OOMMF <B>pimake</B><A NAME="964"></A> application compares
+The OOMMF <SPAN  CLASS="textbf">pimake</SPAN><A ID="1043"></A> application compares
 file timestamps to determine which libraries and executables are
 out-of-date with respect to their source code, and then compiles and
 links those files as necessary to make everything up to date. The design
-and behavior of <B>pimake</B> is based on the
-Unix <B>make</B><A NAME="967"></A> program, but <B>pimake</B> is
+and behavior of <SPAN  CLASS="textbf">pimake</SPAN> is based on the
+Unix <SPAN  CLASS="textbf">make</SPAN><A ID="1046"></A> program, but <SPAN  CLASS="textbf">pimake</SPAN> is
 written in Tcl and so can run on any platform where Tcl is
-installed. Analogous to the <TT><B>Makefile</B></TT> or <TT><B>makefile</B></TT> of
-<B>make</B>, <B>pimake</B> uses <TT><B>makerules.tcl</B></TT> files that specify
-<I>rules</I> (actions) for creating or updating <I>targets</I> when
-the targets are older than their corresponding <I>dependencies</I>.
-The <TT><B>makerules.tcl</B></TT> files are Tcl scripts augmented by a handful of
-commands introduced by the <B>pimake</B> application.
+installed. Analogous to the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">Makefile</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makefile</SPAN></SPAN> of
+<SPAN  CLASS="textbf">make</SPAN>, <SPAN  CLASS="textbf">pimake</SPAN> uses <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files that specify
+<SPAN  CLASS="textit">rules</SPAN> (actions) for creating or updating <SPAN  CLASS="textit">targets</SPAN> when
+the targets are older than their corresponding <SPAN  CLASS="textit">dependencies</SPAN>.
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files are Tcl scripts augmented by a handful of
+commands introduced by the <SPAN  CLASS="textbf">pimake</SPAN> application.
 
 <P>
-The <TT><B>makerules.tcl</B></TT> files in the <B>Oxs</B> application area include
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files in the <SPAN  CLASS="textbf">Oxs</SPAN> application area include
 rules to automatically compile and link all C++ code found under
-the <TT><B>oommf/app/oxs/local/</B></TT> directory, so programmers who are
-developing <TT>Oxs_Ext</TT> extension modules generally do not need to be
-concerned with the intricacies of <B>pimake</B> beyond the instructions
-on running <B>pimake</B> presented in the
-<A NAME="tex2html15"
-  HREF="https://math.nist.gov/oommf/doc/"><I>OOMMF User's
-    Guide</I></A>.
+the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/local/</SPAN></SPAN> directory, so programmers who are
+developing <SPAN  CLASS="texttt">Oxs_Ext</SPAN> extension modules generally do not need to be
+concerned with the intricacies of <SPAN  CLASS="textbf">pimake</SPAN> beyond the instructions
+on running <SPAN  CLASS="textbf">pimake</SPAN> presented in the
+<A ID="tex2html14"
+  HREF="https://math.nist.gov/oommf/doc/"><SPAN  CLASS="textit">OOMMF User's
+    Guide</SPAN></A>.
 
 <P>
 This chapter is intended instead for programmers who are debugging,
 extending, or creating new OOMMF modules outside of
-<TT><B>oommf/app/oxs/local/</B></TT>. The following sections provide an overview of
-the structure of <TT><B>makerules.tcl</B></TT> files and how they control the
-behavior of <B>pimake</B>. Further details may be gleaned from the
-<B>pimake</B> sources in <TT><B>oommf/app/pimake/</B></TT>.
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/local/</SPAN></SPAN>. The following sections provide an overview of
+the structure of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files and how they control the
+behavior of <SPAN  CLASS="textbf">pimake</SPAN>. Further details may be gleaned from the
+<SPAN  CLASS="textbf">pimake</SPAN> sources in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/pimake/</SPAN></SPAN>.
 
 <P>
-<BR> <HR>
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html87"
-  HREF="Anatomy_TT_makerules.tcl_TT.html">Anatomy of <TT><B>makerules.tcl</B></TT> files</A>
-<LI><A NAME="tex2html88"
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html57"
+  HREF="Anatomy_makerules_tcl_files.html">Anatomy of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files</A>
+<LI><A ID="tex2html58"
   HREF="MakeRule_command.html">The MakeRule command</A>
 </UL>
 <!--End of Table of Child-Links-->
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html85"
-  HREF="Anatomy_TT_makerules.tcl_TT.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html81"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html75"
-  HREF="Programming_Overview_OOMMF.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html83"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Anatomy_makerules_tcl_files.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Programming_Overview_OOMMF.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html55"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

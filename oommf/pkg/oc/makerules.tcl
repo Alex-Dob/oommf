@@ -28,7 +28,7 @@ set ocObjects {
 
 MakeRule Define {
     -targets            all
-    -dependencies       [concat configure [Platform StaticLibrary oc]]
+    -dependencies       [concat configure [Platform PlatformLibrary oc]]
 }
 
 MakeRule Define {
@@ -98,10 +98,10 @@ MakeRule Define {
 
 
 MakeRule Define {
-    -targets            [Platform StaticLibrary oc]
+    -targets            [Platform PlatformLibrary oc]
     -dependencies	[concat tclIndex [Platform Objects $ocObjects]]
     -script		[format {
-			    eval file delete [Platform StaticLibrary oc]
+			    eval file delete [Platform PlatformLibrary oc]
 			    Platform MakeLibrary -out oc -obj {%s}
 			    Platform IndexLibrary oc
 			} $ocObjects]
@@ -266,9 +266,8 @@ MakeRule Define {
 MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
-    -script             {eval DeleteFiles [Platform StaticLibrary oc]
-			 DeleteFiles tclIndex
-			}
+    -script             {eval DeleteFiles [concat tclIndex \
+                                [Platform PlatformLibrary oc]]}
 }
 
 MakeRule Define {

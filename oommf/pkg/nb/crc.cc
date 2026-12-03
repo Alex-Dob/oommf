@@ -11,47 +11,61 @@
 #include <cstdio>
 #include <cstring>
 
+#include <iomanip>
+#include <string>
+#include <sstream>
+
 #include "crc.h"
 
 /* End includes */     
 
-// The CRC-32 polynomial is 0x04C11DB7.  The algorithm below is a
-// "reversed" algorithm, so we need to bit-reverse this polynomial.
-const OC_UINT4m POLY        = 0xEDB88320;
-
-const OC_UINT4m START_VALUE = 0xFFFFFFFF;
-const OC_UINT4m END_FLIP    = 0xFFFFFFFF;
-
-const unsigned int TABLE_SIZE = 256;
-static bool table_initialized = 0;
-static OC_UINT4m crctable[TABLE_SIZE];
-
-static void NbCRCInitLookupTable()
-{
-  for(OC_UINT4m i=0;i<TABLE_SIZE;++i) {
-    OC_UINT4m r = i;
-    for(int j=0;j<8;++j) {
-      if (r & 0x01) {
-	r >>= 1;
-	r ^= POLY;
-      } else {
-	r >>= 1;
+class NbCRCLookupTable {
+private:
+  // The CRC-32 polynomial is 0x04C11DB7.  The algorithm below is a
+  // "reversed" algorithm, so we need to bit-reverse this polynomial.
+  static constexpr OC_UINT4m POLY        = 0xEDB88320;
+  static constexpr unsigned int TABLE_SIZE = 256;
+  OC_UINT4m lookup[TABLE_SIZE];
+public:
+  static constexpr OC_UINT4m START_VALUE = 0xFFFFFFFF;
+  static constexpr OC_UINT4m END_FLIP    = 0xFFFFFFFF;
+  NbCRCLookupTable() { // Constructor
+    for(OC_UINT4m i=0;i<TABLE_SIZE;++i) {
+      OC_UINT4m r = i;
+      for(int j=0;j<8;++j) {
+        if (r & 0x01) {
+          r >>= 1;  r ^= POLY;
+        } else {
+          r >>= 1;
+        }
       }
+      lookup[i] = r;
     }
-    crctable[i] = r;
   }
-  table_initialized = 1;
-}
+  inline OC_UINT4m operator[](int i) const { return lookup[i]; }
+};
+
+static NbCRCLookupTable crctable;  // Static initialized
 
 OC_UINT4m Nb_ComputeCRC(OC_UINDEX size,const unsigned char* bytebuf)
 {
-  if(!table_initialized) NbCRCInitLookupTable();
-  OC_UINT4m r = START_VALUE;
+  OC_UINT4m r = NbCRCLookupTable::START_VALUE;
   for(OC_UINDEX i=0;i<size;++i) {
     r = crctable[(r&0xFF)^bytebuf[i]] ^ (r>>8);
   }
-  r ^= END_FLIP;
+  r ^= NbCRCLookupTable::END_FLIP;
   return r;
+}
+
+std::string Nb_ComputeCrcStr(const std::string& str)
+{ // Returns CRC as a hex string
+  OC_INT4m crc = Nb_ComputeCRC(str.size(),
+                   reinterpret_cast<const unsigned char*>(str.data()));
+  std::ostringstream ss;
+  ss << "0x"
+     << std::setfill ('0') << std::setw(8)
+     << std::hex << crc;
+  return ss.str();
 }
 
 #if OC_HAS_INT8 && OC_INDEX_WIDTH<8
@@ -68,7 +82,7 @@ OC_UINT4m Nb_ComputeCRC(Tcl_Channel chan,OC_UINDEX* bytes_read) {
   OC_UINDEX smallbytes;
 
   OC_UINT4m val = Nb_ComputeCRC(chan,&bigbytes);
-  if(bytes_read==NULL) return val;
+  if(bytes_read==nullptr) return val;
 
   smallbytes = static_cast<OC_UINDEX>(bigbytes);
   if(static_cast<OC_UINT8m>(smallbytes)!=bigbytes) {
@@ -97,25 +111,22 @@ typedef OC_UINDEX NB_CRCFCNTYPE;
 OC_UINT4m Nb_ComputeCRC(Tcl_Channel chan,NB_CRCFCNTYPE* bytes_read)
 {
   const int READSIZE = 1024*32;
-
-  if(!table_initialized) NbCRCInitLookupTable();
-  
-  int count;
+  Tcl_Size count;
   NB_CRCFCNTYPE total_count = 0;
-  OC_UINT4m r = START_VALUE;
+  OC_UINT4m r = NbCRCLookupTable::START_VALUE;
 
   Tcl_Obj* obj = Tcl_NewObj();
   Tcl_IncrRefCount(obj);
-  const unsigned char* buf = NULL;
+  const unsigned char* buf = nullptr;
 
   do {
 
     count = Tcl_ReadChars(chan,obj,READSIZE,0);
 
     if(count<0) { // Error
-      if(bytes_read!=NULL) *bytes_read = static_cast<NB_CRCFCNTYPE>(-1);
+      if(bytes_read!=nullptr) *bytes_read = static_cast<NB_CRCFCNTYPE>(-1);
       Tcl_DecrRefCount(obj);
-      obj = NULL; // Safety
+      obj = nullptr; // Safety
       return 0;
     }
 
@@ -126,12 +137,12 @@ OC_UINT4m Nb_ComputeCRC(Tcl_Channel chan,NB_CRCFCNTYPE* bytes_read)
       r = crctable[(r&0xFF)^buf[i]] ^ (r>>8);
     }
   } while(count==READSIZE);
-  r ^= END_FLIP;
+  r ^= NbCRCLookupTable::END_FLIP;
 
-  if(bytes_read!=NULL) *bytes_read = total_count;
+  if(bytes_read!=nullptr) *bytes_read = total_count;
 
   Tcl_DecrRefCount(obj);
-  obj = NULL; // Safety
+  obj = nullptr; // Safety
 
   return r;
 }
@@ -146,12 +157,12 @@ int NbComputeCRCBufferCmd(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(msg,sizeof(msg),
 		"Nb_ComputeCRCBuffer must be called with 1 argument,"
 		" varname (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,msg,(char *)NULL);
+    Tcl_AppendResult(interp,msg,nullptr);
     return TCL_ERROR;
   }
 
   const char* crcbuf = Tcl_GetVar(interp,argv[1],TCL_LEAVE_ERR_MSG);
-  if(crcbuf==NULL) return TCL_ERROR;
+  if(crcbuf==nullptr) return TCL_ERROR;
 
   OC_UINDEX crcbufsize = static_cast<OC_UINDEX>(strlen(crcbuf));
   OC_UINT4m crc = Nb_ComputeCRC(crcbufsize,(const unsigned char*)crcbuf);
@@ -159,7 +170,7 @@ int NbComputeCRCBufferCmd(ClientData,Tcl_Interp *interp,
   Oc_Snprintf(msg,sizeof(msg),"0x%08lX %lu",
 	      static_cast<unsigned long>(crc),
 	      static_cast<unsigned long>(crcbufsize));
-  Tcl_AppendResult(interp,msg,(char *)NULL);
+  Tcl_AppendResult(interp,msg,nullptr);
   return TCL_OK;
 }
 
@@ -172,7 +183,7 @@ int NbComputeCRCChannelCmd(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(msg,sizeof(msg),
 		"Nb_ComputeCRCChannel must be called with 1 argument,"
 		" channel (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,msg,(char *)NULL);
+    Tcl_AppendResult(interp,msg,nullptr);
     return TCL_ERROR;
   }
 
@@ -180,7 +191,7 @@ int NbComputeCRCChannelCmd(ClientData,Tcl_Interp *interp,
   Tcl_Channel chan = Tcl_GetChannel(interp,argv[1],&mode);
   if(!(mode & TCL_READABLE)) {
     Oc_Snprintf(msg,sizeof(msg),"Channel not opened for reading");
-    Tcl_AppendResult(interp,msg,(char *)NULL);
+    Tcl_AppendResult(interp,msg,nullptr);
     return TCL_ERROR;
   }
 
@@ -189,7 +200,7 @@ int NbComputeCRCChannelCmd(ClientData,Tcl_Interp *interp,
 
   if(bytes_read == static_cast<NB_CRCFCNTYPE>(-1)) {
     // Error
-    Tcl_AppendResult(interp,Tcl_PosixError(interp),(char *)NULL);
+    Tcl_AppendResult(interp,Tcl_PosixError(interp),nullptr);
     return TCL_ERROR;
   }
 
@@ -202,6 +213,6 @@ int NbComputeCRCChannelCmd(ClientData,Tcl_Interp *interp,
 	      static_cast<unsigned long>(crc),
 	      static_cast<unsigned long>(bytes_read));
 #endif
-  Tcl_AppendResult(interp,msg,(char *)NULL);
+  Tcl_AppendResult(interp,msg,nullptr);
   return TCL_OK;
 }

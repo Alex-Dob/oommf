@@ -1,3 +1,4 @@
+package require Oc
 
 Oc_Class FileLogger {
     common filename ""

@@ -7,6 +7,8 @@
 # the value of -browse_state on receipt of a SELECT callback,
 # and perform a widget delete operation as necessary.
 
+package require Oc
+
 Oc_Class CtrlWBrowse {
     const public variable winpath
     const public variable outer_frame_options = "-bd 4 -relief ridge"

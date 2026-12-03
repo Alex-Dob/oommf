@@ -1,0 +1,150 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Suspending Oxs Processes: suspend</TITLE>
+<META NAME="description" CONTENT="Suspending Oxs Processes: suspend">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="previous" HREF="Platform_Independent_Make_p.html">
+<LINK REL="next" HREF="Problem_Specification_File_.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Platform_Independent_Make_p.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html413"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Platform_Independent_Make_p.html">Platform-Independent Make: pimake</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION1017250000000000000000"></A><A ID="sec:suspend"></A><A ID="20690"></A><A ID="20691"></A>
+<BR>
+Suspending Oxs Processes: suspend
+</H1>
+
+<P>
+The <SPAN  CLASS="textbf">suspend</SPAN> application causes OOMMF <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">Oxs</A> processes (<SPAN  CLASS="textbf">Oxsii</SPAN> and <SPAN  CLASS="textbf">Boxsi</SPAN>) to write
+out checkpoint (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.restart</SPAN></SPAN>) files and exit. This allows jobs to be
+resumed at a later time via the <SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN> restart
+controls. The <SPAN  CLASS="textbf">suspend</SPAN> application is the equivalent of the
+<SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN> interactive interface <SPAN  CLASS="texttt">Suspend</SPAN> menu option,
+but allows targeting of multiple Oxs processes.
+
+<P>
+
+<P>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
+<BR>
+The <SPAN  CLASS="textbf">suspend</SPAN> command line is:
+<PRE>
+tclsh oommf.tcl suspend [standard options] [-account name] \
+   [-hostport port] [-pid] [-q] [-show] [-shownames] [-test] \
+   [-timeout secs] oid [...]
+</PRE>
+where
+<DL>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-account name</SPAN></SPAN></STRONG></DT>
+<DD>Specify the account name.  The default is the same used by
+ <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>:
+ the current user login name, except on Windows&nbsp;9X, where the dummy
+ account ID  &ldquo;oommf&rdquo;<A ID="20716"></A> may be used
+ instead.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-hostport port</SPAN></SPAN></STRONG></DT>
+<DD>Use the host server listening on <SPAN  CLASS="texttt">port</SPAN>.  Default is set by the
+ <SPAN  CLASS="texttt">Net_Host&nbsp;port</SPAN> setting in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/options.tcl</SPAN></SPAN>, or by
+ the environment variable <SPAN  CLASS="texttt">OOMMF_HOSTPORT</SPAN> (which, if set,
+ overrides the former).  The standard setting is 15136.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-pid</SPAN></SPAN></STRONG></DT>
+<DD>Select processes by system pid rather than OOMMF oid.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-q</SPAN></SPAN></STRONG></DT>
+<DD>Quiet; don't print informational messages.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-show</SPAN></SPAN></STRONG></DT>
+<DD>Don't suspend anything, just print matching targets.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-shownames</SPAN></SPAN></STRONG></DT>
+<DD>Don't suspend anything, just print nicknames of matching targets, where
+ nicknames are as set by OOMMF command line utility
+ <A HREF="Process_Nicknames_nickname.html#sec:nickname"><SPAN  CLASS="texttt">nickname</SPAN></A>
+ or the MIF 2.1 <A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN></A>
+ command.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-test</SPAN></SPAN></STRONG></DT>
+<DD>Don't suspend anything, just test that targets are responding.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-timeout secs</SPAN></SPAN></STRONG></DT>
+<DD>Maximum time to wait for response from servers, in seconds.  Default
+ is five seconds.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oid ...</SPAN></SPAN></STRONG></DT>
+<DD>List of one or more oids (OOMMF ID's), application names, nicknames,
+  or keywords &ldquo;oxsii&rdquo;, &ldquo;boxsi&rdquo;, or &ldquo;all&rdquo;.  Glob-style wildcards
+  may also be used.  This field is required (there are no default
+  suspend targets).  If the <SPAN  CLASS="texttt">-pid</SPAN> option is specified then numbers
+  are interpreted as referring to system process ID's rather than
+  OOMMF ID's.
+</DD>
+</DL>
+The <SPAN  CLASS="textbf">suspend</SPAN> command only affects Oxs processes, that is,
+<SPAN  CLASS="textbf">Oxsii</SPAN> and <SPAN  CLASS="textbf">Boxsi</SPAN>. The filenames of the resulting checkpoint
+files (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.restart</SPAN></SPAN>) can be found in the corresponding log files
+(default <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oxsii.log</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">boxsi.log</SPAN></SPAN>, respectively).
+
+<P>
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Platform_Independent_Make_p.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html413"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

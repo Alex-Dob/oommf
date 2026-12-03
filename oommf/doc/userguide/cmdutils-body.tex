@@ -150,13 +150,12 @@ where
   the \cd{-index} and \cd{-valfunc} options.)  The default averaging
   type is \cd{space}.
 \item[\optkey{-axis \boa x\pipe y\pipe z\bca}]
-  For the \cd{-average plane} and \cd{-average line} averaging types,
-  selects which subset of affine subspaces the averaging will be
-  performed over.  In the \cd{plane} case, the \cd{-axis} represents
-  the normal direction to the planes, while for \cd{line} it is the
-  direction parallel to the lines.  This parameter is ignored if
-  \cd{-average} is not either \cd{plane} or \cd{line}.  Default value
-  is \cd{x}.
+  Required for the \cd{-average plane} and \cd{-average line} averaging
+  types, where it selects which subset of affine subspaces the averaging
+  will be performed over.  In the \cd{plane} case, the \cd{-axis}
+  represents the normal direction to the planes, while for \cd{line} it
+  is the direction parallel to the lines.  This parameter is ignored if
+  \cd{-average} is neither \cd{plane} nor \cd{line}.
 \item[\optkey{-ball\_radius brad}]
   This option is required if \cd{-average} is \cd{ball}, in which case
   brad specifies the radius of the averaging ball in problem
@@ -210,7 +209,7 @@ where
   appearing in the input filename, \cd{\$d1} is the first number
   appearing in the ``Desc'' fields in the header of the input file,
   etc.  For example, if there are two input files named
-  \fn{foo-100.ovf} and and \fn{foo-101.ovf}, then setting valexpr to
+  \fn{foo-100.ovf} and \fn{foo-101.ovf}, then setting valexpr to
   \cd{abs(\$f1)+1} would yield a column with the value 101 for all lines
   coming from \fn{foo-100.ovf}, and the value 102 for all lines coming
   from  \fn{foo-101.ovf}.  (We use the \Tcl\ \cd{expr} function
@@ -381,7 +380,8 @@ tclsh oommf.tcl avf2ovf [standard options] \
    [-clip xmin ymin zmin xmax ymax zmax] [-dataformat <text|b4|b8>] \
    [-fileformat <ovf|npy> version] [-flip flipstr] [-grid <rect|irreg>] \
    [-info] [-keepbb] [-mag] [-pertran xoff yoff zoff] [-q] \
-   [-resample xstep ystep zstep order] [-rpertran rxoff ryoff rzoff] \
+   [-pickcols cols] [-resample xstep ystep zstep order] [-resetbasept] \
+   [-rpertran rxoff ryoff rzoff]  [-shiftbasept xbase ybase zbase] \
    [-subsample period] [infile [outfile]]
 \end{verbatim}
 where
@@ -454,15 +454,30 @@ where
   applied after the translation.
 \item[\optkey{-q}]
   Quiet operation --- don't print informational messages.
+\item[\optkey{-pickcols cols}]
+  Select components (columns) from infile to export to outfile. The
+  parameter $\mathit{cols}$ is a comma-separated list of 0-based
+  indices into infile. The index order governs the order in
+  outfile. The default is to export all columns in their original
+  order. The value dimension of the output file is the length of
+  $\mathit{cols}$. Note that \OVF\ 1 format is restricted to value
+  dimension 3, so \OVF\ 1 output with $\mathit{cols}$ lists of length
+  other than 3 will be subject to either value truncation or zero
+  padding.
 \item[\optkey{-resample xstep ystep zstep \boa 0\pipe 1\pipe 3\bca}]
-  Resample grid using specified step sizes.  Each step size must exactly
-  divide the grid extent in the corresponding direction, after any
-  clipping.  (That is, the export mesh consists of full cells only.)
-  The last argument specifies the polynomial interpolation order: 0 for
-  nearest value, 1 for trilinear interpolation, or 3 for fitting with
-  tricubic Catmull-Rom splines.  This control is only available for
-  input files having a rectangular grid structure.  Default is no
-  resampling.
+  Resample grid using specified step sizes, in problem units
+  (i.e., meters).  Each step size must exactly divide the grid extent in
+  the corresponding direction, after any clipping.  (That is, the export
+  mesh consists of full cells only.)  The last argument specifies the
+  polynomial interpolation order: 0 for nearest value, 1 for trilinear
+  interpolation, or 3 for fitting with tricubic Catmull-Rom splines.
+  This control is only available for input files having a rectangular
+  grid structure.  Default is no resampling.
+\item[\optkey{-resetbasept}]
+  Adjusts the mesh base point (x/y/zbase) and reorders the mesh data so
+  that all node steps (x/y/zstepsize) are non-negative. This changes the
+  mesh internal data structure but does not affect the mesh location or
+  extent. Rectangular grids only.
 \item[\optkey{-rpertran rxoff ryoff rzoff}]
   Similar to -pertran, except the offsets
   $(\mathit{rxoff},\mathit{ryoff},\mathit{rzoff})$ are
@@ -471,6 +486,10 @@ where
   $\mathit{xmax} - \mathit{xmin} = \mbox{500e-9}$, then an
   $\mathit{rxoff}$ value of 0.1 is equivalent
   to an $\mathit{xoff}$ value of 50e-9.
+\item[\optkey{-shiftbasept xbase ybase zbase}]
+  Shifts the mesh base point to the specified position, effectively
+  translating the full mesh. Rectangular grids only. If multiple options
+  are selected, then \optkey{-shiftbasept} is applied last.
 \item[\optkey{-subsample period}]
   Reduce point density in output by subsampling input with specified
   period along $x$, $y$, and $z$ axes.  For example, if period is 2,
@@ -510,7 +529,7 @@ value.  Pay attention, however, to the scaling of the vector value as
 specified by ``\verb+# valueunit+'' and ``\verb+# valuemultiplier+''
 header lines (OVF version 1 only).
 
-The \app{avf2ovf} command processes only one file at at time. To convert
+The \app{avf2ovf} command processes only one file at a time. To convert
 a large collection of files use the looping facilities in your command
 shell. For example, if you are running a Bourne shell derivative such
 \cd{bash} (common on \Linux) or \cd{zsh} (\MacOSX), you can convert all
@@ -727,30 +746,23 @@ parameters, and the following additional parameters are available:
 \end{description}
 
 The \hyperrefhtml{default configuration file}{default configuration file
-shown in Fig.~}{}{fig:avf2ppm.config}\NONHTMLoutput{
-(page~\pageref{fig:avf2ppm.config})} can be used as a starting point for
-user configuration files.  You may also use configuration files produced
-by the \btn{File\pipe Write config\ldots} command in
-\htmlonlyref{\app{mmDisp}}{sec:mmdisp}, although any of the above
-\app{avf2ppm}-specific parameters that you wish to use will have to be
-added manually, using a plain text editor.  You may omit any entries
-that you do not want to change from the default.  You may ``layer''
-configuration files by specifying multiple user configuration files on
-the command line.  These are processed from left to right, with the last
-value set for each entry taking precedence.
+shown in Fig.~}{}{fig:avf2ppmconfig}\NONHTMLoutput{
+(page~\pageref{fig:avf2ppmconfig})} can be used as a starting point for
+user \pttarget[configuration]{PTavf2ppmconfig} files.  You may also use
+configuration files produced by the \btn{File\pipe Write config\ldots}
+command in \htmlonlyref{\app{mmDisp}}{sec:mmdisp}, although any of the
+above \app{avf2ppm}-specific parameters that you wish to use will have
+to be added manually, using a plain text editor.  You may omit any
+entries that you do not want to change from the default.  You may
+``layer'' configuration files by specifying multiple user configuration
+files on the command line.  These are processed from left to right, with
+the last value set for each entry taking precedence.
 
-The \cd{misc,datascale} configuration option can be used in conjunction
-with the \cd{colorphase} settings to control the assignment of values to
-the selected colormap. If \cd{colorphase} is zero then the colormap
-extremes correspond to $\pm\,\cd{misc,datascale}$.  If you want to shift
-the colors to a specific range, say to have the pixel color display
-range from $a$ to $b$ with $b>a$, then use
-\begin{eqnarray*}
-  \cd{misc,datascale} & = & (b-a)/2 \\
-  \cd{pixel,colorphase} & = & -(b+a)/\left[(b-a)/2\right]
-\end{eqnarray*}
-The \cd{pixel,colorreverse} setting can be used to invert the colormap
-direction, e.g., to change Green-White-Orange to Orange-White-Green.
+The \fn{misc,datascale} and \fn{arrow,coloroffset}, \fn{pixel,coloroffset}
+configuration options can be used to control the mapping of values to
+the selected colormap. See the
+\hyperrefhtml{\app{mmDisp} documentation}{\app{mmDisp} documentation
+(Sec.~}{)}{sec:mmdisp} for \ptlink{details}{PTcoloroffset}.
 
 The \fn{oommf/app/mmdisp/} directory contains the
 files\index{colorbar,~making}\index{colorwheel,~making}
@@ -760,8 +772,8 @@ images that can be embedded in figures for publications and
 presentations. Refer to the notes included at the bottom of
 \fn{colorbar.config} for details.
 
-\begin{codelisting}{f}{fig:avf2ppm.config}{Contents of default configuration
-file \fn{avf2ppm.config}.}{sec:avf2ppmconfig}{ref}
+\begin{codelisting}{f}{fig:avf2ppmconfig}{Contents of default configuration
+file \fn{avf2ppm.config}.}{PTavf2ppmconfig}{hyperlink}
 \begin{verbatim}
 array set plot_config {
     arrow,status       1                misc,background    #FFFFFF
@@ -771,7 +783,7 @@ array set plot_config {
     arrow,colormap     Red-Black-Blue   misc,boundarypos   front
     arrow,colorcount   100              misc,matwidth      0
     arrow,quantity     z                misc,matcolor      #FFFFFF
-    arrow,colorphase   0                misc,margin        10
+    arrow,coloroffset  0                misc,margin        10
     arrow,colorreverse 0                misc,width         640
     arrow,autosample   1                misc,height        480
     arrow,subsample    10               misc,croptomargin  1
@@ -783,7 +795,7 @@ array set plot_config {
     pixel,colorcount   100              viewaxis            +z
     pixel,opaque       1                viewaxis,xarrowspan {}
     pixel,quantity     x                viewaxis,xpixelspan {}
-    pixel,colorphase   0                viewaxis,yarrowspan {}
+    pixel,coloroffset  0                viewaxis,yarrowspan {}
     pixel,colorreverse 0                viewaxis,ypixelspan {}
     pixel,autosample   1                viewaxis,zarrowspan {}
     pixel,subsample    0                viewaxis,zpixelspan {}
@@ -794,29 +806,30 @@ array set plot_config {
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\section{Making \postscript\ from Vector Fields:
+\section{Making \postscript\ and \svg\ from Vector Fields:
             avf2ps}\label{sec:avf2ps}%
 \index{file!PostScript}\index{file!vector~field}\index{file!conversion}
 
 The \app{avf2ps}\index{application!avf2ps} utility creates a collection
-of color \eps\ (\fn{.eps}) files from a collection of vector field files
-(e.g., \fn{.omf}, \fn{.ovf}). Third party tools can be used to convert
-\fn{.eps} files into other formats such as the \pdf\ that can be
-embedded into larger documents. An advantage of \fn{.eps} files over
-bitmap images such as \fn{.png} or \fn{.tiff} is that arrows in the
-\fn{.eps} files scale without pixelization to any magnification.
-Operation of the \app{avf2ps} command is modeled after the
-{\hyperrefhtml{\app{avf2ppm} command}{\app{avf2ppm} command
-(Sec.~}{)}{sec:avf2ppm}\index{application!avf2ppm}} and the print
+of color \eps\ (\fn{.eps}) or \svg\ (\fn{.svg}) files from a collection
+of vector field files (e.g., \fn{.omf}, \fn{.ovf}). Third party tools
+can be used to convert \fn{.eps} and \fn{.svg} files into other formats
+such as the \pdf\ that can be embedded into larger documents. An
+advantage of \fn{.eps} and \fn{.svg} files over bitmap images such as
+\fn{.png} or \fn{.tiff} is that arrows in the former scale
+without pixelization to any magnification.  Operation of the
+\app{avf2ps} command is modeled after the {\hyperrefhtml{\app{avf2ppm}
+    command}{\app{avf2ppm} command
+    (Sec.~}{)}{sec:avf2ppm}\index{application!avf2ppm}} and the print
 dialog box in {\hyperrefhtml{\app{mmDisp}}{\app{mmDisp}
-(Ch.~}{)}{sec:mmdisp}\index{application!mmDisp}}.
+    (Ch.~}{)}{sec:mmdisp}\index{application!mmDisp}}.
 
 \starssechead{Launching}
 The \app{avf2ps} launch command is:
 \begin{verbatim}
 tclsh oommf.tcl avf2ps [standard options] [-config file] [-f] \
-   [-filter program] [-ipat pattern] [-opatexp regexp] [-opatsub sub] \
-   [-v level] [infile ...]
+   [-filter program] [-format fmt] [-ipat pattern] [-opatexp regexp] \
+   [-opatsub sub] [-v level] [infile ...]
 \end{verbatim}
 where
 \begin{description}
@@ -833,6 +846,9 @@ where
 \item[\optkey{-filter program}]
   Post-processing application to run on each \app{avf2ps} output
   file.  May be a pipeline of several programs.
+\item[\optkey{-format fmt}]
+  Select output format, either \cd{EPS} for \eps\ (default) or \cd{SVG}
+  for \svg.
 \item[\optkey{-ipat pattern}]
   Specify input files using a pattern with ``glob-style'' wildcards.
   Mostly useful in \DOS.
@@ -843,7 +859,8 @@ where
 \item[\optkey{-opatsub sub}]
   The string with which to replace the portion of input filenames
   matched by the {\tt -opatexp regexp} during output filename
-  generation.  The default is {\verb!.eps!}.
+  generation.  The default is \cd{.eps} for \eps\ output and \cd{.svg}
+  for \svg.
 \item[\optkey{-v level}]
   Verbosity (informational message) level, with 0 generating only
   error messages, and larger numbers generating additional information.
@@ -920,7 +937,7 @@ parameters, and the following additional parameters are available:
  visibility of an arrow when it is overlayed against a background with
  color similar to that of the arrow.  Default value is zero, meaning no
  outline. Reasonable non-zero values are generally some fraction of the
- the arrow shaft width.
+ arrow shaft width.
 \item[\optkey{arrow,outlinecolor}]
  If \cd{arrow,outlinewidth} is positive, then this is the color of the
  arrow outline.
@@ -956,33 +973,33 @@ epstool --copy --bbox input.eps output.eps
 \end{description}
 
 The \hyperrefhtml{default configuration file}{default configuration file
-shown in Fig.~}{}{fig:avf2ps.config}\NONHTMLoutput{
-(page~\pageref{fig:avf2ps.config})} can be used as a starting point for
-user configuration files.  You may also use configuration files produced
-by the \btn{File\pipe Write config\ldots} command in
-\htmlonlyref{\app{mmDisp}}{sec:mmdisp}, although any of the above
-\app{avf2ps}-specific parameters that you wish to use will have to be
-added manually, using a plain text editor.  You may omit any entries
+shown in Fig.~}{}{fig:avf2psconfig}\NONHTMLoutput{
+(page~\pageref{fig:avf2psconfig})} can be used as a starting point for
+user \pttarget[configuration]{PTavf2psconfig} files.  You may also use
+configuration files produced by the \btn{File\pipe Write config\ldots}
+command in \htmlonlyref{\app{mmDisp}}{sec:mmdisp}, although any of the
+above \app{avf2ps}-specific parameters that you wish to use will have to
+be added manually, using a plain text editor.  You may omit any entries
 that you do not want to change from the default.  You may ``layer''
 configuration files by specifying multiple user configuration files on
 the command line.  These are processed from left to right, with the last
 value set for each entry taking precedence.
 
-The \fn{misc,datascale} and \fn{arrow,colorphase}, \fn{pixel,colorphase}
+The \fn{misc,datascale} and \fn{arrow,coloroffset}, \fn{pixel,coloroffset}
 configuration options can be used to control the mapping of values to
 the selected colormap. See the
-\hyperrefhtml{\app{avf2ppm} documentation}{\app{avf2ppm} documentation
-(Sec.~}{)}{sec:avf2ppm} for details.
+\hyperrefhtml{\app{mmDisp} documentation}{\app{mmDisp} documentation
+(Sec.~}{)}{sec:mmdisp} for \ptlink{details}{PTcoloroffset}.
 
-\begin{codelisting}{f}{fig:avf2ps.config}{Contents of default configuration
-  file \fn{avf2ps.config}.}{sec:avf2psconfig}{ref}
+\begin{codelisting}{f}{fig:avf2psconfig}{Contents of default configuration
+  file \fn{avf2ps.config}.}{PTavf2psconfig}{hyperlink}
 \begin{verbatim}
 array set plot_config {
   arrow,status       1                  misc,background     #FFFFFF
   arrow,colormap     Red-Black-Blue     misc,drawboundary   1
   arrow,colorcount   100                misc,boundarywidth  1
   arrow,quantity     z                  misc,boundarycolor  #000000
-  arrow,colorphase   0                  misc,boundarypos    front
+  arrow,coloroffset  0                  misc,boundarypos    front
   arrow,colorreverse 0                  misc,matwidth       0
   arrow,autosample   1                  misc,matcolor       #FFFFFF
   arrow,subsample    10                 misc,margin         10
@@ -1001,7 +1018,7 @@ array set plot_config {
   pixel,colorcount   225                viewaxis,ypixelspan {}
   pixel,opaque       1                  viewaxis,zarrowspan {}
   pixel,quantity     x                  viewaxis,zpixelspan {}
-  pixel,colorphase   0.
+  pixel,coloroffset  0.
   pixel,colorreverse 0
   pixel,colorinvert  0
   pixel,autosample   1
@@ -1017,6 +1034,16 @@ array set print_config {
 }
 \end{verbatim}
 \end{codelisting}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Making \svg\ from Vector Fields:
+            avf2svg}\label{sec:avf2svg}%
+\index{file!SVG}\index{file!vector~field}\index{file!conversion}
+The \app{avf2svg}\index{application!avf2svg} command is a synonym for
+``\cd{avf2ps -format svg}''. See the \app{avf2ps}
+\hyperrefhtml{documentation}{documentation,
+Sec.~}{,}{sec:avf2ps} for details.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -1138,32 +1165,34 @@ sample (for example from one layer in a multilayer structure).
 The \app{computefield} launch command is:
 \begin{alltt}
 tclsh oommf.tcl computefield [standard options] \bs
-   [-cwd directory] [-Msfile Msinputfile] [-Msspec spec] \bs
-   [-Msmask maskexpr] [-simulationbox xmin ymin zmin xmax ymax zmax] \bs
-   [-outdemagenergy demagenergyfile] [-outmif miffile] \bs
-   [-outM magfile] [-pbc axes] [-userscriptfile energyscriptfile] \bs
+   [-cwd directory] [-meshOvf meshovffile] [-Msfile Msinputfile] \bs
+   [-Msmask maskexpr] [-Msspec spec] [-outdemagenergy demagenergyfile] \bs
+   [-outM magfile] [-outmif miffile] [-pbc axes] [-runboxsi <0|1>] \bs
+   [-runopts boxsiopts] [-simulationbox xmin ymin zmin xmax ymax zmax] \bs
    [-useroutputs {\sdquote}name1 file1 ...{\sdquote}] \bs
-   [-runboxsi <0|1>] [-runopts boxsiopts] <m0_infile> [outdemagfile]
+   [-userscriptfile energyscriptfile] <m0_infile> [outdemagfile]
 \end{alltt}
 where
 \begin{description}
 \item[\optkey{-cwd directory}]
   Make directory the active working directory.
+
+\item[\optkey{-meshOvf meshovffile}]
+  Normally the mesh cell sizes and simulation dimensions are inferred
+  from the \fn{m0\_infile}, but the \cd{-meshOvf} option overrides the
+  default with values from \fn{meshovffile}. This is useful
+  primarily in settings where the initial magnetization is prescribed
+  generically using a coarser mesh than the one intended for the
+  simulation---for example, the left half of the simulation is to have
+  magnetization pointing up, the right half pointing down, defined via
+  a mesh with only two (large) cells. In this case a separate
+  \OVF\ file may be used as an argument to both \cd{-Msfile} and
+  \cd{-meshOvf} to define the part geometry and meshing.
+
 \item[\optkey{-Msfile Msinputfile}]
   Set pointwise saturation magnetization values from
   \fn{Msinputfile}, overriding $M_s$ values from \fn{m0\_infile}.  Any
   points outside the span of \fn{Msinputfile} have $M_s$ set to 0.
-\item[\optkey{-Msspec spec}]
-  Override the $M_s$ values from \fn{m0\_infile} with the (quoted)
-  \cd{spec} string in the form of an inline
-  \hyperrefhtml{\cd{Specify}}{\cd{Specify} (Sec.~}{)}{sec:specConventions}
-  block. Note: If \cd{spec} is a single numeric value representing a
-  uniform saturation magnetization (in A/m), then that value is
-  applied but restricted to the simulation volume described by the
-  \fn{m0\_infile}, with $M_s$ is set to 0 A/m in any extended volume
-  requested by the \cd{-simulationbox} option.
-
-  At most one of \cd{-Msfile} and \cd{-Msspec} may be used.
 
 \item[\optkey{-Msmask maskexpr}]
   At each point in the simulation volume, the \Tcl\ expr-expression
@@ -1173,58 +1202,78 @@ where
   \cd{\$rz}, \cd{\$Ms}, \cd{\$mx}, \cd{\$my}, and \cd{\$mz}. The first
   three are the raw pointwise location in meters, the second three are
   the relative location (each in the range [0,1]), \cd{\$Ms} is the
-  saturation magnetization at the point, and \cd{(\$mx,\$my,\$,mz)} is
+  saturation magnetization at the point, and \cd{(\$mx,\$my,\$mz)} is
   the reduced (unit normalized) magnetization. Analogous to the
   \cd{-wgtfunc} option of \hyperrefhtml{\app{avf2odt}}{\app{avf2odt}
     (Sec.~}{)}{sec:avf2odt}, \cd{maskexpr} is typically a 0/1 valued
   function used to mask off a portion of the simulation part. See the
   first example below.
 
-\item[\optkey{-simulationbox xmin ymin zmin xmax ymax zmax}]
-  Use the specified values for the simulation volume, overriding the
-  extents in the input \fn{m0\_infile} magnetization file.  The
-  x/y/z/min/max values can be listed as either six individual values or
-  quoted as a single element to \cd{computefield}. Any entry specified
-  as a single hyphen (`-') will inherit the corresponding value from the
-  \fn{m0\_infile}.  (The \cd{-info} option to the command line utility
-  \hyperrefhtml{avf2ovf}{avf2ovf (Sec.~}{)}{sec:avf2ovf} can be used to
-  view the \fn{m0\_infile} extents.)
+\item[\optkey{-Msspec spec}]
+  Override the $M_s$ values from \fn{m0\_infile} with the (quoted)
+  \cd{spec} string in the form of an inline
+  \hyperrefhtml{\cd{Specify}}{\cd{Specify}
+    (Sec.~}{)}{sec:specConventions} block. Note: If \cd{spec} is a
+  single numeric value representing a uniform saturation magnetization
+  (in A/m), then that value is applied but restricted to the
+  simulation volume described by \fn{m0\_infile} or \fn{meshovffile},
+  with $M_s$ set to 0 A/m in any extended volume requested by the
+  \cd{-simulationbox} option.
 
-  The \cd{simulationbox} option is typically used to compute stray
-  fielda outside the original simulation volume. If the original volume
-  extends outside the requested volume, then magnetization outside the
-  requested volume is ignored and a warning is printed.
+  At most one of \cd{-Msfile} and \cd{-Msspec} may be used.
 
 \item[\optkey{-outdemagenergy demagenergyfile}]
   Write the demagnetization energy density scalar field (.oef) to
   \fn{demagenergyfile}.
-\item[\optkey{-outmif miffile}]
-  The \app{computefield} application creates a temporary MIF used as
-  input for running \app{boxsi}. This MIF file is deleted after
-  \app{boxsi} exits, but the \cd{-outmif} option will save a copy in
-  \fn{miffile}.
+
 \item[\optkey{-outM magfile}]
   Saves a copy of the magnetization as used in the computation,
-  incorporating \fn{m0\_infile} and \cd{Ms/file/spec/mask} options.
-  This can be helpful for checking that input parameters, in particular
-  \cd{-Msmask}, are behaving as expected.
+  incorporating \fn{m0\_infile}, \fn{meshovffile}, and
+  \cd{Ms/file/spec/mask} options.  This can be helpful for checking
+  that input parameters, in particular \cd{-Msmask}, are behaving as
+  expected.
+
+\item[\optkey{-outmif miffile}]
+  The \app{computefield} application creates a temporary MIF used as
+  input for running \app{Boxsi}. This MIF file is deleted after
+  \app{Boxsi} exits, but the \cd{-outmif} option will save a copy in
+  \fn{miffile}.
+
 \item[\optkey{-pbc axes}]
   Creates a periodic mesh for the simulation. The \cd{axes}
-  should be a string of one or more of the letters ``\cd{x}'',
-  ``\cd{y}'', and ``\cd{z}'', denoting the periodic direction(s), as
+  should be a string of one or more of the letters `\cd{x}',
+  `\cd{y}', and `\cd{z}', denoting the periodic direction(s), as
   used by the \cd{periodic} option to the
   \htmlonlyref{\cd{Oxs\_PeriodicRectangularMesh}}{HTMLoxsperiodicrectangularmesh}
   \cd{Specify} block\latex{ (Sec.~\ref{sec:Meshes})}.
 
-\item[\optkey{-userscriptfile energyscriptfile}]
-  The only outputs directly supported on the \app{computefield} command
-  line are demagnetization field, demagnetization energy density, and
-  magnetization. However, the user can create a separate \Tcl\ script
-  file (\cd{energyscriptfile}) with additional \cd{Oxs\_Energy} objects
-  to include in the run. (See second example below.) The name of each
-  desired output and the associated filename should be appended to the
-  \Tcl\ list ``\cd{user\_outputs}'', either directly inside the script
-  file, or via the \cd{-useroutputs} command line option.
+\item[\optkey{-runboxsi {\oab}0{\pipe}1{\cab}}]
+  By default, \app{computefield} runs
+  \hyperrefhtml{\app{Boxsi}}{\app{Boxsi} (Sec.~}{)}{sec:boxsi} on its
+  constructed MIF file to compute the requested output fields. This
+  behavior is short circuited with \cd{-runboxsi 0}, which can be used in
+  conjunction with \cd{-outmif} to allow additional user edits to the
+  MIF file preceding a manual \app{Boxsi} run.
+
+\item[\optkey{-runopts boxsiopts}]
+  Command line options passed to the automatic \app{Boxsi} run. The
+  \cd{boxsiopts} string must be quoted as a single argument to
+  \app{computefield}.
+
+\item[\optkey{-simulationbox xmin ymin zmin xmax ymax zmax}]
+  Use the specified values for the simulation volume, overriding the
+  extents in the input \fn{m0\_infile} or \fn{meshovffile} files.  The
+  x/y/z/min/max values can be listed as either six individual values
+  or quoted as a single element to \cd{computefield}. Any entry
+  specified as a single hyphen (`-') will inherit the corresponding
+  value from \fn{m0\_infile}/\fn{meshovffile}.  (The \cd{-info} option
+  to the command line utility \hyperrefhtml{\cd{avf2ovf}}{\cd{avf2ovf}
+    (Sec.~}{)}{sec:avf2ovf} can be used to view \OVF\ file extents.)
+
+  The \cd{simulationbox} option is typically used to compute stray
+  fields outside the original simulation volume. If the original volume
+  extends outside the requested volume, then magnetization outside the
+  requested volume is ignored and a warning is printed.
 
 \item[\optkey{-useroutputs {\sdquote}name1 file1 ...{\sdquote}}]
   A list, quoted as a single element on the command line, of alternating
@@ -1232,20 +1281,21 @@ where
   in the separate \cd{-userscriptfile}. This command line option
   augments and amends any \cd{user\_outputs} setting in the script file.
 
-\item[\optkey{-runboxsi {\oab}0{\pipe}1{\cab}}]
-  By default, \app{computefield} runs
-  \hyperrefhtml{\app{boxsi}}{\app{boxsi} (Sec.~}{)}{sec:boxsi} on its
-  constructed MIF file to compute the requested output fields. This
-  behavior is short circuited with \cd{-runboxsi 0}, which can be used in
-  conjunction with \cd{-outmif} to allow additional user edits to the
-  MIF file preceding a manual \app{boxsi} run.
+\item[\optkey{-userscriptfile energyscriptfile}]
+  The only outputs \app{computefield} directly supports on the command
+  line are demagnetization field, demagnetization energy density, and
+  magnetization. However, the user can create an
+  \cd{energyscriptfile}, which is a separate \Tcl\ script with
+  additional \cd{Oxs\_Energy} objects to be included in the run. (See
+  second example below.) The name of each desired output and the
+  associated filename should be appended to the ``\cd{user\_outputs}''
+  \Tcl\ list, either directly inside the script file, or via the
+  \cd{-useroutputs} command line option.
 
-\item[\optkey{-runopts boxsiopts}]
-  Command line options passed to the automatic \app{boxsi} run. The
-  \cd{boxsiopts} string must be quoted as a single argument to
-  \app{computefield}.
-
-\item[\optkey{m0\_infile}]
+  % Note: In the following item \optkey, '\_' yields an obnoxiously
+  % long underscore, so use \underline\phantom instead. Adjust the
+  % \raisebox setting if you want to change the vertical offset.
+\item[\optkey{m0\raisebox{-0.5pt}{\underline{\phantom{ }}}infile}]
   Input magnetization (.omf) file. Required. This file sets the
   magnetization direction at each point, i.e., the MIF \cd{m0} value
   in the \htmlonlyref{\cd{Oxs\_TimeDriver}}{item:TimeDriver} and
@@ -1261,8 +1311,8 @@ where
 \end{description}
 
 \starssechead{Examples}
-Consider a multilayer thin film having total thickness 30 nm, with the
-top layer 10 nm thick. A simulation is run and the magnetization at some
+Consider a multilayer thin film having total thickness 30~nm, with the
+top layer 10~nm thick. A simulation is run and the magnetization at some
 interesting point is saved to the file \fn{foo.omf}. For efficiency, the
 simulation volume was set to contain only the film itself, but for
 analysis we want to know the stray field out to 150~nm above the top of
@@ -1381,8 +1431,9 @@ where
  Don't kill anything, just print matching targets.
 \item[\optkey{-shownames}]
  Don't kill anything, just print nicknames of matching targets, where
- nicknames are as set by the \MIF\ 2.1
- \ptlink{\cd{Destination}}{PTdestinationCmd}
+ nicknames are as set by \OOMMF\ command line utility
+ \hyperrefhtml{\cd{nickname}}{\cd{nickname} (Sec.~}{)}{sec:nickname}
+ or the \MIF\ 2.1 \ptlink{\cd{Destination}}{PTdestinationCmd}
  command\latex{ (Sec.~\ref{sec:mif2ExtensionCommands})}.
 \item[\optkey{-test}]
  Don't kill anything, just test that targets are responding.
@@ -1398,8 +1449,9 @@ where
 \end{description}
 The \app{killoommf} command affects processes that listen to \OOMMF\
 message traffic.  These are the same applications that are listed in
-the ``Threads'' list of \hyperrefhtml{\app{mmLaunch}}{\app{mmLaunch}
-(Ch.~}{)}{sec:mmlaunch}.  The command
+the \btn{Running Applications}\index{running~applications} list of
+\hyperrefhtml{\app{mmLaunch}}{\app{mmLaunch} (Ch.~}{)}{sec:mmlaunch}.
+The command
 \begin{verbatim}
 tclsh oommf.tcl killoommf all
 \end{verbatim}
@@ -1421,24 +1473,24 @@ or \app{killoommf} with the \cd{-show} option.
 \section{Last Oxsii/Boxsi Run:
             lastjob\label{sec:lastjob}}%
 \index{application!lastjob}\index{file!log}
-
 The \app{lastjob} command reads through \hyperrefhtml{Oxs}{Oxs
 (Ch.~}{)}{sec:oxs}\index{application!Oxs} log files and identifies
-the last simulation run.  From information in the log file,
-\app{lastjob} constructs a command equivalent to that used to launch the
-last simulation and prints that command to stdout.  If that simulation
-is not recorded as complete in the log file, and a restart is requested,
-then the simulation will be restarted with the \cd{-restart 1} comand
-line option.  If a restart (checkpoint) file exists for the simulation,
-then the command will restart the simulation at the checkpoint state.
-If a restart file cannot be found, then the job restart will fail.  (By
-default, \app{oxsii} and \app{boxsi} write \arbtargetlink{checkpoint
-files}{checkpoint files (Sec.~\ref{sec:oxsDrivers},
-page~}{)}{PToxsdrivercheckpoint} to disk every fifteen minutes.  If a
-simulation is aborted, for example by a system crash, then the
-checkpoint file can be used to restart the simulation.)
-Refer also to the \hyperrefhtml{\app{logreview}}{\app{logreview}
-(Sec.~}{)}{sec:logreview}\index{application!logreview} command line
+the last simulation run, sorted by job start time.  From information in
+the log file, \app{lastjob} constructs a command equivalent to that used
+to launch the last simulation, and then will either print or run that
+command.  If the last simulation is not recorded as complete in the log
+file, and a restart is requested, then the simulation will be restarted
+with the \cd{-restart 1} command line option.  If a restart (checkpoint)
+file exists for the simulation, then the command will restart the
+simulation at the checkpoint state.  If a restart file cannot be found,
+then the job restart will fail.  (By default, \app{Oxsii} and
+\app{Boxsi} write \arbtargetlink{checkpoint files}{checkpoint files
+  (Sec.~\ref{sec:oxsDrivers}, page~}{)}{PToxsdrivercheckpoint} to disk
+every fifteen minutes.  If a simulation is aborted, for example by a
+system crash, then the checkpoint file can be used to restart the
+simulation.)  Refer also to the
+\hyperrefhtml{\app{logreview}}{\app{logreview}
+  (Sec.~}{)}{sec:logreview}\index{application!logreview} command line
 tool.
 
 \starssechead{Launching}
@@ -1452,8 +1504,11 @@ where
 \item[\optkey{-logfile logname}]
 The name of the file to look in to determine the last job.  Optional.
 The default is to look in the \OOMMF\ root directory for either
-\fn{oxsii.errors} or \fn{boxsi.errors}, corresponding to whether
-\app{oxsii} or \app{boxsi} jobs are selected.
+\fn{oxsii.log} or \fn{boxsi.log}, corresponding to whether
+\app{Oxsii} or \app{Boxsi} jobs are selected. Use ``\cd{-}'' as the
+logname to read from stdin. In particular, log files can be
+filtered first through \app{logreview} for additional job selection
+control.
 \item[\optkey{-unfinished}]
 Restrict search to unfinished jobs.  Optional.
 \item[\optkey{-v}]
@@ -1462,7 +1517,7 @@ Request verbose output.  Optional.
 Selects whether to simply show the command or to attempt a restart.
 Required.
 \item[\optkey{oxsii\pipe boxsi}]
-Selects \app{oxsii} or \app{boxsi} jobs.  Required.
+Selects \app{Oxsii} or \app{Boxsi} jobs.  Required.
 \item[\optkey{hostname}]
 The name of the host machine to look for jobs for.  This is optional,
 with the default being the name of the current machine.  This option is
@@ -1476,7 +1531,7 @@ useful if the same log file is shared by multiple users.
 This field is interpreted as a regular expression, so for example
 ``\cd{.*}'' can be used to find the last job by any user.
 \end{description}
-Note: If your command shell expands wildcards, as is common on Unix
+Note: If your command shell expands wildcards, as is common on \Unix\
 systems, then you may need to escape or quote regular expressions to
 protect them from expansion by the shell.
 
@@ -1522,7 +1577,7 @@ In batch-mode settings, however, it can occur that one wants to run
 multiple concurrent but independent \OOMMF\ sessions on a single
 machine.  One way to accomplish this is to set the environment
 variable \cd{OOMMF\_HOSTPORT} to distinct values in each session.
-A difficulty here is the bookkeeping necessary to insure that each
+A difficulty here is the bookkeeping necessary to ensure that each
 session really gets a distinct value.  Using \app{launchhost} with
 \cd{port} set to zero provides a straightforward solution to this
 problem.  For example, consider the Bourne shell script:
@@ -1535,23 +1590,34 @@ problem.  For example, consider the Bourne shell script:
    tclsh oommf.tcl killoommf all
 \end{alltt}\html{\\}
 The second line (\cd{OOMMF\_HOSTPORT=\ldots}) launches the host server
-on a random port; the port selected is printed to stdout by
-\app{launchhost} and sets the environment variable
-\cd{OOMMF\_HOSTPORT}.  (Note in particular the backticks around the
-\app{launchhost} command, which invoke command execution.)  The
-subsequent commands launch an instance of \app{mmArchive} in the
-background, and run \app{boxsi} on the problem described by
-\fn{sample.mif}.  (By default, \app{boxsi} runs in the foreground.)
-When \app{boxsi} returns, the \app{killoommf} command is used to
-terminate all \OOMMF\ processes in this session.  (Alternatively, the
-\app{boxsi} command option \cd{-kill} may be used to the same effect
-as \app{killoommf}.)  For \app{csh} and derivatives, use
+on a random available port; the port selected is printed to stdout by
+\app{launchhost} and is then used to set the environment variable
+\cd{OOMMF\_HOSTPORT}. Note in particular the backticks around the
+\app{launchhost} command, which invoke command execution. For modern
+Bourne compatible shells such as \app{bash}, \app{dash}, \app{ksh}, and
+\app{zsh}, an alternative to backticks is
+\begin{alltt}
+   OOMMF_HOSTPORT=\$(tclsh oommf.tcl launchhost 0)
+\end{alltt}
+which is rather more readable. For \app{csh} and derivatives, replace
+the two \cd{OOMMF\_HOSTPORT} lines with the single line
 \begin{alltt}
    setenv OOMMF_HOSTPORT \backtick{}tclsh oommf.tcl launchhost 0\backtick
 \end{alltt}\html{\\}
-in place of the two \cd{OOMMF\_HOSTPORT} commands in the above
-example.
 
+The subsequent commands launch an instance of \app{mmArchive} in the
+background and run \app{Boxsi} on the problem described by
+\fn{sample.mif}.  (By default, \app{Boxsi} runs in the foreground.)
+When \app{Boxsi} returns, the \app{killoommf} command is used to
+terminate all \OOMMF\ processes in this session.  (Alternatively, the
+\app{Boxsi} command option \cd{-kill} may be used to the same effect as
+\app{killoommf}.)
+
+If problems occur, a useful diagnostic is to insert the line
+\begin{alltt}
+   echo OOMMF_HOSTPORT: \$OOMMF_HOSTPORT
+\end{alltt}
+immediately before the ``\cd{tclsh oommf.tcl mmArchive}'' line.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -1561,7 +1627,7 @@ The \OOMMF\ applications
 \hyperrefhtml{\app{Oxsii} and \app{Boxsi}}{\app{Oxsii} and \app{Boxsi}
 (Ch.~}{)}{sec:oxs}\index{application!Oxs} record status and error
 messages from job runs into log files (default
-\fn{oommf/oxsii.errors} and \fn{oommf/boxsi.errors}, respectively). These
+\fn{oommf/oxsii.log} and \fn{oommf/boxsi.log}, respectively). These
 are plain text files, but they can grow rather long and messages from
 multiple \app{Oxsii} or \app{Boxsi} instances running simultaneously can
 interweave making the log difficult to interpret. The \app{logreview}
@@ -1569,27 +1635,30 @@ application can make the logs easier to understand by extracting subsets
 of log records based on various criteria. (See too the command line
 tool \hyperrefhtml{\app{lastjob}}{\app{lastjob}
 (Sec.~}{)}{sec:lastjob}\index{application!lastjob}, which also
-accesses the default log files.)
+accesses Oxs log files.)
 
 \starssechead{Launching}
 The \app{logreview} command line is:
 \begin{verbatim}
-tclsh oommf.tcl logreview [standard options] <oxsii|boxsi|-file logfile> \
+tclsh oommf.tcl logreview [standard options] <logfile> \
   [-after timestamp] [-before timestamp] [-collate] [-firstrun] \
   [-glob globstr] [-grep regexpr] [-info] [-lastrun] [-machine name] \
   [-pid pid] [-runselect first last] [-user username]
 \end{verbatim}
 where
 \begin{description}
-\item[\optkey{oxsii\pipe{}boxsi\pipe{}-file logfile}] Specifies the input log
-  file.  If \cd{oxsii} (resp.\ \cd{boxsi}) is selected then the default
-  \app{Oxsii} (\app{Boxsi}) log file \fn{oxsii.errors}
-  (\fn{boxsi.errors}) in the \OOMMF\ root directory is read. Otherwise
-  use \cd{-file} to select the file. (Use ``-'' to read from stdin.)
+\item[\optkey{logfile}] Specifies the input log file(s). This should be
+  either \cd{boxsi}, \cd{oxsii}, \cd{boxsi+oxsii}, or \cd{-file
+    \textit{filename}} to specify a particular file. Multiple \cd{-file}
+  options may be specified. The default \app{Boxsi} and \app{Oxsii} log
+  files, \fn{boxsi.log} and \fn{oxsii.log}, are located in the \OOMMF\
+  root directory.  (Note: The default log files were formerly named
+  \fn{oxsii.errors} and \fn{boxsi.errors}.)  Use ``\cd{-file -}'' to
+  read from stdin.
 \item[\optkey{-after timestamp}] Select only log entries on or after
   \cd{timestamp}, where \cd{timestamp} is in a format recognized by the
   \Tcl\ command \cd{clock scan} in ``Free Form Scan'' mode.
-\item[\optkey{-before timestamp}] Select only log entries on or before
+\item[\optkey{-before timestamp}] Select only log entries before
   \cd{timestamp}, where \cd{timestamp} is in a format recognized by the
   \Tcl\ command \cd{clock scan} in ``Free Form Scan'' mode.
 \item[\optkey{-collate}] Reorder log entries to group individual job run
@@ -1605,6 +1674,8 @@ where
   glob-style pattern \cd{globstr}, as used by the \Tcl\ \cd{string match}
   command. This is a full entry, multi-line match, so \cd{globstr} will
   typically start and end with the asterisk `\cd{*}' wildcard character.
+  Backslash substitution is performed on \cd{globstr}, so `\cd{{\bs}n}'
+  may be used to match against line breaks.
 \item[\optkey{-grep regexpr}] Restrict to log entries matching the
   regular-expression pattern \cd{regexpr}, as used by the \Tcl\ \cd{regexp}
   command. If the `\cd{\textasciicircum}' (string start) and `\cd{\$}' (string end)
@@ -1665,7 +1736,13 @@ records preceding some date, one can do
 \begin{verbatim}
    tclsh oommf.tcl logreview oxsii -after 1-Apr-2023 > trimmedlog.txt
 \end{verbatim}
-and then move the \fn{trimmedlog.txt} file to \fn{oommf/oxsii.errors}.
+and then move \fn{trimmedlog.txt} to \fn{oommf/oxsii.log}. Several of
+the ISO 8601 point-in-time specifications are also supported. For
+example,
+\begin{verbatim}
+   tclsh oommf.tcl logreview -file trimmedlog.txt -before 20230430T235959
+\end{verbatim}
+
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1764,16 +1841,16 @@ tclsh oommf.tcl mifconvert [-f|--force] [--format fmt]
 \end{verbatim}
 where
 \begin{description}
-\item[\optkey{-f} or \optkey{--force}]
+\item[\optkey{-f} or \optkey{{-}{-}force}]
   Force overwrite of output file.  Optional.
-\item[\optkey{--format fmt}]
+\item[\optkey{{-}{-}format fmt}]
   Specify output format, where \cd{fmt} is one of 1.1, 1.2, or 2.1.  The
   1.1 and 1.2 formats are available only if the input file is also in
   the 1.x format.  Conversion from the 2.1 format to the 1.x formats is
   not supported.  Optional; default setting is 2.1.
-\item[\optkey{-h} or \optkey{--help}]
+\item[\optkey{-h} or \optkey{{-}{-}help}]
   Print help information and stop.
-\item[\optkey{--nostagecheck}]
+\item[\optkey{{-}{-}nostagecheck}]
   Sets the \cd{stage\_count\_check} parameter in the output
  \hyperrefhtml{Oxs\_Driver
  Specify block}{Oxs\_Driver Specify block (Sec.~}{,
@@ -1781,11 +1858,11 @@ where
  this disables stage count consistency checks inside the Oxs
  solver. Optional.
  This option is only active when the output \MIF\ format is 2.1.
-\item[\optkey{-q} or \optkey{--quiet}]
+\item[\optkey{-q} or \optkey{{-}{-}quiet}]
   Suppress normal informational and warning messages.  Optional.
-\item[\optkey{--unsafe}]
+\item[\optkey{{-}{-}unsafe}]
   Runs embedded Tcl scripts, if any, in unsafe interpreter.  Optional.
-\item[\optkey{-v} or \optkey{--version}]
+\item[\optkey{-v} or \optkey{{-}{-}version}]
   Print version string and stop.
 \item[\optkey{input\_file}]
   Name of the import micromagnetic problem specification file, in
@@ -1795,6 +1872,46 @@ where
   Name of the export micromagnetic problem specification file. Use ``-''
   to write to stdout.  Required.
 \end{description}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{\PyMIF\ to \MIF/\Tcl\ Format Conversion: mifpy2tcl}\label{sec:mifpy2tcl}%
+\index{file!MIF}\index{file!conversion}\index{file!PyMIF}
+
+The \app{mifpy2tcl}\index{application!mifpy2tcl} utility converts
+\hyperrefhtml{\PyMIF\ 1.0}{\PyMIF\ 1.0 (Sec.~}{)}{sec:pymif10format}
+files into
+\hyperrefhtml{\MIF/\Tcl\ 2.2}{\MIF/\Tcl\ 2.2 (Sec.~}{)}{sec:mif22format}
+format.
+
+\starssechead{Launching}
+The \app{mifpy2tcl} launch command is:
+\begin{verbatim}
+tclsh oommf.tcl mifpy2tcl
+   [-h|--help] [-infile INFILE] [-outfile OUTFILE]
+   [-parameters name value ...] [-v|--version]
+\end{verbatim}
+where
+\begin{description}
+\item[\optkey{-h} or \optkey{{-}{-}help}]
+  Print help information and stop.
+\item[\optkey{-infile}]
+  Read \PyMIF\ input from INFILE. Default is stdin.
+\item[\optkey{-outfile}]
+  Write \MIF/\Tcl\ output to OUTFILE. Default is stdout.
+\item[\optkey{-parameters}]
+  One or more optional name + value pairs, passed to the
+  \PyMIF\ \cd{Parameter} command.
+\item[\optkey{-v} or \optkey{{-}{-}version}]
+  Print version string and stop.
+\end{description}
+
+This utility is used on the fly by the \hyperrefhtml{Oxs solvers}{Oxs
+  solvers (Ch.~}{)}{sec:oxs} when processing \PyMIF\ input files, but is
+also provided for standalone use. It runs
+\fn{oommf/app/oxs/mifpy2tcl.py} inside a \Python\ 3 executable to
+process the \PyMIF\ input file. Treat \PyMIF\ files with the same care
+as you would other \Python\ scripts.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Process Nicknames: nickname\label{sec:nickname}}%
@@ -2220,11 +2337,11 @@ additional installation information in the package \fn{README} file.
 \begin{verbatim}
 diff -ru  <pkg>/  destination/<pkg>/  >  <pkg>-<date>.patch
 \end{verbatim}
-  for each package to create an updated patch. Here \cd{diff} is the unix-compatible
-  file comparison utility. If the destination directory is in
-  \fn{oommf/app/oxs/contrib/}, then name it either \fn{tmp}, \fn{new}, or
-  \fn{newcontrib} to prevent \app{oxspkg} from treating it as a new
-  package directory.
+  for each package to create an updated patch. Here \cd{diff} is the
+  \Unix-compatible file comparison utility. If the destination directory
+  is in \fn{oommf/app/oxs/contrib/}, then name it either \fn{tmp},
+  \fn{new}, or \fn{newcontrib} to prevent \app{oxspkg} from treating it
+  as a new package directory.
 \end{description}
 Most of the optional packages controlled by \app{oxspkg} are from
 third-party contributors.  Some may originate with the \OOMMF\ core
@@ -2242,7 +2359,7 @@ standard Oxs extension classes.  The various
 
 The \app{oxsregression} runs a test suite for the Oxs solver.  For
 each test, an instance of
-\hyperrefhtml{\app{boxsi}}{\app{boxsi} (Sec.~}{)}{sec:boxsi}\index{application!boxsi}
+\hyperrefhtml{\app{Boxsi}}{\app{Boxsi} (Sec.~}{)}{sec:boxsi}\index{application!boxsi}
 is run and the results are compared against reference results stored
 in subdirectories under \fn{oommf/app/oxs/regression\_tests/}.
 
@@ -2300,14 +2417,14 @@ delete these stray files.
   option can be used to cordon off results between simultaneous runs.
 \item[\optkey{-showoutput}]
   If this switch is not specified, then \fn{stdout} and \fn{stderr}
-  output from \app{boxsi} is swallowed by \app{oxsregression}.
+  output from \app{Boxsi} is swallowed by \app{oxsregression}.
 \item[\optkey{-sigfigs digits}]
  Number of significant (decimal) digits to use in comparing test to
  reference results; the default setting is eight.
 \item[\optkey{-threads count}]
- Number of threads to run \app{boxsi} with.  This option is available
+ Number of threads to run \app{Boxsi} with.  This option is available
  for threaded builds only.  The default is the default thread count
- for \app{boxsi}.
+ for \app{Boxsi}.
 \item[\optkey{-timeout seconds}]
  Maximum number of seconds to wait for one test to finish; any
  individual test that fails to complete within this time span is summarily
@@ -2415,7 +2532,7 @@ ignore the \fn{oommf/doc} subdirectory. Building the
 \OOMMF\ documentation requires a working installation of
 \htmladdnormallinkfoot{\LaTeX}{https://www.latex-project.org} and either
 \htmladdnormallinkfoot{\latextohtml}{https://www.latex2html.org} or
-\htmladdnormallinkfoot{\LaTeXML}{http://dlmf.nist.gov/LaTeXML/}, so
+\htmladdnormallinkfoot{\LaTeXML}{https://dlmf.nist.gov/LaTeXML/}, so
 \OOMMF\ distributions include pre-built versions of the full
 \OOMMF\ documentation to relieve the end-user the burden of installing
 those tools. On the other hand, clean requests, including in particular
@@ -2426,8 +2543,9 @@ starting directory.
 \starssechead{Launching}
 The \app{pimake} launch command is:
 \begin{verbatim}
-tclsh oommf.tcl pimake [standard options] \
-   [-d] [-i] [-k] [-out file] [-root] [target]
+tclsh oommf.tcl pimake [standard options] [-d] [-i] [-k] \
+   [-buildgraph] [-color request] [-depgraph] [-dry-run] \
+   [-parallel N] [-root] [-v level] [-out file] [-root] [target]
 \end{verbatim}
 where
 \begin{description}
@@ -2442,13 +2560,31 @@ where
   When \cd{-k} is specified, and an error is encountered, stop
   processing dependencies which depend on the error, but continue
   updating other dependencies of target.
-\item[\optkey{-out file}]
-  Write informational output to named file instead of to the standard
-  output.
+\item[\optkey{-buildgraph}]
+  Prints the build graph for the requested target, i.e., all the files
+  that would be rebuilt to make the target up-to-date; does not build
+  the target.
+\item[\optkey{-color request}]
+  Request compiler/linker diagnostics in color, where \texttt{request}
+  is one of \texttt{always}, \texttt{auto}, or \texttt{never}. Requires
+  compiler/linker support.
+\item[\optkey{-depgraph}]
+  Prints the dependency graph for the requested target; does not build
+  the target.
+\item[\optkey{-dry-run}]
+  Prints the build steps without executing them.
+\item[\optkey{-parallel N}]
+  Run the build in parallel, with up to \texttt{N} execution streams.
 \item[\optkey{-root}]
   Change to the \OOMMF\ root directory. Command line options are
   processed from left to right, so if used in conjunction with the
   standard option \cd{-cwd}, \cd{-root} should come first.
+\item[\optkey{-v level}]
+  Sets the level of informational messages reported during processing.
+  Default level is 1, with larger values producing more output.
+\item[\optkey{-out file}]
+  Write informational output to named file instead of to the standard
+  output.
 \item[\optkey{target}]
   The file to build.  May also be (and usually is) a symbolic
   target name.  See below for standard symbolic targets.  By default,
@@ -2463,7 +2599,8 @@ and all subdirectories.  The standard targets are:
 \item[\optkey{upgrade}]
 Used immediately after unpacking a distribution, it removes
 any files which were part of a previous release, but are not
-part of the unpacked distribution.
+part of the unpacked distribution. \textbf{WARNING:} This target is
+currently not maintained. \textbf{DO NO USE.}
 \item[\optkey{all}]
 Creates all files created by the \fn{configure} target (see below).
 Compiles and links all the executables and libraries.
@@ -2495,5 +2632,83 @@ This target is intended primarily for developers, not end-users.
 \item[\optkey{help}]
 Print a summary of the standard targets.
 \end{description}
+
+If \cd{-parallel N} is requested with \cd{N>1} then the various pieces
+of \OOMMF\ are built in parallel, with up to \cd{N} build streams. If an
+error occurs in one stream, then no new jobs are started but currently
+active jobs are allowed to run to completion. Output from the continuing
+jobs may push error messages off the screen or otherwise make it difficult
+to discern the cause of error. An immediate relaunch of \app{pimake} in
+serial mode (i.e., no \cd{-parallel} option) will usually replicate the
+error without chatter from other build jobs.
+
+The parallel build process takes into account the dependency information
+recorded in the various \fn{makerules.tcl} files. However, dependency
+failures may occur if external applications such as compilers or linkers
+introduce additional dependencies, for example shared debug symbol
+tables. If this happens, reset the build with \cd{pimake distclean} and
+rerun \cd{pimake} in sequential mode.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Suspending Oxs Processes: suspend\label{sec:suspend}}%
+\index{application!suspend}\index{processes!suspend}
+
+The \app{suspend} application causes \OOMMF\ \hyperrefhtml{Oxs}{Oxs
+(Sec.~}{)}{sec:oxs} processes (\app{Oxsii} and \app{Boxsi}) to write
+out checkpoint (\fn{.restart}) files and exit. This allows jobs to be
+resumed at a later time via the \app{Oxsii}/\app{Boxsi} restart
+controls. The \app{suspend} application is the equivalent of the
+\app{Oxsii}/\app{Boxsi} interactive interface \cd{Suspend} menu option,
+but allows targeting of multiple Oxs processes.
+
+\starssechead{Launching}
+The \app{suspend} command line is:
+\begin{verbatim}
+tclsh oommf.tcl suspend [standard options] [-account name] \
+   [-hostport port] [-pid] [-q] [-show] [-shownames] [-test] \
+   [-timeout secs] oid [...]
+\end{verbatim}
+where
+\begin{description}
+\item[\optkey{-account name}]
+ Specify the account name.  The default is the same used by
+ \hyperrefhtml{\app{mmLaunch}}{\app{mmLaunch} (Ch.~}{)}{sec:mmlaunch}:
+ the current user login name, except on \Windows~9X, where the dummy
+ account ID  ``oommf''\index{platform!Windows!dummy~user~ID} may be used
+ instead.
+\item[\optkey{-hostport port}]
+ Use the host server listening on \cd{port}.  Default is set by the
+ \cd{Net\_Host~port} setting in \fn{oommf/config/options.tcl}, or by
+ the environment variable \cd{OOMMF\_HOSTPORT} (which, if set,
+ overrides the former).  The standard setting is 15136.
+\item[\optkey{-pid}]
+ Select processes by system pid rather than OOMMF oid.
+\item[\optkey{-q}]
+ Quiet; don't print informational messages.
+\item[\optkey{-show}]
+ Don't suspend anything, just print matching targets.
+\item[\optkey{-shownames}]
+ Don't suspend anything, just print nicknames of matching targets, where
+ nicknames are as set by \OOMMF\ command line utility
+ \hyperrefhtml{\cd{nickname}}{\cd{nickname} (Sec.~}{)}{sec:nickname}
+ or the \MIF\ 2.1 \ptlink{\cd{Destination}}{PTdestinationCmd}
+ command\latex{ (Sec.~\ref{sec:mif2ExtensionCommands})}.
+\item[\optkey{-test}]
+ Don't suspend anything, just test that targets are responding.
+\item[\optkey{-timeout secs}]
+ Maximum time to wait for response from servers, in seconds.  Default
+ is five seconds.
+\item[\optkey{oid \ldots}]
+  List of one or more oids (\OOMMF\ ID's), application names, nicknames,
+  or keywords ``oxsii'', ``boxsi'', or ``all''.  Glob-style wildcards
+  may also be used.  This field is required (there are no default
+  suspend targets).  If the \cd{-pid} option is specified then numbers
+  are interpreted as referring to system process ID's rather than
+  \OOMMF\ ID's.
+\end{description}
+The \app{suspend} command only affects Oxs processes, that is,
+\app{Oxsii} and \app{Boxsi}. The filenames of the resulting checkpoint
+files (\fn{.restart}) can be found in the corresponding log files
+(default \fn{oxsii.log} and \fn{boxsi.log}, respectively).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

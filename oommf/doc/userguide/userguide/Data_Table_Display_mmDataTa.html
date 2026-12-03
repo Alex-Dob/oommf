@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Data Table Display: mmDataTable</TITLE>
 <META NAME="description" CONTENT="Data Table Display: mmDataTable">
@@ -9,61 +9,63 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Data_Graph_Display_mmGraph.html">
 <LINK REL="previous" HREF="2D_Micromagnetic_Solver.html">
-<LINK REL="up" HREF="userguide.html">
 <LINK REL="next" HREF="Data_Graph_Display_mmGraph.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html728"
-  HREF="Data_Graph_Display_mmGraph.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html724"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html718"
-  HREF="2D_Micromagnetic_Solver_Bat.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html726"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Data_Graph_Display_mmGraph.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver_Bat2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html328"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html729"
-  HREF="Data_Graph_Display_mmGraph.html">Data Graph Display: mmGraph</A>
-<B> Up:</B> <A NAME="tex2html725"
-  HREF="userguide.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html719"
-  HREF="2D_Micromagnetic_Solver_Bat.html">2D Micromagnetic Solver Batch</A>
+<B> Next:</B> <A
+ HREF="Data_Graph_Display_mmGraph.html">Data Graph Display: mmGraph</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="2D_Micromagnetic_Solver_Bat2.html">2D Micromagnetic Solver Batch</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001200000000000000000"></A><A NAME="sec:mmdatatable"></A>
+<H1><A ID="SECTION101200000000000000000"></A><A ID="sec:mmdatatable"></A>
 <BR>
 Data Table Display: mmDataTable
-</H1><A NAME="14961"></A>
+</H1><A ID="15594"></A>
 
 <P>
-<DIV ALIGN="CENTER">
-<IMG ALT="mmDataTable Screen Shot" SRC="../giffiles/mmdatatable-ss.gif">
+<DIV class="CENTER">
+<IMG ALT="mmDataTable Screen Shot" SRC="images/mmdatatable-ss.png">
 
 </DIV>
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Overview</B></FONT>
+<SPAN CLASS="XLARGE"><B>Overview</B></SPAN>
 <BR>
-The application <B>mmDataTable</B> provides a data display service to its
+The application <SPAN  CLASS="textbf">mmDataTable</SPAN> provides a data display service to its
 client applications.  It accepts data from clients which are displayed in
 a tabular format in a top-level window.  Its typical use is to display
 the evolving values of quantities computed by micromagnetic solver
@@ -72,9 +74,9 @@ programs.
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Launching</B></FONT>
+<SPAN CLASS="XLARGE"><B>Launching</B></SPAN>
 <BR><B>mmDataTable</B> may be started either by selecting the
-<FONT COLOR="#800000"><B>mmDataTable</B></FONT> button on <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><B>mmLaunch</B></A>,
+<SPAN ID="hue15672"><SPAN  CLASS="textbf">mmDataTable</SPAN></SPAN> button on <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><B>mmLaunch</B></A>,
 or from the command line via
 <PRE>
 tclsh oommf.tcl mmDataTable [standard options] [-net &lt;0|1&gt;]
@@ -82,18 +84,18 @@ tclsh oommf.tcl mmDataTable [standard options] [-net &lt;0|1&gt;]
 
 <P>
 <DL>
-<DT><STRONG><TT><B>-net <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-net <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
 <DD>Disable or enable a server which allows the data displayed by
-  <B>mmDataTable</B> to be updated by another application.
+  <SPAN  CLASS="textbf">mmDataTable</SPAN> to be updated by another application.
   By default, the server is enabled.  When the server is disabled,
-  <B>mmProbEd</B> is only useful if it is embedded in another application.
+  <SPAN  CLASS="textbf">mmProbEd</SPAN> is only useful if it is embedded in another application.
 </DD>
 </DL>
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Inputs</B></FONT>
+<SPAN CLASS="XLARGE"><B>Inputs</B></SPAN>
 <BR>
 The client application(s) that send data to <B>mmDataTable</B> for 
 display control the flow of data.  The user, interacting with
@@ -105,29 +107,29 @@ request, a display window below the menubar displays data values.
 Each message from a client contains a list of
 (name, value, units) triples containing data for display.  
 For example, one element in the list might be 
-<TT>{Magnetization 800000 A/m}</TT>.  <B>mmDataTable</B>
+<SPAN  CLASS="texttt">{Magnetization 800000 A/m}</SPAN>.  <B>mmDataTable</B>
 stores the latest value it receives for each name.  Earlier
 values are discarded when new data arrives from a client.
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Outputs</B></FONT>
-<BR><B>mmDataTable</B> does not support any data output or storage
+<SPAN CLASS="XLARGE"><B>Outputs</B></SPAN>
+<BR><SPAN  CLASS="textbf">mmDataTable</SPAN> does not support any data output or storage
 facilities.  To save tabular data, use the
 <A HREF="Data_Graph_Display_mmGraph.html#sec:mmgraph"
- NAME="14993"><B>mmGraph</B></A>
+ ID="15626"><SPAN  CLASS="textbf">mmGraph</SPAN></A>
 or
 <A HREF="Data_Archive_mmArchive.html#sec:mmarchive"
- NAME="14998"><B>mmArchive</B></A> applications.
+ ID="15631"><SPAN  CLASS="textbf">mmArchive</SPAN></A> applications.
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Controls</B></FONT>
+<SPAN CLASS="XLARGE"><B>Controls</B></SPAN>
 <BR>
-The <FONT COLOR="#800000"><B>Data</B></FONT> menu holds a list of all the data names for which
-<B>mmDataTable</B> has received data.  Initially, <B>mmDataTable</B> has
+The <SPAN ID="hue15705"><SPAN  CLASS="textbf">Data</SPAN></SPAN> menu holds a list of all the data names for which
+<SPAN  CLASS="textbf">mmDataTable</SPAN> has received data.  Initially, <SPAN  CLASS="textbf">mmDataTable</SPAN> has
 received no data from any clients, so this menu is empty.  As data
 arrives from clients, the menu fills with the list of data names.
 Each data name on the list lies next to a checkbutton.  When the
@@ -136,28 +138,28 @@ its value and units are displayed at the bottom of the display window.
 When the checkbutton is toggled from on to off, the corresponding data
 name is removed from the display window.  In this way, the user
 selects from all the data received what is to be displayed.  Selecting
-the dashed rule at the top of the <FONT COLOR="#800000"><B>Data</B></FONT> menu detaches it so the
+the dashed rule at the top of the <SPAN ID="hue15711"><SPAN  CLASS="textbf">Data</SPAN></SPAN> menu detaches it so the
 user may easily click multiple checkbuttons.
 
 <P>
 Displayed data values can be individually selected (or deselected) with
 a left mouse button click on the display entry.  Highlighting is used to
-indicated which data values are currently selected.  The <FONT COLOR="#800000"><B>Options</B></FONT>
+indicated which data values are currently selected.  The <SPAN ID="hue15715"><SPAN  CLASS="textbf">Options</SPAN></SPAN>
 menu also contains commands to select or deselect all displayed values.
 The selected values can be copied into the
-cut-and-paste<A NAME="15005"></A> (clipboard) buffer with the
-<TT><B>Ctrl+c</B></TT> key combination, or the <FONT COLOR="#800000"><B>Options|Copy</B></FONT> menu
+cut-and-paste<A ID="15638"></A> (clipboard) buffer with the
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">Ctrl+c</SPAN></SPAN> key combination, or the <SPAN ID="hue15721"><SPAN  CLASS="textbf">Options|Copy</SPAN></SPAN> menu
 command.
 
 <P>
 The data value selection mechanism is also used for data value
-formatting control.  The <FONT COLOR="#800000"><B>Options|Format</B></FONT> menu command brings
+formatting control.  The <SPAN ID="hue15725"><SPAN  CLASS="textbf">Options|Format</SPAN></SPAN> menu command brings
 up a <B>Format</B> dialog box to change the justification and format
 specification string.  The latter is the conversion string passed to
-the Tcl <TT>format</TT> command, which uses the C <TT>printf</TT> format
-codes.  If the <FONT COLOR="#800000"><B>Adjust:Selected</B></FONT> radiobutton is active, then the
+the Tcl <SPAN  CLASS="texttt">format</SPAN> command, which uses the C <SPAN  CLASS="texttt">printf</SPAN> format
+codes.  If the <SPAN ID="hue15732"><SPAN  CLASS="textbf">Adjust:Selected</SPAN></SPAN> radiobutton is active, then the
 specification will be applied to only the currently selected
-(highlighted) data values.  Alternately, if <FONT COLOR="#800000"><B>Adjust:All</B></FONT> is
+(highlighted) data values.  Alternately, if <SPAN ID="hue15736"><SPAN  CLASS="textbf">Adjust:All</SPAN></SPAN> is
 active, then the specification will be applied to all data values,
 and will additionally become the default specification.
 
@@ -169,36 +171,37 @@ any revisions, may then be applied to all of the selected entries.
 
 <P>
 If a value cannot be displayed with the selected format specification
-string, e.g., if a ``%d'' integer format were applied to a string
+string, e.g., if a &ldquo;%d&rdquo; integer format were applied to a string
 containing a decimal point, then the value will be printed in red
-in the form as received by <B>mmDataTable</B>, without any additional
+in the form as received by <SPAN  CLASS="textbf">mmDataTable</SPAN>, without any additional
 formatting.
 
 <P>
-The menu selection <FONT COLOR="#800000"><B>File|Reset</B></FONT> reinitializes the
-<B>mmDataTable</B> application to its original state, clearing the
-display and the <FONT COLOR="#800000"><B>Data</B></FONT> menu.  The reset operation is also
+The menu selection <SPAN ID="hue15742"><SPAN  CLASS="textbf">File|Reset</SPAN></SPAN> reinitializes the
+<SPAN  CLASS="textbf">mmDataTable</SPAN> application to its original state, clearing the
+display and the <SPAN ID="hue15747"><SPAN  CLASS="textbf">Data</SPAN></SPAN> menu.  The reset operation is also
 automatically invoked upon receipt of new data following a data set
 close message from a solver application.  The menu selection
-<FONT COLOR="#800000"><B>File|Exit</B></FONT> terminates the application.  The menu <FONT COLOR="#800000"><B>Help</B></FONT>
+<SPAN ID="hue15751"><SPAN  CLASS="textbf">File|Exit</SPAN></SPAN> terminates the application.  The menu <SPAN ID="hue15755"><SPAN  CLASS="textbf">Help</SPAN></SPAN>
 provides the usual help facilities.
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html728"
-  HREF="Data_Graph_Display_mmGraph.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html724"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html718"
-  HREF="2D_Micromagnetic_Solver_Bat.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html726"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Data_Graph_Display_mmGraph.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver_Bat2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html328"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

@@ -9,6 +9,7 @@ exec tclsh "$0" ${1+"$@"}
 ########################################################################
 
 puts "Tcl patchlevel = [info patchlevel]"
+puts "  Tcl threaded = [tcl::pkgconfig get threaded]"
 parray tcl_platform
 set tkver [package provide Tk]
 if {[string match {} $tkver]} {

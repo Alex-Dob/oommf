@@ -360,11 +360,11 @@ int FileZeeman::FillArray()
   // Load mesh from file.
   Vf_FileInput* vffi=Vf_FileInput::NewReader(filename.GetStr());
   if(vffi==NULL) return 3;
-  Vf_Mesh* mesh=vffi->NewMesh();
+  Vf_Mesh<OC_REAL8>* mesh=vffi->NewMesh();
   if(mesh==NULL) return 4;
 
   // Get mesh extents.
-  Nb_BoundingBox<OC_REAL8> range;  mesh->GetPreciseDataRange(range);
+  Nb_BoundingBox<OC_REAL8> range;  mesh->GetDataRange(range);
   Nb_Vec3<OC_REAL8> base;          range.GetMinPt(base);
   double xstep=range.GetWidth()/double(Nx);
   double ystep=range.GetHeight()/double(Ny);
@@ -387,7 +387,7 @@ int FileZeeman::FillArray()
     pos.y=base.y+j*ystep;
     for(i=0;i<Nx;i++) {
       pos.x=base.x+i*xstep;
-      mesh->FindPreciseClosest(pos,lv);
+      mesh->FindClosest(pos,lv);
       lv.value*=scale;
       h[i][j]=lv.value;
     }

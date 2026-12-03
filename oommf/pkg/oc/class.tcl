@@ -246,7 +246,7 @@ proc Oc_Class {class definition} {
                     $classDef(V$id) ""
             set classDef(V$id) __${class}_V$id
         }
-        unset classDef($_id)
+        catch {unset classDef($_id)}
     }
 
     # Assign default values to all commons which have them
@@ -1229,7 +1229,7 @@ proc Oc_Class {class definition} {
 	    # Guard against errors in case of double Delete
             catch {
 		global $state(_$var)
-		unset $state(_$var)
+                catch {unset $state(_$var)}
 	    }
         }
     }
@@ -1443,7 +1443,7 @@ interp alias {} __Oc_ClassDefineproc {} __Oc_ClassDefineLowerproc ??U
         error "keyword 'rename' must rename an existing proc or method"
     }
     set classDef($t$new) $classDef($t$old)
-    unset classDef($t$old)
+    catch {unset classDef($t$old)}
 }
 
 ########################################################################

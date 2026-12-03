@@ -1,9 +1,13 @@
 #ifndef _PBC_UTIL_2D
 #define _PBC_UTIL_2D
 
+#include <string>
+
 #include "nb.h"
 
+/* End includes */
 
+using String = std::string;
 
 enum TensorComponent {xx,yy,zz,xy,xz,yz};
 

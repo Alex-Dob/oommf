@@ -5,7 +5,11 @@
  */
 
 #include <algorithm>   // std::sort
-#include <utility>     // std::move
+#include <regex>       // For restart label search
+#include <map>
+#include <memory>      // smart pointers
+#include <utility>     // std::move, std::pair
+#include <vector>
 
 #include "nb.h"
 #include "vf.h"
@@ -76,22 +80,22 @@ void Oxs_SimState::Reset()
 
 // Derived data of scalar type:
 OC_BOOL Oxs_SimState::AddDerivedData
-(const String& name,
+(const std::string& name,
  OC_REAL8m value) const
 { // Note: The derived_data map object is mutable.
-  pair<const String,OC_REAL8m> newdata(name,value);
+  std::pair<const std::string,OC_REAL8m> newdata(name,value);
   // According to the C++ spec, the first member of pair<>, given as
   // input to map.insert(), is const.  Compilers should promote
   // non-const to const, but some compilers are broken.  It doesn't
-  // hurt us here to be precise, so we specify const String for
+  // hurt us here to be precise, so we specify const std::string for
   // portability.
-  pair<std::unordered_map<DerivedDataKey,OC_REAL8m>::iterator,bool> p
+  std::pair<std::unordered_map<DerivedDataKey,OC_REAL8m>::iterator,bool> p
     = derived_data.insert(newdata);
   return p.second;
 }
 
 OC_BOOL Oxs_SimState::GetDerivedData
-(const String& name,
+(const std::string& name,
  OC_REAL8m& value) const
 {
   std::unordered_map<DerivedDataKey,OC_REAL8m>::const_iterator it
@@ -103,14 +107,14 @@ OC_BOOL Oxs_SimState::GetDerivedData
   return 1;
 }
 
-void Oxs_SimState::AppendListDerivedData(vector<String>& names) const
+void Oxs_SimState::AppendListDerivedData(std::vector<std::string>& names) const
 { // Class internal routine
   for(std::unordered_map<DerivedDataKey,OC_REAL8m>::const_iterator
         cit = derived_data.begin(); cit!=derived_data.end(); ++cit) {
     names.push_back(cit->first);
   }
 }
-void Oxs_SimState::ListDerivedData(vector<String>& names) const
+void Oxs_SimState::ListDerivedData(std::vector<std::string>& names) const
 {
   names.clear();
   AppendListDerivedData(names);
@@ -119,11 +123,11 @@ void Oxs_SimState::ListDerivedData(vector<String>& names) const
 // Derived data of Oxs_MeshValue array of scalars type:
 #if 0 // Copy version is expensive; disable
 OC_BOOL Oxs_SimState::AddDerivedData // Expensive copy version
-(const String& name,
+(const std::string& name,
  const Oxs_MeshValue<OC_REAL8m>& value) const
 { // Note: The derived_scalar_meshvalue_data map object is mutable.
-  pair<const String,Oxs_MeshValue<OC_REAL8m> > newdata(name,value);
-  pair<std::unordered_map<DerivedDataKey,
+  std::pair<const std::string,Oxs_MeshValue<OC_REAL8m> > newdata(name,value);
+  std::pair<std::unordered_map<DerivedDataKey,
                           Oxs_MeshValue<OC_REAL8m> >
        ::iterator,bool> p
     = derived_scalar_meshvalue_data.insert(std::move(newdata));
@@ -134,7 +138,7 @@ OC_BOOL Oxs_SimState::AddDerivedData // Expensive copy version
 }
 #endif // Expensive copy
 OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
-(const String& name,
+(const std::string& name,
  Oxs_MeshValue<OC_REAL8m>&& value) const
 { // Note 1: The derived_scalar_meshvalue_data map object is mutable.
   // Note 2: Import "value" should generally be made using std::move().
@@ -162,9 +166,9 @@ OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
   }
 
   // Otherwise, move value into map
-  pair<const String,Oxs_MeshValue<OC_REAL8m> >
+  std::pair<const std::string,Oxs_MeshValue<OC_REAL8m> >
     newdata(name,std::move(value));
-  pair<std::unordered_map<DerivedDataKey,
+  std::pair<std::unordered_map<DerivedDataKey,
                           Oxs_MeshValue<OC_REAL8m> >
        ::iterator,bool> p
     = derived_scalar_meshvalue_data.insert(std::move(newdata));
@@ -178,7 +182,7 @@ OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
 }
 
 OC_BOOL Oxs_SimState::GetDerivedData
-(const String& name,
+(const std::string& name,
  const Oxs_MeshValue<OC_REAL8m>* &value) const
 {
   std::unordered_map<DerivedDataKey,
@@ -192,7 +196,7 @@ OC_BOOL Oxs_SimState::GetDerivedData
 }
 
 void
-Oxs_SimState::ListDerivedScalarMeshValueData(vector<String>& names) const
+Oxs_SimState::ListDerivedScalarMeshValueData(std::vector<std::string>& names) const
 {
   names.clear();
   std::unordered_map<DerivedDataKey,
@@ -207,12 +211,12 @@ Oxs_SimState::ListDerivedScalarMeshValueData(vector<String>& names) const
 // Derived data of Oxs_MeshValue array of threevectors type:
 #if 0 // Copy version is expensive; disable
 OC_BOOL Oxs_SimState::AddDerivedData // Expensive copy version
-(const String& name,
+(const std::string& name,
  const Oxs_MeshValue<ThreeVector>& value) const
 { // Note: The derived_threevector_meshvalue_data map object is
   //       mutable.
-  pair<const String,Oxs_MeshValue<ThreeVector> > newdata(name,value);
-  pair<std::unordered_map<DerivedDataKey,Oxs_MeshValue<ThreeVector> >
+  std::pair<const std::string,Oxs_MeshValue<ThreeVector> > newdata(name,value);
+  std::pair<std::unordered_map<DerivedDataKey,Oxs_MeshValue<ThreeVector> >
        ::iterator,bool> p
     = derived_threevector_meshvalue_data.insert(std::move(newdata));
   // NB: Creation of newdata uses the expensive Oxs_MeshValue<>
@@ -223,7 +227,7 @@ OC_BOOL Oxs_SimState::AddDerivedData // Expensive copy version
 #endif // Expensive copy
 
 OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
-(const String& name,
+(const std::string& name,
  Oxs_MeshValue<ThreeVector>&& value) const
 { // Note 1: The derived_threevector_meshvalue_data map object is mutable.
   // Note 2: Import "value" should generally be made using std::move().
@@ -251,9 +255,9 @@ OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
   }
 
   // Otherwise, move value into map
-  pair<const String,Oxs_MeshValue<ThreeVector> >
+  std::pair<const std::string,Oxs_MeshValue<ThreeVector> >
     newdata(name,std::move(value));
-  pair<std::unordered_map<DerivedDataKey,
+  std::pair<std::unordered_map<DerivedDataKey,
                           Oxs_MeshValue<ThreeVector> >
        ::iterator,bool> p
     = derived_threevector_meshvalue_data.insert(std::move(newdata));
@@ -267,7 +271,7 @@ OC_BOOL Oxs_SimState::AddDerivedData // Move assignment version
 }
 
 OC_BOOL Oxs_SimState::GetDerivedData
-(const String& name,
+(const std::string& name,
  const Oxs_MeshValue<ThreeVector>* &value) const
 {
   std::unordered_map<DerivedDataKey,Oxs_MeshValue<ThreeVector> >
@@ -280,7 +284,7 @@ OC_BOOL Oxs_SimState::GetDerivedData
 }
 
 void
-Oxs_SimState::ListDerivedThreeVectorMeshValueData(vector<String>& names) const
+Oxs_SimState::ListDerivedThreeVectorMeshValueData(std::vector<std::string>& names) const
 {
   names.clear();
   std::unordered_map<DerivedDataKey,Oxs_MeshValue<ThreeVector> >
@@ -299,14 +303,14 @@ void Oxs_SimState::ClearDerivedData()
 }
 
 void Oxs_SimState::AddAuxData
-(const String& name,
+(const std::string& name,
  OC_REAL8m value) const
 { // Note: The auxiliary_data map object is mutable.
   auxiliary_data[name] = value;
 }
 
 OC_BOOL Oxs_SimState::GetAuxData
-(const String& name,
+(const std::string& name,
  OC_REAL8m& value) const
 {
   std::unordered_map<AuxDataKey,OC_REAL8m>::const_iterator it
@@ -318,14 +322,14 @@ OC_BOOL Oxs_SimState::GetAuxData
   return 1;
 }
 
-void Oxs_SimState::AppendListAuxData(vector<String>& names) const
+void Oxs_SimState::AppendListAuxData(std::vector<std::string>& names) const
 { // Class internal routine
   for(std::unordered_map<AuxDataKey,OC_REAL8m>::const_iterator
         cit = auxiliary_data.begin(); cit!=auxiliary_data.end(); ++cit) {
     names.push_back(cit->first);
   }
 }
-void Oxs_SimState::ListAuxData(vector<String>& names) const
+void Oxs_SimState::ListAuxData(std::vector<std::string>& names) const
 {
   names.clear();
   AppendListAuxData(names);
@@ -336,7 +340,7 @@ void Oxs_SimState::ClearAuxData()
   auxiliary_data.clear();
 }
 
-void Oxs_SimState::QueryScalarNames(vector<String>& keys) const
+void Oxs_SimState::QueryScalarNames(std::vector<std::string>& keys) const
 {
   // Start with built-ins.  NB: This code section must be kept
   // consistent with the corresponding section in QueryScalarValues().
@@ -361,13 +365,13 @@ void Oxs_SimState::QueryScalarNames(vector<String>& keys) const
 }
 
 void Oxs_SimState::QueryScalarValues
-(const vector<String>& keys, vector<Oxs_MultiType>& values) const
+(const std::vector<std::string>& keys, std::vector<Oxs_MultiType>& values) const
 {
   OC_REAL8m real_data;
   values.clear();
-  for(vector<String>::const_iterator cit = keys.begin();
+  for(std::vector<std::string>::const_iterator cit = keys.begin();
       cit != keys.end(); ++cit) {
-    const String& key = *cit;
+    const std::string& key = *cit;
     // Check built-ins first.  NB: This code section must be kept
     // consistent with the corresponding section in QueryScalarNames().
     Oxs_MultiType dummy;
@@ -422,8 +426,8 @@ void Oxs_SimState::QueryScalarValues
     }
 
     // Otherwise, error
-    String msg=String("Error detected in Oxs_SimState::QueryScalarValues; ");
-    msg += String("Unknown key request: ");
+    std::string msg=std::string("Error detected in Oxs_SimState::QueryScalarValues; ");
+    msg += std::string("Unknown key request: ");
     msg += key;
     OXS_THROW(Oxs_BadParameter,msg);
   }
@@ -492,8 +496,8 @@ void Oxs_SimState::SaveState(const char* filename,
 
   char buf[1024];
 
-  String desc;
-  vector<String> string_array;
+  std::string desc;
+  std::vector<std::string> string_array;
 
   // Write MIF info export and numeric portions of state.  Note that
   // the RestoreState code depends sensitively on the order and number
@@ -501,47 +505,47 @@ void Oxs_SimState::SaveState(const char* filename,
   // here must be reflected in that routine.
 
   string_array.clear();
-  string_array.push_back(String("MIF_file"));
-  string_array.push_back(String(director->GetProblemName()));
+  string_array.push_back(std::string("MIF_file"));
+  string_array.push_back(std::string(director->GetProblemName()));
   desc = Nb_MergeList(string_array);
 
   Oc_Snprintf(buf,sizeof(buf),"\nMIF_crc %lu",
 	      static_cast<unsigned long>(director->GetMifCrc()));
-  desc += String(buf);
+  desc += std::string(buf);
 
   string_array.clear();
-  string_array.push_back(String("MIF_params"));
+  string_array.push_back(std::string("MIF_params"));
   string_array.push_back(director->GetMifParameters());
-  desc += String("\n");
+  desc += std::string("\n");
   desc += Nb_MergeList(string_array);
 
   Oc_Snprintf(buf,sizeof(buf),"\niteration_count %u",
 	      iteration_count);
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstage_number %u",
 	      stage_number);
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstage_iteration_count %u",
 	      stage_iteration_count);
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstage_start_time %.17g",
 	      static_cast<double>(stage_start_time));
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstage_elapsed_time %.17g",
 	      static_cast<double>(stage_elapsed_time));
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nlast_timestep %.17g",
 	      static_cast<double>(last_timestep));
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstep_done %d",
 	      step_done);
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nstage_done %d",
 	      stage_done);
-  desc += String(buf);
+  desc += std::string(buf);
   Oc_Snprintf(buf,sizeof(buf),"\nrun_done %d",
 	      run_done);
-  desc += String(buf);
+  desc += std::string(buf);
 
   { // Scalar derived data.
     // For consistency, save data in order sorted by key
@@ -557,8 +561,8 @@ void Oxs_SimState::SaveState(const char* filename,
       string_array.push_back(it);
       Oc_Snprintf(buf,sizeof(buf),"%.17g",
                   static_cast<double>(derived_data[it]));
-      string_array.push_back(String(buf));
-      desc += String("\n");
+      string_array.push_back(std::string(buf));
+      desc += std::string("\n");
       desc += Nb_MergeList(string_array);
     }
   }
@@ -577,8 +581,8 @@ void Oxs_SimState::SaveState(const char* filename,
       string_array.push_back(it);
       Oc_Snprintf(buf,sizeof(buf),"%ld",
         static_cast<long int>(derived_scalar_meshvalue_data[it].Size()));
-      string_array.push_back(String(buf));
-      desc += String("\n");
+      string_array.push_back(std::string(buf));
+      desc += std::string("\n");
       desc += Nb_MergeList(string_array);
     }
   }
@@ -597,8 +601,8 @@ void Oxs_SimState::SaveState(const char* filename,
       string_array.push_back(it);
       Oc_Snprintf(buf,sizeof(buf),"%ld",
         static_cast<long int>(derived_threevector_meshvalue_data[it].Size()));
-      string_array.push_back(String(buf));
-      desc += String("\n");
+      string_array.push_back(std::string(buf));
+      desc += std::string("\n");
       desc += Nb_MergeList(string_array);
     }
   }
@@ -616,27 +620,27 @@ void Oxs_SimState::SaveState(const char* filename,
       string_array.push_back(it);
       Oc_Snprintf(buf,sizeof(buf),"%.17g",
                   static_cast<double>(auxiliary_data[it]));
-      string_array.push_back(String(buf));
-      desc += String("\n");
+      string_array.push_back(std::string(buf));
+      desc += std::string("\n");
       desc += Nb_MergeList(string_array);
     }
   }
 
-  vector<String> valuelabels;
-  valuelabels.push_back(String("m_x"));
-  valuelabels.push_back(String("m_y"));
-  valuelabels.push_back(String("m_z"));
+  std::vector<std::string> valuelabels;
+  valuelabels.push_back(std::string("m_x"));
+  valuelabels.push_back(std::string("m_y"));
+  valuelabels.push_back(std::string("m_z"));
 
-  vector<String> valueunits;
-  valueunits.push_back(String(""));
-  valueunits.push_back(String(""));
-  valueunits.push_back(String(""));
+  std::vector<std::string> valueunits;
+  valueunits.push_back(std::string(""));
+  valueunits.push_back(std::string(""));
+  valueunits.push_back(std::string(""));
 
   const int fsync = 1; // Flush data all the way to disk
   Oxs_MeshValueOutputField<ThreeVector>
     (filename,1,title,desc.c_str(),valuelabels,valueunits,
-     mesh->NaturalType(),vf_obin8,NULL,mesh,&spin,vf_ovf_latest,
-     fsync);
+     mesh->NaturalType(),Vf_OvfDataStyle::vf_obin8,NULL,
+     mesh,&spin,vf_ovf_latest,fsync);
 }
 
 void Oxs_SimState::RestoreState
@@ -645,47 +649,59 @@ void Oxs_SimState::RestoreState
  // TODO: Include Ms_reference import. Until then, just use import_Ms
  const Oxs_MeshValue<OC_REAL8m>* import_Ms,
  const Oxs_Director* director,
- String& export_MIF_info)
+ std::string& export_MIF_info)
 { // Fill state from channel
   if(import_mesh==nullptr || import_Ms==nullptr) {
-    String msg=String("NULL pointer input as parameter to"
+    std::string msg=std::string("NULL pointer input as parameter to"
 		      " Oxs_SimState::RestoreState.");
     OXS_THROW(Oxs_BadParameter,msg);
   }
   mesh = import_mesh;
   // Import (copy) initial_Ms into *this and set up related values.
-  // Create a copy of import_Ms and set shared ownership
+  // Create a copy of import_Ms and set shared ownership.
+  // Note: std::make_unique introduced with C++14.
   // TODO: Add separate reference_Ms import support
-  std::unique_ptr< Oxs_MeshValue<OC_REAL8m> >
-    import_Ms_copy(new Oxs_MeshValue<OC_REAL8m>(*import_Ms)); // Mimic
-                 /// std::make_unique, which is introduced with C++14.
+  std::unique_ptr< Oxs_MeshValue<OC_REAL8m> > import_Ms_copy
+    = std::make_unique< Oxs_MeshValue<OC_REAL8m> >(*import_Ms);
   MsSetup(std::move(import_Ms_copy)); // Note move semantics
   reference_Ms = Ms;  // Share
 
 
   // Create and load Vf_Mesh object with file data
-  Vf_FileInput* vffi=Vf_FileInput::NewReader(filename);
-  if(vffi==NULL) {
-    String msg=String("Error detected inside Oxs_SimState::RestoreState; ");
-    msg += String("Error reading input file ");
-    msg += String(filename);
-    OXS_THROW(Oxs_BadParameter,msg);
-  }
-  Vf_Mesh* file_mesh = vffi->NewMesh();
-  delete vffi;
-  if(file_mesh==NULL) {
-    String msg=String("Error detected inside Oxs_SimState::RestoreState; ");
-    msg += String("Unable to create Vf_Mesh object on input file ");
-    msg += String(filename);
+  std::unique_ptr< Vf_Mesh<OC_REAL8> > file_mesh;
+  {
+    std::unique_ptr<Vf_FileInput> vffi;
+    try {
+      vffi = std::unique_ptr<Vf_FileInput>(Vf_FileInput::NewReader(filename));
+    } catch(...) {
+      vffi = nullptr;
+    }
+    if(vffi==nullptr) {
+      std::string msg=std::string("Error detected inside Oxs_SimState::RestoreState; ");
+      msg += std::string("Error reading input file ");
+      msg += std::string(filename);
+      OXS_THROW(Oxs_BadParameter,msg);
+    }
+    try {
+      file_mesh.reset(vffi->NewMesh());
+    } catch(...) {
+      file_mesh.reset();
+    }
+  } // delete vffi;
+
+  if(file_mesh==nullptr) {
+    std::string msg=std::string("Error detected inside Oxs_SimState::RestoreState; ");
+    msg += std::string("Unable to create Vf_Mesh object on input file ");
+    msg += std::string(filename);
     OXS_THROW(Oxs_BadResourceAlloc,msg);
   }
 
   if(file_mesh->GetSize()!=mesh->Size()) {
-    String msg=String("Error detected during Oxs_SimState::RestoreState; ");
-    msg += String("simulation state mesh size different"
+    std::string msg=std::string("Error detected during Oxs_SimState::RestoreState; ");
+    msg += std::string("simulation state mesh size different"
 		  " from mesh size in input file ");
-    msg += String(filename);
-    delete file_mesh;
+    msg += std::string(filename);
+    file_mesh.reset(); // delete (safety)
     OXS_THROW(Oxs_BadParameter,msg);
   }
 
@@ -697,7 +713,7 @@ void Oxs_SimState::RestoreState
     mesh->Center(i,location);
     Nb_Vec3<OC_REAL8> pos(location.x,location.y,location.z);
     Nb_LocatedVector<OC_REAL8> lv;
-    file_mesh->FindPreciseClosest(pos,lv);
+    file_mesh->FindClosest(pos,lv);
     ThreeVector value(lv.value.x,lv.value.y,lv.value.z);
     OC_REAL8m magerr = value.MagSq()-1.0;
     if(fabs(magerr)>8*OC_REAL8_EPSILON) {
@@ -712,101 +728,133 @@ void Oxs_SimState::RestoreState
     spin[i] = value;
   }
 
-  // Fill MIF info export and numeric portions of state.  Note that
-  // this code depends sensitively on the order and number of fixed
-  // state variables (iteration_count, etc.) as written by SaveState().
-  // We could make this more robust, but be careful about label name
-  // conflicts with the DerivedData names.
-  Nb_SplitList desc;
-  desc.Split(file_mesh->GetDescription());
-  if(desc.Count()<24) {
-      String msg=String("Error detected during Oxs_SimState::RestoreState; ");
-      msg += String("Description array has too few elements"
-		    " in input file ");
-      msg += String(filename);
+  // Fill MIF info export and numeric portions of state.
+  // Here file_mesh->GetDescription() returns the Desc: content
+  // as a newline separated const char*;
+  std::string desc = file_mesh->GetDescription();
+  file_mesh.reset(); // delete
+
+  size_t substart = 0;
+  size_t substop = 0;
+  std::vector< std::string > desc_records;
+  while((substop = desc.find('\n',substart)) != std::string::npos) {
+    desc_records.push_back(desc.substr(substart,substop-substart));
+    substart = substop + 1;
+  }
+  desc_records.push_back(desc.substr(substart));  // Last Desc: record
+
+  // Standard records
+  std::string mif_filename,mif_params;
+  std::vector< std::string > restart_labels {
+    "MIF_file", "MIF_crc", "MIF_params", "iteration_count",
+    "stage_number", "stage_iteration_count", "stage_start_time",
+    "stage_elapsed_time", "last_timestep", "step_done",
+    "stage_done", "run_done"
+  };
+
+  std::map<std::string, std::string> restart_map;
+
+  for(auto label : restart_labels) {
+    std::smatch match;
+    std::regex rexp("^\\s*" + label + "\\s+(.*)");
+    auto recptr = std::find_if(desc_records.begin(),desc_records.end(),
+                               [&match,&rexp](const std::string& record) {
+                                 return std::regex_search(record,match,
+                                                          rexp);
+                               });
+    if(recptr == desc_records.end()) {
+      std::string msg="Missing restart record \"" + label
+        + "\" in input file " + std::string(filename);
       OXS_THROW(Oxs_BadParameter,msg);
+    } else {
+      // Trim surrounding braces, if any
+      std::string value = match[1];
+      if(std::regex_search(value,match,std::regex("^[{]([^}]*)[}]$"))) {
+        value = match[1];
+      }
+      restart_map.insert({label, value});
+      desc_records.erase(recptr);
+    }
   }
-  int errcount=0;
-  String mif_filename,mif_params;
+
   OC_UINT4m mif_crc = 0;
-  if(strcmp("MIF_file",desc[0])!=0) ++errcount;
-  else mif_filename = String(desc[1]);
-  if(strcmp("MIF_crc",desc[2])!=0) ++errcount;
-  else mif_crc = static_cast<OC_UINT4m>(strtoul(desc[3],NULL,0));
-  if(strcmp("MIF_params",desc[4])!=0) ++errcount;
-  else mif_params = String(desc[5]);
-  if(strcmp("iteration_count",desc[6])!=0) ++errcount;
-  else iteration_count = static_cast<OC_UINT4m>(atoi(desc[7]));
-  if(strcmp("stage_number",desc[8])!=0) ++errcount;
-  else  stage_number = static_cast<OC_UINT4m>(atoi(desc[9]));
-  if(strcmp("stage_iteration_count",desc[10])!=0) ++errcount;
-  else  stage_iteration_count = static_cast<OC_UINT4m>(atoi(desc[11]));
-  if(strcmp("stage_start_time",desc[12])!=0) ++errcount;
-  else  stage_start_time = Nb_Atof(desc[13]);
-  if(strcmp("stage_elapsed_time",desc[14])!=0) ++errcount;
-  else  stage_elapsed_time = Nb_Atof(desc[15]);
-  if(strcmp("last_timestep",desc[16])!=0) ++errcount;
-  else  last_timestep = Nb_Atof(desc[17]);
-  if(strcmp("step_done",desc[18])!=0) ++errcount;
-  else  step_done
-	  = static_cast<Oxs_SimState::SimStateStatus>(atoi(desc[19]));
-  if(strcmp("stage_done",desc[20])!=0) ++errcount;
-  else  stage_done
-	  = static_cast<Oxs_SimState::SimStateStatus>(atoi(desc[21]));
-  if(strcmp("run_done",desc[22])!=0) ++errcount;
-  else  run_done
-	  = static_cast<Oxs_SimState::SimStateStatus>(atoi(desc[23]));
-  if(errcount>0) {
-      String msg=String("Error detected during Oxs_SimState::RestoreState;");
-      msg += String(" Bad header in restart file ");
-      msg += String(filename);
-      OXS_THROW(Oxs_BadData,msg);
+  try {
+    mif_filename = restart_map["MIF_file"];
+    mif_crc = std::stoul(restart_map["MIF_crc"]);
+    mif_params = restart_map["MIF_params"];
+    iteration_count = std::stoul(restart_map["iteration_count"]);
+    stage_number = std::stoul(restart_map["stage_number"]);
+    stage_iteration_count = std::stoul(restart_map["stage_iteration_count"]);
+    stage_start_time = std::stod(restart_map["stage_start_time"]);
+    stage_elapsed_time = std::stod(restart_map["stage_elapsed_time"]);
+    last_timestep = std::stod(restart_map["last_timestep"]);
+    step_done  = static_cast<Oxs_SimState::SimStateStatus>
+      (std::stoi(restart_map["step_done"]));
+    stage_done = static_cast<Oxs_SimState::SimStateStatus>
+      (std::stoi(restart_map["stage_done"]));
+    run_done   = static_cast<Oxs_SimState::SimStateStatus>
+      (std::stoi(restart_map["run_done"]));
+  } catch(...) {
+    std::string msg="State data conversion error in restart file "
+      + std::string(filename);
+    OXS_THROW(Oxs_BadParameter,msg);
   }
+
+  // Derived and Auxiliary records
+  // Note 1: Derived scalar and threevector array data are not saved in
+  //         the restart file, but a record with key DRV_SMV or
+  //         DRV_TVMV, resp., is written recording the array size. These
+  //         records are simply ignored at present.
+  // Note 2: PBC meshes drop a "Periodic boundary [x/y/z] record in the
+  //         restart file. This too is ignored.
+  // Note 3: AFAICT all DRV/AUX labels are wrapped in curly braces, but
+  //         as a separate "_simple" match is also performed to handle
+  //         the case where the label has no embedded spaces and no
+  //         braces.
+  std::regex drv_rexp("^\\s*DRV\\s+[{]([^}]*)[}]\\s+([-+e0-9.]+)\\s*$");
+  std::regex drv_rexp_simple("^\\s*DRV\\s+(\\S+)\\s+([-+e0-9.]+)\\s*$");
+  std::regex aux_rexp("^\\s*AUX\\s+[{]([^}]*)[}]\\s+([-+e0-9.]+)\\s*$");
+  std::regex aux_rexp_simple("^\\s*AUX\\s+(\\S+)\\s+([-+e0-9.]+)\\s*$");
 
   ClearDerivedData();
   ClearAuxData();
-  for(int pair_index=24;pair_index<desc.Count();pair_index+=2) {
-    OC_BOOL error;
-    enum DataType { DT_DERIVED, DT_AUXILIARY } dt;
-    if(strcmp("DRV",desc[pair_index])) {
-      dt = DT_DERIVED;
-      ++pair_index; // Skip over type descriptor
-    } else if(strcmp("AUX",desc[pair_index])) {
-      dt = DT_AUXILIARY;
-      ++pair_index; // Skip over type descriptor
-    } else { // Old style (no type descriptor)
-      dt = DT_DERIVED;
-    }
-    if(pair_index+1 >= desc.Count()) {
-      String msg=String("Error detected during Oxs_SimState::RestoreState; ");
-      msg += String("Description array has improper structure"
-		    " in input file ");
-      msg += String(filename);
-      OXS_THROW(Oxs_BadParameter,msg);
-    }
-    double val = Nb_Atof(desc[pair_index+1],error);
-    if(error) {
-      String msg=String("Error detected during Oxs_SimState::RestoreState; ");
-      msg += String("Description array has non-numeric value"
-		    " in input file ");
-      msg += String(filename);
-      delete file_mesh;
-      OXS_THROW(Oxs_BadParameter,msg);
-    }
-    if(dt == DT_AUXILIARY) {
-      AddAuxData(desc[pair_index],val);
-    } else {
-      if(!AddDerivedData(desc[pair_index],val)) {
-        String msg=String("Error detected during Oxs_SimState::RestoreState; ");
-        msg += String("AddDerivedData() error, repeated name?"
-                      " In input file ");
-        msg += String(filename);
-        delete file_mesh;
+  for(auto record : desc_records) {
+    std::smatch match;
+    if(std::regex_search(record,match,drv_rexp)
+       || std::regex_search(record,match,drv_rexp_simple)) {
+      double val = -42.4242;
+      try {
+        val = std::stod(match[2]);
+      } catch(...) {
+        std::string msg
+          = "Restart file derived data conversion failure in record "
+          + record + " reading restart file " + std::string(filename);
         OXS_THROW(Oxs_BadParameter,msg);
       }
+      if(!AddDerivedData(match[1],val)) {
+        std::string msg
+          = std::string("Error detected during Oxs_SimState::RestoreState; ");
+        msg += std::string("AddDerivedData() error, repeated name?"
+                      " In input file ");
+        msg += std::string(filename);
+        OXS_THROW(Oxs_BadParameter,msg);
+      }
+    } else if(std::regex_search(record,match,aux_rexp)
+              || std::regex_search(record,match,aux_rexp_simple)) {
+      double val = -42.42;
+      try {
+        val = std::stod(match[2]);
+      } catch(...) {
+        std::string msg
+          = "Restart file auxiliary data conversion failure in record "
+          + record + " reading restart file " + std::string(filename);
+        OXS_THROW(Oxs_BadParameter,msg);
+      }
+      AddAuxData(match[1],val);
+    } else {
+      // std::cout << "Ignoring Desc record: " << record << std::endl;
     }
   }
-  delete file_mesh;
 
   // Check that current problem matches restored problem.
   if(director->CheckRestartCrc() && director->GetMifCrc()!=mif_crc) {
@@ -820,9 +868,10 @@ void Oxs_SimState::RestoreState
 		filename);
     OXS_THROW(Oxs_BadUserInput,buf);
   }
-  if(!mif_params.empty() && !director->CheckMifParameters(mif_params)) {
+  if(director->CheckRestartCrc()
+     && !director->CheckMifParameters(mif_params)) {
     char buf[4096];
-    String current_params = director->GetMifParameters();
+    std::string current_params = director->GetMifParameters();
     Oc_Snprintf(buf,sizeof(buf),
 		"Error detected during Oxs_SimState::RestoreState;"
 		" Parameters of current problem (%.1024s) don't match"
@@ -835,37 +884,37 @@ void Oxs_SimState::RestoreState
 }
 
 #ifndef NDEBUG
-String
+std::string
 Oxs_SimState::DumpStateOverview() const
 {
-    String buf;
-    buf += String("*** State ")
-      + Oc_MakeString(Id()) + String(" overview *************************");
-    buf += String("\n Previous state: ") + Oc_MakeString(previous_state_id);
-    buf += String("\n Stage number: ") + Oc_MakeString(stage_number);
-    buf += String("\n Iteration count: ") + Oc_MakeString(iteration_count);
-    buf += String("\n Status step: ") + StatusToString(step_done) +
-           String(", stage: ") + StatusToString(step_done) +
-           String(", run: ") + StatusToString(run_done);
-    buf += String("\n Scalar derived values---");
+    std::string buf;
+    buf += std::string("*** State ")
+      + Oc_MakeString(Id()) + std::string(" overview *************************");
+    buf += std::string("\n Previous state: ") + Oc_MakeString(previous_state_id);
+    buf += std::string("\n Stage number: ") + Oc_MakeString(stage_number);
+    buf += std::string("\n Iteration count: ") + Oc_MakeString(iteration_count);
+    buf += std::string("\n Status step: ") + StatusToString(step_done) +
+           std::string(", stage: ") + StatusToString(step_done) +
+           std::string(", run: ") + StatusToString(run_done);
+    buf += std::string("\n Scalar derived values---");
     for(const auto& cit : derived_data) {
-      buf += String("\n  ") + cit.first
-        + String(" : ") + Oc_MakeString(cit.second);
+      buf += std::string("\n  ") + cit.first
+        + std::string(" : ") + Oc_MakeString(cit.second);
     }
-    buf += String("\n Scalar field derived values---");
+    buf += std::string("\n Scalar field derived values---");
     for(const auto& cit : derived_scalar_meshvalue_data) {
-      buf += String("\n  ") + cit.first
-        + String(" : @") + Oc_MakeString(cit.second.GetArrayBlock());
+      buf += std::string("\n  ") + cit.first
+        + std::string(" : @") + Oc_MakeString(cit.second.GetArrayBlock());
     }
-    buf += String("\n ThreeVector field derived values---");
+    buf += std::string("\n ThreeVector field derived values---");
     for(const auto& cit : derived_threevector_meshvalue_data) {
-      buf += String("\n  ") + cit.first
-        + String(" : @") + Oc_MakeString(cit.second.GetArrayBlock());
+      buf += std::string("\n  ") + cit.first
+        + std::string(" : @") + Oc_MakeString(cit.second.GetArrayBlock());
     }
-    buf += String("\n Auxiliary scalar values---");
+    buf += std::string("\n Auxiliary scalar values---");
     for(const auto& cit : auxiliary_data) {
-      buf += String("\n  ") + cit.first
-        + String(" : ") + Oc_MakeString(cit.second);
+      buf += std::string("\n  ") + cit.first
+        + std::string(" : ") + Oc_MakeString(cit.second);
     }
     return buf;
   }

@@ -17,8 +17,6 @@
 #include "imagescalarfield.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ImageScalarField);
 
@@ -50,7 +48,7 @@ Oxs_ImageScalarField::Oxs_ImageScalarField(
       throw Oxs_ExtError(this,"Can't determine scaling and/or offset;"
 			   " Please specify atlas or x/y/zrange.");
     }
-    vector<OC_REAL8m> xrange,yrange,zrange;
+    std::vector<OC_REAL8m> xrange,yrange,zrange;
     GetRealVectorInitValue("xrange",2,xrange);
     GetRealVectorInitValue("yrange",2,yrange);
     GetRealVectorInitValue("zrange",2,zrange);
@@ -62,18 +60,18 @@ Oxs_ImageScalarField::Oxs_ImageScalarField(
   }
 
   // Viewplane
-  String viewstr = GetStringInitValue("viewplane","xy");
+  std::string viewstr = GetStringInitValue("viewplane","xy");
   if(viewstr.compare("xy")==0)      view = xy;
   else if(viewstr.compare("zx")==0) view = zx;
   else if(viewstr.compare("yz")==0) view = yz;
   else {
-    String msg = String("Invalid viewplane init string: ")
-      + viewstr + String("; should be one of xy, zx or yz.");
+    std::string msg = std::string("Invalid viewplane init string: ")
+      + viewstr + std::string("; should be one of xy, zx or yz.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
   // Input file
-  String image_filename = GetStringInitValue("image");
+  std::string image_filename = GetStringInitValue("image");
   OC_BOOL invert = GetIntInitValue("invert",0);
 
   // Value scaling and offset
@@ -84,7 +82,7 @@ Oxs_ImageScalarField::Oxs_ImageScalarField(
   OC_REAL8m offset = GetRealInitValue("offset",0.0);
 
   // Exterior handling
-  String exthandling = GetStringInitValue("exterior","error");
+  std::string exthandling = GetStringInitValue("exterior","error");
   if(exthandling.compare("error")==0) {
     exterior = EXTERIOR_ERROR;
   } else if(exthandling.compare("boundary")==0) {
@@ -93,9 +91,9 @@ Oxs_ImageScalarField::Oxs_ImageScalarField(
     OC_BOOL errcheck;
     default_value = Nb_Atof(exthandling.c_str(),errcheck);
     if(errcheck) {
-      String msg = String("Invalid exterior init string: \"")
+      std::string msg = std::string("Invalid exterior init string: \"")
         + exthandling
-	+ String("\"; should be error, boundary, or a floating point value.");
+	+ std::string("\"; should be error, boundary, or a floating point value.");
       throw Oxs_ExtError(this,msg.c_str());
     }
     exterior = EXTERIOR_DEFAULT;
@@ -112,14 +110,14 @@ Oxs_ImageScalarField::Oxs_ImageScalarField(
   image_height = image.Height();
   OC_INT4m maxvalue = image.MaxValue();
   if(maxvalue<1) {
-    String msg = String("Invalid image file: \"")
-      + image_filename + String("\"");
+    std::string msg = std::string("Invalid image file: \"")
+      + image_filename + std::string("\"");
     throw Oxs_ExtError(this,msg);
   }
   OC_REAL8m scaling = 1.0/(3.0*static_cast<OC_REAL8m>(maxvalue));
   if(image_width<1 || image_height<1) {
-    String msg = String("Input image file ")
-      + String(image_filename) + String(" is an empty image");
+    std::string msg = std::string("Input image file ")
+      + std::string(image_filename) + std::string(" is an empty image");
     throw Oxs_ExtError(this,msg.c_str());
   }
   for(OC_INT4m i=0;i<image_height;++i) {

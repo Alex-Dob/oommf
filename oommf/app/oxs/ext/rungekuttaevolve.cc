@@ -18,8 +18,6 @@
 
 #include "oxsthread.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_RungeKuttaEvolve);
 
@@ -102,7 +100,7 @@ void RealDiff(const char* label,const Oxs_MeshValue<OC_REAL8m>& arr) {
 
 
 template <typename DMDT>
-void Oxs_RungeKuttaEvolve::AssignFuncPtrs(String rk_method)
+void Oxs_RungeKuttaEvolve::AssignFuncPtrs(std::string rk_method)
 {
   Oxs_ToLower(rk_method); // Do case insensitive match
   if(rk_method.compare("rk2")==0) {
@@ -209,8 +207,8 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
           "Zhang and Baryakhtar damping cannot be simultaneously enabled.");
   }
   dmdt_style = DMDT_STANDARD;
-  String dmdt_style_string("standard LLG damping");
-  /// String used in constructor error reports.
+  std::string dmdt_style_string("standard LLG damping");
+  /// std::string used in constructor error reports.
   if(HasInitValue("zhang_damping")) {
     OXS_GET_INIT_EXT_OBJECT("zhang_damping",Oxs_ScalarField,zhang_damping_init);
     dmdt_style = DMDT_ZHANG;
@@ -260,7 +258,7 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
   }
 
   stage_init_step_control = SISC_AUTO;  // Safety
-  String stage_start = GetStringInitValue("stage_start","auto");
+  std::string stage_start = GetStringInitValue("stage_start","auto");
   Oxs_ToLower(stage_start);
   if(stage_start.compare("start_conditions")==0) {
     stage_init_step_control = SISC_START_COND;
@@ -275,7 +273,7 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
                          " start_conditions, continuous, or auto.");
   }
 
-  String method = GetStringInitValue("method","rkf54");
+  std::string method = GetStringInitValue("method","rkf54");
 
   // Set up rkstep_ptr and calculate_dm_dt_ptr
   switch(dmdt_style) {
@@ -426,10 +424,10 @@ void Oxs_RungeKuttaEvolve::UpdateMeshArrays(const Oxs_Mesh* mesh)
     const Oxs_RectangularMesh* rmesh
       = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
     if(rmesh==NULL) {
-      String msg=String("Zhang and Baryakhtar damping code requires a standard"
+      std::string msg=std::string("Zhang and Baryakhtar damping code requires a standard"
                         " rectangular mesh, but mesh object ")
-        + String(mesh->InstanceName())
-        + String(" is not a rectangular mesh.");
+        + std::string(mesh->InstanceName())
+        + std::string(" is not a rectangular mesh.");
       throw Oxs_ExtError(this,msg);
     }
     mesh_ispan = rmesh->DimX();
@@ -626,7 +624,6 @@ void Oxs_RungeKuttaEvolve::Calculate_dm_dt
          "Oxs_RungeKuttaEvolve::Calculate_dm_dt:"
                          " Programming error; ave M cache not properly set.");
     }
-
     const OC_INDEX meshsize = state_.mesh->Size();
     OC_REAL8m slop = 4*OC_REAL8m_EPSILON*state_.max_absMs*sqrt(meshsize);
     if(fabs(ave_M.x-mx) > slop || fabs(ave_M.y-my) > slop
@@ -651,12 +648,38 @@ void Oxs_RungeKuttaEvolve::Calculate_dm_dt
   if(!state_.AddDerivedData(DataName("dMx/dt"),ave_dM_dt.x) ||
      !state_.AddDerivedData(DataName("dMy/dt"),ave_dM_dt.y) ||
      !state_.AddDerivedData(DataName("dMz/dt"),ave_dM_dt.z)) {
+    // Cache already set.  Check that values agree
+    OC_REAL8m dmx=0.0, dmy=0.0, dmz=0.0; // Dummy inits to pacify compilers
+    if(!state_.GetDerivedData(DataName("dMx/dt"),dmx) ||
+       !state_.GetDerivedData(DataName("dMy/dt"),dmy) ||
+       !state_.GetDerivedData(DataName("dMz/dt"),dmz)) {
       throw Oxs_ExtError(this,
-         "Oxs_RungeKuttaEvolve::Calculate_dm_dt:"
-         " Programming error; ave dM/dt cache already set.");
+                         "Oxs_RungeKuttaEvolve::Calculate_dm_dt:"
+                         " Programming error; ave dM/dt cache not properly set.");
     }
+    const OC_INDEX meshsize = state_.mesh->Size();
+    OC_REAL8m slop = 4*OC_REAL8m_EPSILON*state_.max_absMs*sqrt(meshsize);
+    if(fabs(ave_dM_dt.x-dmx) > slop || fabs(ave_dM_dt.y-dmy) > slop
+       || fabs(ave_dM_dt.z-dmz) > slop) {
+      char msg[1000];
+      snprintf(msg,sizeof(msg),
+               "Oxs_RungeKuttaEvolve::Calculate_dm_dt:"
+               " Programming error; Inconsistent ave dM/dt cache values:\n"
+               " ave_M=(%25.16e,%25.16e,%25.16e)\n"
+               "     m=(%25.16e,%25.16e,%25.16e)\n",
+               ave_dM_dt.x,ave_dM_dt.y,ave_dM_dt.z,
+               dmx,dmy,dmz);
+      throw Oxs_ExtError(this,msg);
+      // NB: If USE_XPFLOATDUALACCUM is set, then failure here might
+      // trace back to floating point non-associativity issues in
+      //   void Nb_XpfloatDualAccum(Nb_Xpfloat&,Nb_Xpfloat&,__m128d)
+      // or
+      //   void Nb_Xpfloat::Accum(NB_XPFLOAT_TYPE y)
+      // in file oommf/pkg/nb/xpfloat.h.
+    }
+  }
 #endif // DO_MdM_SUM
-    return;
+  return;
 }
 
 void Oxs_RungeKuttaEvolve::CheckCache(const Oxs_SimState& cstate)
@@ -757,11 +780,11 @@ Oxs_RungeKuttaEvolve::AdjustState
   for(int i=1;i<number_of_threads;++i) {
     thread_sumM[0] += thread_sumM[i];
   }
-  new_state.AddAuxData(String(InstanceName()) + String("Mx"),
+  new_state.AddAuxData(std::string(InstanceName()) + std::string("Mx"),
      thread_sumM[0].x/static_cast<OC_REAL8m>(new_spin.Size()));
-  new_state.AddAuxData(String(InstanceName()) + String("My"),
+  new_state.AddAuxData(std::string(InstanceName()) + std::string("My"),
      thread_sumM[0].y/static_cast<OC_REAL8m>(new_spin.Size()));
-  new_state.AddAuxData(String(InstanceName()) + String("Mz"),
+  new_state.AddAuxData(std::string(InstanceName()) + std::string("Mz"),
      thread_sumM[0].z/static_cast<OC_REAL8m>(new_spin.Size()));
 #else // !DO_M_SUM (original code)
   Oxs_RunThreaded<ThreeVector,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >

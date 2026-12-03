@@ -33,3 +33,12 @@ Generic process for updating patch files for contributed packages:
    pimake and double-check the build.
 
 -mjd, 26-Jan-2021
+
+---
+
+Supplemental patches not intended for automatic application by oxspkg
+can be stored in contrib/extra_patches/. See README in that directory
+for information on that content.
+
+-mjd, 22-Sep-2026
+---

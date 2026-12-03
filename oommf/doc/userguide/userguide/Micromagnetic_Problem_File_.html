@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Micromagnetic Problem File Source: FileSource</TITLE>
 <META NAME="description" CONTENT="Micromagnetic Problem File Source: FileSource">
@@ -9,76 +9,78 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="2D_Micromagnetic_Solver.html">
 <LINK REL="previous" HREF="Micromagnetic_Problem_Edito.html">
-<LINK REL="up" HREF="userguide.html">
 <LINK REL="next" HREF="2D_Micromagnetic_Solver.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html662"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html658"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html652"
-  HREF="Micromagnetic_Problem_Edito.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html660"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Micromagnetic_Problem_Edito.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html302"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html663"
-  HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
-<B> Up:</B> <A NAME="tex2html659"
-  HREF="userguide.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html653"
-  HREF="Micromagnetic_Problem_Edito.html">Micromagnetic Problem Editor: mmProbEd</A>
+<B> Next:</B> <A
+ HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="Micromagnetic_Problem_Edito.html">Micromagnetic Problem Editor: mmProbEd</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001000000000000000000"></A><A NAME="sec:filesource"></A><A NAME="12452"></A>
+<H1><A ID="SECTION101000000000000000000"></A><A ID="sec:filesource"></A><A ID="13097"></A>
 <BR>
 Micromagnetic Problem File Source: FileSource
 </H1>
 
 <P>
-<DIV ALIGN="CENTER">
-<IMG ALT="FileSource Screen Shot" SRC="../giffiles/filesource-ss.gif">
+<DIV class="CENTER">
+<IMG ALT="FileSource Screen Shot" SRC="images/filesource-ss.png">
 
 </DIV>
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Overview</B></FONT>
+<SPAN CLASS="XLARGE"><B>Overview</B></SPAN>
 <BR>
-The application <B>FileSource</B> provides the same service as
-<A HREF="Micromagnetic_Problem_Edito.html#sec:mmprobed"><B>mmProbEd</B></A><A NAME="12463"></A>, supplying
-MIF&nbsp;1.x<A NAME="12464"></A> problem descriptions to running <B>mmSolve2D</B>
+The application <SPAN  CLASS="textbf">FileSource</SPAN> provides the same service as
+<A HREF="Micromagnetic_Problem_Edito.html#sec:mmprobed"><SPAN  CLASS="textbf">mmProbEd</SPAN></A><A ID="13108"></A>, supplying
+MIF&nbsp;1.x<A ID="13109"></A> problem descriptions to running <SPAN  CLASS="textbf">mmSolve2D</SPAN>
 micromagnetic solvers.  As the MIF specification evolves,
-<B>mmProbEd</B> may lag behind.  There may be new fields in the MIF specification that <B>mmProbEd</B> is not capable of editing, or which
-<B>mmProbEd</B> may not pass on to solvers after loading them in from a
+<SPAN  CLASS="textbf">mmProbEd</SPAN> may lag behind.  There may be new fields in the MIF specification that <SPAN  CLASS="textbf">mmProbEd</SPAN> is not capable of editing, or which
+<SPAN  CLASS="textbf">mmProbEd</SPAN> may not pass on to solvers after loading them in from a
 file.  To make use of such fields, a MIF file may need to be edited
-``by hand'' using a general purpose text editor.  <B>FileSource</B> may
+&ldquo;by hand&rdquo; using a general purpose text editor.  <SPAN  CLASS="textbf">FileSource</SPAN> may
 then be used to supply the MIF problem description contained in a file
 to a solver without danger of corrupting its contents.
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Launching</B></FONT>
-<BR><B>FileSource</B> must be launched from the command line. You may specify
+<SPAN CLASS="XLARGE"><B>Launching</B></SPAN>
+<BR><SPAN  CLASS="textbf">FileSource</SPAN> must be launched from the command line. You may specify
 on the command line the MIF problem description file it should serve
 to client applications.  The command line is
 <PRE>
@@ -86,18 +88,18 @@ tclsh oommf.tcl FileSource [standard options] [filename]
 </PRE>
 
 <P>
-Although <B>FileSource</B> does not appear on the list of
-<FONT COLOR="#800000"><B>Programs</B></FONT> that <B>mmLaunch</B> offers to launch, running copies do
-appear on the list of <FONT COLOR="#800000"><B>Threads</B></FONT> since they do provide a service
-registered with the account service directory.
+Although <SPAN  CLASS="textbf">FileSource</SPAN> does not appear on the list of
+<SPAN ID="hue13159"><SPAN  CLASS="textbf">Programs</SPAN></SPAN> that <SPAN  CLASS="textbf">mmLaunch</SPAN> offers to launch, running copies do
+appear on the list of <SPAN ID="hue13164"><SPAN  CLASS="textbf">Running Applications</SPAN></SPAN> since they do provide
+a service registered with the account service directory.
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Inputs</B></FONT>
-<BR><B>FileSource</B> takes its MIF problem description from the file named
+<SPAN CLASS="XLARGE"><B>Inputs</B></SPAN>
+<BR><SPAN  CLASS="textbf">FileSource</SPAN> takes its MIF problem description from the file named
 on the command line, or from a file selected through the
-<FONT COLOR="#800000"><B>File|Open</B></FONT> dialog box.  No checking of the file contents
+<SPAN ID="hue13171"><SPAN  CLASS="textbf">File|Open</SPAN></SPAN> dialog box.  No checking of the file contents
 against the MIF specification is performed.  The file contents are
 passed uncritically to any client application requesting a problem
 description.  Those client applications should raise errors when
@@ -106,46 +108,47 @@ presented with invalid problem descriptions.
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Outputs</B></FONT>
+<SPAN CLASS="XLARGE"><B>Outputs</B></SPAN>
 <BR>
-Each instance of <B>FileSource</B> provides the contents of exactly one
-file at a time.  The file name is displayed in the <B>FileSource</B>
-window to help the user associate each instance of <B>FileSource</B> with
-the data file it provides.  Each instance of <B>FileSource</B> accepts
+Each instance of <SPAN  CLASS="textbf">FileSource</SPAN> provides the contents of exactly one
+file at a time.  The file name is displayed in the <SPAN  CLASS="textbf">FileSource</SPAN>
+window to help the user associate each instance of <SPAN  CLASS="textbf">FileSource</SPAN> with
+the data file it provides.  Each instance of <SPAN  CLASS="textbf">FileSource</SPAN> accepts
 and services requests from client applications (typically solvers) for
 the contents of the file it exports.
 
 <P>
 The contents of the file are read at the time of the client request, so
 if the contents of a file change between the time of the
-<B>FileSource</B> file selection and the arrival of a request from a
+<SPAN  CLASS="textbf">FileSource</SPAN> file selection and the arrival of a request from a
 client, the new contents will be served to the client application.
 
 <P>
 
 <P>
-<FONT SIZE="+2"><B>Controls</B></FONT>
+<SPAN CLASS="XLARGE"><B>Controls</B></SPAN>
 <BR>
-The menu selection <FONT COLOR="#800000"><B>File|Exit</B></FONT> terminates the 
-<B>FileSource</B> application.  The <FONT COLOR="#800000"><B>Help</B></FONT> menu provides
+The menu selection <SPAN ID="hue13184"><SPAN  CLASS="textbf">File|Exit</SPAN></SPAN> terminates the 
+<SPAN  CLASS="textbf">FileSource</SPAN> application.  The <SPAN ID="hue13189"><SPAN  CLASS="textbf">Help</SPAN></SPAN> menu provides
 the usual help facilities.
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html662"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html658"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html652"
-  HREF="Micromagnetic_Problem_Edito.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html660"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Micromagnetic_Problem_Edito.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html302"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

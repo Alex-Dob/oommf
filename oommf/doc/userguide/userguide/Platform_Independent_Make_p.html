@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Platform-Independent Make: pimake</TITLE>
 <META NAME="description" CONTENT="Platform-Independent Make: pimake">
@@ -9,192 +9,238 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
+<LINK REL="next" HREF="Suspending_Oxs_Processes_su.html">
 <LINK REL="previous" HREF="OOMMF_Process_ID_Informatio.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
-<LINK REL="next" HREF="Problem_Specification_File_.html">
+<LINK REL="next" HREF="Suspending_Oxs_Processes_su.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1072"
-  HREF="Problem_Specification_File_.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1068"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1064"
-  HREF="OOMMF_Process_ID_Informatio.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1070"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Suspending_Oxs_Processes_su.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Process_ID_Informatio.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html411"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html1073"
-  HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
-<B> Up:</B> <A NAME="tex2html1069"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html1065"
-  HREF="OOMMF_Process_ID_Informatio.html">OOMMF and Process ID</A>
+<B> Next:</B> <A
+ HREF="Suspending_Oxs_Processes_su.html">Suspending Oxs Processes: suspend</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="OOMMF_Process_ID_Informatio.html">OOMMF and Process ID</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION0017220000000000000000"></A><A NAME="sec:pimake"></A><A NAME="19769"></A>
+<H1><A ID="SECTION1017240000000000000000"></A><A ID="sec:pimake"></A><A ID="20605"></A>
 <BR>
 Platform-Independent Make:
             pimake
 </H1>
 
 <P>
-The application <B>pimake</B><A NAME="19771"></A> is used to
+The application <SPAN  CLASS="textbf">pimake</SPAN><A ID="20607"></A> is used to
 construct OOMMF end-user executables (and optionally documentation)
 from the distributed source code. It is similar in operation to the
-Unix utility program <B>make</B><A NAME="19773"></A>, but it is
+Unix utility program <SPAN  CLASS="textbf">make</SPAN><A ID="20609"></A>, but it is
 written entirely in Tcl so that it will run anywhere Tcl is
-installed.  Like <B>make</B>, <B>pimake</B> controls the building of a
-<EM>target</EM> from other files.  Just as <B>make</B> is controlled by
-rules in files named <TT><B>Makefile</B></TT> or <TT><B>makefile</B></TT>, <B>pimake</B> is
-controlled by rules in files named <TT><B>makerules.tcl</B></TT>. <B>pimake</B>
+installed.  Like <SPAN  CLASS="textbf">make</SPAN>, <SPAN  CLASS="textbf">pimake</SPAN> controls the building of a
+<EM>target</EM> from other files.  Just as <SPAN  CLASS="textbf">make</SPAN> is controlled by
+rules in files named <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">Makefile</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makefile</SPAN></SPAN>, <SPAN  CLASS="textbf">pimake</SPAN> is
+controlled by rules in files named <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN>. <SPAN  CLASS="textbf">pimake</SPAN>
 generally operates recursively, starting in the current working
 directory and continuing downward through all subdirectories. (The chief
-exception to this is the documentation under <TT><B>oommf/doc</B></TT>;
-<B>pimake</B> build requests started in the root directory <TT><B>oommf</B></TT>
-ignore the <TT><B>oommf/doc</B></TT> subdirectory. Building the
+exception to this is the documentation under <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc</SPAN></SPAN>;
+<SPAN  CLASS="textbf">pimake</SPAN> build requests started in the root directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf</SPAN></SPAN>
+ignore the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc</SPAN></SPAN> subdirectory. Building the
 OOMMF documentation requires a working installation of
-<A NAME="tex2html31"
-  HREF="https://www.latex-project.org">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X</A>
+<A ID="tex2html31"
+  HREF="https://www.latex-project.org"><SPAN CLASS="logo,LaTeX">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X</SPAN></A>
 and either
-<A NAME="tex2html32"
-  HREF="https://www.latex2html.org">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X2<TT>HTML</TT></A>
+<A ID="tex2html32"
+  HREF="https://www.latex2html.org"><SPAN CLASS="logo,LaTeX2HTML">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X2<TT>HTML</TT></SPAN></A>
 or
-<A NAME="tex2html33"
-  HREF="http://dlmf.nist.gov/LaTeXML/">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>XML</A>, so
+<A ID="tex2html33"
+  HREF="https://dlmf.nist.gov/LaTeXML/"><SPAN CLASS="logo,LaTeX">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X</SPAN>ML</A>, so
 OOMMF distributions include pre-built versions of the full
 OOMMF documentation to relieve the end-user the burden of installing
 those tools. On the other hand, clean requests, including in particular
-<TT>maintainer-clean</TT>, will recurse into <TT><B>oommf/doc</B></TT>.) The
-OOMMF standard command line option <TT>-cwd</TT> may be used to change the
+<SPAN  CLASS="texttt">maintainer-clean</SPAN>, will recurse into <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc</SPAN></SPAN>.) The
+OOMMF standard command line option <SPAN  CLASS="texttt">-cwd</SPAN> may be used to change the
 starting directory.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>pimake</B> launch command is:
+The <SPAN  CLASS="textbf">pimake</SPAN> launch command is:
 <PRE>
-tclsh oommf.tcl pimake [standard options] \
-   [-d] [-i] [-k] [-out file] [-root] [target]
+tclsh oommf.tcl pimake [standard options] [-d] [-i] [-k] \
+   [-buildgraph] [-color request] [-depgraph] [-dry-run] \
+   [-parallel N] [-root] [-v level] [-out file] [-root] [target]
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-d</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-d</SPAN></SPAN></STRONG></DT>
 <DD>Print verbose information about dependencies.
 </DD>
-<DT><STRONG><TT><B>-i</B></TT></STRONG></DT>
-<DD>Normally an error halts operation.  When <TT>-i</TT> is specified,
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-i</SPAN></SPAN></STRONG></DT>
+<DD>Normally an error halts operation.  When <SPAN  CLASS="texttt">-i</SPAN> is specified,
   ignore errors and try to continue updating all dependencies
   of target.
 </DD>
-<DT><STRONG><TT><B>-k</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-k</SPAN></SPAN></STRONG></DT>
 <DD>Normally an error halts operation.
-  When <TT>-k</TT> is specified, and an error is encountered, stop
+  When <SPAN  CLASS="texttt">-k</SPAN> is specified, and an error is encountered, stop
   processing dependencies which depend on the error, but continue
   updating other dependencies of target.
 </DD>
-<DT><STRONG><TT><B>-out file</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-buildgraph</SPAN></SPAN></STRONG></DT>
+<DD>Prints the build graph for the requested target, i.e., all the files
+  that would be rebuilt to make the target up-to-date; does not build
+  the target.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-color request</SPAN></SPAN></STRONG></DT>
+<DD>Request compiler/linker diagnostics in color, where <SPAN  CLASS="texttt">request</SPAN>
+  is one of <SPAN  CLASS="texttt">always</SPAN>, <SPAN  CLASS="texttt">auto</SPAN>, or <SPAN  CLASS="texttt">never</SPAN>. Requires
+  compiler/linker support.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-depgraph</SPAN></SPAN></STRONG></DT>
+<DD>Prints the dependency graph for the requested target; does not build
+  the target.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-dry-run</SPAN></SPAN></STRONG></DT>
+<DD>Prints the build steps without executing them.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-parallel N</SPAN></SPAN></STRONG></DT>
+<DD>Run the build in parallel, with up to <SPAN  CLASS="texttt">N</SPAN> execution streams.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-root</SPAN></SPAN></STRONG></DT>
+<DD>Change to the OOMMF root directory. Command line options are
+  processed from left to right, so if used in conjunction with the
+  standard option <SPAN  CLASS="texttt">-cwd</SPAN>, <SPAN  CLASS="texttt">-root</SPAN> should come first.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-v level</SPAN></SPAN></STRONG></DT>
+<DD>Sets the level of informational messages reported during processing.
+  Default level is 1, with larger values producing more output.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-out file</SPAN></SPAN></STRONG></DT>
 <DD>Write informational output to named file instead of to the standard
   output.
 </DD>
-<DT><STRONG><TT><B>-root</B></TT></STRONG></DT>
-<DD>Change to the OOMMF root directory. Command line options are
-  processed from left to right, so if used in conjunction with the
-  standard option <TT>-cwd</TT>, <TT>-root</TT> should come first.
-</DD>
-<DT><STRONG><TT><B>target</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">target</SPAN></SPAN></STRONG></DT>
 <DD>The file to build.  May also be (and usually is) a symbolic
   target name.  See below for standard symbolic targets.  By default,
-  the first target in <TT><B>makerules.tcl</B></TT> is built.
+  the first target in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> is built.
 </DD>
 </DL>
 
 <P>
 There are several targets which may be used as arguments to
-<B>pimake</B> to achieve different tasks.
+<SPAN  CLASS="textbf">pimake</SPAN> to achieve different tasks.
 Each target builds in the current directory
 and all subdirectories.  The standard targets are:
 <DL>
-<DT><STRONG><TT><B>upgrade</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">upgrade</SPAN></SPAN></STRONG></DT>
 <DD>Used immediately after unpacking a distribution, it removes
 any files which were part of a previous release, but are not
-part of the unpacked distribution.
+part of the unpacked distribution. <SPAN  CLASS="textbf">WARNING:</SPAN> This target is
+currently not maintained. <SPAN  CLASS="textbf">DO NO USE.</SPAN>
 </DD>
-<DT><STRONG><TT><B>all</B></TT></STRONG></DT>
-<DD>Creates all files created by the <TT><B>configure</B></TT> target (see below).
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">all</SPAN></SPAN></STRONG></DT>
+<DD>Creates all files created by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">configure</SPAN></SPAN> target (see below).
 Compiles and links all the executables and libraries.
 Constructs all index files.
 </DD>
-<DT><STRONG><TT><B>configure</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">configure</SPAN></SPAN></STRONG></DT>
 <DD>Creates subdirectories with the same name as the platform type.
-Constructs a <TT><B>ocport.h</B></TT> file which includes C++ header information
+Constructs a <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ocport.h</SPAN></SPAN> file which includes C++ header information
 specific to the platform.
 </DD>
-<DT><STRONG><TT><B>objclean</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">objclean</SPAN></SPAN></STRONG></DT>
 <DD>Removes the intermediate object files created by the compile and
 link steps.  Leaves working executables in place.  Leaves
 OOMMF in the state of its distribution with pre-compiled
 executables.
 </DD>
-<DT><STRONG><TT><B>clean</B></TT></STRONG></DT>
-<DD>Removes the files removed by the <TT><B>objclean</B></TT> target.
-Also removes the executables and libraries created by the <TT><B>all</B></TT>
-target.  Leaves the files generated by the <TT><B>configure</B></TT> target.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">clean</SPAN></SPAN></STRONG></DT>
+<DD>Removes the files removed by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">objclean</SPAN></SPAN> target.
+Also removes the executables and libraries created by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">all</SPAN></SPAN>
+target.  Leaves the files generated by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">configure</SPAN></SPAN> target.
 </DD>
-<DT><STRONG><TT><B>distclean</B></TT></STRONG></DT>
-<DD>Removes the files removed by the <TT><B>clean</B></TT> target.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">distclean</SPAN></SPAN></STRONG></DT>
+<DD>Removes the files removed by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">clean</SPAN></SPAN> target.
 Also removes all files and directories generated by
-<TT><B>configure</B></TT> target.  Leaves only the files which
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">configure</SPAN></SPAN> target.  Leaves only the files which
 are part of the source code distribution.
 </DD>
-<DT><STRONG><TT><B>maintainer-clean</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">maintainer-clean</SPAN></SPAN></STRONG></DT>
 <DD>Remove all files which can possibly be generated from other files.  If
 run from the OOMMF root directory then all such files,
-<B>including OOMMF documentation files</B>, will be deleted.
+<SPAN  CLASS="textbf">including OOMMF documentation files</SPAN>, will be deleted.
 Rebuilding may require specialized developer tools, so use with care.
 This target is intended primarily for developers, not end-users.
 </DD>
-<DT><STRONG><TT><B>help</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">help</SPAN></SPAN></STRONG></DT>
 <DD>Print a summary of the standard targets.
 </DD>
 </DL>
 
 <P>
+If <SPAN  CLASS="texttt">-parallel N</SPAN> is requested with <SPAN  CLASS="texttt">N&gt;1</SPAN> then the various pieces
+of OOMMF are built in parallel, with up to <SPAN  CLASS="texttt">N</SPAN> build streams. If an
+error occurs in one stream, then no new jobs are started but currently
+active jobs are allowed to run to completion. Output from the continuing
+jobs may push error messages off the screen or otherwise make it difficult
+to discern the cause of error. An immediate relaunch of <SPAN  CLASS="textbf">pimake</SPAN> in
+serial mode (i.e., no <SPAN  CLASS="texttt">-parallel</SPAN> option) will usually replicate the
+error without chatter from other build jobs.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1072"
-  HREF="Problem_Specification_File_.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1068"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1064"
-  HREF="OOMMF_Process_ID_Informatio.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1070"
+The parallel build process takes into account the dependency information
+recorded in the various <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files. However, dependency
+failures may occur if external applications such as compilers or linkers
+introduce additional dependencies, for example shared debug symbol
+tables. If this happens, reset the build with <SPAN  CLASS="texttt">pimake distclean</SPAN> and
+rerun <SPAN  CLASS="texttt">pimake</SPAN> in sequential mode.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Suspending_Oxs_Processes_su.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Process_ID_Informatio.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html411"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

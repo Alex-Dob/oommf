@@ -35,11 +35,6 @@
 // Stuff slated for eventual movement into oc extension
 #include "evoc.h"
 #include "errhandlers.h"
-#include "messagelocker.h"
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// This insures standard math functions like floor, ceil, sqrt
-/// are available and overloaded properly by argument type.
 
 /* End includes */     // Optional directive to pimake
 

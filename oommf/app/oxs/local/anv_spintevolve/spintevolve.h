@@ -24,10 +24,12 @@
 
 #include "timeevolver.h"
 
+using std::vector;
+
 /* End includes */
 class Anv_SpinTEvolve:public Oxs_TimeEvolver {
 private:
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 	Oxs_OwnedPointer<Oxs_ScalarField> u_init;
 	
 	//spin-torque parameter
@@ -119,7 +121,7 @@ private:
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 

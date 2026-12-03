@@ -50,9 +50,9 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 
 ########################################################################
 # START EDIT HERE
-# In order to properly build, install, and run on your computing 
+# In order to properly build, install, and run on your computing
 # platform, the OOMMF software must know certain features of your
-# computing environment.  In this file are lines which set the value of 
+# computing environment.  In this file are lines which set the value of
 # certain features of your computing environment.  Each line looks like:
 #
 # $config SetValue <feature> {<value>}
@@ -60,7 +60,7 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # where each <feature> is the name of some feature of interest,
 # and <value> is the value which is assigned to that feature in a
 # description of your computing environment.  Your task is to edit
-# the values as necessary to properly describe your computing 
+# the values as necessary to properly describe your computing
 # environment.
 #
 # The character '#' at the beginning of a line is a comment character.
@@ -85,11 +85,11 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 ########################################################################
 # OPTIONAL CONFIGURATION
 
-# Set the feature 'program_compiler_c++' to the program to run on this 
-# platform to compile source code files written in the language C++ into 
-# object files.  Select from the choices below.  If the compiler is not 
-# in your path, be sure to use the whole pathname.  Also include any 
-# options required to instruct your compiler to only compile, not link.  
+# Set the feature 'program_compiler_c++' to the program to run on this
+# platform to compile source code files written in the language C++ into
+# object files.  Select from the choices below.  If the compiler is not
+# in your path, be sure to use the whole pathname.  Also include any
+# options required to instruct your compiler to only compile, not link.
 #
 # If your compiler is not listed below, additional features will have
 # to be added in the BUILD CONFIGURATION section below to describe to
@@ -105,9 +105,9 @@ $config SetValue program_compiler_c++ {g++ -c}
 # <URL:http://www.compaq.com>
 # $config SetValue program_compiler_c++ {cxx -c}
 
-# Set the feature 'path_directory_temporary' to the name of an existing 
-# directory on your computer in which OOMMF software should write 
-# temporary files.  All OOMMF users must have write access to this 
+# Set the feature 'path_directory_temporary' to the name of an existing
+# directory on your computer in which OOMMF software should write
+# temporary files.  All OOMMF users must have write access to this
 # directory.
 #
 # $config SetValue path_directory_temporary {/tmp}
@@ -165,7 +165,7 @@ if {[string match g++ $ccbasename]} {
     $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
     $config SetValue program_compiler_c++_option_debug {format "-g"}
     $config SetValue program_compiler_c++_option_def {format "\"-D%s\""}
- 
+
     # Compiler warnings:
     # Omitted: -Wredundant-decls -Wshadow -Wcast-align
     # I would also like to use -Wcast-qual, but casting away const is

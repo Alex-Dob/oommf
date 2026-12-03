@@ -32,7 +32,7 @@ private:
   Oxs_OwnedPointer<Oxs_ScalarField> K1_init;
   Oxs_OwnedPointer<Oxs_ScalarField> Ha_init;
   Oxs_OwnedPointer<Oxs_VectorField> axis_init;
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Oxs_MeshValue<OC_REAL8m> K1;
   mutable Oxs_MeshValue<OC_REAL8m> Ha;
   mutable Oxs_MeshValue<ThreeVector> axis;
@@ -69,14 +69,14 @@ private:
 
 
   OC_BOOL has_multscript;
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
   OC_UINT4m number_of_stages;
 
   // Variables to track and store multiplier value for each simulation
   // state.  This data is computed once per state by the main thread,
   // and shared with all the children.
-  mutable OC_UINT4m mult_state_id;
+  mutable Oxs_SimState::ID_TYPE mult_state_id;
   mutable OC_REAL8m mult;
   mutable OC_REAL8m dmult; // Partial derivative of multiplier wrt t
 

@@ -54,7 +54,7 @@ Specify Oxs_CubicAnisotropy {
 # spatially vary.
 
 Specify Oxs_UniformExchange {
-   A  9e-12  comment {A here is a single scalar, not a scalar field}
+   A  9e-12  comment {This 'A' is a single scalar, not a scalar field}
 }
 
 Specify Oxs_UZeeman [subst {

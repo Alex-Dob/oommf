@@ -264,7 +264,7 @@ Oc_Class Ow_FileDlg {
            pack $rightpane -side left -fill both -expand 1
         } else {
            $panedframe add [$filewidget Cget -winpath] $rightpane \
-              -sticky news -padx 2 -pady 2
+              -sticky news -padx 2 -pady 2 -stretch first
         }
         if {$allow_browse} {
             $ctrlframe.ok configure -width 8

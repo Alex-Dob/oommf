@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Local Customizations</TITLE>
 <META NAME="description" CONTENT="Local Customizations">
@@ -9,87 +9,89 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Optimization.html">
 <LINK REL="previous" HREF="Reducing_Disk_Space_Usage.html">
-<LINK REL="up" HREF="Advanced_Installation.html">
 <LINK REL="next" HREF="Optimization.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html334"
-  HREF="Optimization.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html330"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html324"
-  HREF="Reducing_Disk_Space_Usage.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html332"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Optimization.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Reducing_Disk_Space_Usage.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html214"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html335"
-  HREF="Optimization.html">Optimization</A>
-<B> Up:</B> <A NAME="tex2html331"
-  HREF="Advanced_Installation.html">Advanced Installation</A>
-<B> Previous:</B> <A NAME="tex2html325"
-  HREF="Reducing_Disk_Space_Usage.html">Reducing Disk Space Usage</A>
+<B> Next:</B> <A
+ HREF="Optimization.html">Optimization</A>
+<B> Up:</B> <A
+ HREF="Advanced_Installation.html">Advanced Installation</A>
+<B> Previous:</B> <A
+ HREF="Reducing_Disk_Space_Usage.html">Reducing Disk Space Usage</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00332000000000000000"></A><A NAME="sec:install.custom"></A><A NAME="1357"></A>
+<H2><A ID="SECTION10332000000000000000"></A><A ID="sec:install.custom"></A><A ID="1451"></A>
 <BR>
 Local Customizations
 </H2>
 OOMMF software supports local customization of some of its
 features. The files controlling these options are
-<TT><B>config/options.tcl</B></TT><A NAME="1359"></A> and
-<TT><B>config/platforms/&lt;platform&gt;.tcl</B></TT>,<A NAME="1361"></A> where
-``<TT><B>&lt;platform&gt;</B></TT>'' is the identifier for the platform, e.g.,
-<TT><B>windows-x86_64</B></TT> for Windows, <TT><B>linux-x86_64</B></TT> for Linux, and
-<TT><B>darwin</B></TT> for macOS. Although you may edit these files directly, it
-is better to create a subdirectory named <TT><B>local</B></TT> and
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/options.tcl</SPAN></SPAN><A ID="1453"></A> and
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/&lt;platform&gt;.tcl</SPAN></SPAN>,<A ID="1455"></A> where
+&ldquo;<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;platform&gt;</SPAN></SPAN>&rdquo; is the identifier for the platform, e.g.,
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">windows-x86_64</SPAN></SPAN> for Windows, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">linux-x86_64</SPAN></SPAN> for Linux, and
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">darwin</SPAN></SPAN> for macOS. Although you may edit these files directly, it
+is better to create a subdirectory named <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">local</SPAN></SPAN> and
 create a file with the same name containing your changes. (Separating
 your changes from the distributed versions of these files makes it
 easier to port your changes to new versions of OOMMF.)  For example, to
-change the settings in the <TT><B>options.tcl</B></TT> file, create the file
-<TT><B>config/local/options.tcl</B></TT>. To modify the platform file on Windows,
-create the file <TT><B>config/platforms/local/windows-x86_64.tcl</B></TT>.
+change the settings in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> file, create the file
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/local/options.tcl</SPAN></SPAN>. To modify the platform file on Windows,
+create the file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/local/windows-x86_64.tcl</SPAN></SPAN>.
 
 <P>
-The <TT>options.tcl</TT> and platform files are Tcl script files, and you
+The <SPAN  CLASS="texttt">options.tcl</SPAN> and platform files are Tcl script files, and you
 may use any of the standard Tcl commands and constructs inside
 them. There are also OOMMF-specific commands available in these files,
-in particular <TT>Oc_Option</TT> for <TT>options.tcl</TT>, and <TT>$config
-  SetValue</TT> for platform files.
+in particular <SPAN  CLASS="texttt">Oc_Option</SPAN> for <SPAN  CLASS="texttt">options.tcl</SPAN>, and <SPAN  CLASS="texttt">$config
+  SetValue</SPAN> for platform files.
 
 <P>
-The <TT><B>options.tcl</B></TT> file controls settings which are platform agnostic.
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> file controls settings which are platform agnostic.
 For example, this file sets the default network port for the
 <A HREF="OOMMF_Architecture_Overview.html#sec:arch">host service directory application</A>, the location of
-<A HREF="OOMMF_eXtensible_Solver.html#sec:oxs"><B>Oxs</B></A>
+<A HREF="OOMMF_eXtensible_Solver.html#sec:oxs"><SPAN  CLASS="textbf">Oxs</SPAN></A>
 log files, and the width of curves in
-<A HREF="Data_Graph_Display_mmGraph.html#sec:mmgraph"><B>mmGraph</B></A>.
-Editing instructions are provided in <TT><B>options.tcl</B></TT>. As an example,
+<A HREF="Data_Graph_Display_mmGraph.html#sec:mmgraph"><SPAN  CLASS="textbf">mmGraph</SPAN></A>.
+Editing instructions are provided in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN>. As an example,
 the setting
 <PRE>
 Oc_Option Add mmGraph Ow_GraphWin default_curve_width 1
 </PRE>
-in <TT><B>options.tcl</B></TT> can be overridden in <TT><B>local/options.tcl</B></TT> with
+in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> can be overridden in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">local/options.tcl</SPAN></SPAN> with
 <PRE>
 Oc_Option Add mmGraph Ow_GraphWin default_curve_width 2
 </PRE>
-if wider lines are desired. The <TT><B>options.tcl</B></TT> file also controls some
+if wider lines are desired. The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> file also controls some
 build and optimization controls, as discussed
 in the 
 <A HREF="Optimization.html#sec:install.optimize">next section</A>.
@@ -102,12 +104,12 @@ code demarcated by the string <code>LOCAL CONFIGURATION</code> that lists
 end-user configuration options. These controls are all commented out
 (i.e., deactivated by a leading <code>#</code> character, which is the comment
 marker in Tcl), so you can copy this entire block into your
-<TT><B>local/&lt;platform&gt;.tcl</B></TT> file and uncomment only the options you want
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">local/&lt;platform&gt;.tcl</SPAN></SPAN> file and uncomment only the options you want
 to change. For example, if you are using
-<A NAME="tex2html18"
+<A ID="tex2html18"
   HREF="https://www.macports.org">MacPorts</A>
 on macOS, then you
-may want to edit your <TT><B>config/platforms/local/darwin.tcl</B></TT> file
+may want to edit your <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/local/darwin.tcl</SPAN></SPAN> file
 to have the lines
 <PRE>
 ## EXTERNAL PACKAGE SUPPORT:
@@ -122,7 +124,7 @@ install area.
 
 <P>
 There are a number of environment
-variables<A NAME="1407"></A> that can be set to
+variables<A ID="1501"></A> that can be set to
 override the values in the above configuration files, including
 <DL>
 <DT><STRONG>OOMMF_CPP:</STRONG></DT>
@@ -136,28 +138,28 @@ at the Windows command prompt, use
 <PRE>
   set OOMMF_CPP=cl /c
 </PRE>
-Overrides the <TT><B>&lt;platform&gt;.tcl</B></TT> <TT>program_compiler_c++_override</TT>
+Overrides the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;platform&gt;.tcl</SPAN></SPAN> <SPAN  CLASS="texttt">program_compiler_c++_override</SPAN>
 setting.
 </DD>
 <DT><STRONG>OOMMF_HOSTPORT:</STRONG></DT>
 <DD>Host server listen port. Overrides the
-  <TT><B>options.tcl</B></TT> ``<TT>Net_Host port</TT>'' value.
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> &ldquo;<SPAN  CLASS="texttt">Net_Host port</SPAN>&rdquo; value.
 </DD>
 <DT><STRONG>OOMMF_OUTDIR:</STRONG></DT>
-<DD>Output file directory for <B>Oxs</B> runs;
-  overrides default which is the directory holding the run <TT><B>.mif</B></TT>
+<DD>Output file directory for <SPAN  CLASS="textbf">Oxs</SPAN> runs;
+  overrides default which is the directory holding the run <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.mif</SPAN></SPAN>
   simulation specification file.
 </DD>
 <DT><STRONG>OOMMF_OXSLOGDIR:</STRONG></DT>
-<DD>Directory for <B>Oxs</B> log files. Overrides
-  <TT><B>options.tcl</B></TT> setting ``<TT>OxsLogs directory</TT>''.
+<DD>Directory for <SPAN  CLASS="textbf">Oxs</SPAN> log files. Overrides
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> setting &ldquo;<SPAN  CLASS="texttt">OxsLogs directory</SPAN>&rdquo;.
 </DD>
 <DT><STRONG>OOMMF_TEMP:</STRONG></DT>
 <DD>Directory for temporary files. Overrides auto-selection.
 </DD>
 <DT><STRONG>OOMMF_THREADS:</STRONG></DT>
-<DD>Default number of execution threads for <B>Oxs</B>
-  runs. Overrides <TT><B>&lt;platform&gt;.tcl</B></TT> <TT>thread_count</TT> setting.
+<DD>Default number of execution threads for <SPAN  CLASS="textbf">Oxs</SPAN>
+  runs. Overrides <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;platform&gt;.tcl</SPAN></SPAN> <SPAN  CLASS="texttt">thread_count</SPAN> setting.
 </DD>
 </DL>
 Be aware that environment variable settings hold only for applications
@@ -166,34 +168,35 @@ shell start-up configuration.
 
 <P>
 Where applicable, command line options override both configuration file
-and environment variable settings. For example, <B>oxsii</B> and
-<B>boxsi</B> support the <TT>-threads</TT> option that specifies the number
+and environment variable settings. For example, <SPAN  CLASS="textbf">Oxsii</SPAN> and
+<SPAN  CLASS="textbf">Boxsi</SPAN> support the <SPAN  CLASS="texttt">-threads</SPAN> option that specifies the number
 of execution threads.
 
 <P>
 The OOMMF installation can also be customized by the installation of
 third party and experimental extensions to the <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">OOMMF   eXtensible Solver (Oxs)</A>. These are maintained using the
-<A HREF="Oxs_Package_Management_oxsp.html#sec:oxspkg"><B>oxspkg</B></A> package
+<A HREF="Oxs_Package_Management_oxsp.html#sec:oxspkg"><SPAN  CLASS="textbf">oxspkg</SPAN></A> package
   management tool.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html334"
-  HREF="Optimization.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html330"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html324"
-  HREF="Reducing_Disk_Space_Usage.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html332"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Optimization.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Reducing_Disk_Space_Usage.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html214"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

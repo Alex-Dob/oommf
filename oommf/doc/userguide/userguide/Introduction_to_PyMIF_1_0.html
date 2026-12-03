@@ -1,0 +1,285 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Introduction to PyMIF 1.0</TITLE>
+<META NAME="description" CONTENT="Introduction to PyMIF 1.0">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="Sample_PyMIF_1_0_File.html">
+<LINK REL="previous" HREF="PyMIF_1_0.html">
+<LINK REL="next" HREF="Sample_PyMIF_1_0_File.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_PyMIF_1_0_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html499"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Sample_PyMIF_1_0_File.html">Sample PyMIF&nbsp;1.0 File</A>
+<B> Up:</B> <A
+ HREF="PyMIF_1_0.html">PyMIF 1.0</A>
+<B> Previous:</B> <A
+ HREF="PyMIF_1_0.html">PyMIF 1.0</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H2><A ID="SECTION101861000000000000000"></A><A ID="sec:pymif10intro"></A>
+<BR>
+Introduction to PyMIF 1.0
+</H2>
+The MIF&nbsp;2.x (MIF/Tcl) formats discussed in the previous sections
+prescribe an OOMMF micromagnetic simulation in terms of its
+constitutive objects (<SPAN  CLASS="texttt">Oxs_Ext</SPAN> elements representing energies and
+fields, problem geometry, system evolution, inputs and outputs) laid out
+and assembled by Tcl script executed by a Tcl interpreter embedded
+inside the <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">Oxs solver</A>. In
+practice, this means that MIF&nbsp;2.x files are actual Tcl scripts
+extended with a handful of pre-defined Tcl procs such
+as <SPAN  CLASS="texttt">Specify</SPAN>, <SPAN  CLASS="texttt">Destination</SPAN>, and <SPAN  CLASS="texttt">Schedule</SPAN>.
+
+<P>
+The concept behind the PyMIF&nbsp;1.0 (MIF/Python) format is similar,
+but with Python replacing Tcl, and pre-defined Python functions
+instead of Tcl procs. The extension functions currently supported
+include <SPAN  CLASS="texttt">Destination</SPAN>, <SPAN  CLASS="texttt">Parameter</SPAN>, <SPAN  CLASS="texttt">RandomSeed</SPAN>, <SPAN  CLASS="texttt">Specify</SPAN>,
+<SPAN  CLASS="texttt">Schedule</SPAN> and <SPAN  CLASS="texttt">SetOptions</SPAN>. Each of these behave in the same
+manner as their namesake in MIF/Tcl (cf. <A HREF="MIF_2_1_Extension_Commands.html#sec:mif2ExtensionCommands">MIF&nbsp;2.1</A>
+and
+<A HREF="MIF_2_2_New_Extension_Comma.html#sec:mif22ExtensionCommands">MIF&nbsp;2.2</A>
+extension command sections) but with call signatures distinguished by
+differences between Tcl and Python language syntax. For example,
+
+<BLOCKQUOTE>
+<PRE>
+Destination table mmDataTable
+Schedule DataTable table Step 5
+</PRE>
+
+</BLOCKQUOTE>
+in MIF/Tcl becomes
+
+<BLOCKQUOTE>
+<PRE>
+Destination('table', 'mmDataTable')
+Schedule('DataTable', 'table', 'Step', 5)
+</PRE>
+
+</BLOCKQUOTE>
+in MIF/Python. A number of example MIF/Python files are included
+with the OOMMF distribution in the the
+directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/examples_py/</SPAN></SPAN>.
+
+<P>
+The <SPAN  CLASS="texttt">Specify</SPAN> and <SPAN  CLASS="texttt">SetOptions</SPAN> commands, however, have a somewhat
+less transparent translation. These commands take name + value pairs as
+imports.  In MIF/Tcl these are handled as Tcl lists with an even
+number of elements. In MIF/Python the name + value pairs are
+represented by dictionaries.  For example
+
+<BLOCKQUOTE>
+<PRE>
+SetOptions {
+   basename acsample
+   scalar_output_format "%.12g"
+}
+</PRE>
+
+</BLOCKQUOTE>
+in MIF/Tcl is
+
+<BLOCKQUOTE>
+<PRE>
+SetOptions({'basename'    : 'acsample'},
+   'scalar_output_format' : '%.12g'})
+</PRE>
+
+</BLOCKQUOTE>
+in MIF/Python. There is a slight twist with <SPAN  CLASS="texttt">Specify</SPAN>, where
+the MIF/Tcl syntax
+
+<BLOCKQUOTE>
+<PRE>
+Specify Oxs_UniformExchange:uexch {
+  A  13e-12
+}
+</PRE>
+
+</BLOCKQUOTE>
+sets the class and instance name as a separate first parameter, followed
+by the name + value pair list. In the MIF/Python <SPAN  CLASS="texttt">Specify</SPAN> call these
+are rolled into the dictionary argument:
+
+<BLOCKQUOTE>
+<PRE>
+Specify({'class' : 'Oxs_UniformExchange', 'instance' : 'uexch',
+   'A' : 13e-12
+})
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+A more complex example involving sub-lists is
+
+<BLOCKQUOTE>
+<PRE>
+Parameter cellsize 10                ;# Cell size in nm
+set cellsize [expr {$cellsize*1e-9}] ;# Convert to meters
+Specify Oxs_RectangularMesh:mesh [subst {
+  cellsize {$cellsize $cellsize $cellsize}
+  atlas :atlas
+}]
+</PRE>
+
+</BLOCKQUOTE>
+This MIF/Tcl script becomes
+
+<BLOCKQUOTE>
+<PRE>
+Parameter('cellsize', 10)   # Cell size in nm
+cellsize *= 1e-9            # Convert to meters
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+</PRE>
+
+</BLOCKQUOTE>
+in MIF/Python. Note in particular how the Tcl list
+
+<BLOCKQUOTE>
+<PRE>
+{$cellsize $cellsize $cellsize}
+</PRE>
+
+</BLOCKQUOTE>
+is replaced with the corresponding Python list object
+
+<BLOCKQUOTE>
+<PRE>
+[cellsize, cellsize, cellsize]
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+Despite the similarities, MIF/Tcl and MIF/Python&nbsp;1.0 have a
+significant functional difference in that the latter is not processed by
+a Python interpreter embedded in <SPAN  CLASS="texttt">Oxs</SPAN>, but is rather converted
+from PyMIF to MIF/Tcl by a standalone Python executable running
+the
+<A HREF="PyMIF_to_MIF_Tcl_Format_Con.html#sec:mifpy2tcl"><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">mifpy2tcl.py</SPAN></SPAN></A>
+script. The <SPAN  CLASS="texttt">Oxs</SPAN> executables <SPAN  CLASS="texttt">Oxsii</SPAN> and <SPAN  CLASS="texttt">Boxsi</SPAN>
+run <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">mifpy2tcl.py</SPAN></SPAN> on the fly as needed to process PyMIF scripts,
+but <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">mifpy2tcl.py</SPAN></SPAN> can also be run outside of <SPAN  CLASS="texttt">Oxs</SPAN>. This allows
+one to preview and modify the MIF/Tcl version before feeding it back
+to <SPAN  CLASS="texttt">Oxs</SPAN> for native processing.
+
+<P>
+The downside of this is that the Python processing is completed
+before the <SPAN  CLASS="texttt">Oxs</SPAN> simulation proper begins, so it is not possible to
+have Python routines active inside an OOMMF simulation. This is
+particularly noticeable in simulations that leverage a Tcl proc to
+provide a time varying field pulse, such as the MIF/Tcl examples
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">acsample.mif</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pulse.mif</SPAN></SPAN>. The work-around provided by
+MIF/Python&nbsp;1.0 is a wrapper function, <SPAN  CLASS="texttt">TclCode</SPAN>, that accepts
+Tcl script as a string which is passed verbatim from the MIF/Python file to the MIF/Tcl conversion. For example, the PyMIF content
+
+<BLOCKQUOTE>
+<PRE>
+TclCode(&rdquo;'
+proc SineField { total_time } {
+   set amp 8e4
+   set freq 5e9
+   set Hx [expr {$amp*sin($freq*$total_time)}]
+   set dHx [expr {$amp*$freq*cos($freq*$total_time)}]
+   return [list $Hx 0 0 $dHx 0 0]
+}
+&rdquo;')
+Specify({'class' : 'Oxs_ScriptUZeeman',
+         'script_args' : 'total_time',
+         'script' : 'SineField'})
+</PRE>
+
+</BLOCKQUOTE>
+is converted into
+
+<BLOCKQUOTE>
+<PRE>
+proc SineField { total_time } {
+   set amp 8e4
+   set freq 5e9
+   set Hx [expr {$amp*sin($freq*$total_time)}]
+   set dHx [expr {$amp*$freq*cos($freq*$total_time)}]
+   return [list $Hx 0 0 $dHx 0 0]
+}
+Specify Oxs_ScriptUZeeman {
+ script_args total_time
+ script SineField
+}
+</PRE>
+
+</BLOCKQUOTE>
+for MIF/Tcl.
+
+<P>
+Performing variable substitutions within the <SPAN  CLASS="texttt">TclCode</SPAN> string at
+the PyMIF script level, perhaps to support command
+line <SPAN  CLASS="texttt">Parameter</SPAN>s, is complicated by syntax collisions between Tcl and Python, particularly involving curly braces
+({, }). The Python <SPAN  CLASS="texttt">string.Template</SPAN> class can be employed to
+bypass this obstacle. See the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">acsample_py.mif</SPAN></SPAN> example file in
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/examples_py/</SPAN></SPAN> for specifics.
+
+<P>
+Note: PyMIF files are passed to a Python engine for evaluation in
+the same manner as other Python <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.py</SPAN></SPAN> scripts, and should be
+treated in a like manner.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_PyMIF_1_0_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html499"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

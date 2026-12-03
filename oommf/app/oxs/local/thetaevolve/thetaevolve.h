@@ -32,6 +32,8 @@
 #include "tclcommand.h"
 #include "output.h"
 
+using std::vector;
+
 /* End includes */
 
 class UHH_ThetaEvolve:public Oxs_TimeEvolver {
@@ -95,7 +97,7 @@ private:
   OC_REAL8m start_dm;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
   

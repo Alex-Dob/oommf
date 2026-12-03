@@ -14,12 +14,6 @@
 #include "oxsexcept.h"
 #include "fft.h"
 
-OC_USE_STRING;
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// For some compilers this is needed to get "long double"
-/// versions of the basic math library functions.
-
 /* End includes */
 
 #define OXS_FFT_SQRT1_2 OXS_FFT_REAL_TYPE(WIDE_SQRT1_2)
@@ -102,7 +96,7 @@ void Oxs_FFT::InitializeRealDataTransforms(OXS_FFT_INT_TYPE size) const
     realdata_winverse[0].Set(1,0);
     double baseang = -2*WIDE_PI/double(size);
     for(OXS_FFT_INT_TYPE k=1;k<size/8;k++) {
-      double angle=k*baseang;
+      double angle=static_cast<double>(k)*baseang;
       double y=sin(angle);
       double x=cos(angle);
       realdata_winverse[k].Set(x,-y);
@@ -292,7 +286,7 @@ void Oxs_FFT::ForwardDecFreqRealDataNoScale(OXS_FFT_INT_TYPE size,
     rvec[1]=temp-rvec[1];
   } else if(size==1) { // NOP
   } else { // size<2
-    String msg="Invalid array dimensions in "
+    std::string msg="Invalid array dimensions in "
       "Oxs_FFT::ForwardDecFreqRealDataNoScale(OXS_FFT_INT_TYPE,void*) const";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -327,7 +321,7 @@ void Oxs_FFT::InverseDecTimeRealDataNoScale(OXS_FFT_INT_TYPE size,
 
   if(size<2) {
     if(size==1) return; // NOP
-    String msg="Invalid array dimensions in "
+    std::string msg="Invalid array dimensions in "
       "Oxs_FFT::InverseDecTimeRealDataNoScale(OXS_FFT_INT_TYPE,void*) const";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -561,7 +555,7 @@ void Oxs_FFT::BaseDecFreqForward(Oxs_Complex *vec) const
   else { // blocksize==2
     // We should only get here if original vecsize==2.
     if(vecsize!=2) {
-      String msg="Programming error in "
+      std::string msg="Programming error in "
 	"Oxs_FFT::BaseDecFreqForward(Oxs_Complex *) const: "
 	"invalid vecsize handling.";
       OXS_THROW(Oxs_ProgramLogicError,msg.c_str());
@@ -883,12 +877,12 @@ Oxs_FFT3D::SetupBlocking
  OC_INDEX basestride,OC_INDEX baserows) const
 {
   if(fullsize<insize) {
-    String msg="Full size must be >= input size; "
+    std::string msg="Full size must be >= input size; "
       "Error in Oxs_FFT3D::SetupBlocking()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
   if(fullsize<outsize) {
-    String msg="Full size must be >= output size; "
+    std::string msg="Full size must be >= output size; "
       "Error in Oxs_FFT3D::SetupBlocking()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -904,7 +898,7 @@ Oxs_FFT3D::SetupBlocking
   scratch_stride=buffer_full_size
     + SCRATCH_BLOCK_PAD; // Add padding to avoid cache line conflicts
   if(scratch_stride*SCRATCH_BLOCK_SIZE>scratchsize) {
-    String msg="Array sized error in Oxs_FFT3D::SetupBlocking(): "
+    std::string msg="Array sized error in Oxs_FFT3D::SetupBlocking(): "
       "Scratch buffer array too small.";
     OXS_THROW(Oxs_BadIndex,msg.c_str());
   }
@@ -981,7 +975,7 @@ Oxs_FFT3D::Forward(OC_INDEX xsize,OC_INDEX ysize,OC_INDEX zsize,
   if(totalsize < xsize || totalsize < ysize || totalsize < zsize
      || (totalsize/zsize)/ysize != xsize) {
     // Overflow check
-    String msg="OC_INDEX overflow in Oxs_FFT3D::Forward(): "
+    std::string msg="OC_INDEX overflow in Oxs_FFT3D::Forward(): "
       "Product xsize*ysize*zsize too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
   }
@@ -1081,7 +1075,7 @@ Oxs_FFT3D::Inverse(OC_INDEX xsize,OC_INDEX ysize,OC_INDEX zsize,
   if(totalsize < xsize || totalsize < ysize || totalsize < zsize
      || (totalsize/zsize)/ysize != xsize) {
     // Overflow check
-    String msg="OC_INDEX overflow in Oxs_FFT3D::Inverse(): "
+    std::string msg="OC_INDEX overflow in Oxs_FFT3D::Inverse(): "
       "Product xsize*ysize*zsize too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
   }
@@ -1186,7 +1180,7 @@ Oxs_FFT3D::ForwardRealDataScrambledNoScale
   if(rsize1_in>2*csize1_out || rsize2_in>csize2_out
      || rsize3_in>csize3_out
      || csize1_out>cstride2 || csize2_out*cstride2>cstride3) {
-    String msg="Invalid input to "
+    std::string msg="Invalid input to "
       "Oxs_FFT3D::ForwardRealDataScrambledNoScale()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -1201,7 +1195,7 @@ Oxs_FFT3D::ForwardRealDataScrambledNoScale
      || ctotalsize<csize3_out
      || (ctotalsize/csize3_out)/csize2_out < csize1_out) {
     // Overflow check
-    String msg="OC_INDEX overflow in "
+    std::string msg="OC_INDEX overflow in "
       "Oxs_FFT3D::ForwardRealDataScrambledNoScale(): "
       "Total size too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
@@ -1324,7 +1318,7 @@ Oxs_FFT3D::ForwardRealDataNoScale
   if(rsize1_in>2*csize1_out || rsize2_in>csize2_out
      || rsize3_in>csize3_out
      || csize1_out>cstride2 || csize2_out*cstride2>cstride3) {
-    String msg="Invalid input to "
+    std::string msg="Invalid input to "
       "Oxs_FFT3D::ForwardRealDataNoScale()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -1339,7 +1333,7 @@ Oxs_FFT3D::ForwardRealDataNoScale
      || ctotalsize<csize3_out
      || (ctotalsize/csize3_out)/csize2_out < csize1_out) {
     // Overflow check
-    String msg="OC_INDEX overflow in "
+    std::string msg="OC_INDEX overflow in "
       "Oxs_FFT3D::ForwardRealDataNoScale(): "
       "Total size too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
@@ -1462,7 +1456,7 @@ Oxs_FFT3D::InverseRealDataScrambledNoScale
   if(rsize1_out>2*csize1_in || rsize2_out>csize2_in
      || rsize3_out>csize3_in
      || csize1_in>cstride2 || csize2_in*cstride2>cstride3) {
-    String msg="Invalid input to "
+    std::string msg="Invalid input to "
       "Oxs_FFT3D::InverseRealDataScrambledNoScale()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -1477,7 +1471,7 @@ Oxs_FFT3D::InverseRealDataScrambledNoScale
      || ctotalsize<csize3_in
      || (ctotalsize/csize3_in)/csize2_in < csize1_in) {
     // Overflow check
-    String msg="OC_INDEX overflow in "
+    std::string msg="OC_INDEX overflow in "
       "Oxs_FFT3D::InverseRealDataScrambledNoScale(): "
       "Total size too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
@@ -1594,7 +1588,7 @@ Oxs_FFT3D::InverseRealDataNoScale
   if(rsize1_out>2*csize1_in || rsize2_out>csize2_in
      || rsize3_out>csize3_in
      || csize1_in>cstride2 || csize2_in*cstride2>cstride3) {
-    String msg="Invalid input to "
+    std::string msg="Invalid input to "
       "Oxs_FFT3D::InverseRealDataNoScale()";
     OXS_THROW(Oxs_BadParameter,msg.c_str());
   }
@@ -1609,7 +1603,7 @@ Oxs_FFT3D::InverseRealDataNoScale
      || ctotalsize<csize3_in
      || (ctotalsize/csize3_in)/csize2_in < csize1_in) {
     // Overflow check
-    String msg="OC_INDEX overflow in "
+    std::string msg="OC_INDEX overflow in "
       "Oxs_FFT3D::InverseRealDataNoScale(): "
       "Total size too big to fit in a OC_INDEX variable";
     OXS_THROW(Oxs_Overflow,msg.c_str());
@@ -1739,7 +1733,7 @@ Oxs_FFT3D::RetrievePackedIndex
 {
 #ifndef NDEBUG
   if(index1>=2*csize1 || index2>=csize2 || index3>=csize3) {
-    String msg="Index out of range in"
+    std::string msg="Index out of range in"
       " Oxs_FFT3D::RetrievePackedIndex";
     OXS_THROW(Oxs_BadIndex,msg.c_str());
   }

@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Standard Oxs_Ext Child Classes</TITLE>
 <META NAME="description" CONTENT="Standard Oxs_Ext Child Classes">
@@ -9,267 +9,286 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Contributed_Oxs_Ext_Child_C.html">
 <LINK REL="previous" HREF="OOMMF_eXtensible_Solver_Bat.html">
-<LINK REL="up" HREF="OOMMF_eXtensible_Solver.html">
 <LINK REL="next" HREF="Atlases.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html539"
-  HREF="Atlases.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html535"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html529"
-  HREF="OOMMF_eXtensible_Solver_Bat.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html537"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Atlases.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Bat.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html275"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html540"
-  HREF="Atlases.html">Atlases</A>
-<B> Up:</B> <A NAME="tex2html536"
-  HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
-<B> Previous:</B> <A NAME="tex2html530"
-  HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch</A>
+<B> Next:</B> <A
+ HREF="Atlases.html">Atlases</A>
+<B> Up:</B> <A
+ HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
+<B> Previous:</B> <A
+ HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00830000000000000000"></A><A NAME="sec:oxsext"></A>
+<H1><A ID="SECTION10830000000000000000"></A><A ID="sec:oxsext"></A>
 <BR>
 Standard Oxs_Ext Child Classes
-</H1><A NAME="4670"></A>
-An Oxs simulation is built as a collection of <TT>Oxs_Ext</TT> (Oxs
+</H1><A ID="4867"></A>
+An Oxs simulation is built as a collection of <SPAN  CLASS="texttt">Oxs_Ext</SPAN> (Oxs
 Extension) objects.  These are defined via Specify blocks in the input
-<A HREF="MIF_2.1.html#sec:mif2format">MIF&nbsp;2 file.</A>
+<A HREF="MIF_2_1.html#sec:mif2format">MIF&nbsp;2 file.</A>
 The reader will find the information and
-<A HREF="Sample_MIF_2.1_File.html#fig:mif2sample">sample MIF file</A> provided in that section to be a helpful
-adjunct to the material presented below.  Addition example MIF&nbsp;2
-files can be found in the directory <TT><B>oommf/app/oxs/examples</B></TT>.
+<A HREF="Sample_MIF_2_1_File.html#fig:mif2sample">sample MIF file</A> provided in the MIF documentation chapter to
+be a helpful adjunct to the material presented below.  Additional
+example MIF&nbsp;2 files can be found in the
+directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/examples</SPAN></SPAN>.
 
 <P>
-This section describes the <TT>Oxs_Ext</TT> classes available in the
-standard OOMMF distribution, including documentation of their Specify
-block initialization strings, and a list of some sample MIF files from
-the <TT><B>oommf/app/oxs/examples</B></TT> directory that use the class.  The
-standard <TT>Oxs_Ext</TT> objects, i.e., those that are distributed with
-OOMMF, can be identified by the <TT>Oxs_</TT> prefix in their names.
-Additional <TT>Oxs_Ext</TT> classes may be available on your system.  Check
+This section describes the <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes available in the
+standard OOMMF distribution, organized into 8 categories: atlases,
+meshes, energies, evolvers, drivers, scalar field objects, vector field
+objects, and MIF support classes. The documentation for each class
+explains its Specify block initialization options and provides a list
+of some sample MIF files from the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/examples</SPAN></SPAN>
+directory that use the class.  The standard <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects, i.e.,
+those that are distributed with
+OOMMF, can be identified by the <SPAN  CLASS="texttt">Oxs_</SPAN> prefix in their names.
+Additional <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes may be available on your system.  Check
 local documentation for details.
 
 <P>
-In the following presentation, the <TT>Oxs_Ext</TT> classes are organized
-into 8 categories: atlases, meshes, energies, evolvers, drivers, scalar
-field objects, vector field objects, and MIF support classes.  The
-following <TT>Oxs_Ext</TT> classes are currently available:
+Each of the energy classes provides a three-component
+field output &ldquo;Field,&rdquo; a scalar field output &ldquo;Energy density,&rdquo; and a
+scalar output &ldquo;Energy.&rdquo; The solver and driver classes produce various
+scalar and field outputs, as described in their documentation below. The
+user may construct additional scalar (DataTable) outputs from the
+default field outputs via the <A HREF="Specify_Conventions.html#PTffSUSO"><SPAN  CLASS="texttt">user_output</SPAN></A>
+facility; see the
+<A HREF="Specify_Conventions.html#sec:specConventions">MIF Specify Conventions</A> section for details.
+
+<P>
+The following <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes are currently provided:
 
 <UL>
 <LI><B>Atlases</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
-      <A HREF="Atlases.html#PTBA">Oxs_BoxAtlas</A>        </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Atlases.html#PTEA">Oxs_EllipseAtlas</A> </TT></TD>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
+ <A HREF="Atlases.html#PTBA">Oxs_BoxAtlas</A>        </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Atlases.html#PTEA">Oxs_EllipseAtlas</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Atlases.html#PTESA">Oxs_EllipsoidAtlas</A> </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Atlases.html#PTIA">Oxs_ImageAtlas</A> </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+ <A HREF="Atlases.html#PTESA">Oxs_EllipsoidAtlas</A> </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Atlases.html#PTFA">Oxs_FileAtlas</A>  </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Atlases.html#PTMA">Oxs_MultiAtlas</A>      </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Atlases.html#PTSA">Oxs_ScriptAtlas</A> </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+ <A HREF="Atlases.html#PTIA">Oxs_ImageAtlas</A>      </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Atlases.html#PTMA">Oxs_MultiAtlas</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+ <A HREF="Atlases.html#PTSA">Oxs_ScriptAtlas</A>     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Atlases.html#PTPPA">Oxs_ParallelepipedAtlas</A>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD></TR>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Meshes</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
-      <A HREF="Meshes.html#PTRM">Oxs_RectangularMesh</A> </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Meshes.html#PTPRM">Oxs_PeriodicRectangularMesh</A>
-    </TT></TD>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
+      <A HREF="Meshes.html#PTRM">Oxs_RectangularMesh</A> </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Meshes.html#PTPRM">Oxs_PeriodicRectangularMesh</A>
+    </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Energies</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
-      <A HREF="Energies.html#PTCA">Oxs_CubicAnisotropy</A>     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTDE">Oxs_Demag</A>              </TT></TD>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
+      <A HREF="Energies.html#PTCA">Oxs_CubicAnisotropy</A>     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTDE">Oxs_Demag</A>              </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTE6">Oxs_Exchange6Ngbr</A>       </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTEP">Oxs_ExchangePtwise</A>     </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTE6">Oxs_Exchange6Ngbr</A>       </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTEP">Oxs_ExchangePtwise</A>     </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTFZ">Oxs_FixedZeeman</A>         </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTSE">Oxs_RandomSiteExchange</A> </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTFZ">Oxs_FixedZeeman</A>         </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTSE">Oxs_RandomSiteExchange</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTSU">Oxs_ScriptUZeeman</A>       </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTSD">Oxs_SimpleDemag</A>        </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTSU">Oxs_ScriptUZeeman</A>       </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTSD">Oxs_SimpleDemag</A>        </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTSZ">Oxs_StageZeeman</A>         </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTTZ">Oxs_TransformZeeman</A>    </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTSZ">Oxs_StageZeeman</A>         </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTTZ">Oxs_TransformZeeman</A>    </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTTS">Oxs_TwoSurfaceExchange</A>  </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTUA">Oxs_UniaxialAnisotropy</A> </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTTS">Oxs_TwoSurfaceExchange</A>  </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTUA">Oxs_UniaxialAnisotropy</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Energies.html#PTUE">Oxs_UniformExchange</A>     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Energies.html#PTUZ">Oxs_UZeeman</A>
-     </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Energies.html#PTUE">Oxs_UniformExchange</A>     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Energies.html#PTUZ">Oxs_UZeeman</A>
+     </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Evolvers</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
-      <A HREF="Evolvers.html#PTCG">Oxs_CGEvolve</A>            </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>    <A HREF="Evolvers.html#PTEE">Oxs_EulerEvolve</A>  </TT></TD>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
+      <A HREF="Evolvers.html#PTCG">Oxs_CGEvolve</A>            </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">    <A HREF="Evolvers.html#PTEE">Oxs_EulerEvolve</A>  </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
-      <A HREF="Evolvers.html#PTRK">Oxs_RungeKuttaEvolve</A>    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>    <A HREF="Evolvers.html#PTSX">Oxs_SpinXferEvolve</A>
-     </TT></TD>
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
+      <A HREF="Evolvers.html#PTRK">Oxs_RungeKuttaEvolve</A>    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">    <A HREF="Evolvers.html#PTSX">Oxs_SpinXferEvolve</A>
+     </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Drivers</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
-     <A HREF="Drivers.html#PTMD">Oxs_MinDriver</A>      </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>    <A HREF="Drivers.html#PTTD">Oxs_TimeDriver</A>
-     </TT></TD>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
+      <A HREF="Drivers.html#PTTD">Oxs_TimeDriver</A>    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">    <A HREF="Drivers.html#PTMD">Oxs_MinDriver</A>
+     </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Scalar Field Objects</B>
-   <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
+   <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
      <A HREF="Field_Objects.html#PTASF">Oxs_AtlasScalarField</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTLSF">Oxs_LinearScalarField</A>        </TT></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTLSF">Oxs_LinearScalarField</A>        </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
      <A HREF="Field_Objects.html#PTRSF">Oxs_RandomScalarField</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTSSF">Oxs_ScriptScalarField</A>        </TT></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTSSF">Oxs_ScriptScalarField</A>        </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
      <A HREF="Field_Objects.html#PTUSF">Oxs_UniformScalarField</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTVMSF">Oxs_VecMagScalarField</A>       </TT></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTVMSF">Oxs_VecMagScalarField</A>       </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
      <A HREF="Field_Objects.html#PTSOSF">Oxs_ScriptOrientScalarField</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTAOSF">Oxs_AffineOrientScalarField</A> </TT></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTAOSF">Oxs_AffineOrientScalarField</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
      <A HREF="Field_Objects.html#PTATSF">Oxs_AffineTransformScalarField</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT> <A HREF="Field_Objects.html#PTISF">Oxs_ImageScalarField</A>
-   </TT></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"> <A HREF="Field_Objects.html#PTISF">Oxs_ImageScalarField</A>
+   </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>Vector Field Objects</B>
-  <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
+  <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
     <A HREF="Field_Objects.html#PTAVF">Oxs_AtlasVectorField</A>
-    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTFVF">Oxs_FileVectorField</A>          </TT></TD>
+    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTFVF">Oxs_FileVectorField</A>          </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
     <A HREF="Field_Objects.html#PTPRVF">Oxs_PlaneRandomVectorField</A>
-    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTRVF">Oxs_RandomVectorField</A>        </TT></TD>
+    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTRVF">Oxs_RandomVectorField</A>        </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
     <A HREF="Field_Objects.html#PTSVF">Oxs_ScriptVectorField</A>
-    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTUVF">Oxs_UniformVectorField</A>       </TT></TD>
+    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTUVF">Oxs_UniformVectorField</A>       </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
     <A HREF="Field_Objects.html#PTSOVF">Oxs_ScriptOrientVectorField</A>
-    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTAOVF">Oxs_AffineOrientVectorField</A> </TT></TD>
+    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTAOVF">Oxs_AffineOrientVectorField</A> </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
     <A HREF="Field_Objects.html#PTATVF">Oxs_AffineTransformVectorField</A>
-    </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT"><TT>  <A HREF="Field_Objects.html#PTMVF">Oxs_MaskVectorField</A>          </TT></TD>
+    </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace">  <A HREF="Field_Objects.html#PTMVF">Oxs_MaskVectorField</A>          </SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT> 
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace"> 
     <A HREF="Field_Objects.html#PTIVF">Oxs_ImageVectorField</A>
-   </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD></TD>
+   </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"></SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 <LI><B>MIF Support Classes</B>
-  <BR><TABLE CELLPADDING=3>
-<TR><TD ALIGN="LEFT">&nbsp;</TD><TD ALIGN="LEFT" VALIGN="TOP" WIDTH=0><TT>
+  <BR><SPAN style="font-family:monospace"></SPAN><TABLE class="PAD " style="">
+<TR><TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT TOP"  WIDTH=0><SPAN style="font-family:monospace">
       <A HREF="MIF_Support_Classes.html#PTLV">Oxs_LabelValue</A>
-     </TT></TD>
-<TD ALIGN="LEFT">&nbsp;</TD><TD></TD>
+     </SPAN></TD>
+<TD ALIGN="LEFT">&nbsp;</TD><TD CLASS="LEFT"><SPAN style="font-family:monospace"></SPAN></TD>
 <TD ALIGN="LEFT">&nbsp;</TD></TR>
-</TABLE>
+</TABLE><SPAN style="font-family:monospace"></SPAN>
 </LI>
 </UL>
 
 <P>
-<BR> <HR>
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html541"
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html277"
   HREF="Atlases.html">Atlases</A>
-<LI><A NAME="tex2html542"
+<LI><A ID="tex2html278"
   HREF="Meshes.html">Meshes</A>
-<LI><A NAME="tex2html543"
+<LI><A ID="tex2html279"
   HREF="Energies.html">Energies</A>
-<LI><A NAME="tex2html544"
+<LI><A ID="tex2html280"
   HREF="Evolvers.html">Evolvers</A>
-<LI><A NAME="tex2html545"
+<LI><A ID="tex2html281"
   HREF="Drivers.html">Drivers</A>
-<LI><A NAME="tex2html546"
+<LI><A ID="tex2html282"
   HREF="Field_Objects.html">Field Objects</A>
-<LI><A NAME="tex2html547"
+<LI><A ID="tex2html283"
   HREF="MIF_Support_Classes.html">MIF Support Classes</A>
 </UL>
 <!--End of Table of Child-Links-->
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html539"
-  HREF="Atlases.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html535"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html529"
-  HREF="OOMMF_eXtensible_Solver_Bat.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html537"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Atlases.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Bat.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html275"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

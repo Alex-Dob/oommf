@@ -1,5 +1,5 @@
 #!/bin/sh
-# FILE: oommf.tcl
+# FILE: oommf.tcl               -*-Mode: tcl-*-
 #
 # This Tcl script is the master application of the OOMMF project.
 # It must be evaluted by a Tcl interpreter such as tclsh or wish
@@ -32,7 +32,7 @@ exec tclsh "$0" ${1+"$@"}
 #
 set script {
 
-if {[catch {package require Tcl 8.5-}]} {
+if {[catch {package require Tcl 8.5 9}]} {
 	return -code error "OOMMF software requires Tcl 8.5 or\
 		higher.\n\tYour version: Tcl [info patchlevel]\nPlease\
 		upgrade."
@@ -124,7 +124,7 @@ if {[Oc_Main HasTk]} {
     wm withdraw .
 }
 Oc_Main SetAppName OOMMF
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Switch +
 # Disable the default command line options that don't make sense for
@@ -196,7 +196,7 @@ if {$dump_platform} {
       }
       exit 1
    }
-   set snapshot [$runplatform SnapshotDate]
+   set snapshot [Oc_Config SnapshotDate]
    if {![string match {} $snapshot]} {
       set snapshot ", snapshot $snapshot"
    }
@@ -257,24 +257,30 @@ if {$dump_platform} {
 
       # Dump compile options
       source [file join $rootdir app pimake platform.tcl]
+      if {[catch {Platform CompileCmd C++ -opt 1} _]} {
+         set stdcompile "ERROR: $_"
+      } else {
+         set stdcompile [list {*}$_]
+      }
+      if {[catch {Platform CompileCmd C++ -valuesafeopt 1} _]} {
+         set safecompile "ERROR: $_"
+      } else {
+         set safecompile [list {*}$_]
+      }
+      puts "\n--- Compiler commands ---"
+      puts "     Standard compile: $stdcompile"
+      puts "   Value-safe compile: $safecompile"
+
       if {![catch {$runplatform GetValue \
-                     program_compiler_c++_option_optlevel} copts]} {
-         set copts [eval $copts]
-      } elseif {![catch {$runplatform GetValue \
-                     program_compiler_c++_option_opt} copts]} {
-         set copts [eval $copts]
-      } else {
-         set copts "ERROR: $copts"
+                      program_compiler_c++_includedirs_cmd} incdircmd] \
+             && ![catch {{*}$incdircmd} incdirs] \
+             && [llength $incdirs]>0} {
+         puts "\n--- Compiler include directories ---"
+         foreach d $incdirs {
+            puts " $d"
+         }
       }
-      if {[catch {$runplatform GetValue \
-                     program_compiler_c++_option_valuesafeopt} cvsopts]} {
-         set cvsopts "ERROR: $cvsopts"
-      } else {
-         set cvsopts [eval $cvsopts]
-      }
-      puts "\n--- Compiler options ---"
-      puts "     Standard options: $copts"
-      puts "   Value-safe options: $cvsopts"
+      unset -nocomplain incdircmd incdirs
 
       puts "\nOOMMF root directory: $rootdir"
    }
@@ -353,18 +359,11 @@ if {$bg} {
 # encloses the entire main body of this script.
 }
 
-if {[catch {package require Tcl 8.5-}]} {
-    set code [catch $script msg]
-} else {
-    # Really old releases of Tcl were really dumb in their failed
-    # efforts to compile [catch], so we do a dumb thing to work around it.
-    set catch catch
-    set code [$catch $script msg o]
-    if {$code == 1 || $code == 2} {
-        set errorCode [dict get $o -errorcode]
-    }
-    unset o
+set code [catch $script msg o]
+if {$code == 1 || $code == 2} {
+    set errorCode [dict get $o -errorcode]
 }
+unset o
 
 #
 ########################################################################
@@ -409,18 +408,6 @@ if {![catch {Oc_Log Log $msg $logtype $src}]} {
            && [lindex $rec 2]>0 } {
        exit [lindex $rec 2]
     }
-    exit 1
-}
-
-# If we're on Windows using pre-8.0 Tk, we have to report the message
-# ourselves.  Use [tk_dialog].
-if {[array exists tcl_platform]
-        && [string match windows $tcl_platform(platform)]
-        && [string length [package provide Tk]]
-        && [package vsatisfies [package provide Tk] 4]} {
-    wm withdraw .
-    option add *Dialog.msg.wrapLength 0
-    tk_dialog .error "<[pid]> [info script] error:" $rei error 0 Die
     exit 1
 }
 

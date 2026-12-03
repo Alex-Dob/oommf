@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>OOMMF eXtensible Solver</TITLE>
 <META NAME="description" CONTENT="OOMMF eXtensible Solver">
@@ -9,153 +9,177 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
 <LINK REL="next" HREF="Debugging_OOMMF.html">
 <LINK REL="previous" HREF="OOMMF_Variable_Types_Macros.html">
-<LINK REL="up" HREF="progman.html">
-<LINK REL="next" HREF="Sample_TT_Oxs_Energy_TT_Cla.html">
+<LINK REL="next" HREF="Sample_Oxs_Energy_Class.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html133"
-  HREF="Sample_TT_Oxs_Energy_TT_Cla.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html129"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html123"
-  HREF="OOMMF_Variable_Types_Macros.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html131"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_Oxs_Energy_Class.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Variable_Types_Macros.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html67"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html134"
-  HREF="Sample_TT_Oxs_Energy_TT_Cla.html">Sample Oxs_Energy Class</A>
-<B> Up:</B> <A NAME="tex2html130"
-  HREF="progman.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html124"
-  HREF="OOMMF_Variable_Types_Macros.html">OOMMF Variable Types and</A>
+<B> Next:</B> <A
+ HREF="Sample_Oxs_Energy_Class.html">Sample Oxs_Energy Class</A>
+<B> Up:</B> <A
+ HREF="progman.html">OOMMF Programming Manual</A>
+<B> Previous:</B> <A
+ HREF="OOMMF_Variable_Types_Macros.html">OOMMF Variable Types and</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00500000000000000000"></A><A NAME="sec:oxs"></A>
+<H1><A ID="SECTION10600000000000000000"></A><A ID="sec:oxs"></A>
 <BR>
 OOMMF eXtensible Solver
 </H1>
 The OOMMF eXtensible Solver (OXS) top level architecture is shown in
 <A HREF="#fig:oxsclass">the class diagram below</A>.
-The ``Tcl Control Script'' block represents the user interface and
+The &ldquo;Tcl Control Script&rdquo; block represents the user interface and
 associated control code, which is written in Tcl.  The
-micromagnetic problem input file is the content of the ``Problem
-Specification'' block.  The input file should be a valid MIF&nbsp;2.0 file
+micromagnetic problem input file is the content of the &ldquo;Problem
+Specification&rdquo; block.  The input file should be a valid MIF&nbsp;2.0 file
 (see the OOMMF User's Guide for details on the MIF file formats),
 which also happens to be a valid Tcl script.  The rest of the
 architecture diagram represents C++ classes.
 
-<P>
-<DIV ALIGN="CENTER">
-<A NAME="fig:oxsclass"></A> <B>Figure 4.1: OXS
-top-level class diagram.</B>
-<BR> <IMG ALT="OXS top-level class diagram" SRC="../giffiles/oxsclass.gif">
+<DIV style="text-align:justify; margin:2em; display:flex;
+            flex-direction:column; align-items:center;">
+ <IMG ALT="OXS&nbsp;top-level&nbsp;class&nbsp;diagram" SRC="images/oxsclass-bis.svg">
 
-</DIV>
 
-<P>
+ <DIV style="text-align:justify;">
+<A ID="fig:oxsclass"></A> Figure <SPAN CLASS="arabic">5</SPAN>.<SPAN CLASS="arabic">3</SPAN>: OXS top-level class diagram. The Problem
+  Specification is the input MIF file. The blue clouds are support
+  classes and code. The red clouds are abstract <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes.
+  The yellow clouds are concrete child <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes; the black
+  outlines are standard OOMMF classes, and green outlines are third
+  party extensions.
+<BR>
+</DIV></DIV>
+
+
+<DIV style="text-align:justify; margin:2em; display:flex;
+            flex-direction:column; align-items:center;">
+ <IMG ALT="Oxs_Ext&nbsp;primary&nbsp;hierarchy&nbsp;class&nbsp;diagram" SRC="images/extclassmain.svg">
+
+
+ <DIV style="text-align:justify;">
+<A ID="fig:oxsextprimary"></A> Figure <SPAN CLASS="arabic">5</SPAN>.<SPAN CLASS="arabic">3</SPAN>: Oxs_Ext primary hierarchy class
+  diagram.
+<BR>
+</DIV></DIV>
+
+
+<DIV style="text-align:justify; margin:2em; display:flex;
+            flex-direction:column; align-items:center;">
+ <IMG ALT="Oxs_Ext&nbsp;supplemental&nbsp;hierarchy&nbsp;class&nbsp;diagram" SRC="images/extclasssupport.svg">
+
+
+ <DIV style="text-align:justify;">
+<A ID="fig:oxsextsupplemental"></A> Figure <SPAN CLASS="arabic">5</SPAN>.<SPAN CLASS="arabic">3</SPAN>: Oxs_Ext supplemental
+  hierarchy class diagram.
+<BR>
+</DIV></DIV>
 All interactions between the Tcl script level and the core solver are
 routed through the Director object.  Aside from the Director, all other
-classes in this diagram are examples of <TT>Oxs_Ext</TT>
-objects--technically, C++ child classes of the abstract
-<TT>Oxs_Ext</TT> class.  OXS is designed to be extended primarily by the
-addition of new <TT>Oxs_Ext</TT> child classes.
-
-<P>
-The general steps involved in adding an <TT>Oxs_Ext</TT> child class to OXS
+classes in this diagram are examples of <SPAN  CLASS="texttt">Oxs_Ext</SPAN>
+objects&mdash;technically, C++ child classes of the abstract
+<SPAN  CLASS="texttt">Oxs_Ext</SPAN> class.  OXS is designed to be extended primarily by the
+addition of new <SPAN  CLASS="texttt">Oxs_Ext</SPAN> child classes.
+The general steps involved in adding an <SPAN  CLASS="texttt">Oxs_Ext</SPAN> child class to OXS
 are:
 
 <OL>
-<LI>Create a subdirectory under <TT><B>oommf/app/oxs/local</B></TT>, and add
+<LI>Create a subdirectory under <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/local</SPAN></SPAN>, and add
 source code files with class definitions into this subdirectory. The
-C++ non-header source code file(s) must be given the <TT>.cc</TT> or
-<TT>.cpp</TT> extension.  (Header files are typically denoted with the
-<TT>.h</TT> extension, but this is not mandatory.)
+C++ non-header source code file(s) must be given the <SPAN  CLASS="texttt">.cc</SPAN> or
+<SPAN  CLASS="texttt">.cpp</SPAN> extension.  (Header files are typically denoted with the
+<SPAN  CLASS="texttt">.h</SPAN> extension, but this is not mandatory.)
 </LI>
-<LI>Run <B>pimake</B> to compile your new code and link it in to the OXS
+<LI>Run <SPAN  CLASS="textbf">pimake</SPAN> to compile your new code and link it in to the OXS
 executable.
 </LI>
-<LI>Add the appropriate <TT>Specify</TT> blocks to your input MIF&nbsp;2.0
+<LI>Add the appropriate <SPAN  CLASS="texttt">Specify</SPAN> blocks to your input MIF&nbsp;2.0
 files.
 </LI>
 </OL>
-The source code can usually be modeled after an existing <TT>Oxs_Ext</TT>
+The source code can usually be modeled after an existing <SPAN  CLASS="texttt">Oxs_Ext</SPAN>
 object.  Refer to the Oxsii section of the OOMMF User's Guide for a
-description of the standard <TT>Oxs_Ext</TT> classes, or
-<A HREF="Sample_TT_Oxs_Energy_TT_Cla.html#sec:energyexample">below</A> for an annotated example of
-an <TT>Oxs_Energy</TT> class.  Base details on adding a new energy term are
-<A HREF="Writing_New_TT_Oxs_Energy_T.html#sec:energynew">also presented below</A>.
-
-<P>
-The <B>pimake</B> application automatically detects all files in the
-<TT><B>oommf/app/oxs/local</B></TT> directory with the <TT>.cc</TT> or <TT>.cpp</TT>
-extensions, and searches them for <TT><TT>#</TT>include</TT> requests to construct
-a build dependency tree.  Then <B>pimake</B> compiles and links them
-together with the rest of the OXS files into the <B>oxs</B> executable.
+description of the standard <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes, or
+<A HREF="Sample_Oxs_Energy_Class.html#sec:energyexample">below</A> for an annotated example of
+an <SPAN  CLASS="texttt">Oxs_Energy</SPAN> class.  Base details on adding a new energy term are
+<A HREF="Writing_New_Oxs_Energy_Exte.html#sec:energynew">also presented below</A>.
+The <SPAN  CLASS="textbf">pimake</SPAN> application automatically detects all files in the
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/local</SPAN></SPAN> directory with the <SPAN  CLASS="texttt">.cc</SPAN> or <SPAN  CLASS="texttt">.cpp</SPAN>
+extensions, and searches them for <SPAN  CLASS="texttt"><SPAN  CLASS="texttt">#</SPAN>include</SPAN> requests to construct
+a build dependency tree.  Then <SPAN  CLASS="textbf">pimake</SPAN> compiles and links them
+together with the rest of the OXS files into the <SPAN  CLASS="textbf">Oxs</SPAN> executable.
 Because of the automatic file detection, no modifications are required
 to any files of the standard OOMMF distribution in order to add local
 extensions.
-
-<P>
-Local extensions are then activated by <TT>Specify</TT> requests in the
-input MIF&nbsp;2.0 files.  The object name prefix in the <TT>Specify</TT> block
-is the same as the C++ class name.  All <TT>Oxs_Ext</TT> classes in
-the standard distribution are distinguished by an <TT>Oxs_</TT> prefix.  It
+Local extensions are then activated by <SPAN  CLASS="texttt">Specify</SPAN> requests in the
+input MIF&nbsp;2.0 files.  The object name prefix in the <SPAN  CLASS="texttt">Specify</SPAN> block
+is the same as the C++ class name.  All <SPAN  CLASS="texttt">Oxs_Ext</SPAN> classes in
+the standard distribution are distinguished by an <SPAN  CLASS="texttt">Oxs_</SPAN> prefix.  It
 is recommended that local extensions use a local prefix to avoid name
 collisions with standard OXS objects.  (C++ namespaces are not
-currently used in OOMMF for compatibility with some older C++ compilers.)  The <TT>Specify</TT> block initialization string format is
-defined by the <TT>Oxs_Ext</TT> child class itself; therefore, as the
+currently used in OOMMF for compatibility with some older C++ compilers.)  The <SPAN  CLASS="texttt">Specify</SPAN> block initialization string format is
+defined by the <SPAN  CLASS="texttt">Oxs_Ext</SPAN> child class itself; therefore, as the
 extension writer, you may choose any format that is convenient.
 However, it is recommended that you follow the conventions laid out in
 the MIF&nbsp;2.0 file format section of the OOMMF User's Guide.
-
-<P>
-<BR> <HR>
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html135"
-  HREF="Sample_TT_Oxs_Energy_TT_Cla.html">Sample <TT>Oxs_Energy</TT> Class</A>
-<LI><A NAME="tex2html136"
-  HREF="Writing_New_TT_Oxs_Energy_T.html">Writing a New <TT>Oxs_Energy</TT> Extension</A>
-<LI><A NAME="tex2html137"
-  HREF="Writing_New_TT_Oxs_Evolver_.html">Writing a New <TT>Oxs_Evolver</TT> Extension</A>
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html69"
+  HREF="Sample_Oxs_Energy_Class.html">Sample <SPAN  CLASS="texttt">Oxs_Energy</SPAN> Class</A>
+<LI><A ID="tex2html70"
+  HREF="Writing_New_Oxs_Energy_Exte.html">Writing a New <SPAN  CLASS="texttt">Oxs_Energy</SPAN> Extension</A>
+<LI><A ID="tex2html71"
+  HREF="Writing_New_Oxs_Evolver_Ext.html">Writing a New <SPAN  CLASS="texttt">Oxs_Evolver</SPAN> Extension</A>
 </UL>
 <!--End of Table of Child-Links-->
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html133"
-  HREF="Sample_TT_Oxs_Energy_TT_Cla.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html129"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html123"
-  HREF="OOMMF_Variable_Types_Macros.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html131"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_Oxs_Energy_Class.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Variable_Types_Macros.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html67"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

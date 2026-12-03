@@ -1,18 +1,10 @@
 \documentclass[12pt]{report}
 \input{../common/oommfhead}
 
-%\HTMLset{toppage}{userguide.html}
-%\htmladdtonavigation{\htmladdnormallink{\htmladdimg{../common/contents.gif}}{userguide.html}}
-
 \title{\OOMMF\ User's Guide}
-%This manual documents release 2.1a0.\\[1ex]
-%WARNING: In this alpha release, the
-%documentation may not be up to date.\\[1ex]
-%WARNING: This document is under construction.}
-%\author{Michael Donahue and Donald Porter}
-%\date{\today}
-\author{\today\\[1ex]
-This manual documents release 2.1a0.\\[1ex]
+% NB: \OOMMFdate and \OOMMFrelease are defined in ../common/oommfhead
+\author{\OOMMFdate\\[1ex]
+This manual documents release \OOMMFrelease.\\[1ex]
 %\begin{abstract}
 \begin{flushleft} %This is a hack to work around \author being a centering
 % environment, and AFAICT there is no way to override a justification
@@ -43,6 +35,10 @@ systems include a wide range of \Unix, \Windows, and \MacOSX\ platforms.
 % in a backlink to the first citation point in the document. AFAIK there
 % is no way to add additional backlinks or control which citation is
 % linked to.
+%
+% TLDR: Include in this stanza any references not explicitly cited in
+% the text; otherwise such references will be included in the .ps, .pdf,
+% and latex2html .html outputs, but NOT the latexml .html output.
 \latexmlonly{\nocite{
 %%%   %aharoni1996,
 %%%   %donahue1999,
@@ -71,9 +67,10 @@ scheinfein1991, % Domain walls at surfaces
 \OOMMF\\
 User's Guide\\[2ex]
 \large
-{\today}
+% NB: \OOMMFdate defined in ../common/oommfhead
+{\OOMMFdate}
 {}\\[2ex]
-This manual documents release 2.1a0.\\[1ex]
+This manual documents release 2.1a4.\\[1ex]
 \end{center}
 \vspace{7\baselineskip}
 %\begin{abstract}
@@ -223,7 +220,12 @@ systems include a wide range of \Unix, \Windows, and \MacOSX\ platforms.
 \fi
 %end{latexonly}
 \html{\bibliographystyle{../common/oommf}}
+{
+%begin{latexonly}
+\hyphenpenalty=5000 % Discourage hyphenation
+%end{latexonly}
 \bibliography{oommf}\label{bibliography}
+}
 % Note: LaTeXML uses \label value to set file names.
 
 % Use \phantomsection so hyperref "Index" link in TOC points properly

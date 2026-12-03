@@ -8,21 +8,36 @@
 exec tclsh "$0" ${1+"$@"}
 ########################################################################
 
-set slip_lines 50 ;# Number of slippage lines to allow when finding match
+set slip_lines 100 ;# Number of slippage lines to allow when finding match
+set slip_offset_adjust 1 ;# Adjust target line by last offset
+## Slip allowance is a bit tricky for large files with a lot of patch
+## hunks. Instead of or in addition to slip_offset_adjust, one might
+## want to automatically enlarge slip_lines for file size and/or offset
+## from start of file.
 
 proc Usage { {chan stdout} {exitcode 999} } {
    puts $chan \
-      {Usage: tclsh simplepatch.tcl [-p #] [-d dir] [--dry-run] < patchfile}
-   puts $chan { The following options are ignored:}
+      {Usage: tclsh simplepatch.tcl [-p #] [-s #] [-R] [-d dir] [--dry-run] < patchfile}
+   puts $chan { -p # is the number of leading path components to strip}
+   puts $chan " -s # is allowed slippage lines (default $::slip_lines)"
+   puts $chan { -R reverses the patch}
+   puts $chan { -d dir specifies the starting directory}
+   puts $chan { --dry-run tests patches without making changes}
+   puts $chan {The following options are ignored:}
    puts $chan { -f --binary --no-backup-if-mismatch}
-   puts $chan "Note: For use with unified diffs only."
+   puts $chan "Note 1: For use with unified diffs only."
+   puts $chan "Note 2: Output encoding is utf-8, regardless of input."
+   puts $chan "Note 3: Does not check hunk application order."
    exit $exitcode
 }
-
 
 proc CheckMatch { data search_line match_text } {
    # Returns true if data starting at search_line exactly matches
    # match_text.
+   if {$search_line<0 ||
+       $search_line + [llength $match_text] > [llength $data]} {
+      return 0
+   }
    set i $search_line
    foreach line $match_text {
       if {[string compare $line [lindex $data $i]]!=0} {
@@ -40,48 +55,41 @@ proc FindMatch { data search_line match_text } {
    # NOTE: search_line should be the original offset specified in the
    # patch @@ line, plus any adjustment arising from preceding
    # replacements.
-   global slip_lines
 
    # First see if data starting at search_line matches.
    if {[CheckMatch $data $search_line $match_text]} {
       return $search_line
    }
-
-   # Otherwise check search window for match. We use lsearch to find all
-   # lines the match the first line of match_text, and then call
-   # CheckMatch to see if the entire hunk matches. Note that lsearch may
-   # return a lot of bad candidates if the first line of match_text is
-   # something wimpy like a blank line. We might want to tweak the
-   # search test to use a non-trivial line for the initial screening.
-   set winstart [expr {$search_line - $slip_lines}]
-   if {$winstart<0} { set winstart 0}
-   set winstop [expr {$search_line + $slip_lines + 1}]
-   if {$winstop>[llength $data]} { set winstop [llength $data] }
-   set check_lines [lsearch -exact [lrange $data $winstart $winstop] \
-                       [lindex $match_text 0]]
-   set best_offset [expr {$slip_lines + 1}]
-   foreach candidate $check_lines {
-      set test_line [expr {$candidate+$winstart}]
-      if {[CheckMatch $data $test_line $match_text]} {
-         set offset [expr {$test_line - $search_line}]
-         if {abs($offset) <= abs($best_offset)} {
-            set best_offset $offset
-         }
+   # Otherwise, check offsets from +/-1 to +/-slip_lines
+   for {set i 1} {$i <= $::slip_lines} {incr i} {
+      set tst_line [expr {$search_line + $i}]
+      if {[CheckMatch $data $tst_line $match_text]} {
+         return $tst_line
+      }
+      set tst_line [expr {$search_line - $i}]
+      if {[CheckMatch $data $tst_line $match_text]} {
+         return $tst_line
       }
    }
-   if {abs($best_offset)>$slip_lines} {
-      return -1
-   }
-   return [expr {$search_line + $best_offset}]
+   return -1
 }
 
-proc ApplyPatches { filename patches } {
+proc ApplyPatches { filename patches reverse_patch } {
    # Return is a two-element list:
-   #  { Total number of hunks, Number of hunks applied}
+   #  { Total number of hunks, List of bad hunks}
+   if {$reverse_patch} { ;# Reverse patch
+      set add_marker -
+      set del_marker +
+   } else {        ;# Forward (usual) patch
+      set add_marker +
+      set del_marker -
+   }
 
    # Read file into memory
    if {[file exists $filename]} {
       set chan [open $filename r]
+      catch {fconfigure $chan -profile tcl8} ;# Support both CP1252 and
+                                              # utf-8 encodings (Tcl 9+)
       set data [split [read -nonewline $chan] "\n"]
       close $chan
    } else {
@@ -92,7 +100,23 @@ proc ApplyPatches { filename patches } {
    # Apply patches to memory image
    set hunk_count 0
    set hunk_good_count 0
+   set bad_hunks [list]
    set offset -1  ;# Patch line numbers start with 1
+   ## This is the offset between the patch set match index and the input
+   ## file "data" list. The match text in the data list is updated in
+   ## place with the replacement text throughout processing, so the
+   ## after each replacement the offset needs to be adjusted by the
+   ## difference between the match text size and the replacement match
+   ## size.
+
+   set last_slip_offset 0 ;# If ::slip_offset_adjust is true, then
+   ## adjust each patch match index by the slip offset from the last
+   ## successful match. If a text has had a significant amount of text
+   ## added or deleted in a manner distributed thoughout the file, then
+   ## patches applied at the end of the file will experience greater
+   ## shift than those at the beginning; slip_offset_adjust is an
+   ## attempt to account for this effect.
+
    set start_lines [lsearch -all -regexp $patches {^@@[\s0-9,+-]+@@}]
    # Note: In normal diffs the "start lines" start and end with "@@". In
    #       git diffs the second "@@" pair is followed by the enclosing
@@ -120,6 +144,9 @@ proc ApplyPatches { filename patches } {
          puts stderr "<-------------------------------------"
          exit 104
       }
+      if {$reverse_patch} {
+         set tmp $arange ; set arange $brange ; set brange $tmp
+      }
       if {![regexp {^([0-9]+)} $arange dummy search_line]} {
          puts stderr "ERROR: Can't parse hunk start line -->"
          puts stderr [lindex $patches $start]
@@ -130,25 +157,32 @@ proc ApplyPatches { filename patches } {
          # Default text length is 1
          set alength 1
       }
+
+      if {![regexp {^([0-9]+)} $brange dummy apply_line]} {
+         puts stderr "ERROR: Can't parse hunk apply line -->"
+         puts stderr [lindex $patches $start]
+         puts stderr "<-------------------------------------"
+         exit 106
+      }
       if {![regexp {,([0-9]+)$} $brange dummy blength]} {
          # Default text length is 1
-         set blength 1
+         set alength 1
       }
 
       # Split hunk into before and after versions
       foreach line [lrange $patches [expr {$start+1}] [expr {$stop-1}]] {
-         switch -exact -- [string index $line 0] {
-            {-} {
-               lappend match_text [string range $line 1 end]
+         switch -exact -- [string index $line 0] [subst -nocommands {
+            $del_marker {
+               lappend match_text [string range \$line 1 end]
             }
-            {+} {
-               lappend replacement_text [string range $line 1 end]
+            $add_marker {
+               lappend replacement_text [string range \$line 1 end]
             }
             default {
-               lappend match_text [string range $line 1 end]
-               lappend replacement_text [string range $line 1 end]
+               lappend match_text [string range \$line 1 end]
+               lappend replacement_text [string range \$line 1 end]
             }
-         }
+         }]
          if {[llength $match_text] == $alength \
                 && [llength $replacement_text] == $blength} {
             break  ;# Hunk complete
@@ -156,8 +190,9 @@ proc ApplyPatches { filename patches } {
       }
       if {[llength $match_text] != $alength \
              || [llength $replacement_text] != $blength} {
-         puts stderr "ERROR: Can't processing hunk starting with -->"
-         puts stderr [lindex $patches $start]
+         puts stderr "ERROR: Can't process hunk #$hunk_count\
+                      starting with -->"
+         puts stderr [join [lindex $patches $start] "\n"]
          puts stderr "<-------------------------------------"
          exit 108
       }
@@ -166,17 +201,24 @@ proc ApplyPatches { filename patches } {
          set match_line 0
       } else {
          incr search_line $offset
+         if {$::slip_offset_adjust>0} { ;# Constant adjustment
+            incr search_line $last_slip_offset
+         }
          set match_line [FindMatch $data $search_line $match_text]
       }
       if {$match_line<0} {
-         puts stderr "ERROR: Can't find match for hunk -->"
+         puts stderr "ERROR: Can't find match for hunk #$hunk_count -->"
          puts stderr [lindex $patches $start]
-         puts stderr $match_text
+         puts stderr [join $match_text "\n"]
          puts stderr "<-------------------------------------"
+         lappend bad_hunks $hunk_count
       } else {
          set match_end [expr {$match_line + [llength $match_text] -1}]
          set data [lreplace $data $match_line $match_end \
                       {*}$replacement_text]
+         set last_slip_offset [expr {$match_line - $apply_line + 1}]
+         puts " Hunk #$hunk_count succeeded at [expr {1+$match_line}]\
+               (offset $last_slip_offset lines)."
          set offset [expr {$offset + [llength $replacement_text] \
                               - [llength $match_text]}]
          incr hunk_good_count
@@ -184,16 +226,23 @@ proc ApplyPatches { filename patches } {
       set start $stop
    }
    # Write out modifications
-   global dry_run
-   if {!$dry_run && $hunk_good_count>0} {
+   if {!$::dry_run && $hunk_good_count>0} {
       set chan [open $filename w]
       puts $chan [join $data "\n"]
       close $chan
    }
-   return [list $hunk_count $hunk_good_count]
+   if {$hunk_good_count + [llength $bad_hunks] != $hunk_count} {
+      puts stderr "Hunk tracking error: good hunks=$hunk_good_count\
+            + bad hunks=[llength $bad_hunks] != total hunks=$hunk_count"
+      exit 109
+   }
+   return [list $hunk_count $bad_hunks]
 }
 
+
+# Command line option processing
 set path_strip 0
+set reverse_patch 0
 set dry_run 0
 set change_directory {}
 set i 0
@@ -211,6 +260,9 @@ while {$i<[llength $argv]} {
    } elseif {[regexp {^-p([0-9]+)$} $option dummy cnt]} {
       set path_strip $cnt
       set argv [lreplace $argv $i $i]
+   } elseif {[regexp {^-R$} $option]} {
+      set reverse_patch 1
+      set argv [lreplace $argv $i $i]
    } elseif {[string compare {-d} $option]==0 && \
                 $i+1<[llength $argv] } {
       set ni [expr {$i+1}]
@@ -219,6 +271,11 @@ while {$i<[llength $argv]} {
          puts stderr "Invalid directory request: $change_directory"
          exit 15
       }
+      set argv [lreplace $argv $i $ni]
+   } elseif {[string compare {-s} $option]==0 && \
+                $i+1<[llength $argv] } {
+      set ni [expr {$i+1}]
+      set slip_lines [lindex $argv $ni]
       set argv [lreplace $argv $i $ni]
    } elseif {[string compare {--dry-run} $option]==0} {
       set dry_run 1
@@ -255,8 +312,36 @@ while {[string match \#* [lindex $patch $start_index]] \
 }
 set patch [lreplace $patch 0 $start_index-1]
 
+# Multi-file diffs include a "^diff ..." line between each file set,
+# but this may be omitted for single file diffs. Simplify handling
+# for the latter case.
+if {![string match {diff *} [lindex $patch 0]] \
+       && [regexp {^--- } [lindex $patch 0]] \
+       && [regexp {^\+\+\+ } [lindex $patch 1]]} {
+   if {[catch {
+      set filea [lindex $patch 0 1]
+      set fileb [lindex $patch 1 1]
+   } errmsg]} {
+      puts stderr "Patch file parsing error: $errmsg"
+      exit 30
+   }
+   set patch [linsert $patch 0 [list diff -u $filea $fileb]]
+}
+
+
 # Check that input looks like a patch file
-if {![string match {diff *} [lindex $patch 0]]} {
+if {[regexp {^commit [0-9a-f]+$} [lindex $patch 0]]} {
+   # Probable 'git show' output
+   set index [lsearch -regexp $patch {^(diff --git |---)}]
+   if {$index>=0} {
+      set patch [lrange $patch $index end]
+   }
+}
+if {[string match {diff *} [lindex $patch 0]]} { ;# Usual diff case
+   set patchstart 1
+} elseif {[string match {--- *} [lindex $patch 0]]} { ;# Single file diff
+   set patchstart 0
+} else {
    puts stderr "First line of patch file does not look like diff output:"
    puts stderr [lindex $patch 0]
    exit 30
@@ -365,21 +450,40 @@ if {$errcount} {
 
 # Apply patches
 set namelength 0
-set reject_count 0
+set total_hunks 0
+set total_reject_count 0
+set total_bad_hunks [list]
 foreach fn [dict keys $file_patches] {
    if {[string length $fn]>$namelength} {
       set namelength [string length $fn]
    }
 }
 dict for {filename patches} $file_patches {
-   puts -nonewline [format "FILE %${namelength}s : " $filename]
-   flush stdout
-   lassign [ApplyPatches $filename [join $patches]] hunks good_hunks
-   puts [format "applied %2d hunks out of %2d" $good_hunks $hunks]
-   incr reject_count [expr {$hunks - $good_hunks}]
+   if {$::dry_run} {
+      puts [format "Testing  file %${namelength}s" $filename]
+   } else {
+      puts [format "Patching file %${namelength}s" $filename]
+   }
+   lassign [ApplyPatches $filename [join $patches] $reverse_patch] \
+      hunks bad_hunks
+   puts [format " applied %2d hunks out of %2d" \
+            [expr {$hunks-[llength $bad_hunks]}] $hunks]
+   incr total_hunks $hunks
+   if {[llength $bad_hunks]>0} {
+      lappend total_bad_hunks [list $filename {*}$bad_hunks]
+      incr total_reject_count [llength $bad_hunks]
+   }
 }
 
-if {$reject_count>0} {
+puts [format "\nTotal applied %d hunks out of %d" \
+         [expr {$total_hunks - $total_reject_count}] $total_hunks]
+
+if {$total_reject_count>0} {
+   puts "Failed hunks:"
+   foreach bh $total_bad_hunks {
+      puts " [lindex $bh 0], hunks: [lrange $bh 1 end]"
+   }
    exit 1
 }
+
 exit 0   ;# Success

@@ -110,73 +110,15 @@ if {[string compare $infilename $outfilename]==0 \
     exit 3
 }
 
+package require Oc
+
 ###########################################################
 # Proc to converts pathname to an absolute path.  This code
 # is stolen, err, borrowed from the Oc_DirectPathname proc
 # in oommf/pkg/oc/procs.tcl
 #
 proc DirectPathname { pathname } {
-    global DirectPathnameCache
-    set canCdTo [file dirname $pathname]
-    set rest [file tail $pathname]
-    switch -exact -- $rest {
-        .       -
-        .. {
-            set canCdTo [file join $canCdTo $rest]
-            set rest ""
-        }
-    }
-    if {[string match absolute [file pathtype $canCdTo]]} {
-        set index $canCdTo
-    } else {
-        set index [file join [pwd] $canCdTo]
-    }
-    if {[info exists DirectPathnameCache($index)]} {
-        return [file join $DirectPathnameCache($index) $rest]
-    }
-    if {[catch {set savedir [pwd]} msg]} {
-        return -code error "Can't determine pathname for\n\t$pathname:\n\t$msg"
-    }
-    # Try to [cd] to where we can [pwd]
-    while {[catch {cd $canCdTo}]} {
-        switch -exact -- [file tail $canCdTo] {
-            "" {
-                # $canCdTo is the root directory, and we can't cd to it.
-                # This means we know the direct pathname, even though we
-                # can't cd to it or any of its ancestors.
-                set DirectPathnameCache($index) $canCdTo        ;# = '/'
-                return [file join $DirectPathnameCache($index) $rest]
-            }
-            . {
-                # Do nothing.  Leave $rest unchanged
-            }
-            .. {
-                # NOMAC: Assuming '..' means 'parent directory'
-                # Don't want to shift '..' onto $rest.
-                # Make recursive call instead.
-                set DirectPathnameCache($index) [file dirname \
-                        [DirectPathname [file dirname $canCdTo]]]
-                return [file join $DirectPathnameCache($index) $rest]
-            }
-            default {
-                ;# Shift one path component from $canCdTo to $rest
-                set rest [file join [file tail $canCdTo] $rest]
-            }
-        }
-        set canCdTo [file dirname $canCdTo]
-        set index [file dirname $index]
-    }
-    # We've successfully changed the working directory to $canCdTo
-    # Try to use [pwd] to get the direct pathname of the working directory
-    catch {set DirectPathnameCache($index) [pwd]}
-    # Shouldn't be a problem with a [cd] back to the original working directory
-    cd $savedir
-    if {![info exists DirectPathnameCache($index)]} {
-        # Strange case where we could [cd] into $canCdTo, but [pwd] failed.
-        # Try a recursive call to resolve matters.
-        set DirectPathnameCache($index) [DirectPathname $canCdTo]
-    }
-    return [file join $DirectPathnameCache($index) $rest]
+    return [file normalize $pathname]
 }
 
 ######################################################################

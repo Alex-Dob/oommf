@@ -1,232 +1,250 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
-<TITLE>OOMMF eXtensible Solver Batch Interface: boxsi</TITLE>
-<META NAME="description" CONTENT="OOMMF eXtensible Solver Batch Interface: boxsi">
+<TITLE>OOMMF eXtensible Solver Batch Interface: Boxsi</TITLE>
+<META NAME="description" CONTENT="OOMMF eXtensible Solver Batch Interface: Boxsi">
 <META NAME="keywords" CONTENT="userguide">
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="previous" HREF="OOMMF_eXtensible_Solver_Int.html">
-<LINK REL="up" HREF="OOMMF_eXtensible_Solver.html">
 <LINK REL="next" HREF="Standard_Oxs_Ext_Child_Clas.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html527"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html523"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html517"
-  HREF="OOMMF_eXtensible_Solver_Int.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html525"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Int.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html273"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html528"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Up:</B> <A NAME="tex2html524"
-  HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
-<B> Previous:</B> <A NAME="tex2html518"
-  HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive</A>
+<B> Next:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Up:</B> <A
+ HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
+<B> Previous:</B> <A
+ HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00820000000000000000"></A><A NAME="sec:boxsi"></A>
+<H1><A ID="SECTION10820000000000000000"></A><A ID="sec:boxsi"></A>
 <BR>
-OOMMF eXtensible Solver Batch Interface: boxsi
-</H1><A NAME="4395"></A><A NAME="4396"></A>
+OOMMF eXtensible Solver Batch Interface: Boxsi
+</H1><A ID="4570"></A><A ID="4571"></A>
 
 <P>
-<DIV ALIGN="CENTER">
-<IMG ALT="boxsi Screen Shot" SRC="../giffiles/boxsi-ss.gif">
+<DIV class="CENTER">
+<IMG ALT="boxsi Screen Shot" SRC="images/boxsi-ss.png">
 
 </DIV>
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Overview</B></FONT>
+<SPAN CLASS="LARGE"><B>Overview</B></SPAN>
 <BR>
-The application <B>Boxsi</B> provides a batch mode interface to the Oxs
+The application <SPAN  CLASS="textbf">Boxsi</SPAN> provides a batch mode interface to the Oxs
 micromagnetic computation engine.  A restricted graphical interface is
-provided, but <B>Boxsi</B> is primarily intended to be controlled by
+provided, but <SPAN  CLASS="textbf">Boxsi</SPAN> is primarily intended to be controlled by
 command line arguments, and launched by the user either directly from
 the shell prompt or from inside a batch file.
 
 <P>
-Within the <A HREF="OOMMF_Architecture_Overview.html#sec:arch">OOMMF architecture</A>, <B>Boxsi</B> is both a server and a client
+Within the <A HREF="OOMMF_Architecture_Overview.html#sec:arch">OOMMF architecture</A>, <SPAN  CLASS="textbf">Boxsi</SPAN> is both a server and a client
 application. It is a client of data table display and storage
 applications, and vector field display and storage applications.
-<B>Boxsi</B> is the server of a solver control service for which the only
+<SPAN  CLASS="textbf">Boxsi</SPAN> is the server of a solver control service for which the only
 client is <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"
- NAME="4414"><B>mmLaunch</B></A>.  It is through
-this service that <B>mmLaunch</B> provides a user interface window (shown
-above) on behalf of <B>Boxsi</B>.
+ ID="4589"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>.  It is through
+this service that <SPAN  CLASS="textbf">mmLaunch</SPAN> provides a user interface window (shown
+above) on behalf of <SPAN  CLASS="textbf">Boxsi</SPAN>.
 
 <P>
-A micromagnetic problem is communicated to <B>Boxsi</B> through a
-<A HREF="MIF_2.1.html#sec:mif2format">MIF&nbsp;2 file</A> specified on the command line
+A micromagnetic problem is communicated to <SPAN  CLASS="textbf">Boxsi</SPAN> through a
+<A HREF="MIF_2_1.html#sec:mif2format">MIF&nbsp;2 file</A> specified on the command line
 and loaded from disk.  The MIF&nbsp;1.x formats are also accepted; they are
 converted to the MIF&nbsp;2 format by an automatic call to
-<A HREF="mifconvert.html#sec:mifconvert"><B>mifconvert</B></A>.
+<A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A>.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
-<BR><B>Boxsi</B> must be started from the command line.  The syntax is
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
+<BR><SPAN  CLASS="textbf">Boxsi</SPAN> must be started from the command line.  The syntax is
 <PRE>
-tclsh oommf.tcl boxsi [standard options] [-exitondone &lt;0|1&gt;] [-kill tags] \
-   [-logfile logname] [-loglevel level] [-nice &lt;0|1&gt;] [-nocrccheck &lt;0|1&gt;] \
-   [-numanodes nodes] [-outdir dir] [-parameters params] [-pause &lt;0|1&gt;] \
+tclsh oommf.tcl boxsi [standard options] [-exitondone &lt;0|1&gt;] \
+   [-kill tags] [-logfile logname] [-loglevel level] [-nice &lt;0|1&gt;] \
+   [-nocrccheck &lt;0|1&gt;] [-nologfile] [-numanodes nodes] [-outdir dir] \
+   [-parameters params] [-pause &lt;0|1&gt;] [-quiet level] \
    [-regression_test flag] [-regression_testname basename] \
-   [-restart &lt;0|1|2&gt;] [-restartfiledir dir] [-threads count] miffile
+   [-restart &lt;0|1|2&gt;] [-restartfiledir dir] [-restartfilename name] \
+   [-threads count] miffile
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-exitondone <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-exitondone <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
 <DD>Whether to exit after solution of the problem is complete, or to
-  await the interactive selection of the <FONT COLOR="#800000"><B>File|Exit</B></FONT> command.
+  await the interactive selection of the <SPAN ID="hue8190"><SPAN  CLASS="textbf">File|Exit</SPAN></SPAN> command.
   The default is 1, i.e., automatically exit when done.
 </DD>
-<DT><STRONG><TT><B>-kill tags</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-kill tags</SPAN></SPAN></STRONG></DT>
 <DD>On termination, sends requests to other applications to
-  shutdown too.  The <I>tags</I> argument should be either
+  shutdown too.  The <SPAN  CLASS="textit">tags</SPAN> argument should be either
   a list of destination tags (which are declared by
-  <A HREF="MIF_2.1_Extension_Commands.html#PTdestinationCmd"><TT>Destination</TT> commands</A>) from the input MIF   file, or else the keyword <TT>all</TT>, which is interpreted to mean all
+  <A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN> commands</A>) from the input MIF   file, or else the keyword <SPAN  CLASS="texttt">all</SPAN>, which is interpreted to mean all
   the destination tags.
 </DD>
-<DT><STRONG><TT><B>-logfile logname</B></TT></STRONG></DT>
-<DD>Write log and error messages to file <I>logname</I>.  The default log
-  file is <TT><B>oommf/boxsi.errors</B></TT>.<A NAME="4440"></A>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-logfile logname</SPAN></SPAN></STRONG></DT>
+<DD>Write log and error messages to file <SPAN  CLASS="textit">logname</SPAN>.  The default log
+  file is <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/boxsi.log</SPAN></SPAN> (formerly <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">boxsi.errors</SPAN></SPAN>).<A ID="4616"></A>
 </DD>
-<DT><STRONG><TT><B>-loglevel level</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-loglevel level</SPAN></SPAN></STRONG></DT>
 <DD>Controls the detail level of log messages, with larger values of
-  <I>level</I> producing more output.  Default value is 1.
+  <SPAN  CLASS="textit">level</SPAN> producing more output.  Default value is 1.
 </DD>
-<DT><STRONG><TT><B>-nice <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-nice <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
 <DD>If enabled (i.e., 1), then the program will drop its scheduling
   priority after startup.  The default is 0, i.e., to retain its
   original scheduling priority.
 </DD>
-<DT><STRONG><TT><B>-nocrccheck <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
-<DD>On simulation restarts, the CRC
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-nocrccheck <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
+<DD>On simulation restarts the
   <A HREF="Cyclic_Redundancy_Check_crc.html#sec:crc32">CRC</A>
-  of the MIF file is normally compared against the CRC of the original
-  MIF file as recorded in the restart file.  If the CRCs don't match then
-  an error is thrown to alert the user that the MIF file has changed.  If
-  this option is enabled (i.e., 1) then the check is disabled.
+  of the MIF file and the run parameters are normally compared against
+  the CRC of the original MIF file and parameters as recorded in the
+  restart file.  If the CRCs or parameters don't match then an error is
+  thrown to alert the user that the run state is changed.  If this
+  option is enabled (i.e., 1) then those checks are disabled.
 </DD>
-<DT><STRONG><TT><B>-numanodes <TT><B>&lt;</B></TT>nodes<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
-<DD><A NAME="4450"></A>
-  <A NAME="4451"></A>
-  This option is available on <A HREF="Parallelization.html#sec:install.parallel">NUMA-aware</A> builds of Oxs.  The <I>nodes</I>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-nologfile</SPAN></SPAN></STRONG></DT>
+<DD>If this option is set then logging information is not written to disk
+  but is instead written to (only) stderr (regardless of <SPAN  CLASS="texttt">-quiet
+  level</SPAN>). This may be useful in particular when running off a batch
+  queue, where all stdout and stderr output is collected anyway by the
+  job scheduler. Any potential issues arising from multiple jobs
+  attempting simultaneous writes to a shared log file are also bypassed.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-numanodes <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>nodes<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
+<DD><A ID="4628"></A>
+  <A ID="4629"></A>
+  This option is available on <A HREF="Parallelization.html#sec:install.parallel">NUMA-aware</A> builds of Oxs.  The <SPAN  CLASS="textit">nodes</SPAN>
   parameter must be either a comma separated list of 0-based node
-  numbers, the keyword ``auto'', or the keyword ``none''.  In the first
+  numbers, the keyword &ldquo;auto&rdquo;, or the keyword &ldquo;none&rdquo;.  In the first
   case, the numbers refer to memory nodes.  These must be passed on the
-  command line as a single parameter, so either insure there are no
+  command line as a single parameter, so either ensure there are no
   spaces in the list, or else protect the spaces with outlying quotes.
-  For example, <TT>-numanodes 2,4,6</TT> or <TT>-numanodes "2, 4, 6"</TT>.
+  For example, <SPAN  CLASS="texttt">-numanodes 2,4,6</SPAN> or <SPAN  CLASS="texttt">-numanodes "2, 4, 6"</SPAN>.
   Threads are assigned to the nodes in order, in round-robin fashion.
-  The user can either assign all the system nodes to the <B>Boxsi</B>
-  process, or may restrict <B>Boxsi</B> to run on a subset of the nodes.
+  The user can either assign all the system nodes to the <SPAN  CLASS="textbf">Boxsi</SPAN>
+  process, or may restrict <SPAN  CLASS="textbf">Boxsi</SPAN> to run on a subset of the nodes.
   In this way the user may reserve specific processing cores for other
-  processes (or other instances of <B>Boxsi</B>).  Although it varies by
+  processes (or other instances of <SPAN  CLASS="textbf">Boxsi</SPAN>).  Although it varies by
   system, typically there are multiple processing cores associated with
-  each memory node.  If the keyword ``auto'' is selected, then the
+  each memory node.  If the keyword &ldquo;auto&rdquo; is selected, then the
   threads are assigned to a fixed node sequence that spans the entire
-  list of memory nodes.  If the keyword ``none'' is selected, then
-  threads are not tied to nodes by <B>Boxsi</B>, but are instead assigned
+  list of memory nodes.  If the keyword &ldquo;none&rdquo; is selected, then
+  threads are not tied to nodes by <SPAN  CLASS="textbf">Boxsi</SPAN>, but are instead assigned
   by the operating system.  In this last case, over time the operating
   system is free to move the threads among processors.  In the other two
   cases, each thread is tied to a particular node for the lifetime of
-  the <B>Boxsi</B> instance.  See also the discussion
+  the <SPAN  CLASS="textbf">Boxsi</SPAN> instance.  See also the discussion
   on <A HREF="#HTMLthreadconsider">threading considerations</A> below.
 
 <P>
-The default value for <I>nodes</I> is ``none'', which allows the
+The default value for <SPAN  CLASS="textit">nodes</SPAN> is &ldquo;none&rdquo;, which allows the
   operating system to assign and move threads based on overall system
   usage.  This is also the behavior obtained when the Oxs build is not
   NUMA-aware.  On the other hand, if a machine is dedicated primarily
-  to running one instance of <B>Boxsi</B>, then <B>Boxsi</B> will
+  to running one instance of <SPAN  CLASS="textbf">Boxsi</SPAN>, then <SPAN  CLASS="textbf">Boxsi</SPAN> will
   likely run fastest if the thread count is set to the number of
-  processing cores on the machine, and <I>nodes</I> is set to
-  ``auto''.  If you want to run multiple copies of <B>Boxsi</B>
-  simultaneously, or run <B>Boxsi</B> in parallel with some other
+  processing cores on the machine, and <SPAN  CLASS="textit">nodes</SPAN> is set to
+  &ldquo;auto&rdquo;.  If you want to run multiple copies of <SPAN  CLASS="textbf">Boxsi</SPAN>
+  simultaneously, or run <SPAN  CLASS="textbf">Boxsi</SPAN> in parallel with some other
   application(s), then set the thread count to a number smaller than
-  the number of processing cores and restrict <B>Boxsi</B> to some
-  subset of the memory nodes with the <TT>-numanodes</TT> option and an
+  the number of processing cores and restrict <SPAN  CLASS="textbf">Boxsi</SPAN> to some
+  subset of the memory nodes with the <SPAN  CLASS="texttt">-numanodes</SPAN> option and an
   explicit nodes list.
 
 <P>
 The default behavior is modified (in increasing order of priority) by the
-  <TT>numanodes</TT> setting in the active <TT><B>oommf/config/platform/</B></TT> platform
-  file, by the <TT>numanodes</TT> setting in the <TT><B>oommf/config/options.tcl</B></TT>
-  or <TT><B>oommf/config/local/options.tcl</B></TT> file, or by the environment variable
-  <TT>OOMMF_NUMANODES</TT><A NAME="4480"></A>.  The
-  <TT>-numanodes</TT> command line option, if any, overrides all.<A NAME="4482"></A>
+  <SPAN  CLASS="texttt">numanodes</SPAN> setting in the active <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/platform/</SPAN></SPAN> platform
+  file, by the <SPAN  CLASS="texttt">numanodes</SPAN> setting in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/options.tcl</SPAN></SPAN>
+  or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/local/options.tcl</SPAN></SPAN> file, or by the environment variable
+  <SPAN  CLASS="texttt">OOMMF_NUMANODES</SPAN><A ID="4658"></A>.  The
+  <SPAN  CLASS="texttt">-numanodes</SPAN> command line option, if any, overrides all.<A ID="4660"></A>
 </DD>
-<DT><STRONG><TT><B>-outdir dir</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-outdir dir</SPAN></SPAN></STRONG></DT>
 <DD>Specifies the directory where output files are written by
-  <B>mmArchive</B>.  This option is useful when the default output
+  <SPAN  CLASS="textbf">mmArchive</SPAN>.  This option is useful when the default output
   directory is inaccessible or slow. The environment variable
-  <TT>OOMMF_OUTDIR</TT><A NAME="4486"></A> sets the
-  default output directory.  If <TT>OOMMF_OUTDIR</TT> is set to the empty
+  <SPAN  CLASS="texttt">OOMMF_OUTDIR</SPAN><A ID="4664"></A> sets the
+  default output directory.  If <SPAN  CLASS="texttt">OOMMF_OUTDIR</SPAN> is set to the empty
   string, or not set at all, then the default is the directory holding
   the MIF file.
 </DD>
-<DT><STRONG><TT><B>-parameters params</B></TT></STRONG></DT>
-<DD>Sets <A HREF="MIF_2.1.html#sec:mif2format">MIF&nbsp;2</A> file
-  parameters.  The <I>params</I> argument should be a list with an
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-parameters params</SPAN></SPAN></STRONG></DT>
+<DD>Sets <A HREF="MIF_2_1.html#sec:mif2format">MIF&nbsp;2</A> file
+  parameters.  The <SPAN  CLASS="textit">params</SPAN> argument should be a list with an
   even number of arguments, corresponding to name + value pairs.  Each
-  ``name'' must appear in a
-  <A HREF="MIF_2.1_Extension_Commands.html#PTmif2parameter"><TT>Parameter</TT></A>
+  &ldquo;name&rdquo; must appear in a
+  <A HREF="MIF_2_1_Extension_Commands.html#PTmif2parameter"><SPAN  CLASS="texttt">Parameter</SPAN></A>
   statement in the input
   MIF file.  The entire name + value list must be quoted so it is
-  presented to <B>Boxsi</B> as a single item on the command line.  For
-  example, if <TT>A</TT> and <TT>Ms</TT> appeared in <TT>Parameter</TT> statements
+  presented to <SPAN  CLASS="textbf">Boxsi</SPAN> as a single item on the command line.  For
+  example, if <SPAN  CLASS="texttt">A</SPAN> and <SPAN  CLASS="texttt">Ms</SPAN> appeared in <SPAN  CLASS="texttt">Parameter</SPAN> statements
   in the MIF file, then an option like
 <PRE>
    -parameters "A 13e-12 Ms 800e3"
 </PRE>
-  could be used to set <TT>A</TT> to 13e-12 and Ms to 800e3.  The quoting
+  could be used to set <SPAN  CLASS="texttt">A</SPAN> to 13e-12 and Ms to 800e3.  The quoting
   mechanism is specific to the shell/operating system; refer to your system
   documentation for details.
 </DD>
-<DT><STRONG><TT><B>-pause <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-pause <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
 <DD>If enabled (i.e., 1), then the program automatically pauses after
   loading the specified problem file.  The default is 0, i.e., to
-  automatically move into ``Run'' mode once the problem is loaded.
+  automatically move into &ldquo;Run&rdquo; mode once the problem is loaded.
 </DD>
-<DT><STRONG><TT><B>-regression_test flag</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-quiet level</SPAN></SPAN></STRONG></DT>
+<DD>Controls amount of output written to stdout and stderr. If
+  <SPAN  CLASS="textit">level</SPAN> is 0 then log messages are echoed to stderr. The
+  default setting is 1.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-regression_test flag</SPAN></SPAN></STRONG></DT>
 <DD>This option is used internally by the
-  <A HREF="Oxs_Regression_Tests_oxsreg.html#sec:oxsregression"><B>oxsregression</B></A>
+  <A HREF="Oxs_Regression_Tests_oxsreg.html#sec:oxsregression"><SPAN  CLASS="textbf">oxsregression</SPAN></A>
   command line utility to run regression tests.  Default value is 0 (no
   test).
 </DD>
-<DT><STRONG><TT><B>-regression_testname basename</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-regression_testname basename</SPAN></SPAN></STRONG></DT>
 <DD>This option is used internally by the
-  <A HREF="Oxs_Regression_Tests_oxsreg.html#sec:oxsregression"><B>oxsregression</B></A>
+  <A HREF="Oxs_Regression_Tests_oxsreg.html#sec:oxsregression"><SPAN  CLASS="textbf">oxsregression</SPAN></A>
   command line utility to control temporary file names during regression
   testing.
 </DD>
-<DT><STRONG><TT><B>-restart <TT><B>&lt;</B></TT>0|1|2<TT><B>&gt;</B></TT><A NAME="7879"></A></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-restart <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1|2<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN><A ID="8297"></A></SPAN></SPAN></STRONG></DT>
 <DD>If the restart option is 0 (the default), then the problem loads and
   runs from the beginning.  If set to 1, then when loading the problem a
   check is made for a pre-existing restart (checkpoint) file.  If one is
@@ -238,81 +256,90 @@ The default behavior is modified (in increasing order of priority) by the
   documentation for information on
   <A HREF="Drivers.html#PToxsdrivercheckpoint">checkpoint files</A>.
 </DD>
-<DT><STRONG><TT><B>-restartfiledir dir</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-restartfiledir dir</SPAN></SPAN></STRONG></DT>
 <DD>Specifies the directory where restart files are written.
   The default is determined by the environment variable
-  <TT>OOMMF_RESTARTFILEDIR</TT><A NAME="4523"></A>,
+  <SPAN  CLASS="texttt">OOMMF_RESTARTFILEDIR</SPAN><A ID="4703"></A>,
   or if this is not set then by
-  <TT>OOMMF_OUTDIR</TT><A NAME="4525"></A>.  If
+  <SPAN  CLASS="texttt">OOMMF_OUTDIR</SPAN><A ID="4705"></A>.  If
   neither environment variable is set then the default is the
   directory holding the MIF file.  Write access is required to the
   restart file directory.  Also, you may want to consider whether the
   restart files should be written to a local temporary directory or a
   network mount.
 </DD>
-<DT><STRONG><TT><B>-threads <TT><B>&lt;</B></TT>count<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
-<DD><A NAME="4527"></A>
-  The option is available on <A HREF="Parallelization.html#sec:install.parallel">threaded</A> builds of Oxs.  The <I>count</I>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-restartfilename name</SPAN></SPAN></STRONG></DT>
+<DD>Sets the name of the restart (checkpoint) file, overriding the name
+  determined by the MIF file. If <SPAN  CLASS="textit">name</SPAN> is not an absolute path
+  then the full path will be <SPAN  CLASS="textit">name</SPAN> appended to the restart
+  directory (see the <SPAN  CLASS="texttt">-restartfiledir</SPAN> entry
+  above). One use of this option is to restart runs where the restart
+  file name from the original run included an externally derived
+  component (perhaps a timestamp) that won't be recreated by the MIF   file logic on the restart run.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-threads <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>count<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
+<DD><A ID="4711"></A>
+  The option is available on <A HREF="Parallelization.html#sec:install.parallel">threaded</A> builds of Oxs.  The <SPAN  CLASS="textit">count</SPAN>
   parameter is the number of threads to run.  The default count value is
-  set by the <TT>oommf_thread_count</TT> value in
-  the <TT><B>config/platforms/</B></TT> file for your platform, but may be
+  set by the <SPAN  CLASS="texttt">oommf_thread_count</SPAN> value in
+  the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/</SPAN></SPAN> file for your platform, but may be
   overridden by
-  the <TT>OOMMF_THREADS</TT><A NAME="4536"></A>
+  the <SPAN  CLASS="texttt">OOMMF_THREADS</SPAN><A ID="4720"></A>
   environment variable or this command line option.  In most cases the
   default count value will equal the number of processing cores on the
-  system; this can be checked via the command <TT>tclsh oommf.tcl
-  +platform</TT>.
+  system; this can be checked via the command <SPAN  CLASS="texttt">tclsh oommf.tcl
+  +platform</SPAN>.
 </DD>
-<DT><STRONG><TT><B>miffile</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">miffile</SPAN></SPAN></STRONG></DT>
 <DD>Load and solve the problem found in <EM>miffile</EM>, which must be
   either in the MIF&nbsp;2 format, or convertible to that format by
-  <A HREF="mifconvert.html#sec:mifconvert"><B>mifconvert</B></A>.  Required.
+  <A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A>.  Required.
 </DD>
 </DL>
 
 <P>
-Although <B>Boxsi</B><A NAME="4544"></A> cannot be
-launched by <B>mmLaunch</B><A NAME="4546"></A>, nonetheless
-a limited graphical interactive interface for <B>Boxsi</B> is provided
-through <B>mmLaunch</B>, in the same manner as is done for <B>Oxsii</B>.
-Each running instance of <B>Boxsi</B> is included in the
-<FONT COLOR="#800000"><B>Threads</B></FONT><A NAME="4552"></A> list of <B>mmLaunch</B>, along with a
-checkbutton.  This button toggles the presence of a user interface
-window.
+Although <SPAN  CLASS="textbf">Boxsi</SPAN><A ID="4728"></A> cannot be launched
+by <SPAN  CLASS="textbf">mmLaunch</SPAN><A ID="4730"></A>, nonetheless a limited
+graphical interactive interface for <SPAN  CLASS="textbf">Boxsi</SPAN> is provided through
+<SPAN  CLASS="textbf">mmLaunch</SPAN>, in the same manner as is done for <SPAN  CLASS="textbf">Oxsii</SPAN>.  Each
+running instance of <SPAN  CLASS="textbf">Boxsi</SPAN> is included in the <SPAN ID="hue8338"><SPAN  CLASS="textbf">Running
+  Applications</SPAN></SPAN><A ID="4736"></A> list of <SPAN  CLASS="textbf">mmLaunch</SPAN>,
+along with a checkbutton.  This button toggles the presence of a user
+interface window.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Inputs</B></FONT>
-<BR><B>Boxsi</B> loads problem specifications directly from disk as
+<SPAN CLASS="LARGE"><B>Inputs</B></SPAN>
+<BR><SPAN  CLASS="textbf">Boxsi</SPAN> loads problem specifications directly from disk as
 requested on the command line.  The format for these files is
-the <A HREF="MIF_2.1.html#sec:mif2format">MIF&nbsp;2</A> format,
-the same as used by the <B>Oxsii</B> interactive interface.  The
-<A HREF="MIF_1.1.html#sec:mif1format">MIF&nbsp;1.1</A> and
-<A HREF="MIF_1.2.html#sec:mif12format">MIF&nbsp;1.2</A>
+the <A HREF="MIF_2_1.html#sec:mif2format">MIF&nbsp;2</A> format,
+the same as used by the <SPAN  CLASS="textbf">Oxsii</SPAN> interactive interface.  The
+<A HREF="MIF_1_1.html#sec:mif1format">MIF&nbsp;1.1</A> and
+<A HREF="MIF_1_2.html#sec:mif12format">MIF&nbsp;1.2</A>
 formats used by the
-2D solver <A HREF="2D_Micromagnetic_Interactiv.html#sec:mmsolve2d"><B>mmSolve2D</B></A> can also be input
-to <B>Boxsi</B>, which will automatically call the command line tool
-<A HREF="mifconvert.html#sec:mifconvert"><B>mifconvert</B></A> to convert from the MIF&nbsp;1.x format to the
-MIF&nbsp;2 format ``on-the-fly.''  Sample MIF&nbsp;2 files can be found in
-the directory <TT>oommf/app/oxs/examples</TT>.
+2D solver <A HREF="2D_Micromagnetic_Interactiv.html#sec:mmsolve2d"><SPAN  CLASS="textbf">mmSolve2D</SPAN></A> can also be input
+to <SPAN  CLASS="textbf">Boxsi</SPAN>, which will automatically call the command line tool
+<A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A> to convert from the MIF&nbsp;1.x format to the
+MIF&nbsp;2 format &ldquo;on-the-fly.&rdquo;  Sample MIF&nbsp;2 files can be found in
+the directory <SPAN  CLASS="texttt">oommf/app/oxs/examples</SPAN>.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Outputs</B></FONT>
+<SPAN CLASS="LARGE"><B>Outputs</B></SPAN>
 <BR>
-The lower panel of the <B>Boxsi</B> interactive interface presents
+The lower panel of the <SPAN  CLASS="textbf">Boxsi</SPAN> interactive interface presents
 Output, Destination, and Schedule sub-windows that display the current
 output configuration and allow interactive modification of that
-configuration.  These controls are identical to those in the <B>Oxsii</B>
+configuration.  These controls are identical to those in the <SPAN  CLASS="textbf">Oxsii</SPAN>
 user interface; refer to the
-<A HREF="OOMMF_eXtensible_Solver_Int.html#HTMLoxsiioutputs"><B>Oxsii</B> documentation</A> for details.
-The only difference between <B>Boxsi</B> and <B>Oxsii</B> with
-respect to outputs is that in practice <B>Boxsi</B> tends to rely
+<A HREF="OOMMF_eXtensible_Solver_Int.html#HTMLoxsiioutputs"><SPAN  CLASS="textbf">Oxsii</SPAN> documentation</A> for details.
+The only difference between <SPAN  CLASS="textbf">Boxsi</SPAN> and <SPAN  CLASS="textbf">Oxsii</SPAN> with
+respect to outputs is that in practice <SPAN  CLASS="textbf">Boxsi</SPAN> tends to rely
 primarily on
-<A HREF="MIF_2.1_Extension_Commands.html#PTdestinationCmd"><TT>Destination</TT></A> and
-<A HREF="MIF_2.1_Extension_Commands.html#PTscheduleCmd"><TT>Schedule</TT></A> commands in the input
+<A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN></A> and
+<A HREF="MIF_2_1_Extension_Commands.html#PTscheduleCmd"><SPAN  CLASS="texttt">Schedule</SPAN></A> commands in the input
 MIF file
 to setup the output configuration.  The interactive output interface is
 used for incidental runtime monitoring of the job.
@@ -320,53 +347,64 @@ used for incidental runtime monitoring of the job.
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Controls</B></FONT>
+<SPAN CLASS="LARGE"><B>Controls</B></SPAN>
 <BR>
-The runtime controls provided by the <B>Boxsi</B> interactive interface
-are a restricted subset of those available in the <B>Oxsii</B> interface.
-If the runtime controls provided by <B>Boxsi</B> are found to be
-insufficient for a given task, consider using <B>Oxsii</B> instead.
+The runtime controls provided by the <SPAN  CLASS="textbf">Boxsi</SPAN> interactive interface
+are a restricted subset of those available in the <SPAN  CLASS="textbf">Oxsii</SPAN> interface.
+If the runtime controls provided by <SPAN  CLASS="textbf">Boxsi</SPAN> are found to be
+insufficient for a given task, consider using <SPAN  CLASS="textbf">Oxsii</SPAN> instead.
 
 <P>
-The <FONT COLOR="#800000"><B>File</B></FONT> menu holds 4 entries: Show Console, Close
-Interface, Clear Schedule, and Exit Oxsii.  <FONT COLOR="#800000"><B>File|Show&nbsp;Console</B></FONT>
-brings up a
-Tcl shell console running off the <B>Boxsi</B> interface Tcl interpreter.  This console is intended primary for debugging purposes.
-<FONT COLOR="#800000"><B>File|Close Interface</B></FONT> will remove the interface window from
-the display, but leaves the solver running.  This effect may also be
-obtained by deselecting the
-<B>Boxsi</B> interface button in the <FONT COLOR="#800000"><B>Threads</B></FONT> list in
-<A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><B>mmLaunch</B></A>.
-<FONT COLOR="#800000"><B>File|Clear Schedule</B></FONT> will disable all currently active
-output schedules, exactly as if the user clicked through the interactive
-schedule interface one output and destination at a time and disabled
-each schedule-enabling checkbutton.
-The final entry,
-<FONT COLOR="#800000"><B>File|Exit Boxsi</B></FONT>, terminates the <B>Boxsi</B> solver and closes the
-interface window.  Note that there is no <FONT COLOR="#800000"><B>File|Load...</B></FONT>
-menu item; the problem specification file must be declared on the
-<B>Boxsi</B> command line.
+The <SPAN ID="hue8388"><SPAN  CLASS="textbf">File</SPAN></SPAN> menu holds six entries: Show Console, Close Interface,
+Clear Schedule, Checkpoint Control, Suspend Boxsi and Exit Oxsii.
+<SPAN ID="hue8392"><SPAN  CLASS="textbf">File|Show&nbsp;Console</SPAN></SPAN> brings up a Tcl shell console running off
+the <SPAN  CLASS="textbf">Boxsi</SPAN> interface Tcl interpreter.  This console is intended
+primary for debugging purposes.  <SPAN ID="hue8397"><SPAN  CLASS="textbf">File|Close Interface</SPAN></SPAN> will
+remove the interface window from the display, but leaves the solver
+running.  This effect may also be obtained by deselecting the
+<SPAN  CLASS="textbf">Boxsi</SPAN> interface button in the <SPAN ID="hue8402"><SPAN  CLASS="textbf">Running Applications</SPAN></SPAN> list in
+<A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>.  <SPAN ID="hue8410"><SPAN  CLASS="textbf">File|Clear
+  Schedule</SPAN></SPAN> will disable all currently active output schedules, exactly
+as if the user clicked through the interactive schedule interface one
+output and destination at a time and disabled each schedule-enabling
+checkbutton.
+<SPAN ID="hue8414"><SPAN  CLASS="textbf">File|Checkpoint Control</SPAN></SPAN> opens a dialog box that reports the
+name of the checkpoint (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.restart</SPAN></SPAN>) file and allows interactive
+setting of the checkpoint interval and checkpoint file disposal.
+<SPAN ID="hue8420"><SPAN  CLASS="textbf">File|Suspend Boxsi</SPAN></SPAN> causes the <SPAN  CLASS="textbf">Boxsi</SPAN>
+solver to write the current simulation state into a checkpoint
+(<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.restart</SPAN></SPAN>) file and exit. The checkpoint file may be used to
+resume the simulation at a later time using the <SPAN  CLASS="texttt">-restart</SPAN> command
+line control. On Unix systems the Suspend
+operation can also be triggered by sending a <SPAN  CLASS="texttt">SIGUSR1</SPAN> signal to the
+<SPAN  CLASS="textbf">Boxsi</SPAN> process.
+(See the Oxs_Driver documentation for
+information on <A HREF="Drivers.html#PToxsdrivercheckpoint">checkpoint files</A>.)
+The final entry, <SPAN ID="hue8432"><SPAN  CLASS="textbf">File|Exit Boxsi</SPAN></SPAN>, terminates
+the <SPAN  CLASS="textbf">Boxsi</SPAN> solver and closes the interface window.  Note that there
+is no <SPAN ID="hue8437"><SPAN  CLASS="textbf">File|Load</SPAN></SPAN> menu item; the problem specification file
+must be declared on the <SPAN  CLASS="textbf">Boxsi</SPAN> command line.
 
 <P>
-The <FONT COLOR="#800000"><B>Help</B></FONT> menu provides the usual help facilities.
+The <SPAN ID="hue8442"><SPAN  CLASS="textbf">Help</SPAN></SPAN> menu provides the usual help facilities.
 
 <P>
 The row of buttons immediately below the menu bar provides simulation
-progress control.  These buttons&mdash;<FONT COLOR="#800000"><B>Run</B></FONT>, <FONT COLOR="#800000"><B>Relax</B></FONT>,
-<FONT COLOR="#800000"><B>Step</B></FONT> and <FONT COLOR="#800000"><B>Pause</B></FONT>&mdash;become active once the micromagnetic
+progress control.  These buttons&mdash;<SPAN ID="hue8446"><SPAN  CLASS="textbf">Run</SPAN></SPAN>, <SPAN ID="hue8450"><SPAN  CLASS="textbf">Relax</SPAN></SPAN>,
+<SPAN ID="hue8454"><SPAN  CLASS="textbf">Step</SPAN></SPAN> and <SPAN ID="hue8458"><SPAN  CLASS="textbf">Pause</SPAN></SPAN>&mdash;become active once the micromagnetic
 problem has been initialized. These buttons allow the user to change the
 run state of the solver.  In the Pause state, the solver sits idle
-awaiting further instructions.  If <FONT COLOR="#800000"><B>Step</B></FONT> is selected, then the
+awaiting further instructions.  If <SPAN ID="hue8462"><SPAN  CLASS="textbf">Step</SPAN></SPAN> is selected, then the
 solver will move forward one iteration and then Pause.  In Relax mode,
 the solver takes at least one step, and then runs until it reaches a
 stage boundary, at which point the solver is paused.  In Run mode, the
 solver runs until the end of the problem is reached.  When the problem
 end is reached, the solver will either pause or exit, depending upon the
-setting of the <TT>-exitondone</TT> command line option.
+setting of the <SPAN  CLASS="texttt">-exitondone</SPAN> command line option.
 
 <P>
 Normally the solver progresses automatically from problem initialization
-into Run mode, but this can be changed by the <TT>-pause</TT> command line
+into Run mode, but this can be changed by the <SPAN  CLASS="texttt">-pause</SPAN> command line
 switch.  Interactive output is available in all modes; the scheduled
 outputs occur appropriately as the step and stage counts advance.
 
@@ -379,9 +417,9 @@ current stage number/maximum stage number.  Both stage numbers are
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Details</B></FONT>
+<SPAN CLASS="LARGE"><B>Details</B></SPAN>
 <BR>
-As with <B>Oxsii</B>, the simulation model construction is governed by
+As with <SPAN  CLASS="textbf">Oxsii</SPAN>, the simulation model construction is governed by
 the Specify blocks in the input MIF file, and all aspects of the
 simulation are determined by the specified
 <A HREF="Standard_Oxs_Ext_Child_Clas.html#sec:oxsext">Oxs_Ext classes</A>.
@@ -389,30 +427,30 @@ Refer to the appropriate Oxs_Ext class documentation for simulation and
 computational details.
 
 <P>
-Error and status messages are written to the log file<A NAME="4619"></A>
-(default <TT><B>oommf/boxsi.errors</B></TT>). This is in the same log format as
-used by <B>Oxsii</B>. It is a plain text file where each
+Error and status messages are written to the log file<A ID="4816"></A>
+(default <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/boxsi.log</SPAN></SPAN>). This is in the same log format as
+used by <SPAN  CLASS="textbf">Oxsii</SPAN>. It is a plain text file where each
 record is prefixed with a timestamp and source identification. The start
-of each simulation is recorded with a <TT>Start:</TT> record, and
-an <TT>End</TT> record marks successful completion of the simulation. If you
+of each simulation is recorded with a <SPAN  CLASS="texttt">Start:</SPAN> record, and
+an <SPAN  CLASS="texttt">End</SPAN> record marks successful completion of the simulation. If you
 have multiple simulations running simultaneously, either on the same
 machine or on different machines but logging to the same (networked)
 file, then records from the different simulations will be
 intermingled. The OOMMF command line application
 <A HREF="Oxs_Log_File_Review_logrevi.html#sec:logreview"
- NAME="4628"><B>logreview</B></A> can be used as an
-aid for reading <B>Boxsi</B> log files. See also the command line
+ ID="4825"><SPAN  CLASS="textbf">logreview</SPAN></A> can be used as an
+aid for reading <SPAN  CLASS="textbf">Boxsi</SPAN> log files. See also the command line
 application
 <A HREF="Last_Oxsii_Boxsi_Run_lastjo.html#sec:lastjob"
- NAME="4634"><B>lastjob</B></A>, which relies on the
+ ID="4831"><SPAN  CLASS="textbf">lastjob</SPAN></A>, which relies on the
 log file to determine the last simulation run and optionally restart
 interrupted simulations.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Threading considerations<A NAME="HTMLthreadconsider"></A></B></FONT>
-<BR><A NAME="4636"></A><A NAME="4637"></A>
+<SPAN CLASS="LARGE"><B>Threading considerations<A ID="HTMLthreadconsider"></A></B></SPAN>
+<BR><A ID="4833"></A><A ID="4834"></A>
 As an example, suppose you are running on a four dual-core processor
 box, where each of the four processors is connected to a separate memory
 node.  In other words, there are eight cores in total, and each pair of
@@ -421,9 +459,9 @@ connected via point-to-point links such as AMD's HyperTransport or
 Intel's QuickPath Interconnect.
 
 <P>
-If you want to run a single instance of <B>Boxsi</B> as quickly as
-possible, you might use the <TT>-threads 8</TT> option, which, assuming the
-default value of <TT>-numanodes none</TT> is in effect, would allow the
+If you want to run a single instance of <SPAN  CLASS="textbf">Boxsi</SPAN> as quickly as
+possible, you might use the <SPAN  CLASS="texttt">-threads 8</SPAN> option, which, assuming the
+default value of <SPAN  CLASS="texttt">-numanodes none</SPAN> is in effect, would allow the
 operating system to schedule the eight threads among the system's eight
 cores as it sees fit.  Or, you might reduce the thread count to reserve
 one or more cores for other applications.  If the job is long running,
@@ -432,78 +470,79 @@ threads on a single core&mdash;perhaps in order to leave other cores idle so
 that they can be shut down to save energy.  Or, the operating system may
 move threads away from the memory node where they have allocated memory,
 which effectively reduces memory bandwidth.  In such cases you might want
-to launch <B>Boxsi</B> with the <TT>-numanodes auto</TT> option.  This
+to launch <SPAN  CLASS="textbf">Boxsi</SPAN> with the <SPAN  CLASS="texttt">-numanodes auto</SPAN> option.  This
 overrides the operating systems preferences, and ties threads to
 particular memory nodes for the lifetime of the process.  (On Linux
-boxes, you should also check the ``cpu frequency governor'' and ``huge page
-support'' selection and settings.)
+boxes, you should also check the &ldquo;cpu frequency governor&rdquo; and &ldquo;huge page
+support&rdquo; selection and settings.)
 
 <P>
-If you want to run two instances of <B>Boxsi</B> concurrently, you might
-launch each with the <TT>-threads 4</TT> option, so that each job has four
+If you want to run two instances of <SPAN  CLASS="textbf">Boxsi</SPAN> concurrently, you might
+launch each with the <SPAN  CLASS="texttt">-threads 4</SPAN> option, so that each job has four
 threads for the operating system to schedule.  If you don't like the
 default scheduling by the operating system, you can use the
-<TT>-numanodes</TT> option, but what you <B>don't</B> want to do is launch
-two jobs with <TT>-numanodes auto</TT>, because the ``auto'' option assigns
+<SPAN  CLASS="texttt">-numanodes</SPAN> option, but what you <SPAN  CLASS="textbf">don't</SPAN> want to do is launch
+two jobs with <SPAN  CLASS="texttt">-numanodes auto</SPAN>, because the &ldquo;auto&rdquo; option assigns
 threads to memory nodes from a fixed sequence list, so both jobs will be
 assigned to the same nodes.  Instead, you should manually assign the
 nodes, with a different set to each job.  For example, you may launch
-the first job with <TT>-numanodes 0,1</TT> and the second job with
-<TT>-numanodes 2,3</TT>.  One point to keep in mind when assigning nodes is
-that some node pairs are ``closer'' (with respect to memory latency and
+the first job with <SPAN  CLASS="texttt">-numanodes 0,1</SPAN> and the second job with
+<SPAN  CLASS="texttt">-numanodes 2,3</SPAN>.  One point to keep in mind when assigning nodes is
+that some node pairs are &ldquo;closer&rdquo; (with respect to memory latency and
 bandwidth) than others.  For example, memory node 0 and memory node 1
 may be directly connected via a point-to-point link, so that data can be
-transferred in a single ``hop.''  But sending data from node 0 to node 2
+transferred in a single &ldquo;hop.&rdquo;  But sending data from node 0 to node 2
 may require two hops (from node 0 to node 1, and then from node 1 to
-node 2).  In this case <TT>-numanodes 0,1</TT> will probably run faster than
-<TT>-numanodes 0,2</TT>.
+node 2).  In this case <SPAN  CLASS="texttt">-numanodes 0,1</SPAN> will probably run faster than
+<SPAN  CLASS="texttt">-numanodes 0,2</SPAN>.
 
 <P>
-The <TT>-numanodes</TT> option is only available on Linux boxes if the
-``numactl'' and ``numactl-devel'' packages are installed.  The
-<TT>numactl</TT> command itself can be used to tie jobs to particular memory
-nodes, similar to the <TT>boxsi -numanodes</TT> option, except that
-<TT>-numanodes</TT> ties threads whereas <TT>numactl</TT> ties jobs.  The
-<TT>numactl -hardware</TT> command will tell you how many memory nodes are
+The <SPAN  CLASS="texttt">-numanodes</SPAN> option is only available on Linux boxes if the
+&ldquo;numactl&rdquo; and &ldquo;numactl-devel&rdquo; packages are installed.  The
+<SPAN  CLASS="texttt">numactl</SPAN> command itself can be used to tie jobs to particular memory
+nodes, similar to the <SPAN  CLASS="texttt">boxsi -numanodes</SPAN> option, except that
+<SPAN  CLASS="texttt">-numanodes</SPAN> ties threads whereas <SPAN  CLASS="texttt">numactl</SPAN> ties jobs.  The
+<SPAN  CLASS="texttt">numactl &ndash;hardware</SPAN> command will tell you how many memory nodes are
 in the system, and also reports a measure of the (memory latency and
 bandwidth) distance between nodes.  This information can be used in
-selecting nodes for the <TT>boxsi -numanodes</TT> option, but in
-practice the distance information reported by <TT>numactl</TT> is often not
+selecting nodes for the <SPAN  CLASS="texttt">boxsi -numanodes</SPAN> option, but in
+practice the distance information reported by <SPAN  CLASS="texttt">numactl</SPAN> is often not
 reliable.  For best results one should experiment with different
 settings, or run memory bandwidth tests with different node
-pairs.<A NAME="4660"></A><A NAME="4661"></A>
+pairs.<A ID="4857"></A><A ID="4858"></A>
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Batch Scheduling Systems</B></FONT>
+<SPAN CLASS="LARGE"><B>Batch Scheduling Systems</B></SPAN>
 <BR>
 OOMMF jobs submitted to a batch queuing system (e.g., Condor, PBS,
 NQS) can experience sporadic failures caused by interactions between
 separate OOMMF jobs running simultaneously on the same compute
 node.  These problems can be prevented by using the OOMMF command
-line utility<A NAME="4663"></A>
-<A HREF="OOMMF_Host_Server_launchhos.html#sec:launchhost"><B>launchhost</B></A>
+line utility<A ID="4860"></A>
+<A HREF="OOMMF_Host_Server_launchhos.html#sec:launchhost"><SPAN  CLASS="textbf">launchhost</SPAN></A>
 to isolate each job.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html527"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html523"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html517"
-  HREF="OOMMF_eXtensible_Solver_Int.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html525"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Int.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html273"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

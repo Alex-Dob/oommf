@@ -23,12 +23,12 @@ Oxs_Atlas::Oxs_Atlas
   ) : Oxs_Ext(name,newdtr,argstr)
 {}
 
-void Oxs_Atlas::GetRegionList(vector<String>& regions) const
+void Oxs_Atlas::GetRegionList(std::vector<std::string>& regions) const
 {
   regions.clear();
   const OC_INDEX count = GetRegionCount();
   for(OC_INDEX i=0;i<count;++i) {
-    String tmp;
+    std::string tmp;
     if(GetRegionName(i,tmp)) regions.push_back(tmp);
   }
 }

@@ -31,7 +31,7 @@ private:
   Oxs_OwnedPointer<Oxs_ScalarField> MELCoef1_init, MELCoef2_init;
   mutable YY_MELField MELField;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   OC_REAL8m field_mult;
   Oxs_OwnedPointer<Oxs_VectorField> fixedu_init;          // displacement
   Oxs_OwnedPointer<Oxs_VectorField> fixede_diag_init;     // strain diagonal

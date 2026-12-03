@@ -1,0 +1,291 @@
+diff -ru 2dpbc-Oct-2013/pbc_demag.cc 2dpbc-Oct-2013-new/pbc_demag.cc
+--- 2dpbc-Oct-2013/pbc_demag.cc	2026-09-22 19:54:55.886363000 -0400
++++ 2dpbc-Oct-2013-new/pbc_demag.cc	2026-09-22 19:54:18.159354000 -0400
+@@ -63,8 +63,8 @@
+   cdimx(0), cdimy(0), cdimz(0),
+   adimx(0), adimy(0), adimz(0),
+   mesh_id(0), A(0), Hxfrm(0),
+-  tensor_file_name(""),
+-  pbc_2d_error(0), xdim(0), ydim(0), zdim(0),
++  tensor_file_name(""), tensor_file_ovf_version(1),
++  pbc_2d_error(0), xdim(0), ydim(0), zdim(0), 
+   sample_repeat_nx(0), sample_repeat_ny(0),
+   asymptotic_radius(0), dipolar_radius(0),
+   asymptotic_radius_sq(0), dipolar_radius_sq(0),
+@@ -75,6 +75,7 @@
+   cache_size(static_cast<OC_INT4m>(Oc_CacheSize())) {
+ 
+     tensor_file_name = GetStringInitValue("tensor_file_name", "");
++    tensor_file_ovf_version = GetIntInitValue("tensor_file_ovf_version", 1);
+     pbc_2d_error = GetRealInitValue("tensor_error", 1e-10);
+     asymptotic_radius = GetRealInitValue("asymptotic_radius", 32.0);
+     dipolar_radius = GetRealInitValue("dipolar_radius", 10000.0);
+@@ -261,6 +262,9 @@
+         const Oxs_CommonRectangularMesh* mesh
+         ) const {
+ 
++    load_from_file_success = 0;
++    if(tensor_file_name.length() == 0) return;
++
+     xdim = mesh->DimX();
+     ydim = mesh->DimY();
+     zdim = mesh->DimZ();
+@@ -268,9 +272,8 @@
+     Npbc_diag.AdjustSize(mesh);
+     Npbc_offdiag.AdjustSize(mesh);
+ 
+-    load_from_file_success = 0;
+-    if(tensor_file_name.length() > 0) {
+-
++    if(tensor_file_ovf_version<2) {
++        // Read tensor from two three-vector OVF version 1 files.
+         String diagname = tensor_file_name;
+         diagname += String("-diag.ovf");
+         String offdiagname = tensor_file_name;
+@@ -306,23 +309,60 @@
+                 }
+             }
+         }
+-    }
++    } else { // tensor_file_ovf_version >= 2
++      // Read tensor from one six-vector OVF version 2 file.
++        String Nfilename = tensor_file_name;
++        if(Nfilename.find('.') == std::string::npos) {
++          Nfilename += std::string(".otf");
++        }
++        // Note: Use unique_ptrs to handle automatic deletion
++        Nb_DString dummy;
++        std::unique_ptr<Vf_FileInput>
++          vffi(Vf_FileInput::NewReader(Nfilename.c_str(), &dummy));
++        if(!vffi) return; // Failure
++        std::unique_ptr< Vf_GridVec<OC_REAL8> >
++          file_mesh(dynamic_cast< Vf_GridVec<OC_REAL8>* >(vffi->NewMesh()));
++        vffi.reset(); // Delete vffi
++        if(!file_mesh || !mesh->IsCompatible(file_mesh.get())
++           || file_mesh->GetValueDimension() != 6) {
++          return; // Failure
++        }
+ 
++        const OC_REAL8m scale = file_mesh->GetValueMultiplier();
++        std::vector<OC_REAL8m> onetensor(6);
++        for(OC_INDEX k=0;k<zdim;++k) {
++          for(OC_INDEX j=0;j<ydim;++j) {
++            for(OC_INDEX i=0;i<xdim;++i) {
++              file_mesh->GetNodeValue(i,j,k,onetensor);
++              Npbc_diag[mesh->Index(i,j,k)].Set(scale*onetensor[0],  // Nxx
++                                                scale*onetensor[3],  // Nyy
++                                                scale*onetensor[5]); // Nzz
++              Npbc_offdiag[mesh->Index(i,j,k)].Set(scale*onetensor[1],  // Nxy
++                                                   scale*onetensor[2],  // Nxz
++                                                   scale*onetensor[4]); // Nyz
++            }
++          }
++        }
++        load_from_file_success = 1;
++    }
+ }
+ 
+ void PBC_Demag_2D::SavePbcDemagTensor(
+         const Oxs_CommonRectangularMesh * mesh
+         ) const {
+ 
+-    if (tensor_file_name.length() > 0 && !load_from_file_success) {
+-        // Oxs_MeshValue<ThreeVector> Ncorr_diag;
+-        // Oxs_MeshValue<ThreeVector> Ncorr_offdiag;
++    if (tensor_file_name.length() ==0 || load_from_file_success) {
++      return; // No save
++    }
++
++    if(tensor_file_ovf_version<2) {
++        // Write tensor to two three-vector OVF version 1 files.
+         String diagname = tensor_file_name;
++        // Write tensor as two OVF v1 3-vector files
+         diagname += String("-diag.ovf");
+         String offdiagname = tensor_file_name;
+         offdiagname += String("-offdiag.ovf");
+ 
+-
+         mesh->WriteOvfFile(diagname.c_str(), 1,
+                 "N-diag",
+                 "PBC_Demag_2D::DemagTensors:"
+@@ -333,8 +373,63 @@
+                 "PBC_Demag_2D::DemagTensors:"
+                 " Nxy, Nxz, Nyz",
+                 "1", "rectangular", "binary", "8", &Npbc_offdiag);
+-    }
++    } else {
++        // Write tensor to one six-vector OVF version 2 file.
++        std::string errors;
++        Vf_Ovf20FileHeader fileheader;
++        mesh->DumpGeometry(fileheader,
++                           Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular);
++        fileheader.title.Set("PBC_Demag_2D demag tensor field");
++        fileheader.valuedim.Set(6);  // 6 component field
++        fileheader.valuelabels.SetFromString("Nxx Nxy Nxz Nyy Nyz Nzz");
++        fileheader.valueunits.SetFromString("{} {} {} {} {} {}");
++        fileheader.desc.Set(std::string("PBC_Demag_2D demag tensor field:"
++                                        " Nxx, Nxy, Nxz, Nyy, Nyz, Nzz"));
++        fileheader.ovfversion = vf_ovf_latest;
++        if(!fileheader.IsValid(errors)) {
++          errors = std::string("PBC_Demag_2D::SavePbcDemagTensor:"
++                               " failed to create a valid OVF fileheaderN: ")
++            + errors;
++          OXS_THROW(Oxs_ProgramLogicError,errors);
++        }
++
++        // Select file format
++        Vf_OvfDataStyle datastyle = Vf_OvfDataStyle::vf_obin8;
+ 
++        // Collate 3-vector Npbc_diag {Nxx, Nyy, Nzz} and Npbc_offdiag
++        // {Nxy, Nxz, Nyz} arrays in a {Nxx, Nxy, Nxz, Nyy, Nyz, Nzz}
++        // 6-vector array
++        std::vector<OC_REAL8m> data;
++        assert(Npbc_diag.Size() == Npbc_offdiag.Size());
++        const OC_INDEX array_size = Npbc_diag.Size();
++        data.reserve(6*array_size);
++
++        // Write output tensor with same ordering as Npbc_*.
++        for(OC_INDEX i=0;i<array_size;++i) {
++          const ThreeVector& diag = Npbc_diag[i];
++          const ThreeVector& offdiag = Npbc_offdiag[i];
++          data.push_back(diag.x);     // Nxx
++          data.push_back(offdiag.x);  // Nxy
++          data.push_back(offdiag.y);  // Nxz
++          data.push_back(diag.y);     // Nyy
++          data.push_back(offdiag.z);  // Nyz
++          data.push_back(diag.z);     // Nzz
++        }
++          
++        Vf_Ovf20VecArrayConst data_array;
++        data_array.vector_dimension=6;
++        data_array.array_length=array_size;
++        data_array.data=data.data();
++
++        std::string wrkname = tensor_file_name;
++        if(wrkname.find('.') == std::string::npos) {
++          wrkname += std::string(".otf"); // Default tensor file suffix
++        }
++        Nb_FileChannel channel(wrkname.c_str(),"w");
++        fileheader.WriteHeader(channel);
++        fileheader.WriteData(channel,datastyle,nullptr,nullptr,data_array);
++        channel.Close();
++    }
+ }
+ 
+ void PBC_Demag_2D::CalculateDemagTensors(
+@@ -671,9 +766,9 @@
+         String msg = String("Insufficient memory in Demag setup.");
+         throw Oxs_ExtError(this, msg);
+     }
+-
++    
+     OC_INDEX index, i, j, k;
+-
++    
+     for (k = 0; k < ldimz; ++k) {
+         for (j = 0; j < ldimy; ++j) {
+             for (i = 0; i < ldimx; ++i) {
+@@ -684,7 +779,7 @@
+             }
+         }
+     }
+-
++    
+ 
+     // According (16) in Newell's paper, the demag field is given by
+     //                        H = -N*M
+@@ -710,7 +805,7 @@
+     //  where fs = -1/((ldimx/2)*ldimy*ldimz)
+ 
+ 
+-
++    
+ 
+     OC_REALWIDE dx = mesh->EdgeLengthX();
+     OC_REALWIDE dy = mesh->EdgeLengthY();
+@@ -728,11 +823,11 @@
+ 
+     // OC_REALWIDE scale = -1./(4*PI*dx*dy*dz);
+     OC_REALWIDE scale = -1 * fftx.GetScaling() * ffty.GetScaling() * fftz.GetScaling();
+-
+-
+-
+-
+-
++    
++    
++    
++ 
++    
+ 
+     for (k = 0; k < rdimz; k++) {
+         OC_INDEX kindex = k*sstridez;
+@@ -968,7 +1063,7 @@
+   }
+   fflush(stdout);
+ #endif // NDEBUG
+-
++    
+     // Transform into frequency domain.  These lines are cribbed
+     // from the corresponding code in Oxs_FFT3DThreeVector.
+     // Note: Using an Oxs_FFT3DThreeVector fft object, this would be just
+@@ -1007,7 +1102,7 @@
+     }
+ 
+     // At this point we no longer need the "scratch" array, so release it.
+-
++    
+     delete[] scratch;
+ 
+     // Copy results from scratch into A11, A12, and A22.  We only need
+@@ -1084,7 +1179,7 @@
+             throw Oxs_Ext::Error(this, msg);
+           }
+         }
+-
++        
+         LoadPbcDemagTensor(mesh);
+         if (!load_from_file_success) {
+             CalculateDemagTensors(mesh);
+diff -ru 2dpbc-Oct-2013/pbc_demag.h 2dpbc-Oct-2013-new/pbc_demag.h
+--- 2dpbc-Oct-2013/pbc_demag.h	2026-09-22 19:54:34.659364000 -0400
++++ 2dpbc-Oct-2013-new/pbc_demag.h	2026-09-22 19:54:18.164339000 -0400
+@@ -106,6 +106,7 @@
+     // Hz.
+ 
+     String tensor_file_name;
++    int tensor_file_ovf_version;
+     mutable OC_BOOL load_from_file_success;
+     OC_REAL8m pbc_2d_error;
+     mutable OC_INDEX xdim;
+diff -ru 2dpbc-Oct-2013/pbc_demag-threaded.cc 2dpbc-Oct-2013-new/pbc_demag-threaded.cc
+--- 2dpbc-Oct-2013/pbc_demag-threaded.cc	2026-09-22 19:54:55.892359000 -0400
++++ 2dpbc-Oct-2013-new/pbc_demag-threaded.cc	2026-09-22 19:54:09.732367000 -0400
+@@ -1486,7 +1486,26 @@
+           }
+         }
+         
+-        LoadPbcDemagTensor(mesh);
++        load_from_file_success = 0;
++        if(tensor_file_name.length()>0) {
++          LoadPbcDemagTensor(mesh);
++          String msg = tensor_file_name;
++          if(tensor_file_ovf_version<2) {
++            msg += "*.ovf files";
++          } else {
++            if(msg.find('.') == std::string::npos) {
++              msg += ".otf";
++            }
++            msg = "file " + msg;
++          }
++          if(!load_from_file_success) {
++            fprintf(stderr,"Unable to load demag tensor from %s\n",
++                    msg.c_str());
++          } else {
++            fprintf(stdout,"Loaded demag tensor from %s\n",
++                    msg.c_str());
++          }
++        }
+         if (!load_from_file_success) {
+             CalculateDemagTensors(mesh);
+             SavePbcDemagTensor(mesh);

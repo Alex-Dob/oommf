@@ -386,7 +386,7 @@ Xp_DoubleDouble expm1
 #if XP_USE_FLOAT_TYPE == XP_MPFR_TYPE && !defined(BOOST_HAS_EXPM1)
   XP_DDFLOAT_TYPE result;
   XP_DDFLOAT_TYPE y = exp(x.a);
-  if(y == 1.0 || abs(x.a)>0.5) {
+  if(y == 1.0 || std::abs(x.a)>0.5) {
     y -= 1;
     result = y;
   } else {

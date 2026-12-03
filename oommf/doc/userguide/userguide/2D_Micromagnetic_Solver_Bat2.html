@@ -1,0 +1,691 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>2D Micromagnetic Solver Batch Scheduling System</TITLE>
+<META NAME="description" CONTENT="2D Micromagnetic Solver Batch Scheduling System">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="previous" HREF="2D_Micromagnetic_Solver_Bat.html">
+<LINK REL="next" HREF="Data_Table_Display_mmDataTa.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Data_Table_Display_mmDataTa.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver_Bat.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html322"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Data_Table_Display_mmDataTa.html">Data Table Display: mmDataTable</A>
+<B> Up:</B> <A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">OOMMF 2D Micromagnetic Solver</A>
+<B> Previous:</B> <A
+ HREF="2D_Micromagnetic_Solver_Bat.html">2D Micromagnetic Solver Batch</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<!--Table of Child-Links-->
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html324"
+  HREF="2D_Micromagnetic_Solver_Bat2.html#SECTION101122100000000000000">Master Scheduling Control: batchmaster</A>
+<LI><A ID="tex2html325"
+  HREF="2D_Micromagnetic_Solver_Bat2.html#SECTION101122200000000000000">Task Control: batchslave</A>
+<LI><A ID="tex2html326"
+  HREF="2D_Micromagnetic_Solver_Bat2.html#SECTION101122300000000000000">Batch Task Scripts</A>
+<LI><A ID="tex2html327"
+  HREF="2D_Micromagnetic_Solver_Bat2.html#SECTION101122400000000000000">Sample task scripts</A>
+</UL>
+<!--End of Table of Child-Links-->
+<HR>
+
+<H2><A ID="SECTION101122000000000000000"></A><A ID="sec:mmsolveBSS"></A>
+<BR>
+2D Micromagnetic Solver Batch Scheduling System
+</H2>
+
+<P>
+
+<P>
+<SPAN CLASS="LARGE"><B>Overview</B></SPAN>
+<BR>
+The OBS supports complex scheduling of multiple batch jobs
+with two applications, <SPAN  CLASS="textbf">batchmaster</SPAN> and <SPAN  CLASS="textbf">batchslave</SPAN>.
+The user launches <SPAN  CLASS="textbf">batchmaster</SPAN> and provides it with
+a task script<A ID="13753"></A>.  The task script is a
+Tcl script that describes the set of tasks for <SPAN  CLASS="textbf">batchmaster</SPAN>
+to accomplish.  The work is actually done by instances of
+<SPAN  CLASS="textbf">batchslave</SPAN> that are launched by <SPAN  CLASS="textbf">batchmaster</SPAN>.
+The task script may be
+modeled after the included <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">simpletask.tcl</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">multitask.tcl</SPAN></SPAN>
+<A HREF="#sec:batchschedex">sample scripts</A>.
+
+<P>
+The OBS has been designed to control multiple sequential and
+concurrent micromagnetic simulations, but
+<SPAN  CLASS="textbf">batchmaster</SPAN> and <SPAN  CLASS="textbf">batchslave</SPAN> are completely general
+and may be used to schedule other types of jobs as well.
+
+<P>
+
+<H3><A ID="SECTION101122100000000000000">
+Master Scheduling Control: batchmaster</A>
+</H3>
+<P>
+The application <SPAN  CLASS="textbf">batchmaster</SPAN><A ID="13767"></A> is
+launched by the command line:
+<PRE>
+tclsh oommf.tcl batchmaster [standard options] task_script \
+      [host [port]]
+</PRE>
+<DL>
+<DT><STRONG><SPAN style="font-family:monospace"><B>task_script</B></SPAN></STRONG></DT>
+<DD>is the user defined task (job) definition Tcl script,
+</DD>
+<DT><STRONG><SPAN style="font-family:monospace"><B>host</B></SPAN></STRONG></DT>
+<DD>specifies the network address for the master to use (default is <EM>  localhost</EM>),
+</DD>
+<DT><STRONG><SPAN style="font-family:monospace"><B>port</B></SPAN></STRONG></DT>
+<DD>is the port address for the master (default is <EM>0</EM>, which
+  selects an arbitrary open port).
+</DD>
+</DL>
+
+<P>
+When <SPAN  CLASS="textbf">batchmaster</SPAN><A ID="13778"></A> is run, it
+sources the task script.  Tcl commands in the task script
+should modify the global object <SPAN  CLASS="texttt">$TaskInfo</SPAN>
+to inform the master what tasks to perform and
+optionally how to launch slaves to perform those tasks.
+The easiest way to create a task script is to modify one of the
+<A HREF="#sec:batchschedex">included example scripts</A>.  More detailed instructions are in
+the <A HREF="#sec:batchschedtask">Batch task
+scripts</A> section.
+
+<P>
+After sourcing the task script, <SPAN  CLASS="textbf">batchmaster</SPAN> launches all the
+specified slaves, initializes each with a slave initialization script,
+and then feeds tasks sequentially from the task list to the slaves.
+When a slave completes a task it reports back to the master and is given
+the next unclaimed task.  If there are no more tasks, the slave is shut
+down.  When all the tasks are complete, the master prints a summary of
+the tasks and exits.
+
+<P>
+When the task script requests the launching and controlling of jobs off
+the local machine, with slaves running on remote machines, then the
+command line argument <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">host</SPAN></SPAN> <B>must</B> be set to the local machine's
+network name, and the <SPAN  CLASS="texttt">$TaskInfo</SPAN> methods <SPAN  CLASS="texttt">AppendSlave</SPAN> and
+<SPAN  CLASS="texttt">ModifyHostList</SPAN> will need to be called from inside the task script.
+Furthermore, OOMMF does not currently supply any methods for launching
+jobs on remote machines, so a task script which requests the launching
+of jobs on remote machines requires a working
+<code>ssh</code><A ID="13796"></A> command or
+equivalent<A ID="13797"></A>.
+<A HREF="#sec:batchschedtask">(Details.)</A>
+
+<P>
+
+<H3><A ID="SECTION101122200000000000000">
+Task Control: batchslave</A>
+</H3>
+<P>
+The application <SPAN  CLASS="textbf">batchslave</SPAN> may be launched by the command line:
+<PRE>
+tclsh oommf.tcl batchslave [standard options] \
+   host port id password [auxscript [arg ...]]
+</PRE>
+<DL>
+<DT><STRONG><SPAN style="font-family:monospace"><B>host, port</B></SPAN></STRONG></DT>
+<DD>Host and port at which to contact the master to serve.
+</DD>
+<DT><STRONG><SPAN style="font-family:monospace"><B>id, password</B></SPAN></STRONG></DT>
+<DD>ID and password to send to the master for identification.
+</DD>
+<DT><STRONG><SPAN style="font-family:monospace"><B>auxscript arg ...</B></SPAN></STRONG></DT>
+<DD>The name of an optional script to source (which actually performs the
+  task the slave is assigned), and any arguments it needs.
+</DD>
+</DL>
+
+<P>
+In normal operation, the user does not launch
+<SPAN  CLASS="textbf">batchslave</SPAN>.  Instead, instances of <SPAN  CLASS="textbf">batchslave</SPAN> are
+launched by <SPAN  CLASS="textbf">batchmaster</SPAN> as instructed by a task script.
+Although <SPAN  CLASS="textbf">batchmaster</SPAN> may launch any slaves requested
+by its task script, by default it launches instances of
+<SPAN  CLASS="textbf">batchslave</SPAN>.
+
+<P>
+The function of <SPAN  CLASS="textbf">batchslave</SPAN> is to make a connection to
+a master program, source the <SPAN  CLASS="texttt">auxscript</SPAN> and pass it the
+list of arguments <SPAN  CLASS="texttt">aux_arg ...</SPAN>.  Then it receives commands
+from the master, and evaluates them, making use of the
+facilities provided by <SPAN  CLASS="texttt">auxscript</SPAN>.  Each command is typically a
+long-running one, such as solving a complete micromagnetic problem.
+When each command is complete, the <SPAN  CLASS="textbf">batchslave</SPAN> reports back to
+its master program, asking for the next command.  When the master
+program has no more commands <SPAN  CLASS="textbf">batchslave</SPAN> terminates.
+
+<P>
+Inside <SPAN  CLASS="textbf">batchmaster</SPAN>, each instance of <SPAN  CLASS="textbf">batchslave</SPAN> is
+launched by evaluating a Tcl command.  This command is called
+the spawn command, and it may be redefined by the task script
+in order to completely control which slave applications are launched
+and how they are launched.  When <SPAN  CLASS="textbf">batchslave</SPAN> is to be launched,
+the spawn command might be:
+
+<BLOCKQUOTE><PRE>
+exec tclsh oommf.tcl batchslave -tk 0 -- $server(host) $server(port) \
+   $slaveid $passwd batchsolve.tcl -restart 1 &amp;
+</PRE>
+
+</BLOCKQUOTE>
+The Tcl command <SPAN  CLASS="texttt">exec</SPAN> is used to launch subprocesses.  When
+the last argument to <SPAN  CLASS="texttt">exec</SPAN> is <SPAN  CLASS="texttt">&amp;</SPAN>, the subprocess runs in
+the background.  The rest of the spawn command should look familiar
+as the command line syntax for launching <SPAN  CLASS="textbf">batchslave</SPAN>.
+
+<P>
+The example spawn command above cannot be completely provided by
+the task script, however, because parts of it are only known
+by <SPAN  CLASS="textbf">batchmaster</SPAN>.  Because of this, the task script should
+define the spawn command using &ldquo;percent variables&rdquo; which are
+substituted by <SPAN  CLASS="textbf">batchmaster</SPAN>.  Continuing the example, the task
+script provides the spawn command:
+
+<BLOCKQUOTE><PRE>
+exec %tclsh %oommf batchslave -tk 0 %connect_info \
+   batchsolve.tcl -restart 1
+</PRE>
+
+</BLOCKQUOTE>
+<SPAN  CLASS="textbf">batchmaster</SPAN> replaces <SPAN  CLASS="texttt">%tclsh</SPAN> with the path to <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclsh</SPAN></SPAN>,
+and <SPAN  CLASS="texttt">%oommf</SPAN> with the path to the OOMMF bootstrap application.
+It also replaces <SPAN  CLASS="texttt">%connect_info</SPAN> with the five arguments from <code>--</code>
+through <SPAN  CLASS="texttt">$password</SPAN> that provide <SPAN  CLASS="textbf">batchslave</SPAN>
+the hostname and port where <SPAN  CLASS="textbf">batchmaster</SPAN> is waiting for
+it to report to, and the ID and password it should pass back.
+In this example, the task script instructs <SPAN  CLASS="textbf">batchslave</SPAN> to source the
+file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchsolve.tcl</SPAN></SPAN> and pass it the arguments <SPAN  CLASS="texttt">-restart 1</SPAN>.
+Finally, <SPAN  CLASS="textbf">batchmaster</SPAN> always appends the argument <SPAN  CLASS="texttt">&amp;</SPAN> to
+the spawn command so that all slave applications are launched in the
+background.
+
+<P>
+The communication protocol<A ID="13852"></A> between
+<SPAN  CLASS="textbf">batchmaster</SPAN> and <SPAN  CLASS="textbf">batchslave</SPAN> is evolving and is not
+described here.  Check the source code for the latest details.
+
+<P>
+
+<H3><A ID="SECTION101122300000000000000"></A><A ID="sec:batchschedtask"></A>
+<BR>
+Batch Task Scripts
+</H3>
+<P>
+The application <SPAN  CLASS="textbf">batchmaster</SPAN>
+creates an instance of a <SPAN  CLASS="texttt">BatchTaskObj</SPAN> object with
+the name <SPAN  CLASS="texttt">$TaskInfo</SPAN>.  The task script<A ID="13860"></A> uses
+method calls to this object to set up tasks to be performed.  The only
+required call is to the <SPAN  CLASS="texttt">AppendTask</SPAN> method, e.g.,
+
+<BLOCKQUOTE><PRE>
+$TaskInfo AppendTask A "BatchTaskRun taskA.mif"
+</PRE>
+
+</BLOCKQUOTE>
+This method expects two arguments, a label for the task (here &ldquo;A&rdquo;) and
+a script to accomplish the task.
+The script will be passed across a
+network socket<A ID="13866"></A> from
+<SPAN  CLASS="textbf">batchmaster</SPAN> to a slave application, and
+then the script will be interpreted by the slave.  In particular, keep
+in mind that the file system seen by the script will be that of the
+machine on which the slave process is running.
+
+<P>
+This example uses the default <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchsolve.tcl</SPAN></SPAN> procs to run the
+simulation defined by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">taskA.mif</SPAN></SPAN> MIF&nbsp;1.x
+file<A ID="13870"></A>.  If you want to make changes to the MIF problem specifications on the fly, you will need to modify the default
+procs.  This is done by creating a slave initialization script, via the
+call
+
+<BLOCKQUOTE><PRE>
+$TaskInfo SetSlaveInitScript { &lt;insert script here&gt; }
+</PRE>
+
+</BLOCKQUOTE>
+The slave initialization script does global initializations, and also
+usually redefines the <SPAN  CLASS="texttt">SolverTaskInit</SPAN> proc; optionally the
+<SPAN  CLASS="texttt">BatchTaskIterationCallback</SPAN>, <SPAN  CLASS="texttt">BatchTaskRelaxCallback</SPAN> and
+<SPAN  CLASS="texttt">SolverTaskCleanup</SPAN> procs may be redefined as well.  At the start of
+each task <SPAN  CLASS="texttt">SolverTaskInit</SPAN> is called by <SPAN  CLASS="texttt">BatchTaskRun</SPAN> (in
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchsolve.tcl</SPAN></SPAN>), after each iteration
+<SPAN  CLASS="texttt">BatchTaskIterationCallback</SPAN> is executed, at each control
+point<A ID="13883"></A> <SPAN  CLASS="texttt">BatchTaskRelaxCallback</SPAN> is
+run, and at the end of each task <SPAN  CLASS="texttt">SolverTaskCleanup</SPAN> is called.
+<SPAN  CLASS="texttt">SolverTaskInit</SPAN> and <SPAN  CLASS="texttt">SolverTaskCleanup</SPAN> are passed the arguments
+that were passed to <SPAN  CLASS="texttt">BatchTaskRun</SPAN>.  A simple <SPAN  CLASS="texttt">SolverTaskInit</SPAN>
+proc could be
+
+<BLOCKQUOTE><PRE>
+proc SolverTaskInit { args } {
+   global mif basename outtextfile
+   set A [lindex $args 0]
+   set outbasename "$basename-A$A"
+   $mif SetA $A
+   $mif SetOutBaseName $outbasename
+   set outtextfile [open "$outbasename.odt" "a+"]
+   puts $outtextfile [GetTextData header \
+         "Run on $basename.mif, with A=[$mif GetA]"]
+}
+</PRE>
+
+</BLOCKQUOTE>
+This proc receives the exchange constant <SPAN  CLASS="texttt">A</SPAN>
+for this task on the argument list, and makes use of the global
+variables <SPAN  CLASS="texttt">mif</SPAN> and <SPAN  CLASS="texttt">basename</SPAN>.  (Both should be initialized in
+the slave initialization script outside the <SPAN  CLASS="texttt">SolverTaskInit</SPAN> proc.)
+It then stores the requested value of <SPAN  CLASS="texttt">A</SPAN> in the
+<SPAN  CLASS="texttt">mif</SPAN><A ID="13900"></A> object, sets up the base filename to use for
+output, and opens a text file to which tabular
+data<A ID="13901"></A> will be appended.  The handle to this text
+file is stored in the global <SPAN  CLASS="texttt">outtextfile</SPAN>, which is closed by the
+default <SPAN  CLASS="texttt">SolverTaskCleanup</SPAN> proc.  A corresponding task script could
+be
+
+<BLOCKQUOTE><PRE>
+$TaskInfo AppendTask "A=13e-12 J/m" "BatchTaskRun 13e-12"
+</PRE>
+
+</BLOCKQUOTE>
+which runs a simulation with <SPAN  CLASS="texttt">A</SPAN> set to
+13e-12 J/m.
+This example is taken from the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">multitask.tcl</SPAN></SPAN>
+<A HREF="#sec:batchschedex">sample script</A>.  (For
+commands accepted by <SPAN  CLASS="texttt">mif</SPAN> objects, see the file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">mmsinit.cc</SPAN></SPAN>.
+Another object than can be gainfully manipulated is <SPAN  CLASS="texttt">solver</SPAN>, which
+is defined in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">solver.tcl</SPAN></SPAN>.)
+
+<P>
+If you want to run more than one task at a time, then the
+<SPAN  CLASS="texttt">$TaskInfo</SPAN> method <SPAN  CLASS="texttt">AppendSlave</SPAN> will have to be invoked.  This
+takes the form
+
+<BLOCKQUOTE><PRE>
+$TaskInfo AppendSlave &lt;spawn count&gt; &lt;spawn command&gt;
+</PRE>
+
+</BLOCKQUOTE>
+where <SPAN  CLASS="texttt">&lt;spawn command&gt;</SPAN> is the command to launch the slave
+process, and <SPAN  CLASS="texttt">&lt;spawn count&gt;</SPAN> is the number of slaves to launch
+with this command.  (Typically <SPAN  CLASS="texttt">&lt;spawn count&gt;</SPAN> should not be
+larger than the number of processors on the target system.)  The default
+value for this item (which gets overwritten with the first call to
+<SPAN  CLASS="texttt">$TaskInfo AppendSlave</SPAN>) is
+
+<BLOCKQUOTE><PRE>
+ 1 {Oc_Application Exec batchslave -tk 0 %connect_info batchsolve.tcl}
+</PRE>
+
+</BLOCKQUOTE>
+The Tcl command <SPAN  CLASS="texttt">Oc_Application Exec</SPAN> is supplied by OOMMF and provides access to the same application-launching capability
+that is used by the OOMMF <A HREF="Command_Line_Launching.html#sec:cll">bootstrap application</A>.  Using a <SPAN  CLASS="texttt">&lt;spawn command&gt;</SPAN> of
+<SPAN  CLASS="texttt">Oc_Application Exec</SPAN> instead of <SPAN  CLASS="texttt">exec %tclsh %oommf</SPAN>
+saves the spawning of an additional process.
+The default <SPAN  CLASS="texttt">&lt;spawn command&gt;</SPAN>
+launches the <SPAN  CLASS="textbf">batchslave</SPAN>
+application, with connection information provided by <SPAN  CLASS="textbf">batchmaster</SPAN>, and
+using the <SPAN  CLASS="texttt">auxscript</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchsolve.tcl</SPAN></SPAN>.
+
+<P>
+Before evaluating the <SPAN  CLASS="texttt">&lt;spawn command&gt;</SPAN>, <SPAN  CLASS="textbf">batchmaster</SPAN>
+applies several percent-style substitutions useful in slave
+launch scripts: %tclsh, %oommf, %connect_info, %oommf_root, and
+%%.  The first is the Tcl shell to use, the second is an absolute
+path to the OOMMF bootstrap program on the master machine, the third
+is connection information needed by the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchslave</SPAN></SPAN> application, the
+fourth is the path to the OOMMF root directory on the master machine,
+and the last is interpreted as a single percent.
+<SPAN  CLASS="textbf">batchmaster</SPAN> automatically appends the argument
+<SPAN  CLASS="texttt">&amp;</SPAN> to the
+<SPAN  CLASS="texttt">&lt;spawn command&gt;</SPAN> so that the slave applications
+are launched in the background.
+
+<P>
+To launch <SPAN  CLASS="textbf">batchslave</SPAN> on a remote host, use <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ssh</SPAN></SPAN><A ID="13955"></A>
+in the spawn command, e.g.,
+
+<BLOCKQUOTE><PRE>
+$TaskInfo AppendSlave 1 {exec ssh foo tclsh oommf/oommf.tcl \
+      batchslave -tk 0 %connect_info batchsolve.tcl}
+</PRE>
+
+</BLOCKQUOTE>
+This example assumes <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclsh</SPAN></SPAN> is in the execution path on the remote
+machine <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo</SPAN></SPAN>, and OOMMF is installed off of your home directory.
+In addition, you will have to add the machine <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo</SPAN></SPAN> to the host
+connect list with
+
+<BLOCKQUOTE><PRE>
+$TaskInfo ModifyHostList +foo
+</PRE>
+
+</BLOCKQUOTE>
+and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchmaster</SPAN></SPAN> must be run with the network interface specified
+as the server host (instead of the default <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">localhost</SPAN></SPAN>), e.g.,
+
+<BLOCKQUOTE><PRE>
+tclsh oommf.tcl batchmaster multitask.tcl bar
+</PRE>
+
+</BLOCKQUOTE>
+where <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">bar</SPAN></SPAN> is the name of the local machine.
+
+<P>
+This may seem a bit complicated, but the examples in the
+next section should make things clearer.
+
+<P>
+
+<H3><A ID="SECTION101122400000000000000"></A><A ID="sec:batchschedex"></A>
+<BR>
+Sample task scripts
+</H3>
+<P>
+The
+<A ID="PTbatchschedsimpletask"></A><A HREF="#fig:batchschedsimpletask">first sample task script</A> is a simple example that runs the
+3 micromagnetic simulations described by the MIF&nbsp;1.x files
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">taskA.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">taskB.mif</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">taskC.mif</SPAN></SPAN><A ID="13984"></A>.  It
+is launched with the command
+
+<BLOCKQUOTE><PRE>
+tclsh oommf.tcl batchmaster simpletask.tcl
+</PRE>
+
+</BLOCKQUOTE>
+This example uses the default slave launch script, so a single slave is
+launched on the current machine, and the 3 simulations will be run
+sequentially.  Also, no slave initialization script is given, so the
+default procs in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchsolve.tcl</SPAN></SPAN> are used.  Output will be magnetization
+states<A ID="13990"></A> and tabular data<A ID="13991"></A>
+at each control point<A ID="13992"></A>, stored in
+files on the local machine with base names as specified in the MIF files.
+
+<P>
+<A ID="fig:batchschedsimpletask"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# FILE: simpletask.tcl
+#
+# This is a sample batch task file.  Usage example:
+#
+#   tclsh oommf.tcl batchmaster simpletask.tcl
+#
+# Form task list
+$TaskInfo AppendTask A "BatchTaskRun taskA.mif"
+$TaskInfo AppendTask B "BatchTaskRun taskB.mif"
+$TaskInfo AppendTask C "BatchTaskRun taskC.mif"
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">10</SPAN>.<SPAN CLASS="arabic">1</SPAN>:
+    Sample task script
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">simpletask.tcl</SPAN></SPAN>.
+    <A HREF="#PTbatchschedsimpletask">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+<A ID="PTbatchoctrltask"></A>The <A HREF="#fig:batchoctrltask">second sample task script</A> builds on the previous example by
+defining <SPAN  CLASS="texttt">BatchTaskIterationCallback</SPAN> and
+<SPAN  CLASS="texttt">BatchTaskRelaxCallback</SPAN> procedures in the slave init script.
+The first set up to write tabular data every 10 iterations, while the
+second writes tabular data on each control point event.  The data is
+written to the output file specified by the <SPAN  CLASS="texttt">Base Output Filename</SPAN>
+entry in the input MIF files.  Note that there is no magnetization
+vector field output in this example.  This task script is launched the
+same way as the previous example:
+
+<BLOCKQUOTE><PRE>
+tclsh oommf.tcl batchmaster octrltask.tcl
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+<A ID="fig:batchoctrltask"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# FILE: octrltask.tcl
+#
+# This is a sample batch task file, with expanded output control.
+# Usage example:
+#
+#        tclsh oommf.tcl batchmaster octrltask.tcl
+#
+# "Every" output selection count
+set SKIP_COUNT 10
+
+# Initialize solver. This is run at global scope
+set init_script {
+    # Text output routine
+    proc MyTextOutput {} {
+        global outtextfile
+        puts $outtextfile [GetTextData data]
+        flush $outtextfile
+    }
+    # Change control point output
+    proc BatchTaskRelaxCallback {} {
+        MyTextOutput
+    }
+    # Add output on iteration events
+    proc BatchTaskIterationCallback {} {
+        global solver
+        set count [$solver GetODEStepCount]
+        if { ($count % __SKIP_COUNT__) == 0 } { MyTextOutput }
+    }
+}
+
+# Substitute $SKIP_COUNT in for __SKIP_COUNT__ in above "init_script"
+regsub -all -- __SKIP_COUNT__ $init_script $SKIP_COUNT init_script
+$TaskInfo SetSlaveInitScript $init_script
+
+# Form task list
+$TaskInfo AppendTask A "BatchTaskRun taskA.mif"
+$TaskInfo AppendTask B "BatchTaskRun taskB.mif"
+$TaskInfo AppendTask C "BatchTaskRun taskC.mif"
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">10</SPAN>.<SPAN CLASS="arabic">2</SPAN>:
+    Task script with
+  iteration output <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">octrltask.tcl</SPAN></SPAN>.
+    <A HREF="#PTbatchoctrltask">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+The
+<A ID="PTbatchschedmultitask"></A> <A HREF="#fig:batchschedmultitask">third task script</A> is a more complicated example
+running concurrent processes<A ID="14028"></A> on two
+machines.  This script should be run with the command
+
+<BLOCKQUOTE><PRE>
+tclsh oommf.tcl batchmaster multitask.tcl bar
+</PRE>
+
+</BLOCKQUOTE>
+where <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">bar</SPAN></SPAN> is the name of the local machine.
+
+<P>
+Near the top of the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">multitask.tcl</SPAN></SPAN> script several Tcl variables
+(<SPAN  CLASS="texttt">RMT_MACHINE</SPAN> through <SPAN  CLASS="texttt">A_list</SPAN>) are defined; these are used
+farther down in the script.  The remote machine is specified as
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo</SPAN></SPAN>, which is used in the <SPAN  CLASS="texttt">$TaskInfo AppendSlave</SPAN> and
+<SPAN  CLASS="texttt">$TaskInfo ModifyHostList</SPAN> commands.
+
+<P>
+There are two <SPAN  CLASS="texttt">AppendSlave</SPAN> commands, one to run two slaves on the
+local machine, and one to run a single slave on the remote machine
+(<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo</SPAN></SPAN>).  The latter changes to a specified
+working directory<A ID="14042"></A>  before
+launching the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">batchslave</SPAN></SPAN> application on the remote machine.  (For
+this to work you must have <SPAN  CLASS="texttt">ssh</SPAN> configured properly<A ID="14045"></A>.)
+
+<P>
+Below this the slave initialization script is defined.  The Tcl <SPAN  CLASS="texttt">regsub</SPAN> command is used to place the task script defined value of
+<SPAN  CLASS="texttt">BASEMIF</SPAN> into the init script template.  The init script is run on
+the slave when the slave is first brought up.  It first reads the base
+MIF file into a newly created <SPAN  CLASS="texttt">mms_mif</SPAN> instance.  (The MIF file
+needs to be accessible by the slave process, irrespective of which
+machine it is running on.)  Then replacement <SPAN  CLASS="texttt">SolverTaskInit</SPAN> and
+<SPAN  CLASS="texttt">SolverTaskCleanup</SPAN> procs are defined.  The new <SPAN  CLASS="texttt">SolverTaskInit</SPAN>
+interprets its first argument as a value for the exchange constant
+<SPAN  CLASS="texttt">A</SPAN>.  Note that this is different from the default
+<SPAN  CLASS="texttt">SolverTaskInit</SPAN> proc, which interprets its first argument as the
+name of a MIF&nbsp;1.x file<A ID="14054"></A> to load.  With this task
+script, a MIF file is read once when the slave is brought up, and then
+each task redefines only the value of <SPAN  CLASS="texttt">A</SPAN> for the simulation (and
+corresponding changes to the output filenames and data table header).
+
+<P>
+Finally, the Tcl loop structure
+
+<BLOCKQUOTE><PRE>
+foreach A $A_list {
+    $TaskInfo AppendTask "A=$A" "BatchTaskRun $A"
+}
+</PRE>
+
+</BLOCKQUOTE>
+is used to build up a task list consisting of one task for each value
+of <SPAN  CLASS="texttt">A</SPAN> in <SPAN  CLASS="texttt">A_list</SPAN> (defined at the top of the task script).  For
+example, the first value of <SPAN  CLASS="texttt">A</SPAN> is 10e-13, so the first task
+will have the label <SPAN  CLASS="texttt">A=10e-13</SPAN> and the corresponding script is
+<SPAN  CLASS="texttt">BatchTaskRun 10e-13</SPAN>.  The value 10e-13 is passed on by
+<SPAN  CLASS="texttt">BatchTaskRun</SPAN> to the <SPAN  CLASS="texttt">SolverTaskInit</SPAN> proc, which has been
+redefined to process this argument as the value for <SPAN  CLASS="texttt">A</SPAN>, as
+described above.
+
+<P>
+There are 6 tasks in all, and 3 slave processes, so the first three
+tasks will run concurrently in the 3 slaves.  As each slave finishes
+it will be given the next task, until all the tasks are complete.
+
+<P>
+<A ID="fig:batchschedmultitask"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# FILE: multitask.tcl
+#
+# This is a sample batch task file.  Usage example:
+#
+#   tclsh oommf.tcl batchmaster multitask.tcl hostname [port]
+#
+# Task script configuration
+set RMT_MACHINE   foo
+set RMT_TCLSH      tclsh
+set RMT_OOMMF      "/path/to/oommf/oommf.tcl"
+set RMT_WORK_DIR   "/path/to/oommf/app/mmsolve/data"
+set BASEMIF taskA
+set A_list { 10e-13 10e-14 10e-15 10e-16 10e-17 10e-18 }
+
+# Slave launch commands
+$TaskInfo ModifyHostList +$RMT_MACHINE
+$TaskInfo AppendSlave 2 "exec %tclsh %oommf batchslave -tk 0 \
+        %connect_info batchsolve.tcl"
+$TaskInfo AppendSlave 1 "exec ssh $RMT_MACHINE \
+        cd $RMT_WORK_DIR \\\;\
+        $RMT_TCLSH $RMT_OOMMF batchslave -tk 0 %connect_info batchsolve.tcl"
+
+# Slave initialization script (with batchsolve.tcl proc
+# redefinitions)
+set init_script {
+    # Initialize solver. This is run at global scope
+    set basename __BASEMIF__      ;# Base mif filename (global)
+    mms_mif New mif
+    $mif Read [FindFile ${basename}.mif]
+    # Redefine TaskInit and TaskCleanup proc's
+    proc SolverTaskInit { args } {
+        global mif outtextfile basename
+        set A [lindex $args 0]
+        set outbasename "$basename-A$A"
+        $mif SetA $A
+        $mif SetOutBaseName $outbasename
+        set outtextfile [open "$outbasename.odt" "a+"]
+        puts $outtextfile [GetTextData header \
+                "Run on $basename.mif, with A=[$mif GetA]"]
+        flush $outtextfile
+    }
+    proc SolverTaskCleanup { args } {
+        global outtextfile
+        close $outtextfile
+    }
+}
+# Substitute $BASEMIF in for __BASEMIF__ in above script
+regsub -all -- __BASEMIF__ $init_script $BASEMIF init_script
+$TaskInfo SetSlaveInitScript $init_script
+
+# Create task list
+foreach A $A_list {
+    $TaskInfo AppendTask "A=$A" "BatchTaskRun $A"
+}
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">10</SPAN>.<SPAN CLASS="arabic">3</SPAN>:
+    Advanced sample task
+  script <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">multitask.tcl</SPAN></SPAN>.
+    <A HREF="#PTbatchschedmultitask">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Data_Table_Display_mmDataTa.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver_Bat.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html322"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

@@ -15,7 +15,7 @@ rename bgerror orig_boxsi_bgerror
 proc bgerror { msg } {
    Oc_Log Log "FATAL BACKGROUND ERROR: $msg" error
    orig_boxsi_bgerror $msg
-   puts stderr "\nFATAL BACKGROUND ERROR: $msg"
+   catch {puts stderr "\nFATAL BACKGROUND ERROR: $msg"}
    catch {exit 13}
 }
 
@@ -23,12 +23,12 @@ Oc_IgnoreTermLoss  ;# Try to keep going, even if controlling terminal
 ## goes down.
 
 proc TimeStamp {} {
-   return "\[[clock format [clock seconds] -format %T]\]"
+   return "\[[Oc_FileLogger TimeStamp]\]"
 }
 
 # Application description boilerplate
 Oc_Main SetAppName Boxsi
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2016/01/31 02:14:37 $} _ date
 Oc_Main SetDate [string trim $date]
 Oc_Main SetAuthor [Oc_Person Lookup dgp]
@@ -73,9 +73,9 @@ Oc_CommandLine Option nice {
 set nice 0
 
 if {![Oc_Option Get OxsLogs directory _]} {
-   set logfile [file join $_ boxsi.errors]
+   set logfile [file join $_ boxsi.log]
 } else {
-   set logfile [file join [Oc_Main GetOOMMFRootDir] boxsi.errors]
+   set logfile [file join [Oc_Main GetOOMMFRootDir] boxsi.log]
 }
 Oc_CommandLine Option logfile {
    {name {expr {![string match {} $name]}}}
@@ -83,12 +83,27 @@ Oc_CommandLine Option logfile {
    global logfile;  set logfile $name
 } [subst {Name of log file (default is $logfile)}]
 
+# The nologfile option disables logging to disk file, and instead just
+# sends all log messages to stderr. This may be useful when running
+# boxsi off a batch queue where stderr is preserved by the queue
+# mechanism, so file logging is (a) superfluous, (b) potentially
+# confusing when running multiple jobs in parallel, and (c) may result
+# in stalls from log file locking.
+Oc_CommandLine Option nologfile {} {global logfile; set logfile {}} \
+   {Send log output to stderr only}
+
 Oc_CommandLine Option loglevel {
    {level {expr {[regexp {^[0-9]+$} $level]}}}
 } {
    global loglevel;  set loglevel $level
-} {Level of log detail to boxsi.errors (default is 1)}
+} {Level of log detail to boxsi.log (default is 1)}
 set loglevel 1
+proc GetLogLevel {} { return $::loglevel }
+# NOTE: There is some fragility here, as Oxs_Director::RetrieveLogLevel()
+#       calls this routine from the C++ level, assuming this proc is
+#       defined in the main Tcl interpreter. We might want to consider
+#       moving GetLogLevel from the {boxsi,oxsii}.tcl scripts into
+#       base/oxs.tcl?
 
 Oc_CommandLine Option quiet {
         {flag {expr {![catch {expr {$flag && $flag}}]}} {= 0 or 1 (default)}}
@@ -99,7 +114,7 @@ set quiet 1
 
 # Note difference between -loglevel and -quiet: The former controls how
 # much gets written to the log file. The latter controls how much gets
-# written to stderr.
+# written to stdout and stderr.
 
 Oc_CommandLine Option regression_test {
         { flag {expr {![catch {expr {$flag && $flag}}]}} \
@@ -216,6 +231,12 @@ Oc_CommandLine Option restartfiledir {
    global restart_file_directory;  set restart_file_directory $dir
 } "Directory for restart files (default is $default_restart_dirstr)"
 
+set restart_filename {}
+Oc_CommandLine Option restartfilename {
+   {name {expr {![string match {} $name]}}}
+} {
+   set ::restart_filename $name
+} "Name for restart file (overrides default from MIF file)"
 
 Oc_CommandLine Option [Oc_CommandLine Switch] {
     {filename {} {Input MIF 2.1 problem file}}
@@ -227,11 +248,20 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 # Parse commandline and initialize threading
 ##########################################################################
 Oc_CommandLine Parse $argv
+
+if {$quiet<2} {
+   catch {puts stdout "[TimeStamp] Boxsi run start"}
+}
+
 if {[catch {Oxs_SetRestartFlag $restart_flag} msg]} {
    Oc_Log Log $msg error
    exit 1
 }
 if {[catch {Oxs_SetRestartFileDir $restart_file_directory} msg]} {
+   Oc_Log Log $msg error
+   exit 1
+}
+if {[catch {Oxs_SetRestartFilename $restart_filename} msg]} {
    Oc_Log Log $msg error
    exit 1
 }
@@ -418,7 +448,7 @@ catch {
 
 append gui {
 proc ConsoleInfo {m t s args} {
-    puts stderr $m
+   catch {puts stderr $m}
 }
 Oc_Log SetLogHandler [list ConsoleInfo] info
 Oc_Log AddType infolog ;# Record in log file only
@@ -430,12 +460,28 @@ if {![Oc_Option Get Menu show_console_option _] && $_} {
        -underline 5
 }
 $fmenu add command -label "Close Interface" -command closeGui -underline 6
-$fmenu add command -label "Clear Schedule" -command ClearSchedule -underline 6
+$fmenu add command -label "Clear Schedule" -command ClearSchedule -underline 8
 
 $fmenu add command -label "Checkpoint Control..." -underline 5 \
-      -command [list CheckpointControlButton $fmenu "Checkpoint Control..."] \
-      -state normal
+      -command [list CheckpointControlButton $fmenu "Checkpoint Control..."]
 $fmenu add separator
+$fmenu add command -label "Suspend [Oc_Main GetAppName]" \
+   -command SuspendVerify -underline 0 -state disabled
+# Enable Suspend control only after a problem has been
+# successfully loaded, and disable on Done
+proc UpdateSuspendMenu { menu menu_index args } {
+   if {$::status eq "Done" || $::status eq ""} {
+      set _ disable
+   } else {
+      set _ normal
+   }
+   $menu entryconfigure $menu_index -state $_
+}
+trace add variable status write \
+   "UpdateSuspendMenu $fmenu [$fmenu index end]"
+
+$fmenu add separator
+
 $fmenu add command -label "Exit [Oc_Main GetAppName]" \
         -command exit -underline 1
 share checkpoint_control_list
@@ -741,14 +787,36 @@ proc ClearSchedule {} {
 
 # Override default window delete handling
 proc DeleteVerify {} {
-   set response [Ow_Dialog 1 "Exit [Oc_Main GetInstanceName]?" \
-                    warning "Are you *sure* you want to exit \
-                        [Oc_Main GetInstanceName]?" {} 1 Exit Cancel]
+   set app "[Oc_Main GetAppName] <[Oc_Main GetOid]>"
+   set response [Ow_Dialog 1 "Exit $app?" \
+                    warning "Are you *sure* you want to exit $app?" \
+                    {} 1 Exit Cancel]
    if {$response == 0} {
       after 10 exit
    }
 }
 wm protocol . WM_DELETE_WINDOW DeleteVerify
+
+# Suspend support.  Note that these scripts run in the user interface
+# interp (i.e., in mmLaunch), *not* the oxsii solver interp.
+proc Suspend {} {
+   set ::status Suspend ;# Triggers suspend status in oxsii interp
+}
+proc SuspendVerify {} {
+   set app "[Oc_Main GetAppName] <[Oc_Main GetOid]>"
+   if {![info exists ::problem] || [string length $::problem]==0} {
+      set response [Ow_Dialog 1 "Suspend $app?" \
+                    error "No problem loaded. Suspend not possible." {} 0 Ok]
+   } else {
+      set chkpt $::checkpoint_control(filename)
+      set response [Ow_Dialog 1 "Suspend $app?" \
+                       warning "This action will save the current state\
+                                to\n$chkpt\nand exit $app." {} 1 Suspend Cancel]
+      if {$response == 0} {
+         after 10 Suspend
+      }
+   }
+}
 
 pack $oframe -side top -fill both -expand 1
 
@@ -774,62 +842,79 @@ if {[Oc_Main HasTk]} {
 
 }
 
-# Set up to write log messages to oommf/boxsi.errors (or alternative).
-Oc_FileLogger SetFile $logfile
-if {$quiet<1} {
-   puts stderr "[TimeStamp] Logging to file \"$logfile\""
+# Set up to write log messages to oommf/boxsi.log (or alternative).
+if {[string match {} $logfile]} {
+   # Write log messages to stderr only.
+   set loghandler Oc_StderrFileLogger
+   if {$quiet<1} {
+      catch {puts stdout "[TimeStamp] Logging to stderr"}
+   }
+   Oc_ReportCopyToClog 1
+} else {
+   Oc_FileLogger SetLogFile $logfile
+   set loghandler [list Oc_FileLogger Log]
+   if {$quiet<1} {
+      catch {puts stdout "[TimeStamp] Logging to file \"$logfile\""}
+   }
+   if {$quiet==0} {
+      Oc_FileLogger StderrEcho 1
+   } else {
+      Oc_FileLogger StderrEcho 0
+      if {$quiet<3} {
+         # Echo Log messages to stderr, filtered by type.
+         proc EchoLog {msg {type ""} {src ""} {msgid ""}} {
+            catch {Oc_FileLogger Log $msg $type $src $msgid}
+            catch {puts stderr "[TimeStamp] $msg"}
+         }
+         Oc_Log SetLogHandler EchoLog panic Oc_Log
+         Oc_Log SetLogHandler EchoLog error Oc_Log
+         Oc_Log SetLogHandler EchoLog warning Oc_Log
+         Oc_Log SetLogHandler EchoLog panic
+         Oc_Log SetLogHandler EchoLog error
+         Oc_Log SetLogHandler EchoLog warning
+         if {$quiet<2} {
+            Oc_Log SetLogHandler EchoLog info Oc_Log
+            Oc_Log SetLogHandler EchoLog info
+         }
+      }
+   }
+   if {$quiet} {
+      Oc_ReportCopyToClog 0
+   } else {
+      Oc_ReportCopyToClog 1
+   }
 }
 
-Oc_Log SetLogHandler [list Oc_FileLogger Log] panic Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] error Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] warning Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] info Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
-Oc_Log SetLogHandler [list Oc_FileLogger Log] error
-Oc_Log SetLogHandler [list Oc_FileLogger Log] warning
-Oc_Log SetLogHandler [list Oc_FileLogger Log] info
+Oc_Log SetLogHandler $loghandler panic Oc_Log
+Oc_Log SetLogHandler $loghandler error Oc_Log
+Oc_Log SetLogHandler $loghandler warning Oc_Log
+Oc_Log SetLogHandler $loghandler info Oc_Log
+Oc_Log SetLogHandler $loghandler panic
+Oc_Log SetLogHandler $loghandler error
+Oc_Log SetLogHandler $loghandler warning
+Oc_Log SetLogHandler $loghandler info
 
 Oc_Log AddType infolog ;# Record in log file only
 if {$loglevel>0} {
-   Oc_Log SetLogHandler [list Oc_FileLogger Log] infolog
+   Oc_Log SetLogHandler $loghandler infolog
 }
 if {$loglevel>1} {
    # Dump status messages too
-   Oc_Log SetLogHandler [list Oc_FileLogger Log] status
+   Oc_Log SetLogHandler $loghandler status
 }
 
-if {[catch {Oc_ReportAddLogFile $logfile} errmsg]} { ;# For C++-level logging
-   Oc_Log Log $errmsg panic
-   exit
-}
-
-if {$quiet} {
-   Oc_ReportWriteToClog 0
-} else {
-   Oc_ReportWriteToClog 1
-}
-
-if {$quiet==0} {
-   Oc_FileLogger StderrEcho 1
-} else {
-   Oc_FileLogger StderrEcho 0
-   if {$quiet<3} {
-      # Echo Log messages to stderr, filtered by type.
-      proc EchoLog {msg {type ""} {src ""} {msgid ""}} {
-         puts stderr "[TimeStamp] $msg"
-         Oc_FileLogger Log $msg $type $src $msgid
+# Poll (or not) for SIGUSR1 signals indicating a Suspend request
+if { [Oxs_SuspendRequestCheck] != -1 } {
+   # SIGUSR1 signals enabled
+   proc SuspendRequestHandler { poll_interval } {
+      if { [Oxs_SuspendRequestCheck] } {
+         Oxs_ClearSuspendRequestFlag
+         after idle {set ::status Suspend}
       }
-      Oc_Log SetLogHandler EchoLog panic Oc_Log
-      Oc_Log SetLogHandler EchoLog error Oc_Log
-      Oc_Log SetLogHandler EchoLog warning Oc_Log
-      Oc_Log SetLogHandler EchoLog panic
-      Oc_Log SetLogHandler EchoLog error
-      Oc_Log SetLogHandler EchoLog warning
-      if {$quiet<2} {
-         Oc_Log SetLogHandler EchoLog info Oc_Log
-         Oc_Log SetLogHandler EchoLog info
-      }
+      after $poll_interval "SuspendRequestHandler $poll_interval"
    }
+   set suspend_poll_interval 2000   ;# Poll interval, in ms
+   SuspendRequestHandler $suspend_poll_interval
 }
 
 ##########################################################################
@@ -925,14 +1010,37 @@ proc ChangeStatus {old args} {
             after idle Loop Step
         }
         Error {
-            set control_interface_state disabled
-            set output_interface_state disabled
-            global exitondone
-            if {$exitondone} {
-                exit 1  ;# will trigger ReleaseProblem, etc.
-            } else {
-                # do nothing ?
-            }
+           exit 1  ;# will trigger ReleaseProblem, etc.
+        }
+        Suspend {
+           if {[info exists problem]} {
+              Oc_Log Log "Suspending \"[file tail $problem]\"\
+                           to \"[Oxs_GetCheckpointFilename]\"" infolog
+
+              # Ensure checkpoint is not deleted during exit processing.
+              # There is a trace on ::checkpoint_control_list that
+              # triggers UpdateCheckpointControl which updates the
+              # checkpoint_control array and calls
+              # Oxs_SetCheckpointDisposal to update settings in
+              # Oxs_Driver. There is also a share on
+              # ::checkpoint_control_list that copies values to the
+              # mmLaunch Oxsii interface.
+              set cctmp [dict create {*}$::checkpoint_control_list]
+              dict set cctmp disposal "never"
+              set ::checkpoint_control_list $cctmp
+              ## Note: The Oc_EventHandler "Checkpoint" event is used by
+              ## Oxs_Driver to update timestamp settings in both
+              ## ::checkpoint_control and ::checkpoint_control_list. It
+              ## has no role here.
+
+              # Create checkpoint and exit.
+              Oxs_CheckpointCurrentState
+           } else {
+              Oc_Log Log "Suspend request with no problem loaded" warning
+           }
+           after idle exit  ;# will trigger ReleaseProblem, etc.
+           # Put this on after idle list so that any pending events
+           # have an opportunity to process.
         }
         Done {
             set control_interface_state disabled
@@ -943,7 +1051,7 @@ proc ChangeStatus {old args} {
                # Put this on after idle list so that any pending events
                # have an opportunity to process.
             } else {
-                # do nothing ?
+                # do nothing?
                global problem
                if {[info exists problem]} {
                   Oc_Log Log "Done \"[file tail $problem]\"" infolog
@@ -1026,10 +1134,14 @@ proc ReleaseProblem { {errcode 0} } {
 
    # Note: There are traces on the following variables.
    global status stagerequest number_of_stages problem
-   set stagerequest $stagerequest
-   set number_of_stages $number_of_stages
+   catch {set stagerequest $stagerequest}
+   catch {set number_of_stages $number_of_stages}
    if {[info exists problem]} {
-      Oc_Log Log "End \"[file tail $problem]\"" infolog
+      if {$status eq "Suspend"} {
+         Oc_Log Log "Suspended: \"[file tail $problem]\"" infolog
+      } else {
+         Oc_Log Log "End: \"[file tail $problem]\"" infolog
+      }
    }
    set status ""
 }
@@ -1115,6 +1227,11 @@ proc LoadProblem {fname} {
    set newdir [file dirname $f]
    set origdir [Oc_DirectPathname "."]
 
+   # Clear error stack. Note: If Oc_Log sees "No stack available"
+   # it inserts [Oc_StackTrace].
+   set :::errorInfo "No stack available"
+   set ::errorCode "NONE"
+
    set msg "not readable"
    if {![file readable $f] || [catch {
       cd $newdir
@@ -1122,7 +1239,7 @@ proc LoadProblem {fname} {
    } msg] || [catch {
       ReleaseProblem   ;# Should be a NOP for boxsi
       set opts [ProbOptions]
-      Oc_Log Log "Start: \"$f\"\nOptions: $opts" info
+      Oc_Log Log "Start: \"$f\"\nOptions: $opts" infolog
       global MIF_params update_extra_info
       Oxs_ProbInit $f $MIF_params ;# includes a call to Oxs_ProbReset
       append update_extra_info "\nMesh geometry: [MeshGeometry]"
@@ -1150,18 +1267,19 @@ proc LoadProblem {fname} {
       }
    } msg]} {
       # Error; the problem has been released
-      global errorInfo errorCode
-      after idle [subst {[list set errorInfo $errorInfo]; \
-                            [list set errorCode $errorCode]; [list \
-           Oc_Log Log "Error loading $f:\n\t$msg" error LoadProblem]}]
-      puts stderr "*** Error loading $f:\n\t$msg"
-      set status Error
       cd $origdir  ;# Make certain cwd is same as on entry
       set workdir $origdir
+      Oc_Log Log "Error loading $f:\n\t$msg" error LoadProblem]
+      # Note: Place the Oc_Log call before 'puts stderr', as the
+      # latter may fail if stderr has been closed, in which case
+      # ::errorInfo and ::errorCode as set above are replaced with
+      # the 'puts stderr' error info.
+      catch {puts stderr "*** Error loading $f:\n\t$msg"} ;# NB: Place Oc_Log
+      set status Error
    } else {
       set mif [Oxs_GetMif]
       lassign [$mif GetCrc] crc fsize
-      Oc_Log Log "Loaded \"[file tail $f]\", CRC: $crc, $fsize bytes " infolog
+      Oc_Log Log "Loaded: \"[file tail $f]\", CRC: $crc, $fsize bytes" infolog
       lassign [Oxs_GetRunStateCounts] step stage number_of_stages
       set stagerequest $stage
       set script {set status Pause}
@@ -1244,6 +1362,8 @@ proc GenerateRunEvents { events } {
             Oc_EventHandler Generate Oxs Done
          }
          CHECKPOINT {
+            # A checkpoint was made. Update the timestamp settings in
+            # both ::checkpoint_control and ::checkpoint_control_list.
             Oc_EventHandler Generate Oxs Checkpoint
          }
          default {
@@ -1318,7 +1438,7 @@ Oc_EventHandler New _ Oc_Main Shutdown ReleaseProblem -oneshot 1
 Oc_EventHandler New _ Oc_Main Shutdown Oxs_FlushLog
 if {$quiet<2} {
    Oc_EventHandler New _ Oc_Main Shutdown \
-      { puts stderr "[TimeStamp] Boxsi run end" }
+      { catch {puts stdout "[TimeStamp] Boxsi run end"} }
    ## The "Boxsi run end" message can be used by scripts to detect the
    ## end of a boxsi run even if the output channel from boxsi doesn't
    ## signal EOF because (for example) some boxsi background child
@@ -1329,10 +1449,25 @@ if {$quiet<2} {
 ##########################################################################
 # Our server offers GeneralInterface protocol services -- start it
 ##########################################################################
+
+# Suspend proc for use in the Net_GeneralInterfaceProtocol.
+# Note: This needs to be defined in the main oxsii interp,
+#       not the GUI interp
+proc Oxs_Suspend { args } {
+   if {[catch {set ::status Suspend} errmsg]} {
+      return "SUSPEND ERROR: $errmsg"
+   } else {
+      return "suspended" ;# The OOMMF "suspend" app expects this return
+                         ## string on successful application suspension.
+   }
+}
+
 Net_Server New server -alias [Oc_Main GetAppName] \
         -protocol [Net_GeneralInterfaceProtocol $gui {
-                Oxs_Output Oxs_Schedule
+                Oxs_Output Oxs_Schedule Oxs_Suspend
         }]
+## Add additional protocol commands as needed
+
 $server Start 0
 Oc_EventHandler New register_failure $server RegisterFail \
     [list error "Failure to register with account server"]] \

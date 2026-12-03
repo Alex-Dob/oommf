@@ -50,8 +50,8 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 ########################################################################
 # START EDIT HERE
 # OOMMF software cannot classify your computing platform type.  See
-# the Installation section of the OOMMF User Manual for instructions on 
-# how to add a new platform type to the collection of types recognized 
+# the Installation section of the OOMMF User Manual for instructions on
+# how to add a new platform type to the collection of types recognized
 # by OOMMF software.
 #
 # Say you add the new platform type 'foo' to describe your computing
@@ -63,9 +63,9 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # OOMMF developers for assistance setting up OOMMF for your particular
 # circumstances.
 ########################################################################
-# In order to properly build, install, and run on your computing 
+# In order to properly build, install, and run on your computing
 # platform, the OOMMF software must know certain features of your
-# computing environment.  In this file are lines which set the value of 
+# computing environment.  In this file are lines which set the value of
 # certain features of your computing environment.  Each line looks like:
 #
 # $config SetValue <feature> {<value>}
@@ -73,7 +73,7 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # where each <feature> is the name of some feature of interest,
 # and <value> is the value which is assigned to that feature in a
 # description of your computing environment.  Your task is to edit
-# the values as necessary to properly describe your computing 
+# the values as necessary to properly describe your computing
 # environment.
 #
 # The character '#' at the beginning of a line is a comment character.
@@ -95,11 +95,11 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 ########################################################################
 # REQUIRED CONFIGURATION
 
-# Set the feature 'program_compiler_c++' to the program to run on this 
-# platform to compile source code files written in the language C++ into 
-# object files.  Select from the choices below.  If the compiler is not 
-# in your path, be sure to use the whole pathname.  Also include any 
-# options required to instruct your compiler to only compile, not link.  
+# Set the feature 'program_compiler_c++' to the program to run on this
+# platform to compile source code files written in the language C++ into
+# object files.  Select from the choices below.  If the compiler is not
+# in your path, be sure to use the whole pathname.  Also include any
+# options required to instruct your compiler to only compile, not link.
 #
 # If your compiler is not listed below, additional features will have
 # to be added in the BUILD CONFIGURATION section below to describe to
@@ -186,7 +186,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string:
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -247,13 +249,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/linux-x86_64.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -305,9 +301,38 @@ if {![info exists env(OOMMF_BUILD_ENVIRONMENT_NEEDED)] \
 ########################################################################
 # BUILD CONFIGURATION
 
+# CPU model architecture specific options.  To override, set value
+# program_compiler_c++_cpu_arch in
+# oommf/config/platform/local/linux-x86_64.tcl.  See notes about SSE
+# below.
+if {[catch {$config GetValue program_compiler_c++_cpu_arch} cpu_arch]} {
+   set cpu_arch generic
+}
+
+# Compiler name regularization
+set compilercmd \
+   [lindex [$config GetValue program_compiler_c++] 0]
+set ccbasename [file tail $compilercmd]
+if {[string match -nocase *g++* $ccbasename]} {
+    set ccbasename g++
+} elseif {[string match -nocase pgc* $ccbasename]} {
+    # Matches both pgc++ and the older pgCC name variant
+    set ccbasename pgc++
+} elseif {[string match -nocase icpc* $ccbasename]} {
+    set ccbasename icpc
+} elseif {[string match -nocase icpx* $ccbasename]} {
+    set ccbasename icpx
+}
+
 # Compiler option processing...
 if {[string match g++ [file tail [lindex \
                        [$config GetValue program_compiler_c++] 0]]]} {
+
+   set gccexec $compilercmd
+   if {![info exists gcc_version]} {
+      set gcc_version [GuessGccVersion $gccexec]
+   }
+
    # ...for GNU g++ C++ compiler
    set opts [list -O%s]
 

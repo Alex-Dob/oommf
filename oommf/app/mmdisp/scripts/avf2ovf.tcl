@@ -8,7 +8,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avf2ovf
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 
@@ -57,7 +57,7 @@ proc ReadFile { filename } {
 
     # Read file
     ChangeMesh $workname 0 0 0 -1 1
-    
+
     # Delete tempfile, if any
     if { ![string match {} $tempfile] } {
 	catch { file delete $tempfile }
@@ -176,14 +176,15 @@ set dataformat {}
 # For backwards compatibility, offer both -ovf and -fileformat options.
 # The new (2020-08-31) preference is -fileformat.
 Oc_CommandLine Option ovf {
-   {version {regexp {1|2} $version} {is either 1 (default) or 2}}
+   {version {regexp {1|2} $version} {is either 1 or 2 (default)}}
 } {
    global filetype fileversion ; set filetype ovf ; set fileversion $version
 } {OVF version of output file (deprecated; use -fileformat instead)}
 
 Oc_CommandLine Option fileformat {
    {type    { regexp {ovf|npy} $type } {is either ovf (default) or npy}}
-   {version { regexp {1|2} $version } {is 1 (ovf, npy; default) or 2 (ovf)}}
+   {version { regexp {1|2} $version } {is 1 (ovf, npy) or 2 (ovf; default)}
+   }
 } {
    global filetype fileversion ; set filetype $type ; set fileversion $version
 } {File format type and version}
@@ -201,17 +202,40 @@ Oc_CommandLine Option info {} {global info; set info 1} \
    {Print mesh info (no file conversion)}
 set info 0
 
+Oc_CommandLine Option resetbasept {} {
+   set ::resetbasept 1
+} {Reset mesh so all node steps > 0 (rectangular grids)}
+set resetbasept 0
+
+Oc_CommandLine Option shiftbasept {
+    {xbase { IsFloat $xbase } {is new xbase}}
+    {ybase { IsFloat $ybase } {is new ybase}}
+    {zbase { IsFloat $zbase } {is new zbase}}
+} {
+   set ::shiftbasept [list $xbase $ybase $zbase]
+} {Translate mesh by shifting basepoint (rectangular grids)}
+set shiftbasept {}
+
 Oc_CommandLine Option mag {} {
    global writemags; set writemags 1
 } {Write mesh magnitudes instead of vectors (OVF 2 output only)}
 set writemags 0
+
+Oc_CommandLine Option pickcols {
+   {cols {regexp {^[0-9,;:\s]*} $cols} {is a comma\
+                     separated list of column indices (0-based)}}
+} {
+   global component_select
+   set component_select [split [regsub -all {[\s,;:]+} $cols " "]]
+} {Select columns (components) to export}
+set component_select {}  ;# Empty list means all
 
 Oc_CommandLine Option q {} {global quiet; set quiet 1} {Quiet}
 set quiet 0
 
 Oc_CommandLine Option subsample {
         {period {regexp {^[0-9]+} $period} {is an integer value\
-                                        (rectangular grids only)}}
+                                        (rectangular grids)}}
      } {
        global subsample ; set subsample $period
 } {Subsampling period (default is 1 = no subsampling)}
@@ -225,7 +249,7 @@ Oc_CommandLine Option resample {
 } {
    global resample
    set resample [list $xstep $ystep $zstep $order]
-} "\n\tResample grid"
+} {Resample grid}
 set resample {}
 
 Oc_CommandLine Option pertran {
@@ -235,7 +259,7 @@ Oc_CommandLine Option pertran {
 } {
     global pertran
     set pertran [list $xoff $yoff $zoff]
-} "\n\tPeriodic translation (rounds to nearest cell)"
+} {Periodic translation (rounds to nearest cell)}
 set pertran [list 0.0 0.0 0.0]
 
 Oc_CommandLine Option rpertran {
@@ -245,7 +269,7 @@ Oc_CommandLine Option rpertran {
 } {
     global rpertran
     set rpertran [list $rxoff $ryoff $rzoff]
-} "\n\tRelative periodic translation (rounds to nearest cell)"
+} {Relative periodic translation (rounds to nearest cell)}
 set rpertran [list 0.0 0.0 0.0]
 
 
@@ -276,7 +300,11 @@ if {$writemags} {
    }
 }
 if {[string match {} $fileversion]} {
-   set fileversion 1  ;# Default for both ovf and npy
+   if {[string match ovf $filetype]} {
+      set fileversion 2
+   } else { # This branch shouldn't happen...
+      set fileversion 1
+   }
 }
 if {[string match npy $filetype] && ($fileversion != 1)} {
     puts stderr "ERROR: Only NPY version 1 is currently supported."
@@ -365,17 +393,30 @@ if {$info} {
 
 if {[string match {} $grid]} {
    # No grid request by user; match import mesh type
-   if {[string match Vf_GeneralMesh3f [GetMeshType]]} {
+   if {[string match Vf_GeneralMesh [GetMeshType]]} {
       set grid irreg
    } else {
       set grid rect
    }
 }
 
-if {[string match Vf_GeneralMesh3f [GetMeshType]] &&
+if {[string match Vf_GeneralMesh [GetMeshType]] &&
 	![string match irregular $gridmap($grid)]} {
    puts stderr "ERROR: Input file has irregular grid; so must output."
    exit 25
+}
+
+# Component select, if any
+if {[llength $component_select]>0} {
+   set valdim [GetMeshValueDimension]
+   foreach col $component_select {
+      if {$col < 0 || $col >= $valdim} {
+         puts stderr "ERROR: -pickcols request outside import mesh column\
+                      range [0,[expr {$valdim-1}]]"
+         exit 27
+      }
+   }
+   ComponentSelect 0 0 $component_select
 }
 
 # Combine translations, if any, into one absolute translation
@@ -389,15 +430,10 @@ if {$rx!=0.0 || $ry!=0.0 || $rz!=0.0} {
 }
 unset rx ry rz
 
-if {[string match Vf_GeneralMesh3f [GetMeshType]] &&
+if {![string match Vf_GridVec [GetMeshType]] &&
     ($tx!=0.0 || $ty!=0.0 || $tz!=0.0)} {
    puts stderr "ERROR: Periodic translations not supported on irregular grids"
    exit 30
-}
-    
-if {!$quiet} {
-    puts stderr "Copying Title field: $title\nYou may want to edit this\
-	    field in the output by hand."
 }
 
 if {[llength $resample]==4} {
@@ -469,6 +505,19 @@ if {$tx!=0.0 || $ty!=0.0 || $tz!=0.0} {
    PeriodicTranslate 0 0 $tx $ty $tz
 }
 
+if {$resetbasept} {
+   # Reset mesh base point and array ordering to make all node steps
+   # positive. Does not change mesh location or extent.
+   ResetMeshBasePoint
+}
+
+if {[llength $shiftbasept]} {
+   # Shift basepoint indicated position, effectively translating the
+   # full mesh. Changes the recorded basepoint and mesh boundaries, but
+   # does not otherwise affect the internal data structure.
+   ShiftMeshBasePoint {*}$shiftbasept
+}
+
 # $outputfile == "" --> write to stdout
 if {!$writemags} {
    if {[string match npy $filetype]} {
@@ -479,8 +528,8 @@ if {!$writemags} {
                   $gridmap($grid) $title $desc
    } else {
       # OVF2 supports user-defined data format specification in text mode
-      if {[regexp "^text\[ \t\r\n\]*(.*)$" $dataformat dummy fmtstr]} {
-         set fmtspec "$formatmap(text) $fmtstr"
+      if {[regexp {^text\s} $dataformat]} {
+         set fmtspec [list $formatmap(text) [lindex $dataformat 1]]
       } else {
          set fmtspec $formatmap($dataformat)
       }
@@ -490,6 +539,11 @@ if {!$writemags} {
 } else {
    WriteMeshMagnitudes $outputfile $formatmap($dataformat)\
                $gridmap($grid) $title $desc
+}
+
+if {!$quiet} {
+    puts stderr "Copying Title field: $title\nYou may want to edit this\
+	    field in the output by hand."
 }
 
 exit 0

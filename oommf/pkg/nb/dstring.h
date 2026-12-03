@@ -105,6 +105,7 @@ public:
   // Merges the contents of argv[0] through argv[argc-1],
   // maintaining proper Tcl list structure, and sets the
   // result into *this.  (Based on the Tcl_Merge function.)
+  // For legacy use only. New code should prefer Nb_Merge().
   Nb_DString& MergeArgs(int argc,const Nb_DString *argv);
   Nb_DString& MergeArgs(const Nb_List<Nb_DString>& argv);
 

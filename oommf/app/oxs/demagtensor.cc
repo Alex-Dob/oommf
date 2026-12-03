@@ -79,10 +79,11 @@ const int default_maxorder = 11;
 
 using namespace std;  // Get automatic type overloading on standard
                       // library functions.
-void Usage()
+void Usage(int errcode=0)
 {
-  fprintf(stderr,
-   "Usage: demagtensor [-d #] [-g #] hx hy hz x y z"
+  FILE* fptr = (errcode ? stderr : stdout);
+  fprintf(fptr,
+   "Usage: demagtensor [-d #] [-g #] hx hy hz <x y z|-infile Ptfile>"
    " [-pbc dir W] [-maxerror #] [-maxorder #] [-file Nfile]\n"
    " where -d is the number of digits to display (default %d),\n"
    "       -g is the space delineated digit group size (default %d),\n"
@@ -92,13 +93,42 @@ void Usage()
    "       W is window length in periodic direction,\n"
    "       maxerror is requested bound on tensor error (default %g)\n"
    "       maxorder is asymptotic order (5, 7, 9 or 11; default %d)\n"
+   " If the '-infile Ptfile' option is used, then instead of taking 'x y z'\n"
+   "   from the command line, successive triplets are read from Ptfile, one\n"
+   "   triplet per line, and the six tensor values are written as one line\n"
+   "   of output. If \"Ptfile\" is \"-\", then input is read from stdin.\n"
    " If the '-file Nfile' option is used, then 'x y z' denote range values\n"
-   " instead of a single offset and an OVF2 file named Nfile is created\n"
-   " containing six tensor values per line (Nxx Nxy Nxz Nyy Nyz Nzz).\n",
+   "   instead of a single offset and an OVF2 file named Nfile is created\n"
+   "   containing six tensor values per line (Nxx Nxy Nxz Nyy Nyz Nzz).\n"
+   "   This option cannot be used with -infile.\n",
           default_display_digits,default_group_digits,
           double(default_maxerror),int(default_maxorder));
-  exit(1);
+  exit(errcode);
 }
+
+#if defined(_MSC_VER)
+# define strtold(x,y) strtod((x),(y))
+#elif defined(__BORLANDC__)
+# define strtold(x,y) _strtold((x),(y))
+#endif
+
+OXS_DEMAG_REAL_ASYMP StringToReal(const char* cstr)
+{ // Wrapper around C strtold() that prints a message
+  // exits on error.
+  char* chkend = nullptr;
+  OXS_DEMAG_REAL_ASYMP value
+    = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(cstr,&chkend));
+  if(chkend == cstr || *chkend != '\0') {
+    std::string errmsg
+      = std::string("\nERROR: String \"")
+      + std::string(cstr)
+      + std::string("\" is not a numeric value\n");
+    std::cerr << errmsg << std::endl;
+    Usage(86);
+  }
+  return value;
+}
+
 
 void GroupNumberString
 (int grpsize,std::string& val)
@@ -138,7 +168,7 @@ void GroupNumberString
 }
 
 struct TensorParams {
-  enum PbcDirection { none, x, y, z } direction;
+  enum class PbcDirection { none, x, y, z } direction;
   OXS_DEMAG_REAL_ASYMP W;
   OXS_DEMAG_REAL_ASYMP maxerror;
   OXS_DEMAG_REAL_ASYMP hx;
@@ -153,9 +183,10 @@ struct TensorParams {
   void SetDirection(char* dirstr) {
     std::string dircheck = dirstr;
     std::transform(dircheck.begin(), dircheck.end(),
-                   dircheck.begin(), ::tolower);
-    /// Note: Visual C++ complains here about possible precision loss
-    /// because ::tolower returns an int rather than a char.
+                   dircheck.begin(),
+                   [](unsigned char c){
+                     return static_cast<unsigned char>(std::tolower(c));
+                   });
     if(dircheck.compare("none")==0) {
       direction = PbcDirection::none;
     } else if(dircheck.compare("x")==0) {
@@ -214,7 +245,7 @@ void WriteTensorFile
   int ycount = static_cast<int>(ceil(yrange/tp.hy));
   int zcount = static_cast<int>(ceil(zrange/tp.hz));
   if(xcount<1 || ycount<1 || zcount<1) {
-    std::cerr << "Invalid range; range values must be positive.\n";
+    std::cerr << "ERROR: Invalid range; range values must be positive.\n";
     exit(99);
   }
   xrange = xcount*tp.hx;
@@ -291,6 +322,13 @@ void WriteTensorFile
   std::cout << "#\n";
   std::cout << "# meshunit: {}\n";
   std::cout << "# meshtype: rectangular\n";
+  if(tp.direction != TensorParams::PbcDirection::none) {
+    std::cout << "# Desc: Period boundaries ";
+    if(tp.direction == TensorParams::PbcDirection::x) { std::cout << "x"; }
+    if(tp.direction == TensorParams::PbcDirection::y) { std::cout << "y"; }
+    if(tp.direction == TensorParams::PbcDirection::z) { std::cout << "z"; }
+    std::cout << "\n";
+  }
   std::cout << "# xbase: 0.0\n";
   std::cout << "# ybase: 0.0\n";
   std::cout << "# zbase: 0.0\n";
@@ -346,6 +384,7 @@ void PrintTensor
 (TensorParams& tp,
  int display_digits,
  int group_digits,
+ int oneline,
  OXS_DEMAG_REAL_ASYMP x,
  OXS_DEMAG_REAL_ASYMP y,
  OXS_DEMAG_REAL_ASYMP z)
@@ -353,7 +392,6 @@ void PrintTensor
   OXS_DEMAG_REAL_ASYMP gamma
     = pow(tp.hx*tp.hy*tp.hz,OXS_DEMAG_REAL_ASYMP(1)/OXS_DEMAG_REAL_ASYMP(3));
   OXS_DEMAG_REAL_ASYMP pdist = sqrt(x*x+y*y+z*z)/gamma;
-  // std::cout << "gamma=" << gamma << ", pdist=" << pdist << "\n";
 
   std::string sNxx,sNxy,sNxz,sNyy,sNyz,sNzz;
   std::stringstream ss;
@@ -390,22 +428,22 @@ void PrintTensor
     if(fabs(i*tp.hx-x)>4*DBL_EPSILON*x ||
        fabs(j*tp.hy-y)>4*DBL_EPSILON*y ||
        fabs(k*tp.hz-z)>4*DBL_EPSILON*z) {
-      if(fabs(i*tp.hx-x)>1024*DBL_EPSILON*x ||
-         fabs(j*tp.hy-y)>1024*DBL_EPSILON*y ||
-         fabs(k*tp.hz-z)>1024*DBL_EPSILON*z) {
+      if(fabs(i*tp.hx-x)>1024*DBL_EPSILON*fabs(x) ||
+         fabs(j*tp.hy-y)>1024*DBL_EPSILON*fabs(y) ||
+         fabs(k*tp.hz-z)>1024*DBL_EPSILON*fabs(z)) {
         std::cerr <<
           "\nERROR: PBC code requires (x,y,z) to be"
           " an integral multiple of (hx,hy,hz)\n\n";
-        Usage();
+        Usage(1);
       }
       std::cerr << std::setprecision(17);
-      if(fabs(i*tp.hx-x)>4*DBL_EPSILON*x) {
+      if(fabs(i*tp.hx-x)>4*DBL_EPSILON*fabs(x)) {
         std::cerr << "Warning: Rounding x to " << i*tp.hx << "\n";
       }
-      if(fabs(j*tp.hy-y)>4*DBL_EPSILON*y) {
+      if(fabs(j*tp.hy-y)>4*DBL_EPSILON*fabs(y)) {
         std::cerr << "Warning: Rounding y to " << j*tp.hy << "\n";
       }
-      if(fabs(k*tp.hz-z)>4*DBL_EPSILON*z) {
+      if(fabs(k*tp.hz-z)>4*DBL_EPSILON*fabs(z)) {
         std::cerr << "Warning: Rounding z to " << k*tp.hz << "\n";
       }
     }
@@ -471,19 +509,99 @@ void PrintTensor
 
   const int colwidth = display_digits + 8
     + (group_digits<1 ? 0 : (display_digits-2)/group_digits);
-  std::cout << "--- Demag tensor; point offset=" << pdist
-            << ", error request=" << tp.maxerror
-            << ", order request=" << tp.maxorder << "\n";
-  std::cout << setw(colwidth) << sNxx << "  "
-            << setw(colwidth) << sNxy << "  "
-            << setw(colwidth) << sNxz << "\n";
-  std::cout << setw(colwidth) << ""   << "  "
-            << setw(colwidth) << sNyy << "  "
-            << setw(colwidth) << sNyz << "\n";
-  std::cout << setw(colwidth) << "" << "  "
-            << setw(colwidth) << "" << "  "
-            << setw(colwidth) << sNzz << "\n";
-  std::cout << "-------------------\n";
+  if(!oneline) {
+    // Verbose output
+    std::cout << "--- Demag tensor; point offset=" << pdist
+              << ", error request=" << tp.maxerror
+              << ", order request=" << tp.maxorder << "\n";
+    std::cout << setw(colwidth) << sNxx << "  "
+              << setw(colwidth) << sNxy << "  "
+              << setw(colwidth) << sNxz << "\n";
+    std::cout << setw(colwidth) << ""   << "  "
+              << setw(colwidth) << sNyy << "  "
+              << setw(colwidth) << sNyz << "\n";
+    std::cout << setw(colwidth) << "" << "  "
+              << setw(colwidth) << "" << "  "
+              << setw(colwidth) << sNzz << "\n";
+    std::cout << "-------------------\n";
+  } else {
+    // Compact output
+    std::cout << setw(colwidth) << sNxx << "  "
+              << setw(colwidth) << sNxy << "  "
+              << setw(colwidth) << sNxz << "  "
+              << setw(colwidth) << sNyy << "  "
+              << setw(colwidth) << sNyz << "  "
+              << setw(colwidth) << sNzz << "\n";
+  }
+}
+
+void PrintTensors
+(TensorParams& tp,
+ int display_digits,
+ int group_digits,
+ char* Ptfilename)
+{
+  // Open Ptfile for reading
+  if(Ptfilename == nullptr) {
+    std::cerr << "ERROR in PrintTensors: no input file specified.\n";
+    throw std::runtime_error("Input file not specified.");
+  }
+  std::ifstream Ptfile;
+  std::streambuf* cin_buffer = 0;
+  if(strcmp("-",Ptfilename)!=0) {
+    // Read from file
+    Ptfile.open(Ptfilename);
+    if(Ptfile.fail()) {
+      std::cerr << "ERROR: Unable to open file \"" << Ptfilename << "\"\n";
+      throw std::runtime_error("File open error.");
+    }
+    // Redirect std::cin to file
+    cin_buffer = std::cin.rdbuf();
+    std::cin.rdbuf(Ptfile.rdbuf());
+  }
+
+  // Read point triplets from Ptfile, and pass them one at a time to
+  // PrintTensor.
+  std::vector<OXS_DEMAG_REAL_ASYMP> pt(3);
+  int quit = 0;
+  while(!quit) {
+    std::string tmp;
+    for(auto& item : pt) {
+      std::cin >> tmp; // Reads one (whitespace separated) word at a time
+      if(std::cin.eof() || tmp.compare("quit")==0) {
+        quit = 1;
+        break;
+      }
+      item = static_cast<OXS_DEMAG_REAL_ASYMP>(std::stold(tmp));
+      // NB: May get double rounding if input is wider than long double
+      //     and long double is wider than OXS_DEMAG_REAL_ASYMP.
+    }
+    if(!quit) {
+      PrintTensor(tp,display_digits,group_digits,1,pt[0],pt[1],pt[2]);
+    }
+  }
+
+  // Close Ptfile
+  if(cin_buffer != 0) {
+    std::cin.rdbuf(cin_buffer);
+    Ptfile.close();
+  }
+}
+
+void RemoveArgs(int& argc,char**& argv,int offset,int remove_count)
+{
+  if(offset + remove_count > argc) {
+    std::cerr << "ERROR: Too few arguments following argument \""
+              << argv[offset]
+              << "\"; should be at least " << remove_count-1
+              << " but only " << argc-offset-1
+              << " remain." << std::endl;
+    Usage(38);
+  }
+  for(int j=offset+remove_count;j<argc;++j) {
+    argv[j-remove_count] = argv[j];
+  }
+  argc -= remove_count;
 }
 
 #if STANDALONE
@@ -495,23 +613,22 @@ int Oc_AppMain(int argc,char** argv)
   TensorParams tensor_params;
   int display_digits = default_display_digits;
   int   group_digits = default_group_digits;
-  char*    Nfilename = 0;
+  char*    Nfilename = nullptr;
+  char*   Ptfilename = nullptr;
 
   // Pull out options
-  for(int i=1;i<argc-1;++i) {
+  for(int i=1;i<argc;) {
     char* endptr;
     if(strcmp("-h",argv[i])==0 || strcmp("--help",argv[i])==0) {
       Usage();
     } else if(strcmp("-d",argv[i])==0 && i+1<argc) {
       display_digits = static_cast<int>(strtol(argv[i+1],&endptr,10));
-      if(endptr == argv[i+1] || *endptr != '\0' || display_digits<0) Usage();
-      for(int j=i+2;j<argc;++j) argv[j-2] = argv[j];
-      argc -=2; --i;
+      if(endptr == argv[i+1] || *endptr != '\0' || display_digits<0) Usage(2);
+      RemoveArgs(argc,argv,i,2);
     } else if(strcmp("-g",argv[i])==0 && i+1<argc) {
       group_digits = static_cast<int>(strtol(argv[i+1],&endptr,10));
-      if(endptr == argv[i+1] || *endptr != '\0' || group_digits<0) Usage();
-      for(int j=i+2;j<argc;++j) argv[j-2] = argv[j];
-      argc -=2; --i;
+      if(endptr == argv[i+1] || *endptr != '\0' || group_digits<0) Usage(3);
+      RemoveArgs(argc,argv,i,2);
     } else if(strcmp("-pbc",argv[i])==0 && i+2<argc) {
       // Following code will need rework for 2D PBC
       try {
@@ -519,45 +636,41 @@ int Oc_AppMain(int argc,char** argv)
       } catch(...) {
         std::cerr << "ERROR: Invalid PBC direction request: "
                   << argv[i+1] << "\n";
-        Usage();
+        Usage(4);
       }
-      tensor_params.W
-        = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[i+2],&endptr));
-      if(endptr == argv[i+2] || *endptr != '\0' || tensor_params.W <= 0.0) {
+      tensor_params.W = StringToReal(argv[i+2]);
+      if(tensor_params.W <= 0.0) {
         std::cerr << "ERROR: Invalid window size: " << argv[i+2] << "\n";
-        Usage();
+        Usage(5);
       }
-      for(int j=i+3;j<argc;++j) argv[j-3] = argv[j];
-      argc -=3; --i;
+      RemoveArgs(argc,argv,i,3);
     } else if(strcmp("-maxerror",argv[i])==0 && i+1<argc) {
-      tensor_params.maxerror
-        = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[i+1],&endptr));
-      if(endptr == argv[i+1] || *endptr != '\0'
-         || tensor_params.maxerror<=0.0) Usage();
-      for(int j=i+2;j<argc;++j) argv[j-2] = argv[j];
-      argc -=2; --i;
+      tensor_params.maxerror = StringToReal(argv[i+1]);
+      if(tensor_params.maxerror<=0.0) Usage(6);
+      RemoveArgs(argc,argv,i,2);
     } else if(strcmp("-maxorder",argv[i])==0 && i+1<argc) {
       tensor_params.maxorder
         = static_cast<int>(strtol(argv[i+1],&endptr,10));
       if(endptr == argv[i+1] || *endptr != '\0'
          || tensor_params.maxorder<5 || tensor_params.maxorder>11
-         || tensor_params.maxorder%2 != 1) Usage();
-      for(int j=i+2;j<argc;++j) argv[j-2] = argv[j];
-      argc -=2; --i;
+         || tensor_params.maxorder%2 != 1) Usage(7);
+      RemoveArgs(argc,argv,i,2);
+    } else if(strcmp("-infile",argv[i])==0 && i+1<argc) {
+      Ptfilename = argv[i+1];
+      RemoveArgs(argc,argv,i,2);
     } else if(strcmp("-file",argv[i])==0 && i+1<argc) {
       Nfilename = argv[i+1];
-      for(int j=i+2;j<argc;++j) argv[j-2] = argv[j];
-      argc -=2; --i;
+      RemoveArgs(argc,argv,i,2); --i;
+    } else {
+      ++i; // Leave argument in argv
     }
   }
 
-  if(argc!=7) Usage();
-
-#if defined(_MSC_VER)
-# define strtold(x,y) strtod((x),(y))
-#elif defined(__BORLANDC__)
-# define strtold(x,y) _strtold((x),(y))
-#endif
+  if((Ptfilename == nullptr && argc!=7)
+     || (Ptfilename != nullptr && argc!=4)
+     || (Ptfilename != nullptr && Nfilename != nullptr)) {
+    Usage(8);
+  }
 
 #if 0
 # if OXS_DEMAG_ASYMP_USE_SSE
@@ -567,26 +680,26 @@ int Oc_AppMain(int argc,char** argv)
 # endif
 #endif
 
-  tensor_params.hx
-    = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[1],0));
-  tensor_params.hy
-    = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[2],0));
-  tensor_params.hz
-    = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[3],0));
-  OXS_DEMAG_REAL_ASYMP
-    x = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[4],0));
-  OXS_DEMAG_REAL_ASYMP
-    y = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[5],0));
-  OXS_DEMAG_REAL_ASYMP
-    z = static_cast<OXS_DEMAG_REAL_ASYMP>(strtold(argv[6],0));
-
-  if(Nfilename == 0) {
-    PrintTensor(tensor_params,display_digits,group_digits,
-                x,y,z);
-  } else {
-    WriteTensorFile(tensor_params,Nfilename,display_digits,
-                    x,y,z);
+  if((tensor_params.hx = StringToReal(argv[1]))    <= 0.0
+     || (tensor_params.hy = StringToReal(argv[2])) <= 0.0
+     || (tensor_params.hz = StringToReal(argv[3])) <= 0.0) {
+    std::cerr << "ERROR: Cell dimensions must be positive.\n";
+    exit(99);
   }
+
+  if(Ptfilename != nullptr) {
+    PrintTensors(tensor_params,display_digits,group_digits,Ptfilename);
+  } else {
+    OXS_DEMAG_REAL_ASYMP    x = StringToReal(argv[4]);
+    OXS_DEMAG_REAL_ASYMP    y = StringToReal(argv[5]);
+    OXS_DEMAG_REAL_ASYMP    z = StringToReal(argv[6]);
+    if(Nfilename == nullptr) {
+      PrintTensor(tensor_params,display_digits,group_digits,0,x,y,z);
+    } else {
+      WriteTensorFile(tensor_params,Nfilename,display_digits,x,y,z);
+    }
+  }
+
   return 0;
 }
 

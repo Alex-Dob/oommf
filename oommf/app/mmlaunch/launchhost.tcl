@@ -25,11 +25,18 @@
 
 package require Oc
 
+proc ReportError { msg exitcode } {
+   puts stderr "\[[clock format [clock seconds]]-[info hostname]-<[pid]>\]\
+                ERROR in LaunchHost: $msg"
+   flush stderr
+   exit $exitcode
+}
+
 Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName launchhost
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 # Remove a bunch of inapplicable default options from -help message
 Oc_CommandLine Option console {} {}
@@ -44,9 +51,9 @@ Oc_CommandLine Option display {} {}
 Oc_CommandLine Option use {} {}
 
 Oc_CommandLine Option timeout {
-  {secs {regexp {^[0-9]+$} $secs} {is timeout in seconds (default is 5)}}
+  {secs {regexp {^[0-9.]+$} $secs} {is timeout in seconds (default is 5)}}
 } {
-  global timeout;  set timeout [expr {$secs*1000}]
+  global timeout;  set timeout [expr {round($secs*1000)}]
 } {Maximum time to wait for response from servers}
 set timeout 5000
 
@@ -60,26 +67,21 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 Oc_CommandLine Parse $argv
 
 proc PingTimeout {} {
-   puts stderr "FATAL ERROR:\
-          Timed out waiting for OOMMF host server to start on localhost"
-   flush stderr
-   exit 2
+   global timeout
+   ReportError [format "Timeout (%gs) waiting for OOMMF host server\
+                  to start on localhost" [expr {$timeout/1000.}]] 2
 }
 
 proc ReadPingChannel { chan } {
    set count [gets $chan line]
    if {$count==0} { return }
    if {$count<0} {
-      puts stderr "Premature EOF on host ping channel"
-      flush stderr
-      exit 3
+      ReportError "Premature EOF on host ping channel" 3
    }
    if {[llength $line]!=2
        || ![string match OOMMF_HOSTPORT [lindex $line 0]]
        || ![regexp {^[0-9]+$} [lindex $line 1]]} {
-      puts stderr "Invalid response on host ping channel"
-      flush stderr
-      exit 4
+      ReportError "Invalid response on host ping channel" 4
    }
    puts [lindex $line 1]  ;# Write host port to stdout
    close $chan
@@ -104,13 +106,15 @@ if {[file readable $hostprog]} {
    set listenport [lindex [fconfigure $listensocket -sockname] 2]
    set timeoutevent [after $timeout PingTimeout]
 
-   # Redirect host server stdout to /dev/null, to insure that the
-   # only output to stdout (if any) is the port number as reported
-   # back on the ping channel.  Allow stderr to flow through,
-   # however.
+   # Redirect host server stdout to stderr, to insure that the only
+   # output from launchhost stdout (if any) is the port number as
+   # reported back on the ping channel. Q: Does this cause problems
+   # on any platform when launchhost terminates? We want the host
+   # server to continue to run w/o launchhost. We could redirect
+   # all host server output to the null device, but then we lose
+   # any host server diagnostic output.
    Oc_Application Exec {omfsh 2} \
-      $hostprog -tk 0 $hostport $listenport \
-      > [[Oc_Config RunPlatform] GetValue path_device_null] &
+      $hostprog -tk 0 $hostport $listenport >@ stderr &
 } else {
    error "Installation error:\
           No OOMMF host server (\"$hostprog\") available to start"

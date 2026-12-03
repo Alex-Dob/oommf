@@ -22,7 +22,7 @@
 #include "rectangularmesh.h"
 #include "key.h"
 
-OC_USE_STD_NAMESPACE;
+using std::vector;
 
 /* End includes */
 
@@ -50,7 +50,7 @@ typedef Oxs_SplitList Nb_SplitList;
 
 class Xf_STT:public Oxs_Energy {
 private:
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   OC_UINT4m number_of_stages;
 
   // Spin-transfer polarization field data structures

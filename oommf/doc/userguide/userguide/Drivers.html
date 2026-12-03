@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Drivers</TITLE>
 <META NAME="description" CONTENT="Drivers">
@@ -9,51 +9,53 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Field_Objects.html">
 <LINK REL="previous" HREF="Evolvers.html">
-<LINK REL="up" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="next" HREF="Field_Objects.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html606"
-  HREF="Field_Objects.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html602"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html596"
-  HREF="Evolvers.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html604"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Field_Objects.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Evolvers.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html292"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html607"
-  HREF="Field_Objects.html">Field Objects</A>
-<B> Up:</B> <A NAME="tex2html603"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Previous:</B> <A NAME="tex2html597"
-  HREF="Evolvers.html">Evolvers</A>
+<B> Next:</B> <A
+ HREF="Field_Objects.html">Field Objects</A>
+<B> Up:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Previous:</B> <A
+ HREF="Evolvers.html">Evolvers</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00835000000000000000"></A><A NAME="sec:oxsDrivers"></A>
+<H2><A ID="SECTION10835000000000000000"></A><A ID="sec:oxsDrivers"></A>
 <BR>
 Drivers
 </H2>
 While <A HREF="Evolvers.html#sec:oxsEvolvers">evolvers</A> are
 responsible for moving the simulation forward in individual steps,
-<I>drivers</I> coordinate the action of the evolver on the
+<SPAN  CLASS="textit">drivers</SPAN> coordinate the action of the evolver on the
 simulation as a whole, by grouping steps into tasks, stages and runs.
 
 <P>
@@ -69,18 +71,18 @@ criteria.
 
 <P>
 There are two drivers in Oxs,
-<A HREF="#item:TimeDriver"><TT>Oxs_TimeDriver</TT></A>
+<A HREF="#item:TimeDriver"><SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN></A>
 for controlling LLG time evolvers such as
-<A HREF="Evolvers.html#HTMLRungeKuttaEvolve"><TT>Oxs_RungeKuttaEvolve</TT></A>,
+<A HREF="Evolvers.html#HTMLRungeKuttaEvolve"><SPAN  CLASS="texttt">Oxs_RungeKuttaEvolve</SPAN></A>,
 and
-<A HREF="#item:MinDriver"><TT>Oxs_MinDriver</TT></A>
+<A HREF="#item:MinDriver"><SPAN  CLASS="texttt">Oxs_MinDriver</SPAN></A>
 for controlling energy minimization evolvers like
-<A HREF="Evolvers.html#HTMLCGEvolve"><TT>Oxs_CGEvolve</TT></A>.
+<A HREF="Evolvers.html#HTMLCGEvolve"><SPAN  CLASS="texttt">Oxs_CGEvolve</SPAN></A>.
 
 <P>
 <DL>
-<DT><STRONG>Oxs_TimeDriver:<A NAME="item:TimeDriver"></A></STRONG></DT>
-<DD><A NAME="PTTD"></A><A NAME="6101"></A>The Oxs time driver is <B>Oxs_TimeDriver</B>.  The specify block has
+<DT><STRONG>Oxs_TimeDriver:<A ID="item:TimeDriver"></A></STRONG></DT>
+<DD><A ID="PTTD"></A><A ID="6430"></A>The Oxs time driver is <SPAN  CLASS="textbf">Oxs_TimeDriver</SPAN>.  The specify block has
 the form
 
 <BLOCKQUOTE><DL><DT>
@@ -108,195 +110,242 @@ the form
 <DD><TT> report_max_spin_angle </TT> <I>report_angle</I>
 <DD><TT> report_wall_time </TT> <I>report_time</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The first four parameters, <B>evolver</B>, <B>mesh</B>,
-<B>Ms</B> and <B>m0</B> provide references to a time evolver, a
-mesh, a scalar field and a vector field, respectively.  Here <TT>Ms</TT> is
-the pointwise saturation magnetization in A/m, and <TT>m0</TT> is the
+The first four parameters, <SPAN  CLASS="textbf">evolver</SPAN>, <SPAN  CLASS="textbf">mesh</SPAN>,
+<SPAN  CLASS="textbf">Ms</SPAN> and <SPAN  CLASS="textbf">m0</SPAN> provide references to a time evolver, a
+mesh, a scalar field and a vector field, respectively.  Here <SPAN  CLASS="texttt">Ms</SPAN> is
+the pointwise saturation magnetization in A/m, and <SPAN  CLASS="texttt">m0</SPAN> is the
 initial configuration for the magnetization unit spins, i.e., <!-- MATH
  $|\textbf{m}|=1$
  -->
-<B>|<B>m</B>| = 1</B>
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img177.svg"
+ ALT="$\vert\textbf{m}\vert=1$"></B></SPAN>
 at each point.  These four parameters are required.
 
 <P>
 The next group of three parameters control stage stopping criteria.
-Measured in degrees per nanosecond, the <B>stopping_dm_dt</B>
+Measured in degrees per nanosecond, the <SPAN  CLASS="textbf">stopping_dm_dt</SPAN>
 value specifies that a stage should be considered complete when the
 maximum <!-- MATH
  $|d\textbf{m}/dt|$
  -->
-<B>| <I>d</I><B>m</B>/<I>dt</I>|</B> across all spins drops below this value.  Similarly,
-the <B>stopping_time</B> value specifies the maximum ``Simulation
-time,'' i.e., the Landau-Lifshitz-Gilbert ODE (<A HREF="Evolvers.html#eq:oxsllode">7.2</A>),
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img139.svg"
+ ALT="$\vert d\textbf{m}/dt\vert$"></B></SPAN> across all spins drops below this value.  Similarly,
+the <SPAN  CLASS="textbf">stopping_time</SPAN> value specifies the maximum &ldquo;Simulation
+time,&rdquo; i.e., the Landau-Lifshitz-Gilbert ODE (<A HREF="Evolvers.html#eq:oxsllode">7.2</A>),
 (<A HREF="Evolvers.html#eq:oxsllgode">7.3</A>) time, allowed per stage.  For example, if
-<I>time_criteria</I> is
+<SPAN  CLASS="textit">time_criteria</SPAN> is
 1e-9, then no stage will evolve for more than
 1&nbsp;ns.  If there were a total of 5 stages in the simulation, then the
 total simulation time would be not more than 5&nbsp;ns.  The third way to
-terminate a stage is with a <B>stage_iteration_limit</B>.  This is
+terminate a stage is with a <SPAN  CLASS="textbf">stage_iteration_limit</SPAN>.  This is
 a limit on the number of successful evolver steps allowed per stage.  A
 stage is considered complete when any one of these three criteria are
 met.  Each of the criteria may be either a single value, which is
 applied to every stage, or else a
-<A HREF="Specify_Conventions.html#par:groupedLists"><I>grouped list</I></A>
+<A HREF="Specify_Conventions.html#par:groupedLists"><SPAN  CLASS="textit">grouped list</SPAN></A>
  of values.  If the
 simulation has more stages than a criteria list has entries, then the
 last criteria value is applied to all additional stages.  These stopping
 criteria all provide a default value of 0, meaning no constraint, but
 usually at least one is specified since otherwise there is no automatic
 stage termination control.  For quasi-static simulations, a
-<TT>stopping_dm_dt</TT> value in the range of 1.0 to 0.01 is reasonable;
+<SPAN  CLASS="texttt">stopping_dm_dt</SPAN> value in the range of 1.0 to 0.01 is reasonable;
 the numerical precision of the energy calculations usually makes it not
 possible to obtain <!-- MATH
  $|d\textbf{m}/dt|$
  -->
-<B>| <I>d</I><B>m</B>/<I>dt</I>|</B> much below 0.001 degree per nanosecond.
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img139.svg"
+ ALT="$\vert d\textbf{m}/dt\vert$"></B></SPAN> much below 0.001 degree per nanosecond.
 
 <P>
-<A NAME="PToxsdriverstagecount"></A><B>total_iteration_limit</B>, <B>stage_count</B> and
-<B>stage_count_check</B> parameters involve simulation run
+<A ID="PToxsdriverstagecount"></A><SPAN  CLASS="textbf">total_iteration_limit</SPAN>, <SPAN  CLASS="textbf">stage_count</SPAN> and
+<SPAN  CLASS="textbf">stage_count_check</SPAN> parameters involve simulation run
 completion conditions.  The default value for the first is 0,
 interpreted as no limit, but one may limit the total number of steps
 performed in a simulation by specifying a positive integer value here.
 The more usual run completion condition is based on the stage count.  If
-a positive integer value is specified for <TT>stage_count</TT>, then the
+a positive integer value is specified for <SPAN  CLASS="texttt">stage_count</SPAN>, then the
 run will be considered complete when the stage count reaches that value.
-If <TT>stage_count</TT> is not specified, or is given the value 0, then the
-effective <I>number_of_stages</I> value is computed by examining the
-length of the stopping criteria lists, and also any other <TT>Oxs_Ext</TT>
+If <SPAN  CLASS="texttt">stage_count</SPAN> is not specified, or is given the value 0, then the
+effective <SPAN  CLASS="textit">number_of_stages</SPAN> value is computed by examining the
+length of the stopping criteria lists, and also any other <SPAN  CLASS="texttt">Oxs_Ext</SPAN>
 object that has stage length expectations, such as
-<A HREF="Energies.html#HTMLUZeeman"><TT>Oxs_UZeeman</TT></A>.  The longest of these is
+<A HREF="Energies.html#HTMLUZeeman"><SPAN  CLASS="texttt">Oxs_UZeeman</SPAN></A>.  The longest of these is
 taken to be the stage limit value.  Typically these lengths, along with
-<TT>stage_count</TT> if specified, will all be the same, and any
+<SPAN  CLASS="texttt">stage_count</SPAN> if specified, will all be the same, and any
 differences indicate an error in the MIF file.  Oxs will automatically
-test this condition, provided <TT>stage_count_check</TT> is set to 1,
+test this condition, provided <SPAN  CLASS="texttt">stage_count_check</SPAN> is set to 1,
 which is the default value.  Stage length requests of 0 or 1 are ignored
 in this test, since those lengths are commonly used to represent
 sequences of arbitrary length.  At times a short sequence is
 intentionally specified that is meant to be implicitly extended to match
 the full simulation stage length.  In this case, the stage count check
-can be disabled by setting <I>test</I> to 0.
+can be disabled by setting <SPAN  CLASS="textit">test</SPAN> to 0.
 
 <P>
-The <A NAME="PToxsdrivercheckpoint"></A><A NAME="6137"></A><A NAME="6138"></A>
-options are used to control the saving of solver state to disk; these
-saves are used by the <B>oxsii</B> and <B>boxsi</B> restart feature.
-The value of the <B>checkpoint_file</B> option is the name to
-use for the solver state file.  The default is
-<I>base_file_name</I>.restart.
+The <A ID="PToxsdrivercheckpoint"></A><A ID="6466"></A><A ID="6467"></A> options are used
+to control the periodic saving of solver state to disk; these saves are
+used by the <SPAN  CLASS="textbf">Oxsii</SPAN> and <SPAN  CLASS="textbf">Boxsi</SPAN> restart feature. The default
+filename is
+<DIV class="CENTER">
+<SPAN  CLASS="texttt">basename-CRC_<SPAN  CLASS="textit">&lt;mifcrc&gt;</SPAN>-Params_<SPAN  CLASS="textit">&lt;paramcrc&gt;</SPAN>.restart</SPAN>
+
+</DIV>
+where <SPAN  CLASS="texttt">basename</SPAN> is the MIF <A HREF="MIF_2_2_New_Extension_Comma.html#PTmif2SetOptions"><SPAN  CLASS="texttt">basename</SPAN></A> option active when the driver
+<SPAN  CLASS="texttt">Specify</SPAN> block is processed, <SPAN  CLASS="textit">&lt;mifcrc&gt;</SPAN> is the CRC of the
+MIF file, and <SPAN  CLASS="textit">&lt;paramcrc&gt;</SPAN> is the CRC of the command line
+<SPAN  CLASS="texttt">-parameter</SPAN> option. The CRCs help protect against simultaneous Oxs
+runs from overwriting each other's checkpoint files. The default
+checkpoint filename can be changed with the <SPAN  CLASS="textbf">checkpoint_file</SPAN>
+option; both are overridden by the <SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN> command line
+<SPAN  CLASS="texttt">-restartfilename</SPAN> option.  Standard practice is to give the
+checkpoint file the <SPAN  CLASS="texttt">.restart</SPAN> extension.
 
 <P>
-Cleanup of the checkpoint file is determined by the setting of
-<B>checkpoint_disposal</B>, which should be one of
-<I>standard</I> (the default), <I>done_only</I>, or <I>never</I>.
-Under the standard setting, the checkpoint file is automatically deleted
+A copy of the active MIF file is also made at the time of the first
+checkpoint save. The MIF backup has the same name as the checkpoint
+file but with a <SPAN  CLASS="texttt">-mif</SPAN> suffix.
+
+<P>
+The checkpoint directory default is the MIF file directory, but this
+can changed by setting a <SPAN  CLASS="texttt">OOMMF_RESTARTFILEDIR</SPAN> environment variable.
+Both yield to the <SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN>
+<SPAN  CLASS="texttt">-restartfiledir</SPAN> command line option, or you can specify
+the restart file via an absolute path. If
+<SPAN  CLASS="texttt">OOMMF_RESTARTFILEDIR</SPAN> or <SPAN  CLASS="texttt">-restartfiledir</SPAN> are given as a
+relative path, they are interpreted relative to the MIF file directory.
+
+<P>
+Cleanup of the checkpoint files is determined by the setting of
+<SPAN  CLASS="textbf">checkpoint_disposal</SPAN>, which should be one of
+<SPAN  CLASS="textit">standard</SPAN> (the default), <SPAN  CLASS="textit">done_only</SPAN>, or <SPAN  CLASS="textit">never</SPAN>.
+Under the standard setting, the checkpoint files are automatically deleted
 upon normal program termination, either because the solver reached the end
 of the problem, or because the user interactively terminated the problem
-prematurely.  If <I>cleanup_behavior</I> is set to
-<TT>done_only</TT>, then the checkpoint file is only deleted if the
-problem endpoint is reached.  If <I>cleanup_behavior</I> is
-<TT>never</TT>, then OOMMF does not delete checkpoint file; the
-user is responsible for deleting this file as she desires.
+prematurely.  If <SPAN  CLASS="textit">cleanup_behavior</SPAN> is set to
+<SPAN  CLASS="texttt">done_only</SPAN>, then the checkpoint files are only deleted if the
+problem endpoint is reached.  If <SPAN  CLASS="textit">cleanup_behavior</SPAN> is
+<SPAN  CLASS="texttt">never</SPAN>, then OOMMF does not delete checkpoint files; the
+user is responsible for deleting these files as she desires.
 
 <P>
-The <B>checkpoint_interval</B> value is the time in minutes between
+The <SPAN  CLASS="textbf">checkpoint_interval</SPAN> value is the time in minutes between
 overwrites of the checkpoint file.  No checkpoint file is written until
-<I>checkpoint_minutes</I> have elapsed.  Checkpoint writes occur
+<SPAN  CLASS="textit">checkpoint_minutes</SPAN> have elapsed.  Checkpoint writes occur
 between solver iterations, so the actual interval time may be somewhat
-longer than the specified time.  If <I>checkpoint_minutes</I> is 0,
-then each step is saved.  Setting <I>checkpoint_minutes</I> to -1
+longer than the specified time.  If <SPAN  CLASS="textit">checkpoint_minutes</SPAN> is 0,
+then each step is saved.  Setting <SPAN  CLASS="textit">checkpoint_minutes</SPAN> to -1
 disables checkpointing.  The default checkpoint interval is 15 minutes.
 
 <P>
-The six <B>start_*</B> options control the problem run start point.
+The six <SPAN  CLASS="textbf">start_*</SPAN> options control the problem run start point.
 These are intended primarily for automatic use by the restart feature.
 The default value for each is 0.
 
 <P>
-The <B>normalize_aveM_output</B> option is used to control the
-scaling and units on the average magnetization components <B><I>M</I><SUB>x</SUB></B>, <B><I>M</I><SUB>y</SUB></B>
-and <B><I>M</I><SUB>z</SUB></B> sent as DataTable output (this includes output sent to
+The <SPAN  CLASS="textbf">normalize_aveM_output</SPAN> option is used to control the
+scaling and units on the average magnetization components <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img178.svg"
+ ALT="$M_x$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.62ex; vertical-align: -0.75ex; " SRC="img179.svg"
+ ALT="$M_y$"></B></SPAN>
+and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img180.svg"
+ ALT="$M_z$"></B></SPAN> sent as DataTable output (this includes output sent to
 <A HREF="Data_Table_Display_mmDataTa.html#sec:mmdatatable"
- NAME="6161"><B>mmDataTable</B></A>,
+ ID="6511"><SPAN  CLASS="textbf">mmDataTable</SPAN></A>,
 <A HREF="Data_Graph_Display_mmGraph.html#sec:mmgraph"
- NAME="6166"><B>mmGraph</B></A>, and
+ ID="6516"><SPAN  CLASS="textbf">mmGraph</SPAN></A>, and
 <A HREF="Data_Archive_mmArchive.html#sec:mmarchive"
- NAME="6171"><B>mmArchive</B></A>).  If
-<I>aveMflag</I> is true (1), then the output values are scaled to lie
-in the range <B>[- 1, 1]</B>, where the extreme values are obtained only at
-saturation (i.e., all the spins are aligned).  If <I>aveMflag</I> is
+ ID="6521"><SPAN  CLASS="textbf">mmArchive</SPAN></A>).  If
+<SPAN  CLASS="textit">aveMflag</SPAN> is true (1), then the output values are scaled to lie
+in the range <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img181.svg"
+ ALT="$[-1,1]$"></B></SPAN>, where the extreme values are obtained only at
+saturation (i.e., all the spins are aligned).  If <SPAN  CLASS="textit">aveMflag</SPAN> is
 false (0), then the output is in A/m.  The default setting is 1.
 
 <P>
 In the older MIF&nbsp;2.1 format, the driver Specify block supports three
-additional values: <B>basename</B>,
-<B>scalar_output_format</B>, and
-<B>vector_field_output_format</B>.  In the MIF&nbsp;2.2 format
-these output controls have been moved into the <TT>SetOptions</TT> block.
-See the <A HREF="MIF_2.2_New_Extension_Comma.html#PTmif2SetOptions"><TT>SetOptions</TT></A>
+additional values: <SPAN  CLASS="textbf">basename</SPAN>,
+<SPAN  CLASS="textbf">scalar_output_format</SPAN>, and
+<SPAN  CLASS="textbf">vector_field_output_format</SPAN>.  In the MIF&nbsp;2.2 format
+these output controls have been moved into the <SPAN  CLASS="texttt">SetOptions</SPAN> block.
+See the <A HREF="MIF_2_2_New_Extension_Comma.html#PTmif2SetOptions"><SPAN  CLASS="texttt">SetOptions</SPAN></A>
 
 <P>
-documentation for details.<A NAME="6184"></A>
+documentation for details.<A ID="6534"></A>
 
 <P>
-<TT>Oxs_TimeDriver</TT> provides 12 scalar outputs and 2 vector field
+<SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN> provides 12 scalar outputs and 2 vector field
 outputs.  The scalar outputs are
 
 <UL>
-<LI><B>Stage:</B> current stage number, counting from 0.
+<LI><SPAN  CLASS="textbf">Stage:</SPAN> current stage number, counting from 0.
 </LI>
-<LI><B>Stage iteration:</B> number of successful evolver steps
+<LI><SPAN  CLASS="textbf">Stage iteration:</SPAN> number of successful evolver steps
 in the current stage.
 </LI>
-<LI><B>Iteration:</B> number of successful evolver steps in the
+<LI><SPAN  CLASS="textbf">Iteration:</SPAN> number of successful evolver steps in the
 current simulation.
 </LI>
-<LI><B>Simulation time:</B> Landau-Lifshitz-Gilbert evolution
+<LI><SPAN  CLASS="textbf">Simulation time:</SPAN> Landau-Lifshitz-Gilbert evolution
 time, in seconds.
 </LI>
-<LI><B>Last time step:</B> The size of the preceding time step, in
+<LI><SPAN  CLASS="textbf">Last time step:</SPAN> The size of the preceding time step, in
 seconds.
 </LI>
-<LI><B>Mx/mx:</B> magnetization component in the <B><I>x</I></B> direction,
+<LI><SPAN  CLASS="textbf">Mx/mx:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (Mx) or normalized units
-(mx), depending on the setting of the <TT>normalize_aveM_output</TT>
+(mx), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>My/my:</B> magnetization component in the <B><I>y</I></B> direction,
+<LI><SPAN  CLASS="textbf">My/my:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (My) or normalized units
-(my), depending on the setting of the <TT>normalize_aveM_output</TT>
+(my), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>Mz/mz:</B> magnetization component in the <B><I>z</I></B> direction,
+<LI><SPAN  CLASS="textbf">Mz/mz:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (Mz) or normalized units
-(mz), depending on the setting of the <TT>normalize_aveM_output</TT>
+(mz), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>Max Spin Ang:</B> maximum angle between neighboring spins
-having non-zero magnetization <B><I>M</I><SUB>s</SUB></B>, measured in degrees.  The definition
-of ``neighbor'' depends on the mesh, but for <TT>Oxs_RectangularMesh</TT>
+<LI><SPAN  CLASS="textbf">Max Spin Ang:</SPAN> maximum angle between neighboring spins
+having non-zero magnetization <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></B></SPAN>, measured in degrees.  The definition
+of &ldquo;neighbor&rdquo; depends on the mesh, but for <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN>
 the neighborhood of a point consists of 6 points, those nearest
 forward and backward along each of the 3 coordinate axis directions.
 </LI>
-<LI><B>Stage Max Spin Ang:</B> the largest value of ``Max Spin
-Ang'' obtained across the current stage, in degrees.
+<LI><SPAN  CLASS="textbf">Stage Max Spin Ang:</SPAN> the largest value of &ldquo;Max Spin
+Ang&rdquo; obtained across the current stage, in degrees.
 </LI>
-<LI><B>Run Max Spin Ang:</B> the largest value of ``Max Spin
-Ang'' obtained across the current run, in degrees.
+<LI><SPAN  CLASS="textbf">Run Max Spin Ang:</SPAN> the largest value of &ldquo;Max Spin
+Ang&rdquo; obtained across the current run, in degrees.
 </LI>
-<LI><B>Wall time:</B> Wall clock time, in seconds.
+<LI><SPAN  CLASS="textbf">Wall time:</SPAN> Wall clock time, in seconds.
 </LI>
 </UL>
-The three ``Max Spin Ang'' outputs are disabled by default.  In general
+The three &ldquo;Max Spin Ang&rdquo; outputs are disabled by default.  In general
 one should refer instead to the neighboring spin angle outputs provided
 by the exchange energies.  However, for backward compatibility, or for
 simulations without any exchange energy terms, the driver spin angle
 outputs can be enabled by setting
-the <B>report_max_spin_angle</B> option to 1.
+the <SPAN  CLASS="textbf">report_max_spin_angle</SPAN> option to 1.
 
 <P>
-The ``Wall time'' output is also disabled by default.  It can be enabled
-by setting the <B>report_wall_time</B> option to 1.  It reports
+The &ldquo;Wall time&rdquo; output is also disabled by default.  It can be enabled
+by setting the <SPAN  CLASS="textbf">report_wall_time</SPAN> option to 1.  It reports
 the wall clock time, in seconds, since a system-dependent zero-time.
 This output may be useful for performance comparisions and
 debugging. (Note: The timestamp for a magnetization state is recorded
@@ -307,28 +356,33 @@ directly tied to the processing of the state.)
 The vector field outputs are
 
 <UL>
-<LI><B>Magnetization:</B> magnetization vector <!-- MATH
+<LI><SPAN  CLASS="textbf">Magnetization:</SPAN> magnetization vector <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B>, in A/m.
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN>, in A/m.
 </LI>
-<LI><B>Spin:</B> unit magnetization <!-- MATH
+<LI><SPAN  CLASS="textbf">Spin:</SPAN> unit magnetization <!-- MATH
  $\textbf{m}$
  -->
-<B><B>m</B></B>.  This output ignores the
-<TT>vector_field_output_format</TT> <I>precision</I> setting, instead
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.45ex; vertical-align: -0.10ex; " SRC="img127.svg"
+ ALT="$\textbf{m}$"></B></SPAN>.  This output ignores the
+<SPAN  CLASS="texttt">vector_field_output_format</SPAN> <SPAN  CLASS="textit">precision</SPAN> setting, instead
 always exporting at full precision.
 </LI>
 </UL>
 
 <P>
 
-<B>Examples:</B> <TT><B>sample.mif</B></TT>, <TT><B>pulse.mif</B></TT>.
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pulse.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_MinDriver:<A NAME="item:MinDriver"></A></STRONG></DT>
-<DD><A NAME="PTMD"></A><A NAME="6218"></A>The Oxs driver for controlling minimization evolvers is
-<B>Oxs_MinDriver</B>.  The specify block has the form
+<DT><STRONG>Oxs_MinDriver:<A ID="item:MinDriver"></A></STRONG></DT>
+<DD><A ID="PTMD"></A><A ID="6568"></A>The Oxs driver for controlling minimization evolvers is
+<SPAN  CLASS="textbf">Oxs_MinDriver</SPAN>.  The specify block has the form
 
 <BLOCKQUOTE><DL><DT>
 <TT>Specify Oxs_MinDriver:</TT><I>name</I> <TT>{</TT>
@@ -355,12 +409,12 @@ always exporting at full precision.
 <DD><TT> report_wall_time </TT> <I>report_time</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 These parameters are the same as those described for the
-<A HREF="#item:TimeDriver"><TT>Oxs_TimeDriver</TT></A>
+<A HREF="#item:TimeDriver"><SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN></A>
 class, except that
-<B>stopping_mxHxm</B> replaces <TT>stopping_dm_dt</TT>, and there is no
-analogue to <TT>stopping_time</TT>.  The value for <TT>stopping_mxHxm</TT> is
+<SPAN  CLASS="textbf">stopping_mxHxm</SPAN> replaces <SPAN  CLASS="texttt">stopping_dm_dt</SPAN>, and there is no
+analogue to <SPAN  CLASS="texttt">stopping_time</SPAN>.  The value for <SPAN  CLASS="texttt">stopping_mxHxm</SPAN> is
 in A/m, and may be a
-<A HREF="Specify_Conventions.html#par:groupedLists"><I>grouped list</I></A>
+<A HREF="Specify_Conventions.html#par:groupedLists"><SPAN  CLASS="textit">grouped list</SPAN></A>
 .
 Choice depends on the particulars of the simulation, but typical values
 are in the range 10 to 0.1.  Limits in the numerical precision of the
@@ -368,113 +422,133 @@ energy calculations usually makes it not possible to obtain
 <!-- MATH
  $|\textbf{m}\times\textbf{H}\times\textbf{m}|$
  -->
-<B>|<B>m</B> <TT>x</TT> <B>H</B> <TT>x</TT> <B>m</B>|</B> below about 0.01 A/m.  This control can be
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img176.svg"
+ ALT="$\vert\textbf{m}\times\textbf{H}\times\textbf{m}\vert$"></B></SPAN> below about 0.01 A/m.  This control can be
 disabled by setting it to 0.0.
-
+</DIV>
 <P>
-As with <TT>Oxs_TimeDriver</TT>, in the older MIF&nbsp;2.1 format this Specify
-block supports three additional values: <B>basename</B> to control
+<DIV class="LEFT">As with <SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN>, in the older MIF&nbsp;2.1 format this Specify
+block supports three additional values: <SPAN  CLASS="textbf">basename</SPAN> to control
 output filenames, and output format controls
-<B>scalar_output_format</B> and
-<B>vector_field_output_format</B>.  In the MIF&nbsp;2.2 format these
-output controls have been moved into the <TT>SetOptions</TT> block.
-See the <A HREF="MIF_2.2_New_Extension_Comma.html#PTmif2SetOptions"><TT>SetOptions</TT></A>
-
+<SPAN  CLASS="textbf">scalar_output_format</SPAN> and
+<SPAN  CLASS="textbf">vector_field_output_format</SPAN>.  In the MIF&nbsp;2.2 format these
+output controls have been moved into the <SPAN  CLASS="texttt">SetOptions</SPAN> block.
+See the <A HREF="MIF_2_2_New_Extension_Comma.html#PTmif2SetOptions"><SPAN  CLASS="texttt">SetOptions</SPAN></A>
+</DIV>
 <P>
-documentation for details.<A NAME="6241"></A>
-
+<DIV class="LEFT">documentation for details.<A ID="6591"></A>
+</DIV>
 <P>
-<TT>Oxs_MinDriver</TT> provides 10 scalar outputs and 2 vector
+<DIV class="LEFT"><SPAN  CLASS="texttt">Oxs_MinDriver</SPAN> provides 10 scalar outputs and 2 vector
 field outputs.  The scalar outputs are
-
+</DIV>
 <UL>
-<LI><B>Stage:</B> current stage number, counting from 0.
+<LI><SPAN  CLASS="textbf">Stage:</SPAN> current stage number, counting from 0.
 </LI>
-<LI><B>Stage iteration:</B> number of successful evolver steps
+<LI><SPAN  CLASS="textbf">Stage iteration:</SPAN> number of successful evolver steps
 in the current stage.
 </LI>
-<LI><B>Iteration:</B> number of successful evolver steps in the
+<LI><SPAN  CLASS="textbf">Iteration:</SPAN> number of successful evolver steps in the
 current simulation.
 </LI>
-<LI><B>Mx/mx:</B> magnetization component in the <B><I>x</I></B> direction,
+<LI><SPAN  CLASS="textbf">Mx/mx:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (Mx) or normalized units
-(mx), depending on the setting of the <TT>normalize_aveM_output</TT>
+(mx), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>My/my:</B> magnetization component in the <B><I>y</I></B> direction,
+<LI><SPAN  CLASS="textbf">My/my:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (My) or normalized units
-(my), depending on the setting of the <TT>normalize_aveM_output</TT>
+(my), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>Mz/mz:</B> magnetization component in the <B><I>z</I></B> direction,
+<LI><SPAN  CLASS="textbf">Mz/mz:</SPAN> magnetization component in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN> direction,
 averaged across the entire simulation, in A/m (Mz) or normalized units
-(mz), depending on the setting of the <TT>normalize_aveM_output</TT>
+(mz), depending on the setting of the <SPAN  CLASS="texttt">normalize_aveM_output</SPAN>
 option.
 </LI>
-<LI><B>Max Spin Ang:</B> maximum angle between neighboring spins
-having non-zero magnetization <B><I>M</I><SUB>s</SUB></B>, measured in degrees.  The definition
-of ``neighbor'' depends on the mesh, but for <TT>Oxs_RectangularMesh</TT>
+<LI><SPAN  CLASS="textbf">Max Spin Ang:</SPAN> maximum angle between neighboring spins
+having non-zero magnetization <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></B></SPAN>, measured in degrees.  The definition
+of &ldquo;neighbor&rdquo; depends on the mesh, but for <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN>
 the neighborhood of a point consists of 6 points, those nearest
 forward and backward along each of the 3 coordinate axis directions.
 </LI>
-<LI><B>Stage Max Spin Ang:</B> the largest value of ``Max Spin
-Ang'' obtained across the current stage, in degrees.
+<LI><SPAN  CLASS="textbf">Stage Max Spin Ang:</SPAN> the largest value of &ldquo;Max Spin
+Ang&rdquo; obtained across the current stage, in degrees.
 </LI>
-<LI><B>Run Max Spin Ang:</B> the largest value of ``Max Spin
-Ang'' obtained across the current run, in degrees.
+<LI><SPAN  CLASS="textbf">Run Max Spin Ang:</SPAN> the largest value of &ldquo;Max Spin
+Ang&rdquo; obtained across the current run, in degrees.
 </LI>
-<LI><B>Wall time:</B> Wall clock time, in seconds.
+<LI><SPAN  CLASS="textbf">Wall time:</SPAN> Wall clock time, in seconds.
 </LI>
 </UL>
-As is the case for the <TT>Oxs_TimeDriver</TT>, the three ``Max Spin Ang''
-outputs and ``Wall time'' are disabled by default.  They angle outputs
-are enabled by setting the <B>report_max_spin_angle</B> option to
+<DIV class="LEFT">
+As is the case for the <SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN>, the three &ldquo;Max Spin Ang&rdquo;
+outputs and &ldquo;Wall time&rdquo; are disabled by default.  They angle outputs
+are enabled by setting the <SPAN  CLASS="textbf">report_max_spin_angle</SPAN> option to
 1, and the wall time output is enabled by setting the
-<B>report_wall_time</B> option to 1.
-
+<SPAN  CLASS="textbf">report_wall_time</SPAN> option to 1.
+</DIV>
 <P>
-The vector field outputs are
-
+<DIV class="LEFT">The vector field outputs are
+</DIV>
 <UL>
-<LI><B>Magnetization:</B> magnetization vector <!-- MATH
+<LI><SPAN  CLASS="textbf">Magnetization:</SPAN> magnetization vector <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B>, in A/m.
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN>, in A/m.
 </LI>
-<LI><B>Spin:</B> unit magnetization <!-- MATH
+<LI><SPAN  CLASS="textbf">Spin:</SPAN> unit magnetization <!-- MATH
  $\textbf{m}$
  -->
-<B><B>m</B></B>.  This output ignores the
-<TT>vector_field_output_format</TT> <I>precision</I> setting, instead
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.45ex; vertical-align: -0.10ex; " SRC="img127.svg"
+ ALT="$\textbf{m}$"></B></SPAN>.  This output ignores the
+<SPAN  CLASS="texttt">vector_field_output_format</SPAN> <SPAN  CLASS="textit">precision</SPAN> setting, instead
 always exporting at full precision.
 </LI>
 </UL>
-
+<DIV class="LEFT">
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>cgtest.mif</B></TT>, <TT><B>stdprob3.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">cgtest.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob3.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html606"
-  HREF="Field_Objects.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html602"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html596"
-  HREF="Evolvers.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html604"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Field_Objects.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Evolvers.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html292"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

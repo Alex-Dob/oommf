@@ -178,7 +178,7 @@ Oc_Class Net_Server {
      dict set connections $netconn {}
      Oc_EventHandler New _ $netconn Delete \
         [list dict unset [$this GlobalName connections] $netconn] \
-        -groups [list $this]
+        -groups [list $this $netconn]
   }
 
   private method RefuseConnection {accsock rhost cport {errmsg {}}} {

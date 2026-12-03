@@ -19,8 +19,6 @@
 #include "randomsiteexchange.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_RandomSiteExchange);
 
@@ -47,22 +45,22 @@ Oxs_RandomSiteExchange::Oxs_RandomSiteExchange(
   Amin = GetRealInitValue("Amin");
   Amax = GetRealInitValue("Amax");
   if(Amax<Amin) {
-    String msg = String("Invalid initialization detected for object ")
-      + String(InstanceName())
-      + String(": Amax must be >= Amin");
+    std::string msg = std::string("Invalid initialization detected for object ")
+      + std::string(InstanceName())
+      + std::string(": Amax must be >= Amin");
     throw Oxs_ExtError(msg.c_str());
   }
   linkprob = GetRealInitValue("linkprob");
   if(linkprob<0.) {
-    String msg = String("Invalid initialization detected for object ")
-      + String(InstanceName())
-      + String(": linkprob value must be bigger than 0.");
+    std::string msg = std::string("Invalid initialization detected for object ")
+      + std::string(InstanceName())
+      + std::string(": linkprob value must be bigger than 0.");
     throw Oxs_ExtError(msg.c_str());
   }
   if(linkprob>1.) {
-    String msg = String("Invalid initialization detected for object ")
-      + String(InstanceName())
-      + String(": linkprob value must lie in the range [0,1].");
+    std::string msg = std::string("Invalid initialization detected for object ")
+      + std::string(InstanceName())
+      + std::string(": linkprob value must lie in the range [0,1].");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -103,12 +101,12 @@ void Oxs_RandomSiteExchange::FillLinkList
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(gmesh);
   if(mesh==NULL) {
-    String msg =
-      String("Import mesh (\"")
-      + String(gmesh->InstanceName())
-      + String("\") to Oxs_RandomSiteExchange::FillLinkList()"
-             " routine of object \"") + String(InstanceName())
-      + String("\" is not a rectangular mesh object.");
+    std::string msg =
+      std::string("Import mesh (\"")
+      + std::string(gmesh->InstanceName())
+      + std::string("\") to Oxs_RandomSiteExchange::FillLinkList()"
+             " routine of object \"") + std::string(InstanceName())
+      + std::string("\" is not a rectangular mesh object.");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -214,7 +212,7 @@ void Oxs_RandomSiteExchange::ComputeEnergy
   OC_REAL8m maxdot = 0;
   OC_REAL8m hcoef = 2.0/MU0;
   Oxs_Energy::SUMTYPE esum = 0.0;
-  vector<Oxs_RandomSiteExchangeLinkParams>::const_iterator it;
+  std::vector<Oxs_RandomSiteExchangeLinkParams>::const_iterator it;
   for(it=links.begin();it!=links.end();++it) {
     OC_INDEX i = it->index1;
     OC_INDEX j = it->index2;
@@ -273,7 +271,7 @@ void Oxs_RandomSiteExchange::ComputeEnergy
   const OC_REAL8m maxang = ( arg >= 1.0 ? 180.0 : asin(arg)*(360.0/PI));
 
   OC_REAL8m dummy_value;
-  String msa_name = MaxSpinAngleStateName();
+  std::string msa_name = MaxSpinAngleStateName();
   if(state.GetDerivedData(msa_name,dummy_value)) {
     // Ideally, energy values would never be computed more than once
     // for any one state, but in practice it seems inevitable that
@@ -326,8 +324,8 @@ void Oxs_RandomSiteExchange::ComputeEnergy
   const Oxs_SimState* oldstate = NULL;
   OC_REAL8m stage_maxang = -1;
   OC_REAL8m run_maxang = -1;
-  String smsa_name = StageMaxSpinAngleStateName();
-  String rmsa_name = RunMaxSpinAngleStateName();
+  std::string smsa_name = StageMaxSpinAngleStateName();
+  std::string rmsa_name = RunMaxSpinAngleStateName();
   if(state.previous_state_id &&
      0 != (oldstate
       = director->FindExistingSimulationState(state.previous_state_id)) ) {
@@ -363,7 +361,7 @@ void Oxs_RandomSiteExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     = run_maxspinangle_output.cache.state_id
     = 0;  // Mark change in progress
 
-  String dummy_name = MaxSpinAngleStateName();
+  std::string dummy_name = MaxSpinAngleStateName();
   if(!state.GetDerivedData(dummy_name.c_str(),
                            maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -371,7 +369,7 @@ void Oxs_RandomSiteExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     maxspinangle_output.cache.value = -1.0;
   }
 
-  String stage_dummy_name = StageMaxSpinAngleStateName();
+  std::string stage_dummy_name = StageMaxSpinAngleStateName();
   if(!state.GetDerivedData(stage_dummy_name.c_str(),
                            stage_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -379,7 +377,7 @@ void Oxs_RandomSiteExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     stage_maxspinangle_output.cache.value = -1.0;
   }
 
-  String run_dummy_name = RunMaxSpinAngleStateName();
+  std::string run_dummy_name = RunMaxSpinAngleStateName();
   if(!state.GetDerivedData(run_dummy_name.c_str(),
                            run_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to

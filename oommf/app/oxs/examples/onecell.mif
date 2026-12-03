@@ -1,0 +1,95 @@
+# MIF 2.1
+# MIF Example File: onecell.mif
+# Description: One active cell surrounded by vacuum. Can be used to
+#              check demag field values.
+
+set pi [expr {4*atan(1.0)}]
+set mu0 [expr {4*$pi*1e-7}]
+
+Parameter write_tensors 0  ;# Save demag tensors to disk?
+
+Parameter Ms 1e6  ;# A/m
+
+Parameter xcellsize 4   ;# Cell size in nanometers
+Parameter ycellsize 5
+Parameter zcellsize 6
+foreach i {x y z} {
+   # Convert cellsizes to meters
+   set ${i}cellsize [expr {[set ${i}cellsize]*1e-9}]
+}
+
+Parameter pxc 30  ;# Positive x count (for atlas range)
+Parameter pyc 30
+Parameter pzc 10
+Parameter nxc 30  ;# Negative x count
+Parameter nyc 30 
+Parameter nzc 10 
+
+Specify Oxs_BoxAtlas:atlas [subst {
+   xrange {[expr {-1*($nxc+0.5)*$xcellsize}] [expr {($pxc+0.5)*$xcellsize}]}
+   yrange {[expr {-1*($nyc+0.5)*$ycellsize}] [expr {($pyc+0.5)*$ycellsize}]}
+   zrange {[expr {-1*($nzc+0.5)*$zcellsize}] [expr {($pzc+0.5)*$zcellsize}]}
+}]
+
+Specify Oxs_RectangularMesh:mesh [subst {
+  cellsize {$xcellsize $ycellsize $zcellsize}
+  atlas :atlas
+}]
+
+Specify Oxs_BoxAtlas:cell [subst {
+   xrange { [expr {-0.5*$xcellsize}] [expr {0.5*$xcellsize}] }
+   yrange { [expr {-0.5*$ycellsize}] [expr {0.5*$ycellsize}] }
+   zrange { [expr {-0.5*$zcellsize}] [expr {0.5*$zcellsize}] }
+}]
+
+
+if { $write_tensors } {
+   set savefmt {
+      saveN Oxs_Demag-%s-kernel
+      saveN_fmt text
+   }
+} else {
+   set savefmt {}
+}
+
+Specify Oxs_Demag [subst {
+   [format $savefmt standard]
+}]
+
+Specify Oxs_XDemag:Dipole [subst {
+   demag_tensor { Oxs_DipoleDemagTensor {
+      diameter 2e-9
+      relative_diameter 1
+   }}
+   [format $savefmt dipole]
+}]
+Specify Oxs_XDemag:Centralized [subst {
+   demag_tensor { Oxs_CentralizedDemagTensor {} }
+   [format $savefmt centralized]
+}]
+Specify Oxs_XDemag:Average [subst {
+   demag_tensor { Oxs_AverageDemagTensor {} }
+   [format $savefmt average]
+}]
+
+Specify Oxs_CGEvolve:evolve {}
+
+Specify Oxs_MinDriver [subst {
+ basename onecell
+ evolver :evolve
+ stopping_mxHxm 0.01
+ mesh :mesh
+ Ms { Oxs_AtlasScalarField {
+    atlas :cell
+    default_value 0.0
+    values { cell $Ms }
+ }}
+ m0 {3 2 1}
+}]
+
+#Destination table   mmDataTable
+#Schedule DataTable table Step 1
+
+#Destination archive mmArchive
+#Schedule DataTable         archive Step 1
+#Schedule Oxs_XDemag::Field archive Step 1

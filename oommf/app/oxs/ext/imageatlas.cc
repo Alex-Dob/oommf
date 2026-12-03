@@ -16,7 +16,7 @@ OXS_EXT_REGISTER(Oxs_ImageAtlas);
 /* End includes */
 
 // Support routines
-OC_BOOL OxsImageAtlasColorData::SetColor(const String& colorstr)
+OC_BOOL OxsImageAtlasColorData::SetColor(const std::string& colorstr)
 {
   return Nb_GetColor(colorstr.c_str(),red,green,blue);
 }
@@ -33,12 +33,12 @@ OxsImageAtlasColorData::DistanceSq(OC_REAL8m r,OC_REAL8m g,OC_REAL8m b) const
 OC_BOOL
 Oxs_ImageAtlas::FindBestMatchRegion
 (OC_REAL8m r, OC_REAL8m g, OC_REAL8m b,
- const vector<OxsImageAtlasColorData>& color_data,
+ const std::vector<OxsImageAtlasColorData>& color_data,
  OC_INDEX& match_id, OC_REAL8m& match_distsq)
 { // Returns 0 if color_data is empty.
   // Otherwise sets match_id and match_distsq to best
   // fit, and returns 1.
-  vector<OxsImageAtlasColorData>::const_iterator it
+  std::vector<OxsImageAtlasColorData>::const_iterator it
     = color_data.begin();
   if(it==color_data.end()) {
     return 0; // Error
@@ -58,7 +58,7 @@ Oxs_ImageAtlas::FindBestMatchRegion
 void
 Oxs_ImageAtlas::FillPixels
 (const char* filename,
- vector<OxsImageAtlasColorData>& color_data,
+ std::vector<OxsImageAtlasColorData>& color_data,
  OC_REAL8m match_error,
  OC_INDEX default_id,
  int autocolor)
@@ -66,10 +66,10 @@ Oxs_ImageAtlas::FillPixels
   // Note: The last parameter, autocolor, is a temporary hack for large
   //       region count support.
 
-  String msg; // Error message string.  Define it here so we can
+  std::string msg; // Error message string.  Define it here so we can
   /// use it inside case blocks of switch statement. Otherwise
   /// VC++ 6.0 complains about "skipped" initializations.
-  String imagestring; // Raw image buffer space
+  std::string imagestring; // Raw image buffer space
 
   // Load image into an Nb_ImgObj object
   Nb_ImgObj image;
@@ -81,18 +81,11 @@ Oxs_ImageAtlas::FillPixels
   OC_REAL8m invmaxvalue = 1.0/static_cast<OC_REAL8m>(image.MaxValue());
   OC_INDEX pixelcount = image_width*image_height;
   if(pixelcount<1) { // This check insures image width & height > 0.
-    msg = String("Input image file ")
-      + String(filename) + String(" is an empty image");
+    msg = std::string("Input image file ")
+      + std::string(filename) + std::string(" is an empty image");
     throw Oxs_ExtError(this,msg.c_str());
   }
-
-  if(pixel!=NULL) delete[] pixel;
-  pixel = new OxsImageAtlasPixelType[pixelcount];
-  if(pixel==NULL) {
-    msg = String("Insufficient memory to create pixel image of input file ")
-      + String(filename);
-    throw Oxs_ExtError(this,msg.c_str());
-  }
+  pixel.resize(pixelcount);
 
   OC_REAL8m distcheck = match_error+5*OC_REAL8_EPSILON; distcheck *= distcheck;
   for(OC_INDEX i=0;i<image_height;++i) {
@@ -122,10 +115,10 @@ Oxs_ImageAtlas::FillPixels
           int b = (int)floor(blue  * 256); if(b>255) b = 255;
           char colorrep[32];
           Oc_Snprintf(colorrep,sizeof(colorrep),"#%02x%02x%02x",r,g,b);
-          region_name.push_back(String(colorrep));
+          region_name.push_back(std::string(colorrep));
           OxsImageAtlasColorData tempcolor;
           tempcolor.region_id = id;
-          if(!tempcolor.SetColor(String(colorrep))) {
+          if(!tempcolor.SetColor(std::string(colorrep))) {
             char buf[1024];
             Oc_Snprintf(buf,sizeof(buf),
                         "Unrecognized auto-generated color in"
@@ -158,7 +151,7 @@ Oxs_ImageAtlas::InitializeRegionBBoxes(const Oxs_Box& world)
   }
 
   // For each point in pixel array, expand corresponding region
-  // the point in pixel coords.
+  // to include the point in pixel coords.
   OC_INDEX index=0;
   for(OC_INDEX j=0;j<image_height;j++) {
     for(OC_INDEX i=0;i<image_width;i++) {
@@ -175,7 +168,7 @@ Oxs_ImageAtlas::InitializeRegionBBoxes(const Oxs_Box& world)
     }
   }
 
-  // Now convert from pixel coords to atlas coords.
+  // Convert bounding boxes from pixel to atlas coords.
   OC_REAL8m cmult = 1.0/column_scale;
   OC_REAL8m rmult = 1.0/row_scale;
   for(id=1;id<static_cast<OC_INDEX>(region_bbox.size());id++) {
@@ -214,14 +207,14 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
   Oxs_Director* newdtr, // App director
   const char* argstr    // MIF block argument string
   ) : Oxs_Atlas(name,newdtr,argstr),
-      pixel(NULL),image_width(0),image_height(0),view(xy),
+      image_width(0),image_height(0),view(xy),
       row_offset(0.),row_scale(1.),
       column_offset(0.),column_scale(1.)
 {
   // Process input string
-  vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
-  vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
-  vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
+  std::vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
+  std::vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
+  std::vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
   Oxs_Box world_box;
   if(!world_box.CheckOrderSet(xrange[0],xrange[1],
 			      yrange[0],yrange[1],
@@ -233,13 +226,13 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
     throw Oxs_ExtError(this,"Atlas bounding box has zero volume.");
   }
 
-  String viewstr = GetStringInitValue("viewplane");
+  std::string viewstr = GetStringInitValue("viewplane");
   if(viewstr.compare("xy")==0)      view = xy;
   else if(viewstr.compare("zx")==0) view = zx;
   else if(viewstr.compare("yz")==0) view = yz;
   else {
-    String msg = String("Invalid viewplane init string: ")
-      + viewstr + String("; should be one of xy, zx or yz.");
+    std::string msg = std::string("Invalid viewplane init string: ")
+      + viewstr + std::string("; should be one of xy, zx or yz.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -247,27 +240,27 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
   // Default is no limit
 
   // Parse colormap info from Specify block
-  vector<OxsImageAtlasColorData> color_data;
+  std::vector<OxsImageAtlasColorData> color_data;
   OC_INDEX default_id=0;
   region_name.push_back("universe"); // Required special region, id 0.
   int autocolor = 0;
   if(!HasInitValue("colorfunction") && !HasInitValue("colormap")) {
-    String msg = String("Invalid Specify block; at least one of "
+    std::string msg = std::string("Invalid Specify block; at least one of "
                         "\"colormap\" or \"colorfunction\" must"
                         " be specified.");
     throw Oxs_ExtError(this,msg.c_str());
   }
   if(HasInitValue("colorfunction")) {
-    String colorfunction = GetStringInitValue("colorfunction");
+    std::string colorfunction = GetStringInitValue("colorfunction");
     if(colorfunction.compare("auto")!=0) {
-      String msg = String("Unrecognized colorfunction: \"")
-        + colorfunction + String("\"; should be \"auto\".");
+      std::string msg = std::string("Unrecognized colorfunction: \"")
+        + colorfunction + std::string("\"; should be \"auto\".");
       throw Oxs_ExtError(this,msg.c_str());
     }
     autocolor = 1;
   }
   if(HasInitValue("colormap")) {
-    vector<String> colormap;
+    std::vector<std::string> colormap;
     FindRequiredInitValue("colormap",colormap);
     if(colormap.size()%2!=0) {
       char buf[1024];
@@ -279,7 +272,7 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
     }
     for(OC_INDEX i=0;i<static_cast<OC_INDEX>(colormap.size());i+=2) {
       // Is label already defined?
-      const String& label = colormap[i+1];
+      const std::string& label = colormap[i+1];
       OC_INDEX id;
       for(id=0;id<static_cast<OC_INDEX>(region_name.size());id++) {
         if(region_name[id].compare(label)==0) break;
@@ -326,7 +319,7 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
     DeleteInitValue("colormap");
   }
 
-  String image_file = GetStringInitValue("image");
+  std::string image_file = GetStringInitValue("image");
 
   VerifyAllInitArgsUsed();
 
@@ -368,9 +361,7 @@ Oxs_ImageAtlas::Oxs_ImageAtlas
 
 // Destructor
 Oxs_ImageAtlas::~Oxs_ImageAtlas()
-{
-  if(pixel!=NULL) delete[] pixel;
-}
+{}
 
 OC_BOOL Oxs_ImageAtlas::GetRegionExtents(OC_INDEX id,Oxs_Box &mybox) const
 { // If 0<id<GetRegionCount, then sets mybox to bounding box
@@ -386,7 +377,6 @@ OC_INDEX Oxs_ImageAtlas::GetRegionId(const ThreeVector& point) const
 { // Returns the id number for the region containing point.
   // The return value is 0 if the point is not contained in
   // the atlas, i.e., belongs to the "universe" region.
-
   if(!region_bbox[0].IsIn(point)) return 0; // Outside atlas
 
   OC_REAL8m mapx=0,mapy=0;
@@ -422,12 +412,20 @@ OC_INDEX Oxs_ImageAtlas::GetRegionId(const ThreeVector& point) const
   return id;
 }
 
-OC_INDEX Oxs_ImageAtlas::GetRegionId(const String& name) const
-{ // Given a region id string (name), returns
-  // the corresponding region id index.  If
-  // "name" is not included in the atlas, then
-  // -1 is returned.  Note: If name == "universe",
-  // then the return value will be 0.
+OC_INDEX Oxs_ImageAtlas::GetRegionId(const std::string& name) const
+{ // Given a region id string (name), returns the corresponding region
+  // id index.  If "name" is not included in the atlas, then -1 is
+  // returned.  Note: If name == "universe", then the return value will
+  // be 0.
+  //
+  // Note 1: If more than one index maps to the same name, then the
+  //         first index will be returned.
+  //
+  // Note 2: The region list is searched sequentially, which may be slow
+  //         if the list is long. A faster approach would be to store
+  //         the names in a std::map or std::unordered map, but these
+  //         require unique keys. It would need to be decided how to
+  //         handle such, and consider the effect vis-a-vis Note 1.
   OC_INDEX count = GetRegionCount();
   for(OC_INDEX i=0;i<count;i++) {
     if(region_name[i].compare(name)==0) return i;
@@ -435,7 +433,7 @@ OC_INDEX Oxs_ImageAtlas::GetRegionId(const String& name) const
   return -1;
 }
 
-OC_BOOL Oxs_ImageAtlas::GetRegionName(OC_INDEX id,String& name) const
+OC_BOOL Oxs_ImageAtlas::GetRegionName(OC_INDEX id,std::string& name) const
 { // Given an id number, fills in "name" with
   // the corresponding region id string.  Returns
   // 1 on success, 0 if id is invalid.  If id is 0,

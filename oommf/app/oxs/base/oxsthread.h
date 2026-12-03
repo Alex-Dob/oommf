@@ -113,11 +113,11 @@ class Oxs_ThreadError {
 private:
   static std::mutex mutex;
   static int error;
-  static String msg;
+  static std::string msg;
 public:
-  static void SetError(String errmsg) {
+  static void SetError(std::string errmsg) {
     std::lock_guard<std::mutex> lck(mutex);
-    if(error) msg += String("\n---\n");
+    if(error) msg += std::string("\n---\n");
     error=1;
     msg += errmsg;
   }
@@ -126,13 +126,13 @@ public:
     error=0;
     msg.clear();
   }
-  static int IsError(String* errmsg=0)  {
+  static int IsError(std::string* errmsg=0)  {
     std::lock_guard<std::mutex> lck(mutex);
     int check=error;
     if(check && errmsg!=0) *errmsg = msg;
     return check;
   }
-  static int CheckAndClearError(String* errmsg=0) {
+  static int CheckAndClearError(std::string* errmsg=0) {
     std::lock_guard<std::mutex> lck(mutex);
     int check=error;
     if(check) {
@@ -147,10 +147,10 @@ public:
 #else  // OOMMF_THREADS
 class Oxs_ThreadError {
 public:
-  static void SetError(String) {}
+  static void SetError(std::string) {}
   static void ClearError() {}
-  static int IsError(String* =0)  { return 0; }
-  static int CheckAndClearError(String* =0) { return 0; }
+  static int IsError(std::string* =0)  { return 0; }
+  static int CheckAndClearError(std::string* =0) { return 0; }
 };
 
 #endif // OOMMF_THREADS
@@ -172,7 +172,7 @@ public:
   std::mutex mutex;
   std::condition_variable cond;
   int count;
-  Oxs_ThreadControl() : control_lock(mutex,defer_lock), count(0) {}
+  Oxs_ThreadControl() : control_lock(mutex,std::defer_lock), count(0) {}
   ~Oxs_ThreadControl() {}
   void LockAndIncrement(int offset) {
     std::lock_guard<std::mutex> lck(mutex);
@@ -294,7 +294,7 @@ class Oxs_Thread {
 
   int GetThreadNumber() const { return thread_number; }
 
-  void GetStatus(String& results); // For debugging.
+  void GetStatus(std::string& results); // For debugging.
 
  private:
   friend void _Oxs_Thread_threadmain(Oxs_Thread*);
@@ -306,7 +306,7 @@ class Oxs_Thread {
   /// for the main (parent) thread.
 
 #if OC_USE_NUMA
-  String numa_run_mask;
+  std::string numa_run_mask;
 #endif
 
   Oxs_ThreadControl start; // Unique to thread object
@@ -375,12 +375,12 @@ public:
   /// node, so frequently accessed data inside the Oxs_ThreadRunObj
   /// object should be read once by each thread and stored locally.
 
-  void DeleteLockerItem(String name); // Deletes local locker item
+  void DeleteLockerItem(std::string name); // Deletes local locker item
   /// named "name" in all existing threads (including thread 0).
   /// No error is raised if name does not exist in some or all
   /// of the thread lockers.
 
-  static void GetStatus(String& results); // For debugging.  Returns
+  static void GetStatus(std::string& results); // For debugging.  Returns
   /// string detailing "probable" status for all mutexes and thread
   /// controls that Oxs_ThreadTree knows about, in human readable
   /// format.
@@ -432,7 +432,7 @@ public:
 // member in the child mainline before first map access protected
 // against this problem.
 using std::unordered_map;
-typedef unordered_map<String,Oxs_ThreadMapDataObject*> OXS_THREADMAP;
+typedef unordered_map<std::string,Oxs_ThreadMapDataObject*> OXS_THREADMAP;
 
 // Auto-initializing map object, used for thread local storage.
 class Oxs_ThreadLocalMap {
@@ -467,18 +467,18 @@ public:
   /// any objects in locker map.  Instead, friend functions should
   /// call DeleteLocker during problem release.
 
-  void AddItem(String name,Oxs_ThreadMapDataObject* obj); // Throws
+  void AddItem(std::string name,Oxs_ThreadMapDataObject* obj); // Throws
   /// an exception if "name" is already in map
 
-  Oxs_ThreadMapDataObject* GetItem(String name);  // Returns
+  Oxs_ThreadMapDataObject* GetItem(std::string name);  // Returns
   /// null pointer if "name" is not in map.
 
-  Oxs_ThreadMapDataObject* UnmapItem(String name); // Removes
+  Oxs_ThreadMapDataObject* UnmapItem(std::string name); // Removes
   /// item from map, and returns pointer to item.  Destructor
   /// for item is not called.  Throws an exception if "name"
   /// is not in map.
 
-  void DeleteItem(String name); // Removes item from map and
+  void DeleteItem(std::string name); // Removes item from map and
   /// calls item's destructor.  Throws an exception if "name"
   /// is not in map.
 
@@ -584,7 +584,7 @@ public:
     if(first_thread == 0) runobj.Cmd(0,data);
   }
 
-  void DeleteLockerItem(String name) {
+  void DeleteLockerItem(std::string name) {
     // There is only one locker in non-threaded build
     Oxs_ThreadLocalMap locker;
     if(locker.GetItem(name)) {
@@ -592,8 +592,8 @@ public:
     }
   }
 
-  static void GetStatus(String& results) { // For debugging.
-    results = String("No threads.");
+  static void GetStatus(std::string& results) { // For debugging.
+    results = std::string("No threads.");
   }
 
   void Join() {}
@@ -691,7 +691,7 @@ private:
 // reentrancy --- use with care!
 class Oxs_ThreadThrowaway {
 public:
-  const String name;
+  const std::string name;
   Oxs_ThreadThrowaway(const char* iname)
     : name(iname), active_thread_count(0)
   {}
@@ -753,7 +753,7 @@ class _Oxs_StripedArray_StripeThread : public Oxs_ThreadTwig {
   // memory store of that node.
 private:
   char* const bufbase;
-  const vector<OC_UINDEX> strip_positions;
+  const std::vector<OC_UINDEX> strip_positions;
 
    // Declare but don't define the following members
   _Oxs_StripedArray_StripeThread();
@@ -763,7 +763,7 @@ private:
 
 public:
   _Oxs_StripedArray_StripeThread(char* in_bufbase,
-                                 const vector<OC_UINDEX>& in_strip_positions)
+                                 const std::vector<OC_UINDEX>& in_strip_positions)
     : bufbase(in_bufbase), strip_positions(in_strip_positions) {}
 
   void Task(OC_INT4m oc_thread_id) {
@@ -789,7 +789,7 @@ private:
   OC_INDEX strip_count;   // Number of strips
 
   OC_UINDEX strip_size; // Nominal strip size, in bytes
-  vector<OC_UINDEX> strip_pos; // Strip positions, in bytes.  This vector
+  std::vector<OC_UINDEX> strip_pos; // Strip positions, in bytes.  This vector
   /// has size strip_count + 1, with indices i in strip n running
   ///     strip_pos[n] <= i < strip_pos[n+1].
 
@@ -981,13 +981,17 @@ template<class T> void Oxs_StripedArray<T>::SetSize
     OXS_THROW(Oxs_BadParameter,tbuf);
   }
 
-  datablock = new char[blocksize];
+  try {
+    datablock = new char[blocksize];
+  } catch(...) {
+    datablock = nullptr;
+  }
   if(!datablock) {
-    // Handling for case where "new" is old broken kind that
+    // Includes handling for case where "new" is old broken kind that
     // doesn't throw an exception on error.
     char tbuf[1024];
     Oc_Snprintf(tbuf,sizeof(tbuf),
-                "Oxs_StripedArray: Failure to allocate memory block"
+                "Oxs_StripedArray<T>::SetSize Failure to allocate memory block"
                 " of size %lu bytes",(unsigned long)blocksize);
     OXS_THROW(Oxs_NoMem,tbuf);
   }
@@ -1120,13 +1124,19 @@ template<class T> void Oxs_JobControl<T>::Init
   const OC_INDEX strip_count =  arrblock->GetStripCount();
 #if OC_USE_NUMA
   if(thread_count < strip_count) {
-    OXS_THROW(Oxs_BadCode,"Thread count is smaller than array split count\n");
+    OXS_THROW(Oxs_BadCode,"Thread count is smaller than"
+              " array split count (Oxs_JobControl::Init)\n");
   }
 #endif
+  /// NB: The default strip_count is Oc_GetMaxThreadCount(), so in the
+  /// NUMA case thread_count must equal MaxThreadCount. This should
+  /// probably be re-thought, with perhaps strip_count being set to the
+  /// number of memory nodes, along with some a process to align jobs
+  /// assignment to thread run nodes.
 
   const OC_INDEX arrsize = arrblock->GetSize();
   if(thread_count < strip_count) {
-    // In the non-NUMA case, just divide up task evenly among the threads.
+    // Divide tasks evenly among the threads.
     // In the NUMA case, this branch shouldn't happen.
     const OC_INDEX blocksize = arrsize/thread_count;
     const OC_INDEX fudgesize = arrsize - blocksize*thread_count;
@@ -1155,6 +1165,8 @@ template<class T> void Oxs_JobControl<T>::Init
     // Tweak jobs so each assignment is an integral multiple of
     // record_size --- except for the stop point of the last job, which
     // is never changed.
+    // NOTE: If NUMA, additional tweaking to match memory to thread
+    //       NUMA run node could be beneficial.
     OC_INDEX fencepole = threadjob[0].start;
     for(OC_INT4m i=1;i<thread_count;++i) {
       OC_INDEX jobsize = OC_MAX(0,threadjob[i].start - fencepole);
@@ -1172,6 +1184,7 @@ template<class T> void Oxs_JobControl<T>::Init
       }
       if((fencepole += jobsize)>arrsize) fencepole = arrsize;
       threadjob[i].start = fencepole;
+      assert( fencepole % record_size == 0 || fencepole == arrsize );
     }
     for(OC_INT4m i=0;i<thread_count-1;++i) {
       threadjob[i].stop = threadjob[i+1].start;

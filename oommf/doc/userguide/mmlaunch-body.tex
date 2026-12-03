@@ -1,10 +1,8 @@
 \chapter{OOMMF Launcher/Control Interface: mmLaunch}\label{sec:mmlaunch}
 \index{application!mmLaunch}
-
 \begin{center}
 \includepic{mmlaunch-ss}{mmLaunch Screen Shot}
 \end{center}
-
 \starsechead{Overview}
 The application \app{mmLaunch} launches, monitors, and controls other 
 \OOMMF\ applications.  It is the \OOMMF\ application which is
@@ -37,17 +35,17 @@ though there will be some delay before the launched application
 displays a window to the user.  Multiple clicks will launch multiple
 copies of the application.
 
-The second column, labeled \btn{Running Applications}, contains a list
-of \OOMMF\ applications that are registered with the account
-server. If the account server is not already running, then
-\app{mmLaunch} will start it, in which case there may be a slight
-delay. Each entry in the \btn{Running Applications} list includes both
-the application name and an ID number by which multiple copies of the
-same application may be distinguished.  This ID number is also
-displayed in the title bar of the corresponding application's user
-interface window.  When an application exits, its entry is
-automatically removed from the \btn{Running Applications} list.
-\index{launch!with~mmLaunch|)}
+The second column, labeled \btn{Running
+  Applications},\index{running~applications} contains a list of
+\OOMMF\ applications that are registered with the account server. If
+the account server is not already running, then \app{mmLaunch} will
+start it, in which case there may be a slight delay. Each entry in the
+\btn{Running Applications} list includes both the application name and
+an ID number by which multiple copies of the same application may be
+distinguished.  This ID number is also displayed in the title bar of
+the corresponding application's user interface window.  When an
+application exits, its entry is automatically removed from the
+\btn{Running Applications} list.  \index{launch!with~mmLaunch|)}
 
 \index{mmLaunch~user~interface|(}
 Any of the running applications that do not provide their own
@@ -65,7 +63,12 @@ documentation for the corresponding applications.
 \index{mmLaunch~user~interface|)}
 
 The menu selection \btn{File\pipe Exit} terminates the \app{mmLaunch}
-application, and the \btn{File\pipe Exit All OOMMF} selection
-terminates all applications in the \btn{Running Applications} list,
-and then exits \app{mmLaunch}.  The menu \btn{Help} provides the usual
-help facilities.
+application, and the \btn{File\pipe Exit All OOMMF} selection terminates
+all applications in the \btn{Running Applications} list, and then exits
+\app{mmLaunch}. The \btn{Options} menu has one entry, the \btn{Click to
+raise} toggle. If this is enabled then a left mouse click on any of the
+\btn{Running Applications} will raise that application to the front of
+the screen display stack, while a right or \key{Shift}+left mouse click will
+lower it to the back. For tabbing keyboard traversal the corresponding
+keystrokes are \key{space} and \key{Shift+space}. The menu \btn{Help}
+provides the usual help facilities.

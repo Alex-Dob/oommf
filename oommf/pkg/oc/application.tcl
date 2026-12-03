@@ -105,7 +105,7 @@ Oc_Class Oc_Application {
                 }
             }
         }
-        # Add entries for tclsh, user_tclsh, and wish.
+        # Add entries for tclsh, user_tclsh, wish, and python
         # (user_tclsh is the Tcl shell interpreting this script.)
         set config [Oc_Config RunPlatform]
 	if {![catch {$config Tclsh} mytclsh]} {
@@ -126,6 +126,11 @@ Oc_Class Oc_Application {
 	    }
 	    [$class New _ -name wish -version $ver -machine $platformName \
 		    -file $mywish -directory ""] Initialize
+	}
+	if {![catch {$config Python} mypython]} {
+           lassign $mypython pythonexe ver
+           [$class New _ -name python -version $ver -machine $platformName \
+               -file $pythonexe -directory ""] Initialize
 	}
     }
 

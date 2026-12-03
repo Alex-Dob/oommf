@@ -1,7 +1,7 @@
 #!/bin/sh
-# FILE: restart_lastjob.tcl
+# FILE: lastjob.tcl
 #
-# Small Tcl script that reads oxsii.errors or boxsi.errors to find last
+# Small Tcl script that reads oxsii.log or boxsi.log to find last
 # job, and restarts it with the -restart 1 option.
 #
 #    v--Edit here if necessary \
@@ -102,8 +102,8 @@ if {[string compare oxsii $progname]==0} {
 
 # Use above info to construct regexps used to scan log file
 set scanexp [format {^\[%s<[0-9]+-%s%s>} $progname $hostname $username]
-set pidexp [format {^\[%s<([0-9]+)-%s%s>} $progname $hostname $username]
-set timeexp [format {^\[%s<[0-9]+-%s%s> *([^]]+)\]} $progname $hostname $username]
+set pidexp  [format {^\[%s<([0-9]+)-%s%s>} $progname $hostname $username]
+set timeexp [format {^\[%s<[0-9]+-%s%s> *([^\]]+)\]} $progname $hostname $username]
 
 # Subsequently, use lowercase form of program name
 set progname [string tolower $progname]
@@ -119,18 +119,22 @@ if {[catch {file normalize [info script]} _]} {
 set oommfdir [file dirname [file dirname $oxsdir]]
 
 # Open and read logfile
-if {[string match {} $logfile]} {
-   # logfile not set by user; use default based on progname
-   set logfile [file join $oommfdir ${progname}.errors]
-}
-if {![file exists $logfile]} {
-   puts stderr "Logfile \"$logfile\" not found."
-   exit 30
-}
-if {![file isfile $logfile] || ![file readable $logfile] \
-       || [catch {open $logfile r} chan]} {
-   puts stderr "Logfile \"$logfile\" not readable."
-   exit 40
+if {$logfile eq "-"} {
+   set chan stdin
+} else {
+   if {$logfile eq ""} {
+      # logfile not set by user; use default based on progname
+      set logfile [file join $oommfdir ${progname}.log]
+   }
+   if {![file exists $logfile]} {
+      puts stderr "Logfile \"$logfile\" not found."
+      exit 30
+   }
+   if {![file isfile $logfile] || ![file readable $logfile] \
+          || [catch {open $logfile r} chan]} {
+      puts stderr "Logfile \"$logfile\" not readable."
+      exit 40
+   }
 }
 fconfigure $chan -eofchar {}   ;# Ignore EOF characters
 set data [read $chan]
@@ -152,13 +156,52 @@ if {[catch {lsearch -all -nocase -regexp $lines $scanexp} checklines]} {
    }
 }
 
-# Starting at the back of the match list, look for a "Start"
-# entry immediately following.
+
+# ---------------------------------------------------------------------
+
+# Search from the back of the host/user-filtered log entries for
+# "Start:" records. If the find_unfinished flag is not set then we stop
+# at the first-from-back Start: record. If the find_unfinished flag is
+# set then we want to find the first-from-back Start: record
+# corresponding to an uncompleted run.
+#
+# We need to know the run completion status either way, because even in
+# the unset find_unfinished flag case we want to report the job's
+# completion status.
+#
+# The difficulty is that we can't tell the completion status from the
+# Start: record alone. It is also not enough to simply check the pids
+# associated with the Start: record because a run may be terminated and
+# restarted with a new pid several times before completing --- or not.
+#
+# So, we scan from the back of the host/user-filtered list looking for
+# both Start: records and "new" pids. Here "new" pids are ones which are
+# as yet unmatched with a Start: record. Each "new" pid is placed on the
+# unassigned_pids dict with its final status --- which is known from the
+# "new" pid record.
+#
+# When a Start: record is found with a pid on the unassigned list, that
+# pid is removed from the unassigned list and the job_list is adjusted
+# appropriated. Here a "job" is distinguished by the run parameters from
+# the Start: record. A single job may correspond to multiple pids is the
+# job was halted and restarted one or more times.
+#
+# This way, whenever a Start: record is found we can identify its
+# completion status, and then exit the search or not depending on the
+# state of the find_unfinished flag and the completion status.
+
+# Both of the following dictionaries hold the job end status.  The first
+# is indexed by pid, the second by the job parameters.  A "job" here is
+# defined by the job parameters, and may extend across multiple pids.
+# The end_status is a two element list, consisting of the
+# completion_status and the info line from the job end record.  The
+# completion status is one of unfinished, suspended, or complete.
+set unassigned_pids [dict create]
+set job_list [dict create]
+
 set startline {}
-set donepids {}
-set donejobs {}
-catch {unset donepid_info}
-catch {unset donejob_info}
+catch {unset optsline}
+catch {unset end_status}
 for {set i [llength $checklines]} {[incr i -1] >= 0} {} {
    set index [lindex $checklines $i]
    set infoline [lindex $lines $index]
@@ -168,35 +211,59 @@ for {set i [llength $checklines]} {[incr i -1] >= 0} {} {
    }
    set teststart [lindex $lines [incr index]]
    set testargs  [lindex $lines [incr index]]
-   if {[string match "End *" $teststart]} {
-      # Run completed; record pid
-      lappend donepids $pid
-      set donepid_info($pid) $infoline
+
+   # Note: It possible for Start: record to be the only record for a
+   #       run, in which case the record will satisfy both the "new"
+   #       pid and "Start:" criteria.
+   if {![dict exist $unassigned_pids $pid]} {
+      # "New" pid
+      set completion_status unfinished
+      if {[regexp {^End:? } $teststart]} {
+         # Note: Older oxsii and boxsi .errors log files recorded run
+         #       end with an "End ..." line. Current {oxsii,boxsi}.log
+         #       files record run end with an "End: " record.
+         set completion_status complete
+      } elseif {[regexp {^Suspended: } $teststart]} {
+         # Note: The "Suspended:" attribute is a more recent addition to
+         #       the log file lexicon, and has always included the ":"
+         #       marker.
+         set completion_status suspended
+      }
+      set end_status [list $completion_status $infoline]
+      dict set unassigned_pids $pid $end_status
    }
+
    if {[string match {Start: *} $teststart] \
-       && [string match {Options: *} $testargs]} {
-      # Check to see if job is finished.
-      set pidmatch [lsearch -exact $donepids $pid]
+          && [string match {Options: *} $testargs]} {
+      # One way or another at this point $pid is in the unassigned_pids
+      # dictionary. Remove $pid from the unassigned_pids after grabbing
+      # its completion status to allow for the case where the pid had
+      # been reused.
+      set end_status [dict get $unassigned_pids $pid]
+      dict unset unassigned_pids $pid
+
       set runspec [list [Extract_MIF_filename $logfile $teststart] \
                       [Extract_Parameters $logfile $testargs]]
-      if {$pidmatch >= 0} {
-         set donepids [lreplace $donepids $pidmatch $pidmatch]
-         lappend donejobs $runspec
-         set doneline [set donejob_info($runspec) $donepid_info($pid)]
-         set jobdone 1
-      } elseif {[lsearch -exact $donejobs $runspec]>=0} {
-         set doneline $donejob_info($runspec)
-         set jobdone 1
+
+      if {[dict exists $job_list $runspec]} {
+         # Job already encountered. The first-from-the-back entry
+         # supersedes the current completion state
+         set end_status [dict get $job_list $runspec]
       } else {
-         set jobdone 0
+         # New job entry
+         dict set job_list $runspec $end_status
       }
-      if {!$find_unfinished || !$jobdone} {
+
+      # Check break conditions
+      if {!$find_unfinished || [lindex $end_status 0] ne "complete"} {
          set startline $teststart
          set optsline $testargs
          break
       }
    }
 }
+
+# Report search results
 if {[string match {} $startline]} {
    if {$find_unfinished} {
       puts stderr "No unfinished problem Start lines found\
@@ -210,16 +277,20 @@ if {[string match {} $startline]} {
    exit 50
 }
 
+lassign $end_status completion_status doneline
+
 if {$verbose} {
    puts "------------ Log entry ------------"
    puts "$infoline"
    puts "$startline"
    puts "$optsline"
-   if {$jobdone} {
-      regexp -- $timeexp $doneline dummy timespec
+   regexp -- $timeexp $doneline dummy timespec
+   if {$completion_status eq "complete"} {
       puts "Job completed at ${timespec}."
+   } elseif {$completion_status eq "suspended"} {
+      puts "Job suspended at ${timespec}."
    } else {
-      puts "Job not completed."
+      puts "Job not completed; last log entry at ${timespec}."
    }
    puts "-----------------------------------"
 }
@@ -249,7 +320,7 @@ switch -exact $action {
    }
    restart {
       puts "RESTART: $cmd"
-      if {$jobdone} {
+      if {$completion_status eq "complete"} {
          regexp -- $timeexp $doneline dummy timespec
          puts "Job previously completed at ${timespec}; no restart."
       } else {

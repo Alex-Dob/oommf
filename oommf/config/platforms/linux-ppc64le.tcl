@@ -198,7 +198,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string:
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags {}
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -214,12 +216,12 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 #
 ## For debugging builds try
 # $config SetValue program_compiler_c++_remove_flags {.*}
-# $config SetValue program_compiler_c++_add_flags {--std=c++11 \
+# $config SetValue program_compiler_c++_add_flags {--std=c++14 \
 #                         -pthread -Wno-non-template-friend -O0}
 # $config SetValue program_compiler_c++_remove_valuesafeflags {.*}
-# $config SetValue program_compiler_c++_add_valuesafeflags {--std=c++11 \
+# $config SetValue program_compiler_c++_add_valuesafeflags {--std=c++14 \
 #                                  -pthread -Wno-non-template-friend -O0}
-## (for pgc++ use "-std=c++11" in place of "--std=c++11"
+## (for pgc++ use "-std=c++14" in place of "--std=c++14"
 ## and drop -pthread -Wno-non-template-friend) and set
 ##  Oc_Option Add * Platform cflags {-debug 1}
 ## in oommf/config/local/options.tcl
@@ -263,7 +265,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## program_linker_extra_lib_scripts should suffice.
 # $config SetValue program_linker_extra_args
 #    {-L/opt/local/lib -lfftw3 -lsundials_cvode -lsundials_nvecserial}
-# 
+#
 ## Uncomment the following "use_tk 0" line to build OOMMF without Tk.
 ## This is for special-purpose use only, typically for remote batch jobs
 ## on a headless machine with Tcl but without X11 (and hence Tk).  This
@@ -281,13 +283,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/linux-ppc64le.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -371,9 +367,9 @@ if {[string match g++ $ccbasename]} {
                           [lindex [$config GetValue program_compiler_c++] 0]]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++ 11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetGccBannerVersion  \
@@ -535,9 +531,9 @@ if {[string match g++ $ccbasename]} {
       set pgcc_version [GuessPgccVersion \
            [lindex [$config GetValue program_compiler_c++] 0]]
    }
-   if {[lindex $pgcc_version 0]<17} {
-      puts stderr "WARNING: This version of OOMMF requires pgc++ 17\
-                   or later (C++11 support)"
+   if {[lindex $pgcc_version 0]<18} {
+      puts stderr "WARNING: This version of OOMMF requires pgc++ 18\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetPgccBannerVersion  \
@@ -552,7 +548,7 @@ if {[string match g++ $ccbasename]} {
 
    # Optimization options
    set opts [GetPgccGeneralOptFlags $pgcc_version]
-   
+
    # Aggressive optimization flags, some of which may be specific to
    # particular Pgcc versions, but are all processor agnostic.
    set valuesafeopts [GetPgccValueSafeOptFlags $pgcc_version $cpu_arch]
@@ -560,7 +556,7 @@ if {[string match g++ $ccbasename]} {
 
    set valuesafeopts [concat $opts $valuesafeopts]
    set opts [concat $opts $fastopts]
-   
+
    # Disable selected warnings
    # Warning 1301: non-template friend of a template class
    # Warning 111: unreachable code

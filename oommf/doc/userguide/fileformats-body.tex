@@ -22,9 +22,14 @@ the 1.1 format, which can be used as a simple but restricted interface
 to the Oxs solvers.  In all cases values are specified in \SI\ units.  A
 command line utility \hyperrefhtml{\app{mifconvert}}{\app{mifconvert}
 (Sec.~}{)}{sec:mifconvert}\index{application!mifconvert} is provided to
-aid in converting \MIF~1.1 files to the \MIF~2.1 format.  For all
-versions it is recommended that \MIF\ files be given names ending with
-the \fn{.mif} file extension.
+aid in converting \MIF~1.1 files to the \MIF~2.1 format.
+
+The \PyMIF\ 1.0 format is a variant of the \MIF~2.2 format that
+uses \Python\ as the base language in place of \Tcl\ as used by
+the \MIF~2.x formats.
+
+For all versions it is recommended that \MIF\ files be given names
+ending with the \fn{.mif} file extension.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{\MIF\ 1.1}\label{sec:mif1format}
@@ -142,7 +147,6 @@ groups; these groups correspond to the top-level buttons presented by
    equation\index{ODE!Landau-Lifshitz}~\cite{gilbert1955,landau1935},
    written as
 \begin{displaymath}
-\htmlimage{antialias}
   \frac{d\vM}{dt} = -|\bar{\gamma}|\,\vM\times\vH_{\rm eff}
    - \frac{|\bar{\gamma}|\alpha}{M_s}\,
      \vM\times\left(\vM\times\vH_{\rm eff}\right),
@@ -184,7 +188,8 @@ where
       \begin{itemize}
          \item {\bf ConstMag:} Calculates the {\em average} field in
             each cell under the assumption that the magnetization is
-            constant in each cell, using formulae from \cite{newell1993}.
+            constant in each cell, using formulae from
+            \cite{aharoni1998,newell1993,fukushima1998}.
             (The other demag options calculate the field at the center
             of each cell.)
          \item {\bf 3dSlab:}  Calculate the in-plane field components
@@ -343,21 +348,21 @@ The following records specify the applied field schedule:
       determine the conditions that cause the applied field to be
       stepped, or more precisely, end the simulation of the
       magnetization evolution for the current applied field.  The
-      control point specs are specified as {\em --type value} pairs.
+      control point specs are specified as \textit{-type value} pairs.
       There are 3 recognized control point types:
-      {\bf --torque}\index{simulation~2D!mxh},
-      {\bf --time}\index{simulation~2D!time}, and
-      {\bf --iteration}\index{simulation~2D!iteration}.  If a --torque pair
+      \textbf{-torque}\index{simulation~2D!mxh},
+      \textbf{-time}\index{simulation~2D!time}, and
+      \textbf{-iteration}\index{simulation~2D!iteration}.  If a -torque pair
       is given, then the simulation at the current applied field is
       ended when {\html{$|\vm\times\vh|$\ (i.e.,
       $|\vM\times\vH|/M_s^2$)}} {\latex{$\|\vm\times\vh\|$ (i.e.,
       $\|\vM\times\vH\|/M_s^2$)}} at all spins in the simulation is
-      smaller than the specified --torque value (dimensionless).  If a
-      --time pair is given, then the simulation at the current field is
+      smaller than the specified -torque value (dimensionless).  If a
+      -time pair is given, then the simulation at the current field is
       ended when the elapsed simulation time {\em for the current field
-      step} reaches the specified --time value (in seconds).  Similarly,
-      an --iteration pair steps the applied field when the iteration
-      count for the current field step reaches the --iteration value.
+      step} reaches the specified -time value (in seconds).  Similarly,
+      an -iteration pair steps the applied field when the iteration
+      count for the current field step reaches the -iteration value.
       If multiple control point specs are given, then the applied field
       is advanced when any one of the specs is met.  If no control point
       specs are given on a range line, then the {\bf Default Control
@@ -373,14 +378,14 @@ The following records specify the applied field schedule:
       {\html{$|\vm\times\vh|$}}{\latex{$\|\vm\times\vh\|$}}
       is smaller than 1e-5 for all spins,
       or when 1 nanosecond (simulation time) has elapsed at the current
-      field. (If --torque was not specified, then the applied field
+      field. (If -torque was not specified, then the applied field
       would be stepped at 1, 2, 3 4 and 5~ns in simulation time.)
 
       The Field Range record is optional, with a default value of 0 0 0
       0 0 0 0.
 
    \item {\bf Default Control Point Spec:} List of control
-      point\index{simulation~2D!control~point} {\em --type value} pairs to
+      point\index{simulation~2D!control~point} {\em -type value} pairs to
       use as stepping criteria for any field range with no control point
       specs.  This is a generalization of and replacement for the {\em
       Converge $|$mxh$|$ Value} record.  Optional, with default
@@ -817,7 +822,7 @@ Specify Oxs_EulerEvolve:foo {
 </BLOCKQUOTE>
 \end{rawhtml}
 The name of the new \cd{Oxs\_Ext} object is ``Oxs\_EulerEvolve:foo.''
-The first part of this name, up to the colon, is the the \Cplusplus\
+The first part of this name, up to the colon, is the \Cplusplus\
 class name of the object.  This must be a child of the \cd{Oxs\_Ext}
 class.  Here, \cd{Oxs\_EulerEvolve} is a class that integrates the
 Landau-Lifshitz ODE using a simple forward Euler method.  The second
@@ -898,7 +903,7 @@ The format for the \cd{Destination} command is
 \begin{quote}
 %end{latexonly}
 \begin{verbatim}
-Destination <desttag> <appname> [new] [-basename rootname]
+Destination <desttag> <appname> [new] [output_options]
 \end{verbatim}
 %begin{latexonly}
 \end{quote}
@@ -932,9 +937,9 @@ command, instances of two different applications, e.g., \app{mmDisp} and
 instance names, say mmDisp:Spock and mmGraph:Spock, are unique.
 
 The \cd{Destination} commands are processed in the order in which they
-appear in the the \MIF\ file.  No \textit{desttag} may appear in more
+appear in the \MIF\ file.  No \textit{desttag} may appear in more
 than one \cd{Destination} command, and no two destination tags may refer
-to the same application instance.  To insure the latter, the user is
+to the same application instance.  To ensure the latter, the user is
 advised to place all \cd{Destination} commands referring to specific
 instances (e.g., mmDisp:Spock) before any \cd{Destination} commands
 using generic application references (e.g., mmDisp).  Otherwise a
@@ -955,11 +960,27 @@ safely used with any generic application reference, but caution must be
 taken when using this option with specific instance references, because
 an error is raised if the requested nickname is already in use.
 
-The \cd{-basename} option overrides the current output file basename
-setting with the value given by \textit{rootname}. (Cf.\
-the \cd{basename} option to the
+The trailing \cd{options} are label~+~value pairs corresponding to the
 \hyperrefhtml{\MIF~2.2 \cd{SetOptions}}{\MIF~2.2 \cd{SetOptions}
-(Sec.~}{)}{sec:mif22ExtensionCommands} command.)
+(Sec.~}{)}{sec:mif22ExtensionCommands} command, but with each label
+preceded by a hyphen. For example
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Destination archiveA mmArchive -scalar_output_format %20.12e
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+Any such options override the current \cd{SetOptions} settings for this
+destination.
 
 
 \item[GetStateData]\pttarget{PTGetStateData}
@@ -1182,10 +1203,10 @@ Returns a pseudo-random number with standard normal distribution (mean
 library.
 
 \item[RandomSeed]\pttarget{PTmif2randomseed}
-Initializes both the \Tcl\ and the C/{\Cplusplus}-library random number
-generators. If no parameter is given, then a seed is drawn from the
-system clock. Otherwise, one integer parameter may be specified to be
-used as the seed.
+Initializes both the \Tcl\ and the C/{\Cplusplus}-library random
+number generators. One integer parameter may be specified to be used
+as the seed. If no parameter is given, or if \cd{RandomSeed} is not
+called, then a seed is drawn from the system clock.
 
 \item[Report]\pttarget{PTMifReport}
 Intended primarily as a \MIF\ debugging aid, \cd{Report} takes one
@@ -2064,62 +2085,66 @@ image file rather than from data embedded inside the \MIF\ file.
 
 \starsssechead{User defined scalar outputs\pttarget{PTffSUSO}}%
 \label{par:userScalarOutputs}\index{Specify~user~defined~scalar~outputs~(MIF)}
-\OOMMF\ \cd{Oxs\_Ext} objects support a general method to allow users to
-define scalar (DataTable) outputs derived from vector field outputs.
-These scalar outputs are defined by ``\cd{user\_output}'' sub-blocks inside
+\OOMMF\
+\hyperrefhtml{\cd{Oxs\_Ext}}{\cd{Oxs\_Ext} (Sec.~}{).}{sec:oxsext}
+objects support a general method allowing users to create scalar
+(DataTable) outputs from default scalar and vector field outputs.  These
+scalar outputs are defined by ``\cd{user\_output}'' sub-blocks inside
 Specify blocks.  The format is:
-      \begin{latexonly}
-      \begin{quote}\tt
-      user\_output \ocb\\
-       \bi name \oxsval{output\_name}\\
-       \bi source\_field \oxsval{source}\\
-       \bi select\_field \oxsval{weighting}\\
-       \bi normalize \oxsval{norm\_request}\\
-       \bi exclude\_0\_Ms \oxsval{novacuum}\\
-       \bi user\_scaling \oxsval{scale}\\
-       \bi units \oxsval{units}\\
-      \ccb
-      \end{quote}
-      \end{latexonly}
-      \begin{rawhtml}<BLOCKQUOTE><DL><DT>
-      <TT>user_output {</TT>
-      <DD><TT> name </TT><I>output_name</I>
-      <DD><TT> source_field </TT><I>source</I>
-      <DD><TT> select_field </TT><I>weighting</I>
-      <DD><TT> normalize </TT><I>norm_request</I>
-      <DD><TT> exclude_0_Ms </TT><I>novacuum</I>
-      <DD><TT> user_scaling </TT><I>scale</I>
-      <DD><TT> units </TT><I>units</I>
-      <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-      \end{rawhtml}
+   \begin{latexonly}
+   \begin{quote}\tt
+   user\_output \ocb\\
+    \bi name \oxsval{output\_name}\\
+    \bi source\_field \oxsval{source}\\
+    \bi select\_field \oxsval{weighting}\\
+    \bi normalize \oxsval{norm\_request}\\
+    \bi exclude\_0\_Ms \oxsval{novacuum}\\
+    \bi user\_scaling \oxsval{scale}\\
+    \bi units \oxsval{units}\\
+   \ccb
+   \end{quote}
+   \end{latexonly}
+   \begin{rawhtml}<BLOCKQUOTE><DL><DT>
+   <TT>user_output {</TT>
+   <DD><TT> name </TT><I>output_name</I>
+   <DD><TT> source_field </TT><I>source</I>
+   <DD><TT> select_field </TT><I>weighting</I>
+   <DD><TT> normalize </TT><I>norm_request</I>
+   <DD><TT> exclude_0_Ms </TT><I>novacuum</I>
+   <DD><TT> user_scaling </TT><I>scale</I>
+   <DD><TT> units </TT><I>units</I>
+   <DT><TT>}</TT></DL></BLOCKQUOTE><P>
+   \end{rawhtml}
 The first parameter, \oxslabel{name}, specifies the label attached to
 this output in the DataTable results; the full name will be the Specify
 block instance name, followed by \oxsval{:output\_name}.  This label
 must follow the rules for \ODT\ column labels; in particular, embedded
 newlines and carriage returns are not allowed.
 
-The second parameter, \oxslabel{source\_field}, specifies the vector
-field output that the output is derived from.  The \oxsval{source} value
-should match the label for the source field output as displayed in the
-``Output'' pane of the Oxsii or Boxsi interactive interface; this can
-also be found in the documentation for the source field \cd{Oxs\_Ext}
-class.  If the source field is from the same class as the user output,
-then \oxsval{source} can use the short form of the name (i.e., the
-component following the last ``:''); otherwise the full name must be
-used.
+The second parameter, \oxslabel{source\_field}, specifies the scalar or
+3-vector field output that the output is derived from. The \oxsval{source}
+value should match the label for the source field output as displayed in
+the ``Output'' pane of the Oxsii or Boxsi interactive interface; this
+can also be found in the documentation for the source
+field \cd{Oxs\_Ext} class.  If the source field is from the same class
+as the user output, then \oxsval{source} can use the short form of the
+name (i.e., the component following the last ``:''); otherwise the full
+name must be used.
 
 The third parameter, \oxslabel{select\_field}, references a field that
-is used to weight the source field to create the scalar output.  The
-output is computed according to
+is used to weight the source field to create the scalar output. The
+select field should be of the same field type, scalar or vector, as the
+source field. The output is computed according to
 \begin{equation}
 \sum_i W_{\rm select}[i]\cdot V_{\rm source}[i]
 /\sum_i \|W_{\rm select}[i]\|
 \label{eq:UserScalarOutput}
 \end{equation}
 where the sums are across all cells in the simulation, $W_{\rm
-select}[i]$ is the value of the select field at cell $i$,
-$V_{\rm source}[i]$ is the value of the source field at cell $i$,
-and ``$\cdot$'' indicates the scalar (dot) product.
+select}[i]$ is the value of the select field at cell $i$, and
+$V_{\rm source}[i]$ is the value of the source field at cell $i$.
+The ``$\cdot$'' indicates multiplication for scalar fields, or the
+scalar (dot) product for vector fields.
 
 The first three parameters are required, the remaining parameters are
 optional.  The first of the optional parameters, \oxslabel{normalize},
@@ -2131,7 +2156,7 @@ simulation, i.e., $\sum_i 1$.
 
 The second optional parameter, \oxslabel{exclude\_0\_Ms}, is a
 convenience operator; if \oxsval{novacuum} is 1, then the select field
-is reset so that it is the zero vector at all cells in the simulation
+is reset so that it is zero at all cells in the simulation
 where the saturation magnetization is zero.  This is especially useful
 when you want to compute the average magnetization of a shaped part.
 The change to the select field is made before the denominator in
@@ -2151,8 +2176,8 @@ follow the rules for \ODT\ unit labels; in particular, embedded newlines
 and carriage returns are not allowed.  If \oxsval{units} is not set,
 then the units string is copied from the units for the source field.
 
-The following is a simple example showing two user outputs based
-off the demagnetization field:
+The following example shows four user outputs based off the
+demagnetization field:
 % The extra BLOCKQUOTE's here are a workaround for an apparent
 % latex2html bug
 \begin{rawhtml}
@@ -2182,6 +2207,14 @@ Specify Oxs_AtlasVectorField:octant_field_y {
    }
 }
 
+Specify Oxs_AtlasScalarField:octant_complement {
+   atlas :octant
+   default_value 1
+   values {
+      octant 0
+   }
+}
+
 Specify Oxs_Demag {
   user_output {
      name "Hdemag_x"
@@ -2192,6 +2225,17 @@ Specify Oxs_Demag {
      name "octant Hdemag_y"
      source_field Field
      select_field :octant_field_y
+  }
+  user_output {
+     name "body Hdemag_z"
+     source_field Field
+     select_field {0 0 1}
+     exclude_0_Ms 1
+  }
+  user_output {
+     name "octant_complement E_demag"
+     source_field "Energy density"
+     select_field :octant_complement
   }
 }
 \end{verbatim}
@@ -2207,13 +2251,33 @@ simulation volume.  This output will appear in DataTable output with the
 label ``\cd{Oxs\_Demag::Hdemag\_x}.''  The \cd{source\_field} parameter
 ``Field'' refers to the ``Field'' output of the surrounding
 \cd{Oxs\_Ext} object, which here means \cd{Oxs\_Demag::Field}.
-The select field is $(1,0,0)$, uniform across the simulation volume.
-The second output, ``\cd{octant Hdemag\_y},'' is similar, but the
-average is of the $y$ component of the demagnetization field, and is
-averaged across only the first octant of the simulation volume.  The
-averaging volume and component selection are defined by the
+The select field $(1,0,0)$, uniform across the simulation volume, is
+used to extract the $x$-component of the demagnetization field.
+Separate user output blocks with analogous select fields would be necessary
+to obtain the $y$- and $z$-field components. The select field can also
+be used to obtain the projection of a field into a particular direction;
+for example, \cd{select\_field \ocb 0.7071068 0.7071068 0 \ccb} would
+yield the projection of the demagnetization field in the
+direction $45^\circ$ between the $x$- and $y$-axes.
+
+The second output, ``\cd{octant Hdemag\_y},'' is similar, but here the
+the $y$ component of the demagnetization field is averaged across only
+the first octant of the simulation volume.  The averaging volume and
+component selection are defined by the
 \cd{:octant\_field\_y} field object, which is $(0,1,0)$ in the first
 octant and $(0,0,0)$ everywhere else.
+
+In the third output, the ``\cd{exclude\_0\_Ms}'' option restricts the
+averaging to only those regions of the simulation with $M_s \neq 0$.
+This option is convenient for finding averages over irregularly shaped
+bodies.
+
+The final user output, ``\cd{octant\_complement E\_demag},'' reports the
+average demag energy density \textit{outside} the first octant. For this
+the select field \cd{:octant\_complement} is set to 0
+inside the first octant and 1 everywhere else. Note that unlike the
+first three examples, the ``Energy density'' output is a scalar field,
+to the select field must be a scalar field too.
 
 The source code for user defined scalar outputs can be found in the
 files \fn{ext.h} and \fn{ext.cc} in the directory
@@ -2492,10 +2556,12 @@ detailed below.
 
 \subsection{\MIF~2.2 New Extension Commands}%
 \label{sec:mif22ExtensionCommands}\index{MIF~2.2~Commands}
+{\NONHTMLoutput{\rightskip 0pt plus 5em} % Allow some raggedness on right side, which
+  %% helps protect against overfull lines. This applies at paragraph
+  %% level, so the \par at the end of the group is required.
 In addition to the commands available in
 \hyperrefhtml{\MIF~2.1 files}{\MIF~2.1 files (Sec.~}{)}{sec:mif2ExtensionCommands},
 \MIF~2.2 introduces the following new commands:
-%
 \ptlink{\cd{GetMifFilename}}{PTmif2GetMifFilename},
 \ptlink{\cd{GetMifParameters}}{PTmif2GetMifParameters},
 \ptlink{\cd{GetOptions}}{PTmif2GetOptions},
@@ -2503,9 +2569,11 @@ In addition to the commands available in
 \ptlink{\cd{DefaultFieldFilename}}{PTmif2DefaultFieldFilename},
 \ptlink{\cd{EvalScalarField}}{PTmif2EvalScalarField},
 \ptlink{\cd{EvalVectorField}}{PTmif2EvalVectorField},
+\ptlink{\cd{GetAtlasExtent}}{PTmif2GetAtlasExtent},
 \ptlink{\cd{GetAtlasRegions}}{PTmif2GetAtlasRegions},
-and\NONHTMLoutput{\linebreak}
+and
 \ptlink{\cd{GetAtlasRegionByPosition}}{PTmif2GetAtlasRegionByPosition}.
+\par}
 
 \begin{description}
 \item[GetMifFilename]\pttarget{PTmif2GetMifFilename}\index{GetMifFilename~command~(MIF)}
@@ -2541,18 +2609,12 @@ which is a list of label + value pairs.  The supported labels are:
 \item \cd{vector\_field\_output\_meshtype}
 \item \cd{vector\_field\_output\_filename\_script}
 \end{itemize}
-Multiple \cd{SetOptions} blocks are allowed.  Values specified
-in one \cd{SetOption} block will be superseded if reset by later
-\cd{SetOption} blocks. Judicious placement of \cd{SetOptions} blocks
-allows formats and filenames to be varied across different outputs in
-one \MIF\ file.
-
 The \cd{basename} value is used as a prefix for output filename
 construction by the data output routines.  If \cd{basename} is not
 specified, then the default value is the filename of the input MIF file
 minus its extension (\cd{.mif}).  The \cd{scalar\_output\_format} value
 is a C-style printf string specifying the output format for DataTable
-output.  This is optional, with default value ``\cd{\%.17g}''.  The
+output.  The default value is ``\cd{\%.17g}''.  The
 \cd{scalar(vector)\_field\_output\_format} value
 should be a two element list that specifies the style and precision for
 output sent to \hyperrefhtml{\app{mmDisp}}{\app{mmDisp}
@@ -2573,70 +2635,77 @@ text using \hyperrefhtml{\app{avf2ovf}}{\app{avf2ovf}
 (Sec.~}{)}{sec:avf2ovf}\index{application!avf2ovf}.
 The default value for
 \cd{scalar(vector)\_field\_output\_format} is ``\cd{binary 8}''.
-For \cd{scalar(vector)\_field\_output\_meshtype} the value should be either
-``rectangular'' (default) or ``irregular'', specifying the grid type for
-the corresponding field output files. The
+The grid type for the
+\cd{scalar(vector)\_field\_output\_meshtype} options should be either
+``rectangular'' (default) or ``irregular''. The
 ``\cd{scalar(vector)\_field\_output\_filename\_script}''
 value is a \Tcl\ script used to construct filenames for the respective
 output type.
 
 Typically \cd{SetOptions} is declared near the top of the \MIF\ file,
-before any \cd{Specify} blocks, so that the options apply to
-all \cd{Oxs\_Ext} objects. However, multiple \cd{SetOptions} blocks are
-allowed.  Values specified in one \cd{SetOption} block will be replaced
-if reset by later \cd{SetOption} blocks. Judicious placement
-of \cd{SetOptions} blocks allows formats and filenames to be varied
-across different outputs in one \MIF\ file.
+before any \cd{Specify} blocks, so that the options apply to all
+\cd{Oxs\_Ext} objects.  However, multiple \cd{SetOptions} blocks are
+allowed.  Values specified in one \cd{SetOption} block will be
+superseded if reset by later \cd{SetOption} blocks. Values not specified
+in a \cd{SetOption} block retain the previous setting. Judicious
+placement of \cd{SetOptions} blocks allows formats and filenames to be
+varied across different outputs in one \MIF\ file.
+
+For outputs associated with a
+\ptlink{\cd{Destination}}{PTdestinationCmd} tag\latex{\unless\iflatexml\
+  (Sec.~\ref{sec:mif2ExtensionCommands})\fi} in the \MIF\ file,
+any options appended onto the \cd{Destination} command take
+precedence. Otherwise, the options used are those active at the point of
+the \cd{Destination} command, except for options specified as an empty
+string --- those instead inherit the options active at the point of the
+\cd{Specify} command for the output owner.
+
+Any outputs not associated with a \cd{Destination} command operate with
+the options active at the bottom of the \MIF\ file.
 
 The filename for \cd{DataTable} output written through \app{mmArchive}
 has the form
 \begin{verbatim}
 <basename>.odt
 \end{verbatim}
-If an \app{mmArchive} instance is associated with a
-\ptlink{\cd{Destination}}{PTdestinationCmd}
-tag\latex{\unless\iflatexml\ (Sec.~\ref{sec:mif2ExtensionCommands})\fi},
-then \cd{basename} is the setting active at
-the point of the \cd{Destination} command in the \MIF\ file.  For
-\app{mmArchive} instances not associated with a \cd{Destination} tag,
-including ones launched interactively after problem initialization,
-the \cd{basename} used is the value active at the end of the \MIF\ file.
-
-Output formats and filename scripts for a given output are set during
-the processing of the \cd{Specify} block for the enclosing \cd{Oxs\_Ext}
-object. For the field outputs, the default filename format is
+For the field outputs, the default filename format is
 \begin{verbatim}
 <basename>-<outputname>-<stage>-<iteration>.<ext>
 \end{verbatim}
 where the stage and iteration are two and seven digit integers, with
 leading zeros as needed. (If the total number of stages in a simulation
-is larger than 99, then the stage format width is expanded to fit.  The
+is larger than 99, then the stage format width is expanded to fit.) The
 extension is determined by the type of output: \cd{.omf} for
 magnetization, \cd{.ohf} for H fields, \cd{.obf} for B fields, \cd{.oef}
-for energy density fields, and and \cd{.ovf} for everything else. The
+for energy density fields, and \cd{.ovf} for everything else. The
 filename format can be altered using a filename script. This script
 should be a \Tcl\ \cd{proc} that takes one argument and returns the
 desired filename. The import argument is a \Tcl\ \cd{dict} structure
 that includes the following fields:
-{\settowidth{\rightdescwidth}{\textbf{ interation\_fmt}}
+{\settowidth{\rightdescwidth}{\textbf{interation\_fmt}}
 \begin{rightdesc}\raggedright
 \item[basename] The active \cd{SetOption} basename, extended to an
 absolute pathname
 \item[event] Generating event: \cd{Step}, \cd{Stage}, \cd{Done},
 or \cd{Interactive}
+\item[fullname] Output owner:name, as it appears in the
+  \app{Oxsii}/\app{Boxsi} interactive interface; e.g.,
+  \cd{Oxs\_UZeeman::Field}
 \item[iteration] Iteration count
 \item[iteration\_fmt] Suggested iteration format; defaults to ``\%07d''
-\item[name] The output name, e.g. \cd{Oxs\_RungeKuttaEvolve::Total field}
+\item[name] The output short name, e.g. \cd{''Total field''}
+\item[owner] The output owner including optional instance name,
+  e.g. \cd{Oxs\_UZeeman:} or \cd{Oxs\_RungeKuttaEvolve:evolver}
 \item[ptype] The protocol type; either \cd{scalarField} or \cd{vectorField}
-\item[saniname] File-system friendly ``sanitized'' version of the output
-name, e.g., \cd{Oxs\_RungeKuttaEvolve-Total\_field}
+\item[saniname] File-system friendly ``sanitized'' version of fullname,
+  e.g., \cd{Oxs\_RungeKuttaEvolve-evolver-Total\_field}
 \item[stage] Stage number
-\item[stage\_fmt] Suggested stage format; ``\%02d'' unless stage count
-is larger than 99
+\item[stage\_fmt] Suggested stage format; default to ``\%02d''
 \item[state\_id] Internal state number
 \item[units] Output units, e.g., ``A/m''; this will be an empty string
 if the output is unitless
 \end{rightdesc}}
+
 Inside the filename proc use the \Tcl\ \cd{dict get} command to retrieve
 items from the params dict as needed. You can also call
 \begin{verbatim}
@@ -2725,6 +2794,30 @@ that the field reference is to a vector field, and the return value is a
 three item list representing the three components of the vector field at
 the specified point.
 
+\item[GetAtlasExtent]\pttarget{PTmif2GetAtlasExtent}
+This command takes one or two arguments. The first a reference to an
+atlas, and the optional second argument is the name of a region inside
+that atlas. The return is a 6-tuple, \cd{xmin ymin zmin xmax ymax
+  zmax}, defining the corner points of the axes-parallel bounding box
+for either the atlas as a whole (one argument) or the specified region
+(two arguments).  Sample usage:
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+lassign [GetAtlasExtent :atlas] xmin ymin zmin xmax ymax zmax
+Report "Region oct000 extents: [GetAtlasExtent :atlas oct000]"
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+
 \item[GetAtlasRegions]\pttarget{PTmif2GetAtlasRegions}
 This command takes one argument, which is a reference to an atlas, and
 returns an ordered list of all the regions in that atlas.  The first
@@ -2747,7 +2840,6 @@ set regions_list [GetAtlasRegions :atlas]
 </BLOCKQUOTE>
 \end{rawhtml}
 
-
 \item[GetAtlasRegionByPosition]\pttarget{PTmif2GetAtlasRegionByPosition}
 This command takes four arguments: a reference to atlas, followed by the
 x, y, and z coordinates of a point using problem coordinates (i.e.,
@@ -2763,7 +2855,7 @@ usage:
 \begin{quote}
 %end{latexonly}
 \begin{verbatim}
-set rogue_region [GetAtlasRegionByPosition :atlas 350e-9 120e-9 7.5e-9]
+set rogue [GetAtlasRegionByPosition :atlas 350e-9 57e-9 8e-9]
 \end{verbatim}
 %begin{latexonly}
 \end{quote}
@@ -2980,16 +3072,20 @@ Specify Oxs_MinDriver [subst {
 programming exercise, with all the pitfalls that entails. In this
 section we detail some tips for authoring \MIF\ files.
 
-Generally a good place to start is to take an existing \MIF\ file,
+Generally a good place to start is to find an existing \MIF~2.x file,
 either one you've written earlier or one from the
 \cd{oommf/app/oxs/examples/} directory, that has some similarity to the
-one you want to write. Make a copy of that and start to edit. If you
-need any complex functionality then an elementary understanding of \Tcl\
-is essential. In particular, you should be familiar with \Tcl\ lists,
-arrays, and some of the basic \Tcl\ commands such as \cd{set},
-\cd{expr}, \cd{for}, \cd{foreach}, \cd{if/else}, \cd{lrange}, and
-\cd{subst}. You can find a list of \Tcl\ tutorials on the Tcler's Wiki
-\htmladdnormallinkfoot{Online Tcl and Tk
+one you want to write. Make a copy of that and start to edit.
+Alternatively, you can use \hyperrefhtml{\app{mmProbEd}}{\app{mmProbEd}
+  (Ch.~}{)}{sec:mmprobed} set to \MIF~1.2 mode to create a draft
+problem, and create a \MIF~2.x file from the \MIF~1.2 output with
+\hyperrefhtml{\app{mifconvert}}{\app{mifconvert}
+  (Sec.~}{)}{sec:mifconvert}.  If you need any complex functionality
+then an elementary understanding of \Tcl\ is essential. In particular,
+you should be familiar with \Tcl\ lists, arrays, and some of the basic
+\Tcl\ commands such as \cd{set}, \cd{expr}, \cd{for}, \cd{foreach},
+\cd{if/else}, \cd{lrange}, and \cd{subst}. You can find a list of \Tcl\
+tutorials on the Tcler's Wiki \htmladdnormallinkfoot{Online Tcl and Tk
   Tutorials}{https://wiki.tcl-lang.org/page/Online+Tcl+and+Tk+Tutorials}
 page. The \textit{Tcl Tutorial} by Chris verBurg and \textit{Learn Tcl
   in Y Minutes} linked on that page are good places to start. The
@@ -3061,12 +3157,13 @@ in debugging your MIF code:
     file. Correct, save to disk, and try loading again.
 
   \item If you can't figure out an error message, or to just
-    double-check that your file is being interpreted as you intend, use
-    the \MIF\ \cd{Report} command to print the contents of variables or
-    other state information to the \cd{Oxsii} console. (The \cd{Oxsii}
-    console is launched via the \cd{File\pipe Show Console} menu item on the
-    main \cd{Oxsii} window. If you are running \cd{Boxsi}, \cd{Report}
-    output goes to the \cd{Boxsi} log file, \fn{oommf/boxsi.errors}.)
+    double-check that your file is being interpreted as you intend, add
+    \MIF\ \cd{Report} commands to the file to print the contents of
+    variables or other state information to the \cd{Oxsii} console. (The
+    \cd{Oxsii} console is launched via the \cd{File\pipe Show Console}
+    menu item on the main \cd{Oxsii} window. If you are running
+    \cd{Boxsi}, \cd{Report} output goes to the \cd{Boxsi} log file,
+    \fn{oommf/boxsi.log}.)
 
   \item Once the file loads without errors, send \cd{Magnetization}
     output from \cd{Oxsii} to \cd{mmDisp} for a visual check of the
@@ -3098,8 +3195,8 @@ in debugging your MIF code:
 
   \item The \cd{Magnetization} output viewed in \cd{mmDisp} allows you
     to check that you have set \cd{Ms} and \cd{m0} properly in the
-    driver \cd{Specify} block. You can send other fields, such as
-    anisotropy and exchange, to \cd{mmDisp} to check parameter settings
+    driver \cd{Specify} block. You can send other fields such as
+    anisotropy and exchange to \cd{mmDisp} to check parameter settings
     for those energy terms as well. In this context it can be helpful to
     adjust \cd{m0} to align in specific directions for testing. You may
     want to open two instances of \cd{mmDisp}, with \cd{Magnetization}
@@ -3111,10 +3208,383 @@ in debugging your MIF code:
     something similar. For example, a text search for ``pulse'' will
     turn up matches in \fn{pillar.mif}, \fn{pingpillar.mif}, and
     \fn{pulse.mif}, each illustrating how to implement an applied field
-    pulse of various shapes.
+    pulse with various temporal profiles.
 
 \end{enumerate}
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{\PyMIF\ 1.0}\label{sec:pymif10format}
+The \PyMIF~1.0 (aka \MIF/\Python) format, introduced in \OOMMF~2.1a2,
+uses \Python\ as the underlying language as opposed to the \MIF~2.x
+formats which are \Tcl-based.
+
+\subsection{Introduction to \PyMIF\ 1.0}\label{sec:pymif10intro}
+The \MIF~2.x (\MIF/\Tcl) formats discussed in the previous sections
+prescribe an \OOMMF\ micromagnetic simulation in terms of its
+constitutive objects (\cd{Oxs\_Ext} elements representing energies and
+fields, problem geometry, system evolution, inputs and outputs) laid out
+and assembled by \Tcl\ script executed by a \Tcl\ interpreter embedded
+inside the \hyperrefhtml{Oxs solver}{Oxs solver (Ch.~}{)}{sec:oxs}. In
+practice, this means that \MIF~2.x\ files are actual \Tcl\ scripts
+extended with a handful of pre-defined \Tcl\ procs such
+as \cd{Specify}, \cd{Destination}, and \cd{Schedule}.
+
+The concept behind the \PyMIF~1.0 (\MIF/\Python) format is similar,
+but with \Python\ replacing \Tcl, and pre-defined \Python\ functions
+instead of \Tcl\ procs. The extension functions currently supported
+include \cd{Destination}, \cd{Parameter}, \cd{RandomSeed}, \cd{Specify},
+\cd{Schedule} and \cd{SetOptions}. Each of these behave in the same
+manner as their namesake in \MIF/\Tcl\ (cf.\
+\hyperrefhtml{\MIF~2.1}{\MIF~2.1 (Sec.~}{)}{sec:mif2ExtensionCommands}
+and
+\hyperrefhtml{\MIF~2.2}{\MIF~2.2 (Sec.~}{)}{sec:mif22ExtensionCommands}
+extension command sections) but with call signatures distinguished by
+differences between \Tcl\ and \Python\ language syntax. For example,
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Destination table mmDataTable
+Schedule DataTable table Step 5
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+in \MIF/\Tcl\ becomes
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Destination('table', 'mmDataTable')
+Schedule('DataTable', 'table', 'Step', 5)
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+in \MIF/\Python. A number of example \MIF/\Python\ files are included
+with the \OOMMF\ distribution in the the
+directory \fn{oommf/app/oxs/examples\_py/}.
+
+The \cd{Specify} and \cd{SetOptions} commands, however, have a somewhat
+less transparent translation. These commands take name + value pairs as
+imports.  In \MIF/\Tcl\ these are handled as \Tcl\ lists with an even
+number of elements. In \MIF/\Python\ the name + value pairs are
+represented by dictionaries.  For example
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+SetOptions {
+   basename acsample
+   scalar_output_format "%.12g"
+}
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+in \MIF/\Tcl\ is
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+SetOptions({'basename'    : 'acsample'},
+   'scalar_output_format' : '%.12g'})
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+in \MIF/\Python. There is a slight twist with \cd{Specify}, where
+the \MIF/\Tcl\ syntax
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Specify Oxs_UniformExchange:uexch {
+  A  13e-12
+}
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+sets the class and instance name as a separate first parameter, followed
+by the name + value pair list. In the \MIF/\Python\ \cd{Specify} call these
+are rolled into the dictionary argument:
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Specify({'class' : 'Oxs_UniformExchange', 'instance' : 'uexch',
+   'A' : 13e-12
+})
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+
+A more complex example involving sub-lists is
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Parameter cellsize 10                ;# Cell size in nm
+set cellsize [expr {$cellsize*1e-9}] ;# Convert to meters
+Specify Oxs_RectangularMesh:mesh [subst {
+  cellsize {$cellsize $cellsize $cellsize}
+  atlas :atlas
+}]
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+This \MIF/\Tcl\ script becomes
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+Parameter('cellsize', 10)   # Cell size in nm
+cellsize *= 1e-9            # Convert to meters
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+in \MIF/\Python. Note in particular how the \Tcl\ list
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+{$cellsize $cellsize $cellsize}
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+is replaced with the corresponding \Python\ list object
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+[cellsize, cellsize, cellsize]
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+
+Despite the similarities, \MIF/\Tcl\ and \MIF/\Python~1.0 have a
+significant functional difference in that the latter is not processed by
+a \Python\ interpreter embedded in \cd{Oxs}, but is rather converted
+from \PyMIF\ to \MIF/\Tcl\ by a standalone \Python\ executable running
+the
+\hyperrefhtml{\fn{mifpy2tcl.py}}{\fn{mifpy2tcl.py} (Sec.~}{)}{sec:mifpy2tcl}
+script. The \cd{Oxs} executables \cd{Oxsii} and \cd{Boxsi}
+run \fn{mifpy2tcl.py} on the fly as needed to process \PyMIF\ scripts,
+but \fn{mifpy2tcl.py} can also be run outside of \cd{Oxs}. This allows
+one to preview and modify the \MIF/\Tcl\ version before feeding it back
+to \cd{Oxs} for native processing.
+
+The downside of this is that the \Python\ processing is completed
+before the \cd{Oxs} simulation proper begins, so it is not possible to
+have \Python\ routines active inside an \OOMMF\ simulation. This is
+particularly noticeable in simulations that leverage a \Tcl\ proc to
+provide a time varying field pulse, such as the \MIF/\Tcl\ examples
+\fn{acsample.mif} and \fn{pulse.mif}. The work-around provided by
+\MIF/\Python~1.0 is a wrapper function, \cd{TclCode}, that accepts
+\Tcl\ script as a string which is passed verbatim from the \MIF/\Python\
+file to the \MIF/\Tcl\ conversion. For example, the \PyMIF\ content
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+TclCode('''
+proc SineField { total_time } {
+   set amp 8e4
+   set freq 5e9
+   set Hx [expr {$amp*sin($freq*$total_time)}]
+   set dHx [expr {$amp*$freq*cos($freq*$total_time)}]
+   return [list $Hx 0 0 $dHx 0 0]
+}
+''')
+Specify({'class' : 'Oxs_ScriptUZeeman',
+         'script_args' : 'total_time',
+         'script' : 'SineField'})
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+is converted into
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin{latexonly}
+\begin{quote}
+%end{latexonly}
+\begin{verbatim}
+proc SineField { total_time } {
+   set amp 8e4
+   set freq 5e9
+   set Hx [expr {$amp*sin($freq*$total_time)}]
+   set dHx [expr {$amp*$freq*cos($freq*$total_time)}]
+   return [list $Hx 0 0 $dHx 0 0]
+}
+Specify Oxs_ScriptUZeeman {
+ script_args total_time
+ script SineField
+}
+\end{verbatim}
+%begin{latexonly}
+\end{quote}
+%end{latexonly}
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+for \MIF/\Tcl.
+
+Performing variable substitutions within the \cd{TclCode} string at
+the \PyMIF\ script level, perhaps to support command
+line \cd{Parameter}s, is complicated by syntax collisions between \Tcl\
+and \Python, particularly involving curly braces
+(\{, \}). The \Python\ \cd{string.Template} class can be employed to
+bypass this obstacle. See the \fn{acsample\_py.mif} example file in
+\fn{oommf/app/oxs/examples\_py/} for specifics.
+
+Note: \PyMIF\ files are passed to a \Python\ engine for evaluation in
+the same manner as other \Python\ \fn{.py} scripts, and should be
+treated in a like manner.
+
+\subsection{Sample \PyMIF~1.0 File}\label{sec:pymif10sample}
+Note: The first line of a \PyMIF~1.0 file must be
+``\verb+#+ MIF/Python 1.0''.
+
+\begin{codelisting}{p}{fig:pymif10sample}{Example \PyMIF~1.0
+  file.}{sec:pymif10format}{ref}
+\begin{verbatim}
+# MIF/Python 1.0
+# MIF Example File: sample.mif
+# Description: Hysteresis loop using Runge-Kutta evolver
+#     and time driver.
+
+from math import pi
+mu0 = 4*pi*1e-7
+
+RandomSeed(1)
+
+Parameter('cellsize', 5e-9)
+
+Specify({'class' : 'Oxs_BoxAtlas', 'instance' : 'atlas',
+   'xrange' : [0, 200e-9],
+   'yrange' : [0, 100e-9],
+   'zrange' : [0, 20e-9]
+})
+
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+
+Specify({'class' : 'Oxs_CubicAnisotropy',
+   'K1' : -4.5e3,
+   'axis1' : [1, 0, 0],
+   'axis2' : [0, 1, 0]
+})
+
+Specify({'class' : 'Oxs_UniformExchange',
+   'A' : 9e-12,
+   'comment' : "In the line above 'A' is a single scalar, not a scalar field"
+})
+
+Specify({'class' : 'Oxs_UZeeman',
+   'multiplier' : 0.001/mu0,
+   'Hrange' : [[  0,  0,  0,  100,   1,   0,  2],
+               [100,  1,  0, -100,   0,   0,  2],
+               [  0,  0,  0,    0, 100,   0,  4],
+               [ 10, 10, 10,   50,  50,  50,  0]]
+})
+
+Specify({'class' : 'Oxs_Demag'})
+
+Specify({'class' : 'Oxs_RungeKuttaEvolve', 'instance' : 'evolve'})
+
+SetOptions({'basename' : 'sample'})
+
+Specify({'class' : 'Oxs_TimeDriver',
+   'evolver' : ':evolve',
+   'stopping_dm_dt' : 0.1,
+   'mesh' : ':mesh',
+   'Ms' : 490e3,
+   'm0' : [1, 0.02, 0.01]
+})
+\end{verbatim}
+\end{codelisting}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \chapter{Data Table File Format (\ODT)}\label{sec:odtformat}
@@ -3265,13 +3735,13 @@ the name Simple Vector Field format, although \OOMMF\ software still
 recognizes the \fn{.svf} extension and you may still find example
 files and other references to the \SVF\ format.
 
-A sample \OVF\ 0.0 file is shown \hyperrefhtml{below}{in
-Fig.~}{}{fig:svfsample}.  Any line beginning with a `\lb' character is
-a comment, all others are data lines.  Each data line is a whitespace
-separated list of 6 elements: the $x$, $y$ and $z$ components of a
-node position, followed by the $x$, $y$ and $z$ components of the
-field at that position.  Input continues until the end of the file is
-reached.
+A \pttarget[sample]{PTsvfformat} \OVF\ 0.0 file is
+shown \hyperrefhtml{below}{in Fig.~}{}{fig:svfsample}.  Any line
+beginning with a `\lb' character is a comment, all others are data
+lines.  Each data line is a whitespace separated list of 6 elements: the
+$x$, $y$ and $z$ components of a node position, followed by the $x$, $y$
+and $z$ components of the field at that position.  Input continues until
+the end of the file is reached.
 
 It is recommended (but not required) that the first line of an \OVF\
 file be
@@ -3309,7 +3779,7 @@ for vector field data, simple interchange of vector field data
 with other programs is still supported.
 
 \begin{codelisting}{f}{fig:svfsample}{Example \OVF\ 0.0
-  file.}{sec:svfformat}{ref}
+  file.}{PTsvfformat}{hyperlink}
 \begin{verbatim}
 # OOMMF: irregular mesh v0.0
 ## File: sample.ovf
@@ -3441,13 +3911,16 @@ The data block start is marked by a line of the form
 # Begin: data <representation>
 \end{verbatim}
 where \texttt{<representation>} is one of ``text'', ``binary 4'', or
-``binary 8''.  Text mode uses the \ASCII\ specification, with
-individual data items separated by an arbitrary amount of whitespace
-(spaces, tabs and newlines).  Comments are not allowed inside binary
-mode data blocks, but are permitted inside text data blocks.
+``binary 8''.  Text mode uses the \ASCII\ specification, with individual
+data items separated by an arbitrary amount of whitespace (spaces, tabs
+and newlines).  Comments are not allowed inside binary mode data blocks,
+but are permitted inside text data blocks.  To portably detect the start
+of a binary data block, the end of line marker should follow either
+the \Unix\ and \MacOSX\ convention of a simple newline, or else
+the \Windows\ carriage return + newline pair.
 
 The binary representations are IEEE floating point in network byte
-order (MSB).  To insure that the byte order is correct, and to provide
+order (MSB).  To ensure that the byte order is correct, and to provide
 a partial check that the file hasn't been sent through a non 8-bit
 clean channel, the first datum is a predefined value: 1234567.0 (Hex:
 49 96 B4 38) for 4-byte mode, and 123456789012345.0 (Hex: 42 DC 12 21
@@ -3586,9 +4059,9 @@ for each value dimension.  The labels identify the quantity in each
 dimension.  For example, in an energy density file, $N$ would be 1,
 \cd{valueunits} could be J/m${}^3$, and \cd{valuelabels} might be
 ``Exchange energy density''.
-\item In the Segment Header block, the records
-\cd{valuemultiplier}, \cd{boundary}, \cd{ValueRangeMaxMag} and
-\cd{ValueRangeMinMag} of the \OVF~1.0 format are not supported.
+\item In the Segment Header block, the \cd{valuemultiplier},
+\cd{boundary}, \cd{ValueRangeMaxMag} and \cd{ValueRangeMinMag}
+records of the \OVF~1.0 format are not supported.
 \item In the Data block, for regular meshes each record consists of
 $N$ values, where $N$ is the value dimension as specified by the
 \cd{valuedim} record in the Segment Header.  The node ordering is
@@ -3607,11 +4080,11 @@ to the LSB hex byte sequence 38 B4 96 49, and 123456789012345.0 for
 21 12 DC 42) as well as the subsequent data records.
 \end{enumerate}
 In all other respects, the \OVF~1.0 and \OVF~2.0 are the same.  An
-example \OVF~2.0 file for an irregular mesh with $N=2$
-\hyperrefhtml{follows}{follows (Fig.~}{)}{fig:ovf20sample}.
+\pttarget[example]{PTovf20format} \OVF~2.0 file for an irregular mesh
+with $N=2$ \hyperrefhtml{follows}{follows (Fig.~}{)}{fig:ovf20sample}.
 
 \begin{codelisting}{p}{fig:ovf20sample}{Commented \OVF~2.0 sample
-  file.}{sec:ovf20format}{ref}
+  file.}{PTovf20format}{hyperlink}
 \begin{verbatim}
 # OOMMF OVF 2.0
 #
@@ -3665,4 +4138,197 @@ example \OVF~2.0 file for an irregular mesh with $N=2$
 \end{verbatim}
 \end{codelisting}
 
+\chapter{Integer Field File Format (OIF)}\label{sec:oif10format}
+The \OIF\ format is loosely based on the \OVF\ formats, but stores
+non-negative integer values rather than floating point in its data
+block. Moreover, the integers are typically relatively small values
+indexing into a list of labels, rather than representing raw data
+quantities directly. One client of \OIF\ files is the
+\ptlink{Oxs\_FileAtlas}{PTFA} class%
+\latex{ (Sec.~\ref{sec:oxsAtlases})}, where the \OIF\ integers
+map out the locations of distinct regions in the atlas.  A
+\pttarget[sample]{PToif10format} \OIF\ file is included
+\hyperrefhtml{below}{below (Fig.~}{)}{fig:oif10sample}.
 
+The \OIF\ file structure consists of an identification record followed
+by header and data blocks. All non-data lines begin with a `\lb'
+character. Comments may be embedded inside the header block, with the
+`\lb\lb' pair denoting the start of a comment. Comments run to the end
+of the line. The data block consists of non-negative integer values in
+either plain text or little endian binary form.
+
+The file type identification record must be the first line of an \OIF\
+file, with the form
+\begin{verbatim}
+# OOMMF OIF 1.0
+\end{verbatim}
+Segment count and begin records, as in the \OVF\ formats, may follow the
+identification line, but are optional in \OIF\ files and are
+ignored. The next required record is the header block start record
+\begin{verbatim}
+# Begin: Header
+\end{verbatim}
+The header block continues until the header block end record
+\begin{verbatim}
+# End: Header
+\end{verbatim}
+All records inside the header block are structured as label+value
+pairs. The label tag consists of all characters after the initial `\lb' up
+to the first colon (`:') character. Case is ignored, and all space and
+tab characters are eliminated. The value consists of all characters
+after the first colon, continuing up to a `\lb\lb' comment designator or
+the end of the line.
+
+Records inside the header block include
+\begin{itemize}
+\item{\bf meshtype:} Must have the value \cd{rectangular}. Required
+\item{\bf xnodes, ynodes, znodes:} Three separate lines, specifying
+   the number of nodes along each axis (integer). Required.
+\item{\bf xbase, ybase, zbase:} Three separate lines, specifying
+   one corner of the volume covered by the file (floating point). Optional.
+ \item{\bf labels:} A single record containing a (\Tcl) list of
+   alphanumeric labels associated with values in the data block. This is
+   an optional record that clients may ignore, but if used the first
+   label corresponds to the value 0, the second label to 1, and so
+   on. If supplied, the maximum value in the data block should not be
+   greater than the number of elements in this list.
+\item {\bf xstepsize, ystepsize, zstepsize:} Three separate lines,
+   specifying the distance between adjacent grid points. Optional. The
+   x/y/zbase and x/y/zstepsize may be ignored by the client, but if used
+   the volume represented runs across
+\html{\begin{displaymath}}
+%begin{latexonly}
+\begin{multline*}
+%end{latexonly}
+\left(\mathrm{xbase},\mathrm{xbase}+\mathrm{xnodes}\cdot\mathrm{xstepsize}\right)\\
+\times
+\left(\mathrm{ybase},\mathrm{ybase}+\mathrm{ynodes}\cdot\mathrm{ystepsize}\right)\\
+\times
+\left(\mathrm{zbase},\mathrm{zbase}+\mathrm{znodes}\cdot\mathrm{zstepsize}\right)
+%begin{latexonly}
+\end{multline*}
+%end{latexonly}
+\html{\end{displaymath}}
+with the first node in the data block located at
+\begin{displaymath}
+\left(\mathrm{xbase}+\mathrm{xstepsize}/2,
+\mathrm{ybase}+\mathrm{ystepsize}/2,
+\mathrm{zbase}+\mathrm{zstepsize}/2\right)
+\end{displaymath}
+and the last at
+\html{\begin{displaymath}}
+%begin{latexonly}
+\begin{multline*}
+%end{latexonly}
+\left(\mathrm{xbase}+(\mathrm{xnodes}-\onehalf)\cdot\mathrm{xstepsize},\right.\\
+\mathrm{ybase}+(\mathrm{ynodes}-\onehalf)\cdot\mathrm{ystepsize},\\
+\left.\mathrm{zbase}+(\mathrm{znodes}-\onehalf)\cdot\mathrm{zstepsize}\right).
+%begin{latexonly}
+\end{multline*}
+%end{latexonly}
+\html{\end{displaymath}}
+\end{itemize}
+The order of records inside the header block does not matter.
+
+The data block follows the header block, and starts with a record of the
+form
+\begin{alltt}
+# Begin: data text
+\end{alltt}
+for plain text data or
+\begin{alltt}
+# Begin: data binary \textit{n}
+\end{alltt}
+for binary data, where \textit{n} is 1, 2, or 4, indicating the width in
+bytes of each item in the data block. (To portably detect the start of a
+binary data block, the end of line marker should follow either
+the \Unix\ and \MacOSX\ convention of a simple newline, or else
+the \Windows\ carriage return + newline pair.)
+
+In text data blocks, the
+$\mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$
+data items are whitespace separated. Binary data blocks are more
+compact, with items distinguished by item width. Multi-byte binary
+values are stored with the least significant byte first (little
+endian). To guard again byte ordering mishaps, and to provide a partial
+check that the file hasn't been sent through a non 8-bit clean channel,
+the first item in a binary data block is a check value: 255 (hex 0xFF),
+65\,306 (hex 0xFF1A), or 83\,827\,228 (hex 0x04FF1A1C), for 1 byte, 2
+byte, and 4 byte binary respectively. (These will read sequentially in
+the file as 0xFF, 0x1A 0xFF, and 0x1C 0x1A 0xFF 0x04.)  Including
+the check value, each binary data block contains a total of $1
++ \mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$ items.
+
+In all cases the ordering runs with the $x$ index incremented first,
+then the $y$ index, and the $z$ index last. This is the same ordering as
+used by the
+\hyperrefhtml{\OVF\ formats}{\OVF\ formats (Sec.~}{)}{sec:vfformats}.
+(Note that as compared to images used by the
+\htmlonlyref{\cd{Oxs\_ImageAtlas} class}{HTMLoxsImageAtlas}%
+\latex{ (Sec.~\ref{sec:oxsAtlases})}, where the $y$ index typically runs
+from the top to the bottom of the image, the $y$ index in \OIF\ files
+would be interpreted as running from the ``bottom'' to the ``top''.)
+Text and data blocks both end with a trailing end of line marker
+(newline or carriage return + newline) followed by either
+\begin{alltt}
+# End: data text
+\end{alltt}
+or
+\begin{alltt}
+# End: data binary \textit{n}
+\end{alltt}
+for text and binary blocks, respectively.
+
+\begin{codelisting}{p}{fig:oif10sample}{\OIF~1.0 sample
+  file, with comments.}{PToif10format}{hyperlink}
+\begin{verbatim}
+# OOMMF OIF 1.0
+# Begin: Header
+## Two '#' characters denote a comment
+# meshtype: rectangular
+# xbase: 2.5e-9
+# ybase: 2.5e-9
+# zbase: 2.5e-9
+# xstepsize: 5e-9
+# ystepsize: 5e-9
+# zstepsize: 4e-9
+# labels: universe Fe Ni Co spacer
+#
+## The x/y/zbase, x/y/zstepsize, and labels records are optional. Each
+## may be treated as a hint and ignored by a client application. In
+## particular, the Oxs class Oxs_FileAtlas Specify block may override
+## these values. However, as an example, if the Oxs_FileAtlas Specify
+## block does not include a regionmap entry then 0 in the data section
+## below will be identified with the universe region, 1 to Fe, 2 to Ni,
+## 3 to Co, and 4 to spacer. The data are read with from start to finish
+## with increasing x values first, then y, and finally z. So in this
+## example the bottom layer is solid Fe, and the top layer has Ni on the
+## left and Co on the right. The run of zeros in the middle layer
+## delineates a "universe" region across the maximum y value.
+#
+## The x/y/znodes records are required. The product
+##    xnodes * ynodes * znodes
+## equals the number of entries in the data block.
+#
+# xnodes: 6
+# ynodes: 4
+# znodes: 3
+# End: Header
+# Begin: data text
+1  1  1  1  1  1
+1  1  1  1  1  1
+1  1  1  1  1  1
+1  1  1  1  1  1
+
+4  4  4  4  4  4
+4  4  4  4  4  4
+4  4  4  4  4  4
+0  0  0  0  0  0
+
+2  2  2  3  3  3
+2  2  2  3  3  3
+2  2  2  3  3  3
+2  2  2  3  3  3
+# End: data text
+\end{verbatim}
+\end{codelisting}

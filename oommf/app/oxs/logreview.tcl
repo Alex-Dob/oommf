@@ -6,6 +6,22 @@ set oommf_rootdir [file dirname [file dirname [file dirname \
                                        [file normalize [info script]]]]]
 
 ########################################################################
+# Modify 'puts' so it doesn't complain if output pipe is broken.
+# This happens for example if output is piped to a pager, and the
+# pager is killed before reading all output from logreview.
+rename puts TclPuts
+proc puts { args } {
+   if {[catch {TclPuts {*}$args} errmsg]} {
+      if {[regexp {^error writing [^:]+: broken pipe} $errmsg]} {
+         # Ignore broken pipe and exit
+         exit
+      } else {
+         error $errmsg
+      }
+   }
+}
+
+########################################################################
 
 proc Usage { {errcode 0} } {
    if {$errcode == 0} {
@@ -15,12 +31,13 @@ proc Usage { {errcode 0} } {
    }
    puts $chan {Usage: oommf logreview <file> [-info] [-collate] [search_opts]}
    puts $chan "where"
-   puts $chan "  <file> is either oxsii, boxsi, or -file filename"
+   puts $chan "  <file> is boxsi, oxsii, boxsi+oxsii, or -file filename"
    puts $chan "  -info prints general information about selected log records"
    puts $chan "  -collate reorders records by job run"
    puts $chan " search_opts are one or more of the following:"
    puts $chan {  -after <timestamp>}
    puts $chan {  -before <timestamp>}
+   puts $chan {  -encoding <encoding>}
    puts $chan {  -firstrun}
    puts $chan {  -glob <globstring>}
    puts $chan {  -grep <regexpr>}
@@ -34,25 +51,69 @@ proc Usage { {errcode 0} } {
    exit $errcode
 }
 
-if {[lsearch -regexp $argv {-+h(|elp)$}]>=0} {
+if {[llength $argv]==0 || [lsearch -regexp $argv {-+h(|elp)$}]>=0} {
    Usage
 }
 
 set info_flag 0
 set collate_flag 0
+set infile_list [list]
 for {set i 0} {$i<[llength $argv]} {incr i} {
    set elt [lindex $argv $i]
    switch -regexp [lindex $argv $i] {
       {^oxsii$} {
-         set infile [file join $oommf_rootdir oxsii.errors]
+         set tmp_list [list]
+         foreach ext {errors log} {
+            set infile [file join $oommf_rootdir oxsii.${ext}]
+            if {[file exists $infile]} {
+               lappend tmp_list $infile
+            }
+         }
+         if {[llength $tmp_list]==0} {
+            puts stderr "No oxsii log files found."
+            exit 21
+         }
+         lappend infile_list {*}$tmp_list
       }
       {^boxsi$} {
-         set infile [file join $oommf_rootdir boxsi.errors]
+         set tmp_list [list]
+         foreach ext {errors log} {
+            set infile [file join $oommf_rootdir boxsi.${ext}]
+            if {[file exists $infile]} {
+               lappend tmp_list $infile
+            }
+         }
+         if {[llength $tmp_list]==0} {
+            puts stderr "No boxsi log files found."
+            exit 21
+         }
+         lappend infile_list {*}$tmp_list
+      }
+      {^(oxsii\+boxsi|boxsi\+oxsii)$} {
+         set tmp_list [list]
+         foreach base {boxsi oxsii} {
+            foreach ext {errors log} {
+               set infile [file join $oommf_rootdir ${base}.${ext}]
+               if {[file exists $infile]} {
+                  lappend tmp_list $infile
+               }
+            }
+         }
+         if {[llength $tmp_list]==0} {
+            puts stderr "No oxsii or boxsi log files found."
+            exit 21
+         }
+         lappend infile_list {*}$tmp_list
       }
       {^-+file$} {
          if {$i+1<[llength $argv]} {
             incr i
             set infile [lindex $argv $i]
+            if {[file exists $infile]} {
+               lappend infile_list $infile
+            } else {
+               puts stderr "Log file \"$infile\" does not exist."
+            }
          } else {
             Usage 10
          }
@@ -106,6 +167,7 @@ for {set i 0} {$i<[llength $argv]} {incr i} {
          set runselect_last  end
          set collate_flag 1 ;# Run selection implies collate
       }
+      {^-+hostname$} -
       {^-+machine$} {
          if {$i+1<[llength $argv]} {
             incr i
@@ -144,26 +206,41 @@ for {set i 0} {$i<[llength $argv]} {incr i} {
       {^-+collate$} {
          set collate_flag 1
       }
+      {^-+encoding$} {
+         if {$i+1<[llength $argv]} {
+            incr i
+            set encoding [lindex $argv $i]
+         } else {
+            Usage 18
+         }
+      }
       default {
          Usage 19
       }
    }
 }
 
-if {![info exists infile]} {
-   Usage 20
-}
-
-if {[string compare "-" $infile]!=0} {
-   # Set infile to "-" to read from stdin.
+# Remove duplicates and non-existent files from infile_list
+set tmplst [list]
+foreach infile $infile_list {
+   set infile [file normalize $infile]
    if {![file exists $infile]} {
-      puts stderr "Requested log file $infile does not exist"
-      exit 21
+      puts stderr "Requested input file \"$infile\" does not exist."
+      continue
    }
    if {![file readable $infile]} {
-      puts stderr "No read access to requested log file $infile"
-      exit 22
+      puts stderr "Requested input file \"$infile\" not readable by user."
+      continue
    }
+   if {[lsearch -exact $tmplst $infile]<0} {
+      lappend tmplst $infile
+   }
+}
+set infile_list $tmplst
+
+if {[llength $infile_list]==0} {
+   puts stderr "No accessible log files."
+   exit 20
 }
 
 proc ScanTimestamp { timestamp } {
@@ -350,18 +427,92 @@ proc CollateDict { indict } {
    return $runlst
 }
 
-# Read log file and split by record
-if {[string compare "-" $infile]==0} {
-   set chan stdin
-} else {
-   set chan [open $infile]
-}
-set data [read -nonewline $chan]
-close $chan
-set data [split $data "\n"]
-set records [SplitByRecord $data]
 
-# Create indexed dictionary of records
+# Read log file reqests and split by record
+set records [list]
+foreach infile $infile_list {
+   if {[string compare "-" $infile]==0} {
+      set chan stdin
+   } else {
+      if {![file exists $infile]} {
+         puts stderr "Requested log file $infile does not exist"
+         continue
+      }
+      set chan [open $infile]
+   }
+   if {[info exists encoding]} {
+      if {[catch {fconfigure $chan -encoding $encoding} errmsg]} {
+         puts stderr "ERROR: $errmsg"
+         exit 18
+      }
+      # MAINTAINER NOTE: This option can paper over the error
+      #
+      #    invalid or incomplete multibyte or wide character
+      #
+      # caused by a non-utf8 character in the log file. These most likely
+      # come from Windows machines using the CP-1252 legacy single-byte
+      # character encoding code page. Hopefully this is a "legacy" issue,
+      # so the best fix may be to just hand-edit problematic log files
+      # replacing bad characters with their utf-8 equivalent. For example:
+      #
+      #    CP-1252
+      #    Octal  Hex   Character
+      #     365   F5     _ | underscore         | U+00F5 LOW LINE                  | Alt+95
+      #     200   80     € | euro sign          | U+20AC EURO SIGN                 | Alt+0128
+      #     221   91     ‘ | single open quote  | 2018 LEFT SINGLE QUOTATION MARK  | Alt+0145
+      #     222   92     ’ | single close quote | 2019 RIGHT SINGLE QUOTATION MARK | Alt+0146
+      #     223   93     “ | double open quote  | 201C LEFT DOUBLE QUOTATION MARK  | Alt+0147
+      #     224   94     ” | double close quote | 201D RIGHT DOUBLE QUOTATION MARK | Alt+0148
+      #     225   95     • | bullet point       | 2022 BULLET                      | Alt+0149
+      #     226   96     – | en dash            | 2013 ENDASH                      | Alt+0150
+      #     227   97     — | em dash            | 2014 EMDASH                      | Alt+0151
+      #     230   98     ˜ | tilde              | 02DC SMALL TILDE                 | Alt+0152
+      #
+      # Refer to https://en.wikipedia.org/wiki/Windows-1252 for additional information.
+   }
+   if {[catch {read -nonewline $chan} data]} {
+      # Bad data. If coming from file rewind and locate source of error for
+      # better diagnostics.
+      if { [string equal stdin $chan] } {
+         puts stderr "ERROR: $data"
+         puts stderr "You may want to try option '-encoding iso8859-1' or '-encoding cp1252'"
+         exit 5
+      }
+      catch {close $chan}
+      set chan [open $infile]
+      set linebuf [list]
+      set eof 0
+      while {![catch {gets $chan line} result]} {
+         if {$result<0} {
+            set eof 1
+            break
+         }
+         lappend linebuf $line
+      }
+      if {!$eof} {
+         # Error with diagnostic
+         puts stderr "ERROR: $data"
+         puts stderr "while parsing $infile following line [llength $linebuf]."
+         puts stderr "Preceding lines were ---"
+         puts stderr [join [lrange $linebuf end-2 end] "\n"]
+         puts stderr "---"
+         puts stderr "You may want to try option '-encoding iso8859-1' or '-encoding cp1252'"
+         exit 6
+      }
+      puts stderr \
+         "WARNING: Bulk read on $infile failed; retry line-by-line succeeded?"
+      # Join linebuf with newlines for record parsing below. This is
+      # inefficient but this branch shouldn't happen?
+      set data [join $linebuf "\n"]
+   }
+   close $chan
+   set data [split $data "\n"]
+   lappend records {*}[SplitByRecord $data]
+}
+
+# Create indexed dictionary of records.
+# NB: Multiple records may be linked to the same key. See
+#     CreateRecordDict for details.
 set record_dict [CreateRecordDict $records]
 
 # Filter keys by search criteria
@@ -389,7 +540,7 @@ if {[info exists after_seconds] || [info exists before_seconds]} {
    set newkeys {}
    foreach key $keys {
       set seconds [lindex $key 4]
-      if {$after_seconds <= $seconds && $seconds <= $before_seconds} {
+      if {$after_seconds <= $seconds && $seconds < $before_seconds} {
          lappend newkeys $key
       }
    }
@@ -416,20 +567,50 @@ if {$collate_flag} {
    set thinned_dict [dict merge {*}$runlst]
 }
 
-# Filter by value (glob, grep)
+# Filter by value (glob, grep). We can't use 'dict filter' directly
+# because some values may be multiple item lists. Also, BTW, the
+# 'dict map' subcommand first appears in Tcl 8.6.
 if {[info exists globpat]} {
-   set thinned_dict [dict filter $thinned_dict value $globpat]
+   # The subst command below allows "\n" to be used to match line
+   # breaks.  The jury is out on whether or not this is a good thing.
+   set globpat [subst -nocommands -novariable $globpat]
+   set tmpdict [dict create]
+   dict for {key val} $thinned_dict {
+      set tmpval [list]
+      foreach elt $val {
+         if {[string match $globpat $elt]} {
+            lappend tmpval $elt
+         }
+      }
+      if {[llength $tmpval]>0} {
+         dict set tmpdict $key $tmpval
+      }
+   }
+   set thinned_dict $tmpdict
 }
 if {[info exists greppat]} {
-   set thinned_dict [dict filter $thinned_dict script {key val} {
-      regexp -- $greppat $val
-   }]
+   set tmpdict [dict create]
+   dict for {key val} $thinned_dict {
+      set tmpval [list]
+      foreach elt $val {
+         if {[regexp -- $greppat $elt]} {
+            lappend tmpval $elt
+         }
+      }
+      if {[llength $tmpval]>0} {
+         dict set tmpdict $key $tmpval
+      }
+   }
+   set thinned_dict $tmpdict
 }
 
 # If -info requested, print information about the filtered dictionary
 if {$info_flag} {
    if {[dict size $thinned_dict]==0} {
       puts "No records."
+      if {[info exists globpat]} {
+         puts "Did you mean '*$globpat*'?"
+      }
       exit
    }
    set thinned_keys [dict keys $thinned_dict]
@@ -458,6 +639,9 @@ if {$info_flag} {
 # Otherwise print out the filtered records
 if {[dict size $thinned_dict]==0} {
    puts stderr "No records"
+   if {[info exists globpat]} {
+      puts "Did you mean '*$globpat*'?"
+   }
 } else {
    dict for {key val} $thinned_dict {
       foreach elt $val {

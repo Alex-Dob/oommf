@@ -21,8 +21,6 @@
 #include "uniformexchange.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_UniformExchange);
 
@@ -71,7 +69,7 @@ Oxs_UniformExchange::Oxs_UniformExchange(
     excoeftype = A_TYPE;
   }
 
-  String kernel_request = GetStringInitValue("kernel","6ngbr");
+  std::string kernel_request = GetStringInitValue("kernel","6ngbr");
   if(kernel_request.compare("6ngbrfree")==0) {
     kernel = NGBR_6_FREE;
   } else if(kernel_request.compare("6ngbrmirror")==0 ||
@@ -98,9 +96,9 @@ Oxs_UniformExchange::Oxs_UniformExchange(
   } else if(kernel_request.compare("26ngbr")==0) {
     kernel = NGBR_26;
   } else {
-    String msg=String("Invalid kernel request: ")
+    std::string msg=std::string("Invalid kernel request: ")
       + kernel_request
-      + String("\n Should be one of 6ngbr, 6ngbrfree, 6ngbralt,"
+      + std::string("\n Should be one of 6ngbr, 6ngbrfree, 6ngbralt,"
 	       " 12ngbr, 12ngbrfree, 12ngbrmirror, or 26ngbr.");
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -2907,7 +2905,7 @@ void Oxs_UniformExchange::ComputeEnergyChunkInitialize
  Oc_AlignedVector<Oxs_ComputeEnergyDataThreadedAux>& /* thread_ocedtaux */,
  int number_of_threads) const
 {
-  if(maxdot.size() != (vector<OC_REAL8m>::size_type)number_of_threads) {
+  if(maxdot.size() != (std::vector<OC_REAL8m>::size_type)number_of_threads) {
     maxdot.resize(number_of_threads);
   }
   for(int i=0;i<number_of_threads;++i) {
@@ -2918,9 +2916,9 @@ void Oxs_UniformExchange::ComputeEnergyChunkInitialize
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
   if(mesh_id != mesh->Id()) {
@@ -2987,7 +2985,7 @@ void Oxs_UniformExchange::ComputeEnergyChunkFinalize
   const OC_REAL8m maxang = ( arg >= 1.0 ? 180.0 : asin(arg)*(360.0/PI));
 
   OC_REAL8m dummy_value;
-  String msa_name = MaxSpinAngleStateName();
+  std::string msa_name = MaxSpinAngleStateName();
   if(state.GetDerivedData(msa_name,dummy_value)) {
     // Ideally, energy values would never be computed more than once
     // for any one state, but in practice it seems inevitable that
@@ -3040,8 +3038,8 @@ void Oxs_UniformExchange::ComputeEnergyChunkFinalize
   const Oxs_SimState* oldstate = NULL;
   OC_REAL8m stage_maxang = -1;
   OC_REAL8m run_maxang = -1;
-  String smsa_name = StageMaxSpinAngleStateName();
-  String rmsa_name = RunMaxSpinAngleStateName();
+  std::string smsa_name = StageMaxSpinAngleStateName();
+  std::string rmsa_name = RunMaxSpinAngleStateName();
   if(state.previous_state_id &&
      0 != (oldstate
       = director->FindExistingSimulationState(state.previous_state_id)) ) {
@@ -3091,9 +3089,9 @@ void Oxs_UniformExchange::ComputeEnergyChunk
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -3114,9 +3112,9 @@ void Oxs_UniformExchange::ComputeEnergyChunk
   } else if (rmesh!=NULL) {
     xperiodic=0; yperiodic=0; zperiodic=0;
   } else {
-    String msg=String("Unknown mesh type: \"")
-      + String(ClassName())
-      + String("\".");
+    std::string msg=std::string("Unknown mesh type: \"")
+      + std::string(ClassName())
+      + std::string("\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -3147,7 +3145,7 @@ void Oxs_UniformExchange::ComputeEnergyChunk
                        node_start,node_stop,threadnumber);
   } else if(kernel == NGBR_12_FREE) {
     if(rmesh==NULL) {
-      String msg=String("Requested exchange kernel \"12ngbrfree\""
+      std::string msg=std::string("Requested exchange kernel \"12ngbrfree\""
                         " requires a non-periodic rectangular mesh.");
       throw Oxs_ExtError(this,msg.c_str());
     }
@@ -3155,7 +3153,7 @@ void Oxs_UniformExchange::ComputeEnergyChunk
                          node_start,node_stop,threadnumber);
   } else if(kernel == NGBR_12_ZD1) {
     if(rmesh==NULL) {
-      String msg=String("Requested exchange kernel \"12ngbr\"/\"12ngbrzd1\""
+      std::string msg=std::string("Requested exchange kernel \"12ngbr\"/\"12ngbrzd1\""
                         " requires a non-periodic rectangular mesh.");
       throw Oxs_ExtError(this,msg.c_str());
     }
@@ -3163,7 +3161,7 @@ void Oxs_UniformExchange::ComputeEnergyChunk
                         node_start,node_stop,threadnumber);
   } else if(kernel == NGBR_12_ZD1B) {
     if(rmesh==NULL) {
-      String msg=String("Requested exchange kernel"
+      std::string msg=std::string("Requested exchange kernel"
                         " \"12ngbrb\"/\"12ngbrzd1b\""
                         " requires a non-periodic rectangular mesh.");
       throw Oxs_ExtError(this,msg.c_str());
@@ -3175,7 +3173,7 @@ void Oxs_UniformExchange::ComputeEnergyChunk
                            node_start,node_stop,threadnumber);
   } else if(kernel == NGBR_26) {
     if(rmesh==NULL) {
-      String msg=String("Requested exchange kernel \"26ngbr\""
+      std::string msg=std::string("Requested exchange kernel \"26ngbr\""
                         " requires a non-periodic rectangular mesh.");
       throw Oxs_ExtError(this,msg.c_str());
     }
@@ -3195,7 +3193,7 @@ void Oxs_UniformExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     = run_maxspinangle_output.cache.state_id
     = 0;  // Mark change in progress
 
-  String dummy_name = MaxSpinAngleStateName();
+  std::string dummy_name = MaxSpinAngleStateName();
   if(!state.GetDerivedData(dummy_name.c_str(),
                            maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -3203,7 +3201,7 @@ void Oxs_UniformExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     maxspinangle_output.cache.value = -2.222;
   }
 
-  String stage_dummy_name = StageMaxSpinAngleStateName();
+  std::string stage_dummy_name = StageMaxSpinAngleStateName();
   if(!state.GetDerivedData(stage_dummy_name.c_str(),
                            stage_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -3211,7 +3209,7 @@ void Oxs_UniformExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     stage_maxspinangle_output.cache.value = -1.0;
   }
 
-  String run_dummy_name = RunMaxSpinAngleStateName();
+  std::string run_dummy_name = RunMaxSpinAngleStateName();
   if(!state.GetDerivedData(run_dummy_name.c_str(),
                            run_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -3255,9 +3253,9 @@ Oxs_UniformExchange::IncrementPreconditioner(PreconditionerData& pcd)
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -3278,9 +3276,9 @@ Oxs_UniformExchange::IncrementPreconditioner(PreconditionerData& pcd)
   } else if (rmesh!=NULL) {
     xperiodic=0; yperiodic=0; zperiodic=0;
   } else {
-    String msg=String("Unknown mesh type: \"")
-      + String(ClassName())
-      + String("\".");
+    std::string msg=std::string("Unknown mesh type: \"")
+      + std::string(ClassName())
+      + std::string("\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
 

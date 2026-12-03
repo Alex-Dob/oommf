@@ -28,6 +28,7 @@
 inline int   Oc_HaveThreads() { return 1; }
 int   Oc_GetMaxThreadCount();
 void  Oc_SetMaxThreadCount(int threads);
+/// Must only be called from main thread!!!
 #else
 inline int   Oc_HaveThreads() { return 0; }
 inline int   Oc_GetMaxThreadCount() { return 1; }

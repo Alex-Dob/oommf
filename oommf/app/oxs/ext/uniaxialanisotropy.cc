@@ -22,8 +22,6 @@
 #include "uniaxialanisotropy.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_UniaxialAnisotropy);
 
@@ -95,26 +93,26 @@ Oxs_UniaxialAnisotropy::Oxs_UniaxialAnisotropy(
   }
 
 
-  String integration_request = GetStringInitValue("integration","rect");
+  std::string integration_request = GetStringInitValue("integration","rect");
   if(integration_request.compare("rect")==0) {
     integration_method = RECT_INTEG;
   } else if(integration_request.compare("quad")==0) {
     integration_method = QUAD_INTEG;
   } else {
-    String msg=String("Invalid integration request: ")
+    std::string msg=std::string("Invalid integration request: ")
       + integration_request
-      + String("\n Should be either \"rect\" or \"quad\".");
+      + std::string("\n Should be either \"rect\" or \"quad\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
   has_multscript = HasInitValue("multscript");
-  String cmdoptreq;
-  String runscript;
+  std::string cmdoptreq;
+  std::string runscript;
   if(has_multscript) {
     if(integration_method != RECT_INTEG) {
-      String msg=String("Invalid option selection: Integration type \"")
+      std::string msg=std::string("Invalid option selection: Integration type \"")
         + integration_request
-        + String("\" not supported for use with \"multscript\"");
+        + std::string("\" not supported for use with \"multscript\"");
       throw Oxs_ExtError(this,msg.c_str());
     }
     cmdoptreq = GetStringInitValue("multscript_args",

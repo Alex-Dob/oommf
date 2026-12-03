@@ -17,17 +17,14 @@
 #include "threevector.h"
 #include "util.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_ScriptAtlas:public Oxs_Atlas {
 private:
-  vector<String> region_name_list;
+  std::vector<std::string> region_name_list;
   Oxs_Box bounding_box;
   Oxs_ThreeVector scale;
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
 public:
   virtual const char* ClassName() const; // ClassName() is
@@ -57,14 +54,14 @@ public:
   /// point is not contained in the atlas, i.e,
   /// belongs to the "universe".
 
-  OC_INDEX GetRegionId(const String& name) const;
+  OC_INDEX GetRegionId(const std::string& name) const;
   /// Given a region id string (name), returns
   /// the corresponding region id index.  If
   /// "name" is not included in the atlas, then
   /// -1 is returned.  Note: If name == "universe",
   /// then the return value will be 0.
 
-  OC_BOOL GetRegionName(OC_INDEX id,String& name) const;
+  OC_BOOL GetRegionName(OC_INDEX id,std::string& name) const;
   /// Given an id number, fills in "name" with
   /// the corresponding region id string.  Returns
   /// 1 on success, 0 if id is invalid.  If id is 0,

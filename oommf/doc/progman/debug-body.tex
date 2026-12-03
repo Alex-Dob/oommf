@@ -114,7 +114,7 @@ specified. This pertains primarily to the double-double routines in
 \cd{*\_remove\_*} controls remove options from the default compile
 command. This can be a (\Tcl) list, with each element matching as a
 regular expression. (Refer to the
-\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/man/}
+\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/doc/}
 on the \cd{regexp} command for details.) The \cd{*\_add\_*} controls
 append options. \OOMMF\ sets \cd{/O2} optimization by default, but
 \cd{/O2} is incompatible with \cd{/RTCus}, so in this example \cd{/O2}
@@ -242,6 +242,74 @@ program_linker_uses_-L-l program_linker_option_out program_linker_option_obj
 \end{alltt}\html{\newline}
 \end{codelisting}
 
+\section{Log Messages}\label{sec:debug:logmessages}
+\OOMMF\ defines a \Tcl-based log class, \cd{Oc\_Log}, which is available
+at the \Tcl\ script level in all \OOMMF\ applications. Messages are
+specified using the syntax
+\begin{alltt}
+  Oc_Log Log message_content message_level
+\end{alltt}
+where \cd{message\_content} is an arbitrary string and
+\cd{message\_level} is one of the predefined log levels: \cd{debug},
+\cd{status}, \cd{info}, \cd{debug}, \cd{warning}, \cd{error}, or
+\cd{panic}. Messages at level \cd{warning} or higher are delivered by
+default using the standard log handler, which is a pop-up window for
+\Tk-based applications or \cd{stderr} for console applications.
+
+Lower-level messages may be voluminous and are typically only useful for
+debugging, so are not reported (i.e., swallowed) in \OOMMF\ builds
+configured for release. For development work, however, it can be useful
+to record to a file all levels of log messages. This can be done
+by including a code block similar to the following in the application
+\Tcl\ initialization code section, following the \cd{package require Oc}
+command:
+\begin{alltt}
+Oc_FileLogger SetFile fubar.log
+Oc_FileLogger StderrEcho 0
+Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
+Oc_Log SetLogHandler [list Oc_FileLogger Log] error
+Oc_Log SetLogHandler [list Oc_FileLogger Log] warning
+Oc_Log SetLogHandler [list Oc_FileLogger Log] info
+Oc_Log SetLogHandler [list Oc_FileLogger Log] status
+Oc_Log SetLogHandler [list Oc_FileLogger Log] debug
+\end{alltt}
+Here \cd{fubar.log} is an arbitrary name for the log file. Each run
+will append to any preceding messages, so you may want to include a
+start message such as
+\begin{alltt}
+Oc_Log Log "*** Application fubar start ***" status
+\end{alltt}
+following the \cd{SetLogHandler} commands to easily distinguish between
+runs.
+
+The \cd{Oc\_FileLogger StderrEcho 0} command disables duplication of the
+log messages to \cd{stderr}. Replace \cd{0} with \cd{1} if you want log
+messages written to both the log file and \cd{stderr}.
+
+Concerning \cd{stderr} output on \Windows, \Tk\ enabled
+\OOMMF\ applications (e.g., \app{mmLaunch} and applications launched by
+\app{mmLaunch}) are by default launched using \cd{WINDOWS} subsystem
+shell executables rather than ones built with the \cd{CONSOLE}
+subsystem. Writes to \cd{stdout} and \cd{stderr} from such applications
+do not appear in the command prompt console window. To change this,
+launch the application directly using the console variant of the shell
+executable, e.g.,
+\begin{alltt}
+> \shellcmd{oommf mmlaunch +command}
+app/omfsh/windows-x86_64/omfsh.exe app/mmlaunch/mmlaunch.tcl &
+> \shellcmd{dir /w app{\bs}omfsh{\bs}windows-x86_64}
+Directory of oommf{\bs}app{\bs}omfsh{\bs}windows-x86_64
+[.]       [..]      appindex.tcl   filtersh.exe   omfsh.exe   omfsh.obj
+> \shellcmd{app{\bs}omfsh{\bs}windows-x86_64{\bs}filtersh app{\bs}mmlaunch{\bs}mmlaunch.tcl}
+\end{alltt}
+In this example the \OOMMF\ application \cd{mmlaunch} uses the
+\cd{omfsh} (\cd{WINDOWS} subsystem) shell by default, so we replace this
+with \cd{filtersh}. The corresponding command to run \cd{mmDisp} would
+be
+\begin{alltt}
+> \shellcmd{app{\bs}mmdisp{\bs}windows-x86_64{\bs}condispsh app{\bs}mmdisp{\bs}scripts{\bs}mmdisp.tcl}
+\end{alltt}
+where \cd{condispsh} stands in for \cd{mmdispsh}.
 
 \section{Understanding \app{pimake}}\label{sec:debug:pimake}
 The \OOMMF\ \app{pimake} application controls the compiling and linking
@@ -330,7 +398,7 @@ message for a particular application, run
 If an \OOMMF\ application suddenly aborts without displaying an error
 message, the most likely culprit is a segfault caused by attempted
 access to memory outside the program's purview. If this occurs while
-running \app{oxsii} or \app{boxsi}, the first thing to check is the
+running \app{Oxsii} or \app{Boxsi}, the first thing to check is the
 \fn{oxsii.log} and \fn{boxsi.log} log files in the \OOMMF\ root
 directory. If there are no hints there, and the error is repeatable,
 then you can enable core dumps and re-run the program until the crash
@@ -349,7 +417,7 @@ at the time of termination is written to disk. The name and location of
 the core dump varies between \Linux\ distributions. On older systems the
 core file will be written to the current working directory with a name
 of the form \fn{core.<pid>}, where \cd{<pid>} is the pid of the
-process. (If the process is \app{oxsii} or \app{boxsi} then the working
+process. (If the process is \app{Oxsii} or \app{Boxsi} then the working
 directory will be the directory containing the \fn{.mif} file.)
 Otherwise, use the command \cd{sysctl kernel.core\_pattern} to determine
 the pattern used to create core files. If the pattern begins with a
@@ -400,7 +468,7 @@ the \cd{(gdb)} prompt. For example, ``bt'' above invokes the \app{gdb}
 ``backtrace'' command.) We see that the segmentation fault occurred in
 the member routine \cd{RectIntegEnergy} of class
 \cd{Oxs\_UniaxialAnisotropy}, called by \cd{ComputeEnergyChunk}, and so
-on. If \app{oxs} had been built with debugging symbols
+on. If \app{Oxs} had been built with debugging symbols
 (\hyperrefhtml{cf. configuration files}{cf. configuration files,
   Sec.~}{}{sec:debug:configfiles}), then the stack trace would include
 the corresponding source code files and line numbers.
@@ -419,15 +487,52 @@ Reports'' from the left hand sidebar, and select the crashed
 process. The report provides details about the run, including a stack
 trace.
 
-You can also create core files on \MacOSX\ in a very similar way as on
-\Linux. Set \cd{ulimit -Sc unlimited} and run the application. Core
+On older versions of \MacOSX, core files are created in the same way as
+\Linux: Set ``\cd{ulimit -Sc unlimited}'' and run the application. Core
 files are written to the directory \fn{/cores/}, with naming convention
-\fn{core.<pid>}. If you built \OOMMF\ with \app{g++}, then you can
+\fn{core.<pid>}. With Monterey (12.5) and later versions of
+\MacOSX\ additional steps are required:
+\begin{enumerate}
+\item Check that you have write access to the \fn{/cores/}
+  directory. The default appears to be 0755; adjust to
+\begin{verbatim}
+  sudo chmod 1777 /cores
+\end{verbatim}
+if necessary.
+\item Run
+\begin{verbatim}
+  sysctl kern.coredump
+\end{verbatim}
+If the value isn't 1, then make it so with
+\begin{verbatim}
+  sudo sysctl kern.coredump=1
+\end{verbatim}
+\item\label{enum:entitlement} Create an \fn{.entitlements} file
+\begin{verbatim}
+  /usr/libexec/PlistBuddy -c \
+  "Add :com.apple.security.get-task-allow bool true" segv.entitlements
+\end{verbatim}
+\item\label{enum:codesign} Code-sign the executable with the file from
+  Step~\ref{enum:entitlement}, for example
+\begin{verbatim}
+  codesign -s - -f --entitlements segv.entitlements \
+  oommf/app/oxs/darwin/oxs
+\end{verbatim}
+\item\label{enum:coredump} Enable core dumps in the shell with
+\begin{verbatim}
+  ulimit -Sc unlimited
+\end{verbatim}
+as before.
+\end{enumerate}
+Step~\ref{enum:codesign} must be repeated with each new executable, and
+Step~\ref{enum:coredump} in each fresh shell.
+
+If you built \OOMMF\ with \app{g++}, then you can
 obtain a stack trace with \app{gdb} as above. (Note that in MacPorts the
 \app{gdb} executable is named \cd{ggdb}.) If you built with
 \app{clang++} then you may want to use the LLVM \app{lldb} debugger,
 which should be included with the \app{clang++} package. Here is an
-example \app{lldb} session, for an \app{oxs} executable built with
+example \app{lldb} session, for an \app{Oxs} executable built with
 debugging symbols:
 \begin{alltt}
 % \shellcmd{cd app/oxs}
@@ -492,7 +597,7 @@ Follow this procedure to examine the dump file in \app{WinDbg}:
   \OOMMF\ routines. Enable the ``Source'' toolbar option to include
   filenames and line references in the stack list.
 \item You can examine variable values at the time of the crash by
-  opening the \cd{View|Locals} window. Referring to the the source code
+  opening the \cd{View|Locals} window. Referring to the source code
   and local variable windows in
   \hyperrefhtml{the figure below}{Fig.~}{}{fig:windbgstack},
   we see that the index variable \cd{i} has value 40000, but the size of
@@ -502,7 +607,7 @@ Follow this procedure to examine the dump file in \app{WinDbg}:
 \end{enumerate}
 % NB: Make certain that the fourth argument to \includeimage
 % does not include any newlines or extraneous whitespace.
-\ofig{\includeimage{\sswidth}{!}{windbg-stacktrace}{\app{WinDbg}~screenshot}}{\app{WinDbg}
+\ofig{\includeimage{\sswidth}{!}{windbg-stacktrace}{WinDbg~screenshot}}{\app{WinDbg}
   screenshot displaying call stack, source code, and local variables
   read from a crash dump generated by \app{procdump}.}{fig:windbgstack}
 
@@ -644,17 +749,17 @@ The program run will automatically terminate and return to the
 \cd{Ctrl-C} at any time to manually halt. To exit \app{gdb} type
 \cd{quit} at the \cd{(gdb)} prompt.
 
-\app{gdb} has a large collection of commands that you can use to control
-program flow and inspect program data. An example we saw before is
-\cd{backtrace}, which can be abbreviated as
-\cd{bt}. Fig.~\ref{oommfgdbcheat} lists a few of the more common
+\app{gdb} has a large \pttarget[collection]{PTgdbintro} of commands that
+you can use to control program flow and inspect program data. An example
+we saw before is \cd{backtrace}, which can be abbreviated as
+\cd{bt}. Fig.~\ref{fig:oommfgdbcheat} lists a few of the more common
 commands, and Figs.~\ref{fig:oommfgdbsession1} and
 \ref{fig:oommfgdbsession2} provide an example debugging session
 illustrating their use.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{codelisting}{f}{oommfgdbcheat}{\app{gdb} Debugger
-    Cheatsheet\HTMLoutput{\phantom{\rule{1pt}{1.5\baselineskip}}}}{sec:debug:gdbintro}{ref}
+\begin{codelisting}{f}{fig:oommfgdbcheat}{\app{gdb} Debugger
+    Cheatsheet\HTMLoutput{\phantom{\rule{1pt}{1.5\baselineskip}}}}{PTgdbintro}{hyperlink}
 % For some reason latexml shoves the following table flush up against
 % the figure caption; maybe it's not expecting the caption to be at the
 % top of the figure? Also, if I make the \rule with 0pt wide then
@@ -719,7 +824,7 @@ illustrating their use.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \begin{codelisting}{p}{fig:oommfgdbsession1}{Sample \app{gdb} session,
-    part 1: Locating the error}{sec:debug:gdbintro}{ref}
+    part 1: Locating the error}{PTgdbintro}{hyperlink}
 \NONHTMLoutput{\small}
 \begin{alltt}
 $ \shellcmd{cd app/oxs}
@@ -765,7 +870,7 @@ Kill the program being debugged? (y or n) y
 \end{codelisting}
 
 \begin{codelisting}{f}{fig:oommfgdbsession2}{Sample \app{gdb} session,
-    part 2: Bug details}{sec:debug:gdbintro}{ref}
+    part 2: Bug details}{PTgdbintro}{hyperlink}
 \NONHTMLoutput{\small}
 \begin{alltt}
 (gdb) \pgmcmd{break uniaxialanisotropy.cc:239}
@@ -834,15 +939,15 @@ If you are working on \MacOSX, you may be building \OOMMF\ with
 principle you should be able to use either debugger with either
 compiler, but if you have problems with one try the other.
 
-The \app{lldb} debugger is a command-line debugger very similar in
-concept to \app{gdb}, and although the command syntax is somewhat
-different, \app{lldb} provides a fair number of aliases to ease the
-transition for veteran \app{gdb} users.  Fig.~\ref{fig:oommflldbcheat}
-lists a few of the more common \app{lldb} commands, and
-Figs.~\ref{fig:oommflldbsession1} and \ref{fig:oommflldbsession2}
-illustrate an \app{lldb} debugging session analogous to the \app{gdb}
-session presented in Figs.~\ref{fig:oommfgdbsession1} and
-\ref{fig:oommfgdbsession2}.
+The \app{lldb} \pttarget[debugger]{PTlldbintro} is a command-line
+debugger very similar in concept to \app{gdb}, and although the command
+syntax is somewhat different, \app{lldb} provides a fair number of
+aliases to ease the transition for veteran \app{gdb} users.
+Fig.~\ref{fig:oommflldbcheat} lists a few of the more common \app{lldb}
+commands, and Figs.~\ref{fig:oommflldbsession1} and
+\ref{fig:oommflldbsession2} illustrate an \app{lldb} debugging session
+analogous to the \app{gdb} session presented in
+Figs.~\ref{fig:oommfgdbsession1} and \ref{fig:oommfgdbsession2}.
 
 % NOTE: I had trouble getting latex2html to render ``--'' as two
 %       separate dashes instead of an endash. \verb works, but is not
@@ -853,8 +958,19 @@ session presented in Figs.~\ref{fig:oommfgdbsession1} and
 %       hyphens in the html.)
 \newcommand{\dblhyp}{\texttt{-}\texttt{-}}
 
+% Note: Instead of \multirow, one can embed a separate table, e.g.,
+%
+%  \begin{tabular}{@{}l@{}}
+%    settings set target.env-vars \\
+%    ~~~FOO=bar
+%  \end{tabular} & env FOO=bar & set envr.\ variable FOO to ``bar'' \\
+%
+% AFACIT this renders the same in the PDF output, almost but not
+% the same in LaTeXML (the embedded table gets centered rather
+% than flush left), and broken differently in LaTeX2HTML.
+
 \begin{codelisting}{f}{fig:oommflldbcheat}{\app{lldb} Debugger
-    Cheatsheet\HTMLoutput{\phantom{\rule{1pt}{1.5\baselineskip}}}}{sec:debug:lldbintro}{ref}
+    Cheatsheet\HTMLoutput{\phantom{\rule{1pt}{1.5\baselineskip}}}}{PTlldbintro}{hyperlink}
   \begin{center}
     \begin{tabular}{|l|l|l|}\hline
   \multicolumn{3}{|l|}{\rule[-1ex]{0pt}{3ex}\textbf{Shell
@@ -875,7 +991,7 @@ session presented in Figs.~\ref{fig:oommfgdbsession1} and
      & \multirow{2}{*}{set envr.\ variable FOO to ``bar''} \\
   ~~~FOO=bar && \\
   % AFAICT, LaTeX2HTML either draws line across every row
-  % or nont at all, depending on whether or not any \hline
+  % or not at all, depending on whether or not any \hline
   % command appears in the tabular. This provides less than
   % ideal behavior in the non-multirowed column. OTOH, LaTeXML
   % appears to handle this OK.
@@ -929,7 +1045,7 @@ session presented in Figs.~\ref{fig:oommfgdbsession1} and
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \begin{codelisting}{f}{fig:oommflldbsession1}{Sample \app{lldb} session,
-    part 1: Locating the error}{sec:debug:lldbintro}{ref}
+    part 1: Locating the error}{PTlldbintro}{hyperlink}
 \NONHTMLoutput{\small}
 \begin{alltt}
 % \shellcmd{cd app/oxs}
@@ -980,7 +1096,7 @@ Process 36662 exited with status = 9 (0x00000009)
 
 \begin{codelisting}{f}{fig:oommflldbsession2}{Sample \app{lldb} session,
    part 2: Bug details (lldb output edited for
-   space)}{sec:debug:lldbintro}{ref}
+   space)}{PTlldbintro}{hyperlink}
 \NONHTMLoutput{\small}
 \begin{alltt}
 (lldb) \pgmcmd{breakpoint set --file uniaxialanisotropy.cc --line 239}
@@ -1072,12 +1188,10 @@ Visual Studio 2022; specifics may differ somewhat for other releases.
   executable file.
 \item The call stack should automatically appear when you start
   debugging. If not, you can manually call it up through the menu option
-  \cd{Debug|Windows|Call Stack}. A curious feature of Visual Studio
-  is that the call stack window disappears when execution exits. This
-  happens even when the exit is caused by an abnormal event, for example
-  via an assertion failure. In default \OOMMF\ builds many types
-  of fatal errors are routed through the
-  \cd{Oc\_AsyncError::CatchSignal(int)} routine in
+  \cd{Debug|Windows|Call Stack}. The call stack window disappears when
+  execution exits, even when the exit is caused by an abnormal event like
+  an assertion failure. In default \OOMMF\ builds many types of fatal
+  errors are routed through \cd{Oc\_AsyncError::CatchSignal(int)} in
   \fn{pkg/oc/ocexcept.cc}. If you set a breakpoint in this function then
   the debugger will stop if it hits this function, but will not exit the
   debugger, so you can still examine the call stack. Do this before you
@@ -1102,6 +1216,6 @@ Visual Studio 2022; specifics may differ somewhat for other releases.
 \end{enumerate}
 % NB: Make certain that the fourth argument to \includeimage
 % does not include any newlines or extraneous whitespace.
-\ofig{\includeimage{\sswidth}{!}{vsdbg-assert}{\app{Visual~Studio~Debugger}~screenshot}}{\app{Visual
+\ofig{\includeimage{\sswidth}{!}{vsdbg-assert}{Visual~Studio~Debugger~screenshot}}{\app{Visual
     Studio Debugger} screenshot displaying call stack, source code, and
   local variables from a debugging session.}{fig:vsdbgassert}

@@ -7,6 +7,7 @@
 #include "oc.h"
 #include "nb.h"
 #include "vf.h"
+#include "messagelocker.h"
 #include "mmsolve.h"	/* Mmsolve_Init, Mmsolve_SafeInit */
 /* End includes */
 
@@ -86,40 +87,14 @@ void Mmsolve_MpiWakeUp(MMS_MPI_ROUTER func)
 
 int Tcl_AppInit(Tcl_Interp *interp)
 {
-    Oc_AutoBuf ab;
-    Tcl_DString buf;
-
     Oc_SetDefaultTkFlag(0);
-    if (Oc_Init(interp) == TCL_ERROR) {
-       return TCL_ERROR;
-    }
-    Tcl_StaticPackage(interp, ab("Oc"), Oc_Init, NULL);
+    if(Oc_Init(interp) == TCL_ERROR) { return TCL_ERROR; }
+    Tcl_StaticPackage(interp, "Oc", Oc_Init, NULL);
 
-    if (Nb_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("error")));
-        Tcl_DStringFree(&buf);
-    }
-    Tcl_StaticPackage(interp, ab("Nb"), Nb_Init, NULL);
-    if (Vf_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("error")));
-        Tcl_DStringFree(&buf);
-    }
-    Tcl_StaticPackage(interp, ab("Vf"), Vf_Init, NULL);
-    if (Mmsolve_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("panic")));
-        Tcl_DStringFree(&buf);
-        Tcl_Exit(1);
-    }
-    Tcl_StaticPackage(interp, ab("Mms"), Mmsolve_Init, NULL);
+    Oc_Utils::StaticPkgInit(interp,Nb_Init,"Nb");
+    Oc_Utils::StaticPkgInit(interp,Vf_Init,"Vf");
+    Oc_Utils::StaticPkgInit(interp,Mmsolve_Init,"Mms");
+
 #ifdef USE_MPI
     Mmsolve_MpiSleep(); // Put all but root process to sleep
 #endif // USE_MPI
@@ -127,7 +102,7 @@ int Tcl_AppInit(Tcl_Interp *interp)
     // Any mmsolve-based applications may assume that the
     // current working directory is the OOMMF root directory.
     // Make it so.
-    Tcl_Chdir(Nb_GetOOMMFRootDir(ab));
+    Tcl_Chdir(Nb_GetOOMMFRootDir().c_str());
 
     return TCL_OK;
 }

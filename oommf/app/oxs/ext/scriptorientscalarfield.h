@@ -18,15 +18,13 @@
 #include "util.h"
 #include "scalarfield.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_ScriptOrientScalarField:public Oxs_ScalarField {
 private:
   Oxs_ThreeVector basept;
   Oxs_ThreeVector scale;
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
   Oxs_OwnedPointer<Oxs_ScalarField> field;
 public:

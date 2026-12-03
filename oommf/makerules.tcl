@@ -12,8 +12,8 @@ if {[llength [info commands MakeRule]] == 0} {
 ########################################################################
 
 MakeRule Define {
-    -targets            all
-    -script		{Recursive all}
+    -targets        all
+    -dependencies   [RecursiveDeps all]
 }
 
 # Be sure a 'make distclean' is done in ext before 'make upgrade'
@@ -55,9 +55,8 @@ set toDelete {
 
 MakeRule Define [format {
     -targets		upgrade
-    -dependencies	{%s}
+    -dependencies       {%s %s}
     -script		{
-			 Recursive upgrade
 			 DeleteFiles [file join ext net threads host.tcl]
 			 DeleteFiles [file join ext net threads account.tcl]
 			 catch {file delete [file join ext net threads]}
@@ -73,8 +72,6 @@ MakeRule Define [format {
 			 unset d l f
 			 DeleteFiles [file join config colors.def]
 			}
-} $dep $toDelete]
+} $dep [RecursiveDeps upgrade] $toDelete]
 
 unset dep toDelete
-
-

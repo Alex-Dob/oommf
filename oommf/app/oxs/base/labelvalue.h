@@ -15,8 +15,6 @@
 
 #include "ext.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_LabelValue:public Oxs_Ext {
@@ -39,19 +37,19 @@ public:
   virtual ~Oxs_LabelValue() {}
 
   // Read access
-  void GetLabels(vector<String>& labels) const;
+  void GetLabels(std::vector<std::string>& labels) const;
 
-  OC_BOOL HasLabel(const String& label) const;  // Returns 1 if label is
+  OC_BOOL HasLabel(const std::string& label) const;  // Returns 1 if label is
   /// a valid key into init_strings, 0 otherwise.
 
-  String GetValue(const String& label) const; // Throws an exception if
+  std::string GetValue(const std::string& label) const; // Throws an exception if
   /// "label" is not a key in init_strings.
 
   // Write access
-  void SetLabel(const String& label,const String& value);
+  void SetLabel(const std::string& label,const std::string& value);
   /// Unconditionally sets/adds the pair label,value to init_strings.
 
-  OC_BOOL InitializeLabel(const String& label,const String& value);
+  OC_BOOL InitializeLabel(const std::string& label,const std::string& value);
   /// If 'label' is not in init_strings, then adds it with associated
   /// value 'value', and returns 1.  If 'label' is already in
   /// init_strings, then the value is unchanged and 0 is returned.

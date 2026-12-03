@@ -1,15 +1,17 @@
 # FILE: cpuguess-wintel.tcl
 #
-# Three Tcl procs for use on 32-bit Windows x86 systems:
+# Tcl procs for use on Windows systems:
 #    GuessCpu
 # to guess the CPU model,
 #    GuessClVersion, GetClBannerVersion
-# to guess the version of Microsoft Visual C++ being used,
-#    GetClFlags
-# which returns a list of processor-specific optimization flags that
-# can be passed to cl,
-#    GetBcc32BannerVersion
-# to get the banner version information for bcc32.
+# to guess the version of Microsoft Visual C++ being used.
+# The routines
+#    GetClGeneralOptFlags
+#    GetClValueSafeOptFlags
+#    GetClCpuOptFlags
+# return lists of geenral and processor-specific optimization flags for
+# the Microsoft VisualC++ compilercl.
+#
 #   Additionally, this script sources x86-support.tcl, which defines
 # these five Tcl procs:
 #    GuessCpuArch_VendorFamilyModel
@@ -91,30 +93,20 @@ proc GuessCpu {} {
 
 # Routine to guess the cl version
 proc GuessClVersion { cl } {
-    set guess {}
-    if {[catch {exec $cl} usage_str]} {
-       # Run failure; return blank string
-       return {}
-    }
-    if {[regexp -- {Version ([0-9]+)[.][0-9]+[.][0-9]+} \
-             $usage_str dummy version]} {
-        set guess [expr {$version - 6}]
-    }
-    return [split $guess "."]
-}
-proc GuessClVersion { cl } {
-    set guess {}
-    catch {exec $cl} usage_str
-    if {[regexp -- {Version ([0-9]+)[.][0-9]+[.][0-9]+} \
-             $usage_str dummy version]} {
-       if {$version<19} {
-          set guess [expr {$version - 6}]
-       } else {
-          set guess [expr {$version - 5}]
-       }
-       # NB: There is no version 13
-    }
-    return [split $guess "."]
+   set guess {}
+   catch {exec $cl} usage_str
+   # Note: exec $cl fails because no files. AFAICT the
+   # Visual C++ compiler does not have a version option.
+   if {[regexp -- {Version ([0-9]+)[.][0-9]+[.][0-9]+} \
+           $usage_str dummy version]} {
+      if {$version<19} {
+         set guess [expr {$version - 6}]
+      } else {
+         set guess [expr {$version - 5}]
+      }
+      # NB: There is no version 13
+   }
+   return [split $guess "."]
 }
 proc GetClBannerVersion { cl } {
    set banner {}
@@ -122,13 +114,6 @@ proc GetClBannerVersion { cl } {
    regexp -- "\[^\n]*Version \[0-9.]+ \[^\n]*" $usage_str banner
    return $banner
 }
-proc GetBcc32BannerVersion { bcc32 } {
-   set banner {}
-   catch {exec $bcc32 -h} msg
-   regexp -- "(Borland C\\+\\+ \[0-9.]+ \[^\n]*) Copyright " $msg dummy banner
-   return $banner
-}
-
 # Optimization flags in play for the following two procs
 # (GetClGeneralOptFlags and GetClCpuOptFlags):
 #                  Disable optimizations: /Od
@@ -243,4 +228,58 @@ proc GetClCpuOptFlags { cl_version cpu_arch platform } {
    }
 
    return $opts
+}
+
+########################################################################
+# Support procs for Intel C++ compiler (icx) on Windows
+proc GuessIcxVersion { icx } {
+   set guess {}
+   if {[catch {exec $icx --version} usage_str]} {
+      # Run failure; return blank string
+      return {}
+   }
+   if {[regexp -- {Version ([0-9]+)[.][0-9]+[.][0-9]+} \
+           $usage_str dummy version]} {
+      set guess version  ;# Tweak if necessary
+   }
+   return [split $guess "."]
+}
+proc GetIcxBannerVersion { icx } {
+   set banner {}
+   catch {exec $icx --version} usage_str
+   regexp -- "\[^\n]*Version \[0-9.]+ \[^\n]*" $usage_str banner
+   return $banner
+}
+
+# Routines that report optimization flags for icx.
+proc GetIcxGeneralOptFlags { icx_version optlevel } {
+   set opts [list]
+   # Set C++ standards level using, e.g., /Qstd:c++17.
+   if {$optlevel == 0} {
+      lappend opts /Od
+   } elseif {$optlevel<3} {
+      lappend opts /O$optlevel
+   } else {
+      lappend opts /fast
+   }
+   return $opts
+}
+proc GetIcxValueSafeOptFlags { icx_version optlevel } {
+   set opts [list]
+   # For reference, the C++ standards level is set using
+   # e.g. /Qstd:c++17.
+   if {$optlevel == 0} {
+      lappend opts /Od
+   } elseif {$optlevel<3} {
+      lappend opts /O$optlevel
+   } else {
+      lappend opts /O3 /Qipo
+   }
+   lappend opts /fp:precise
+   return $opts
+}
+proc GetIcxCpuOptFlags { icx_version cpu_arch } {
+   # CPU model architecture specific options.
+   set cpuopts {}
+   return $cpuopts
 }

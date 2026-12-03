@@ -17,10 +17,9 @@
 #endif
 
 #include <cassert>
+#include <ostream>
 
 #include "oc.h"
-
-OC_USE_STD_NAMESPACE;  // For std::fabs()
 
 /* End includes */
 
@@ -132,7 +131,9 @@ public:
   OC_REAL8m MagSq() const {
     return FMA_Block(x,x,FMA_Block(y,y,z*z));
   }
-  OC_REAL8m TaxicabNorm() const { return fabs(x)+fabs(y)+fabs(z); }  // aka L1-norm
+  OC_REAL8m TaxicabNorm() const { // aka L1-norm
+    return std::fabs(x)+std::fabs(y)+std::fabs(z);
+  }
   void SetMag(OC_REAL8m mag);  // Adjusts size to "mag"
   void Random(OC_REAL8m mag);  // Makes a random vector of size "mag"
   void PerturbDirection(OC_REAL8m eps); // Perturb the direction of
@@ -208,6 +209,11 @@ operator*(const Oxs_ThreeVector& lhs,const Oxs_ThreeVector& rhs)
 { return Oxs_ThreeVector::FMA_Block(lhs.x,rhs.x,
          Oxs_ThreeVector::FMA_Block(lhs.y,rhs.y,lhs.z*rhs.z)); }
 #endif
+
+// std::stream output
+inline std::ostream& operator<<( std::ostream &o, Oxs_ThreeVector const &vec ) {
+  return o << '(' << vec.x << ',' << vec.y << ',' << vec.z << ')';
+}
 
 ////////////////////////////////////////////////////////////////////////
 // "Pair" routines, that process two vectors at a time.  If SSE is

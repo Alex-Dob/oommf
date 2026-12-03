@@ -21,13 +21,11 @@
 #include "util.h"
 #include "vectorfield.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_TransformZeeman:public Oxs_ChunkEnergy {
 private:
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
 
   OC_REAL8m hmult;
@@ -41,18 +39,26 @@ private:
   enum TransformType { identity, diagonal, symmetric, general };
   TransformType transform_type;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   Oxs_OwnedPointer<Oxs_VectorField> fixedfield_init;
   mutable Oxs_MeshValue<ThreeVector> fixedfield;
-  /// fixedfield is a cached value filled by
-  /// fixedfield_init when a change in mesh is
-  /// detected.
-  mutable OC_REAL8m max_fixedfield; // Cached value, maximum
-  // magnitude across fixedfield.
+  mutable OC_REAL8m max_fixedfield;
+  mutable ThreeVector ave_fixedfield;
+  /// fixedfield is a cached value filled by fixedfield_init when a
+  /// change in mesh is detected. max_fixedfield is maximum magnitude
+  /// across fixedfield, and ave_fixedfield is the average across
+  /// fixedfield.
 
   // Transform implementation; the D* entries are derivatives.
   mutable ThreeVector tfrm_row1,tfrm_row2,tfrm_row3;
   mutable ThreeVector Dtfrm_row1,Dtfrm_row2,Dtfrm_row3;
+
+  // Supplied outputs, in addition to those provided by Oxs_Energy.
+  Oxs_ScalarOutput<Oxs_TransformZeeman> Bapp_output;
+  Oxs_ScalarOutput<Oxs_TransformZeeman> Bappx_output;
+  Oxs_ScalarOutput<Oxs_TransformZeeman> Bappy_output;
+  Oxs_ScalarOutput<Oxs_TransformZeeman> Bappz_output;
+  void Fill__Bapp_output(const Oxs_SimState& state);
 
 protected:
   virtual void GetEnergy(const Oxs_SimState& state,

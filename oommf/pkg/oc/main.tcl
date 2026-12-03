@@ -324,8 +324,11 @@ Oc_Class Oc_Main {
     }
 
     private common version
-    proc SetVersion {v} {
+    proc SetVersion {{v 0}} {
         set version $v
+	if {[llength [info level 0]] < 3} {
+	    set version [Oc_Config OommfVersion]
+	}
         $class SetInstanceName
         return $version
     }

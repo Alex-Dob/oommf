@@ -47,7 +47,7 @@ discuss both types of commands here, beginning with some of the standard
 \item[format, subst] Construct strings with variable substitutions.
 \end{description}
 Refer to the
-\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/man}
+\htmladdnormallinkfoot{\Tcl\ documentation}{https://www.tcl-lang.org/doc}
 for full details.
 
 Notice that all the \Tcl\ command names are lowercase.  In contrast,
@@ -115,22 +115,21 @@ commands added by \app{pimake} have mixed-case names. The most common
   \item[DepPath] List of directories containing files on which
     the specified \Cplusplus\ source file depends.
   \end{description}
-\item[Recursive] Given a target, loads the \fn{makerules.tcl} file in
-  each child directory of the current directory and executes the rule
-  found there for the target. Primarily used with the default targets
+\item[RecursiveDeps] Given a target, creates a dependency to a target
+  by the same name in each child directory of the current directory
+  containing a \fn{makerules.tcl} file. Should only be used with the default targets
   \cd{all}, \cd{configure}, \cd{clean}, \cd{mostlyclean}, \cd{objclean},
   \cd{maintainer-clean}, \cd{distclean}, and \cd{upgrade}. The default
-  targets have an implicit rule to do nothing except recurse the action
-  into the new child directories. If a \fn{makerules.tcl} file found in
-  this manner has an explicit rule defined for the given target, then
-  that rule is invoked instead of the implicit rule, and, unless the
-  explicit rule makes a \cd{Recursive} call itself, the recursion on
+  targets have implicit dependencies that recurse the dependency downward
+  to the next child directories. If a \fn{makerules.tcl} file found in
+  this manner has an explicit dependency the given target, then
+  that dependency is invoked instead of the implicit one and the recursion on
   that directory branch will stop. As an example, the \fn{makerules.tcl}
   file in the \OOMMF\ root directory has the rule
 \begin{verbatim}
   MakeRule Define {
-    -targets   all
-    -script    {Recursive all}
+    -targets        all
+    -dependencies   [RecursiveDeps all]
   }
 \end{verbatim}
   All of \fn{makerules.tcl} files one level below \fn{oommf/pkg} and
@@ -159,12 +158,12 @@ commands added by \app{pimake} have mixed-case names. The most common
   installation of
   \htmladdnormallinkfoot{\LaTeX}{https://www.latex-project.org} and
   either \htmladdnormallinkfoot{\latextohtml}{https://www.latex2html.org}
-  or \htmladdnormallinkfoot{\LaTeXML}{http://dlmf.nist.gov/LaTeXML/}, so
+  or \htmladdnormallinkfoot{\LaTeXML}{https://dlmf.nist.gov/LaTeXML/}, so
   don't run the \cd{maintainer-clean} target unless you are prepared to
   rebuild the \OOMMF\ documentation!
 \end{description}
 The \Tcl\ source defining the \cd{MakeRule}, \cd{Platform},
-\cd{CSourceFile}, and \cd{Recursive} commands can be found in the
+\cd{CSourceFile}, and \cd{RecursiveDeps} commands can be found in the
 \cd{oommf/app/pimake/} directory. Example use of these commands can be
 found in the \htmlonlyref{following section}{sec:makerule}.
 

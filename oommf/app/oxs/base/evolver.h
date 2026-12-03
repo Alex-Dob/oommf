@@ -10,12 +10,10 @@
 #include <string>
 #include <vector>
 
-#include "simstate.h"
+#include "atlas.h"
 #include "ext.h"
 #include "key.h"
-#include "atlas.h"
-
-OC_USE_STRING;
+#include "simstate.h"
 
 /* End includes */
 
@@ -25,9 +23,10 @@ class Oxs_Evolver : public Oxs_Ext {
 private:
   Oxs_OwnedPointer<Oxs_Atlas> atlas;
   Oxs_ConstKey<Oxs_Atlas> atlas_key;
-  vector<OC_INDEX> fixed_region_ids;
-  OC_UINT4m mesh_id;
-  vector<OC_INDEX> fixed_spin_list; // Holds a list of
+  std::vector<OC_INDEX> fixed_region_ids;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  ID_TYPE mesh_id;
+  std::vector<OC_INDEX> fixed_spin_list; // Holds a list of
   // indices to spins that should be held constant.  The indexing
   // is that specified by mesh referenced by mesh_id.  This
   // list is sorted into increasing order by index.
@@ -44,7 +43,7 @@ protected:
   Oxs_Evolver(const char* name,
              Oxs_Director* newdtr,
 	     const char* argstr);   // MIF block argument string
-  void InitFixedRegions(const vector<String> &names);
+  void InitFixedRegions(const std::vector<std::string> &names);
   void UpdateFixedSpinList(const Oxs_Mesh* mesh); // If mesh->Id()
   /// == mesh_id, then immediately returns without changing
   /// fixed_spin_list.
@@ -64,7 +63,7 @@ protected:
   OC_INDEX GetFixedSpin(OC_INDEX index) const {
     return fixed_spin_list[index];
   }
-  const vector<OC_INDEX>* GetFixedSpinList() const {
+  const std::vector<OC_INDEX>* GetFixedSpinList() const {
     // Use this routine with care.
     return &fixed_spin_list;
   }

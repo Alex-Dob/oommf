@@ -17,6 +17,7 @@
 #ifndef _OC_IMPORTS
 #define _OC_IMPORTS
 
+#include <algorithm>
 #include <cfloat>
 #include <chrono>  // Used for clock-based RNG initialization
 #include <cmath>
@@ -24,6 +25,8 @@
 #include <limits>
 #include <mutex>     // std::mutex, std::lock
 #include <random>    // Needed for C++11 RNG library
+#include <vector>
+
 #include "ocport.h"
 
 /*
@@ -98,6 +101,17 @@ extern "C" {
  * a new type for their return type to bridge the difference.
  */
 typedef Tcl_WideInt Oc_SeekPos;
+
+/*
+ * Several routines expanded the range of their arguments in Tcl 9.
+ * The requires re-declaring variable of type 'int' to type 'Tcl_Size'
+ * (which is ptrdiff_t in Tcl 9).  For flexible interoperability with
+ * both Tcl 8 and Tcl 9 headers, provide a Tcl_Size definition when
+ * the header did not.
+ */
+#ifndef TCL_SIZE_MAX
+typedef int Tcl_Size;
+#endif
 
 #if OC_USE_TK
 # include <tk.h>
@@ -333,7 +347,7 @@ private:
 public:
   // Note: Not thread safe!
   Oc_RandomClib() : engine(rd()) { engine.seed(RandSeed()); }
-  Oc_RandomClib(unsigned int seed) : engine(rd()) { engine.seed(RandSeed()); }
+  Oc_RandomClib(unsigned int seed) : engine(rd()) { engine.seed(seed); }
   void Seed(unsigned int seed) { distribution.reset(); engine.seed(seed); }
   void Seed() { Seed(RandSeed()); }
   RVTYPE operator()() { return distribution(engine); }
@@ -370,6 +384,7 @@ double Oc_Erf(double x);
 // double version of the routine is called.  Note that the alternative
 // of explicitly calling for example std::sin(x) requires an extension
 // to the std namespace for x other than float, double, or long double.
+using std::abs;
 using std::atan;
 using std::atan2;
 using std::ceil;
@@ -417,45 +432,65 @@ template<typename T>
 T Oc_Atan2(T y,T x) {
   if(y!=0 || x!=0) return atan2(y,x);
   if(signbit(x)) { // x == -0.0
-    return atan2(y,-1.0);
+    return static_cast<T>(atan2(y,-1.0));
   }
   return y;  // x == +0.0
 }
 
-// Three parameter hypot which guards against overflow and underflow.
-// TODO: Compare this code to James L. Blue, "A Portable Fortran Program
-// to Find the Euclidean Norm of a Vector," ACM Transactions on
-// Mathematical Software, 4, 15-23 (1978).
+
+// Versions of hypot that guard against overflow and underflow.
+// Cf: James L. Blue, "A Portable Fortran Program to Find the Euclidean
+//     Norm of a Vector," ACM Transactions on Mathematical Software, 4,
+//     15-23 (1978).
 template <typename T>
 T Oc_Hypot(T x,T y,T z) {
-  x=fabs(x); y=fabs(y); z=fabs(z);
-  if(y<x) {
-    T t = y; y = x; x = t;
+  x=abs(x); y=abs(y) ; z=abs(z);
+  T vmax = (x<y ? (y<z ? z : y) : (x<z ? z : x));
+  if(vmax == 0.0) return 0.0;
+  x /= vmax;
+  y /= vmax;
+  z /= vmax;
+  return vmax * sqrt(x*x + y*y + z*z);
+}
+
+template <typename T>
+T Oc_Hypot(std::vector<T> v) {
+  T vmin = std::numeric_limits<T>::max();
+  T vmax = 0.0;
+  for(auto elt : v) {
+    elt = abs(elt);
+    vmax = std::max(vmax, elt);
+    vmin = std::min(vmin, (elt == 0.0 ? std::numeric_limits<T>::max() : elt));
+    // vmin is smallest non-zero value
   }
-  if(z<y) {
-    T t = z; z = y; y = t;
-  }
-  if(y<x) {
-    T t = y; y = x; x = t;
-  }
-  if(z>sqrt(std::numeric_limits<T>::max()/3.)) { // z too big to square
-    x /= z;
-    y /= z;
-    return z*sqrt(x*x+y*y+1);
-  }
-  if(x<sqrt(std::numeric_limits<T>::min())) { // x too small to square
-    if(z<x*sqrt(std::numeric_limits<T>::max())) {
-      y /= x;
-      z /= x;
-      return x*sqrt(1.0+y*y+z*z);
+  if(vmax == 0.0) return 0.0;
+
+  T sumsq = 0.0;
+
+  // Before C++26, std::sqrt is not constexpr. So evaluate SQRTMIN and
+  // SQRTMAX once during initialization as const for now.
+  static const T SAFEMAX = std::sqrt(std::numeric_limits<T>::max());
+  static const T SAFEMIN = std::sqrt(std::numeric_limits<T>::min());
+  // Note: std::numeric_limits<T>::min() is the minimum positive
+  // *normalized* value. If |x|>=SAFEMIN then x*x shouldn't suffer
+  // precision loss.
+
+  // Over/underflow protection
+  if(vmax > SAFEMAX/v.size() || vmin<SAFEMIN) {
+    for(auto elt : v) {
+      elt /= vmax;
+      sumsq += elt*elt;
     }
-    if(z<y*sqrt(std::numeric_limits<T>::max())) {
-      x /= y;
-      z /= y;
-      return y*sqrt(x*x+1.0+z*z);
-    }
+    return vmax * sqrt(sumsq);
   }
-  return sqrt(x*x+y*y+z*z);
+
+  // Otherwise, there should be no over/underflow issues. In this case
+  // skipping the normalization step should provide slightly more
+  // accurate results
+  for(auto elt : v) {
+    sumsq += elt*elt;
+  }
+  return sqrt(sumsq);
 }
 
 #ifdef __cplusplus

@@ -12,68 +12,13 @@
 # Note: This code has been "borrowed" into the mifconvert
 #   application.  Bugs and improvements should be echoed
 #   there.
+#
+# The 'file normalize' subcommand was introduced in Tcl 8.4. An earlier
+# OOMMF implementation of this functionality used cd + pwd, but cd is
+# dangerous in a multi-threaded environment because cd in one thread
+# changes the current working directory for the entire process.
 proc Oc_DirectPathname { pathname } {
-    global Oc_DirectPathnameCache
-    set canCdTo [file dirname $pathname]
-    set rest [file tail $pathname]
-    switch -exact -- $rest {
-        .	-
-        .. {
-            set canCdTo [file join $canCdTo $rest]
-            set rest ""
-        }
-    }
-    if {[string match absolute [file pathtype $canCdTo]]} {
-        set index $canCdTo
-    } else {
-        set index [file join [pwd] $canCdTo]
-    }
-    if {[info exists Oc_DirectPathnameCache($index)]} {
-        return [file join $Oc_DirectPathnameCache($index) $rest]
-    }
-    if {[catch {set savedir [pwd]} msg]} {
-        return -code error "Can't determine pathname for\n\t$pathname:\n\t$msg"
-    }
-    # Try to [cd] to where we can [pwd]
-    while {[catch {cd $canCdTo}]} {
-        switch -exact -- [file tail $canCdTo] {
-            "" {
-                # $canCdTo is the root directory, and we can't cd to it.
-                # This means we know the direct pathname, even though we
-                # can't cd to it or any of its ancestors.
-                set Oc_DirectPathnameCache($index) $canCdTo	;# = '/'
-                return [file join $Oc_DirectPathnameCache($index) $rest]
-            }
-            . {
-                # Do nothing.  Leave $rest unchanged
-            }
-            .. {
-                # NOMAC: Assuming '..' means 'parent directory'
-                # Don't want to shift '..' onto $rest.
-                # Make recursive call instead.
-                set Oc_DirectPathnameCache($index) [file dirname \
-                        [Oc_DirectPathname [file dirname $canCdTo]]]
-                return [file join $Oc_DirectPathnameCache($index) $rest]
-            }
-            default {
-                ;# Shift one path component from $canCdTo to $rest
-                set rest [file join [file tail $canCdTo] $rest]
-            }
-        }
-        set canCdTo [file dirname $canCdTo]
-        set index [file dirname $index]
-    }
-    # We've successfully changed the working directory to $canCdTo
-    # Try to use [pwd] to get the direct pathname of the working directory
-    catch {set Oc_DirectPathnameCache($index) [pwd]}
-    # Shouldn't be a problem with a [cd] back to the original working directory
-    cd $savedir
-    if {![info exists Oc_DirectPathnameCache($index)]} {
-        # Strange case where we could [cd] into $canCdTo, but [pwd] failed.
-        # Try a recursive call to resolve matters.
-        set Oc_DirectPathnameCache($index) [Oc_DirectPathname $canCdTo]
-    }
-    return [file join $Oc_DirectPathnameCache($index) $rest]
+   return [file normalize $pathname]
 }
 
 # Routine to completely resolve file links
@@ -149,6 +94,97 @@ proc Oc_FindSubdirectories { startdir {maxdepth 16}} {
       }
    }
    return $dirlist
+}
+
+
+# Return a list of files matching the glob pattern fileglob in startdir
+# or a subdirectory of startdir, to a depth of maxdepth.
+proc Oc_FindFiles { startdir fileglob {maxdepth 16} } {
+   set files [list]
+   foreach d [Oc_FindSubdirectories $startdir $maxdepth] {
+      lappend files {*}[glob -nocomplain -types f -directory $d -- $fileglob]
+   }
+   return $files
+}
+
+# Searches PATH for given the first instance of the specified executable
+# file. If found, returns the absolute path to that file. Otherwise
+# returns an error.
+proc Oc_FindExecutable { file } {
+   global tcl_platform env
+   if {[string compare $tcl_platform(platform) "windows"] == 0} {
+      set path .
+      if {[info exists env(PATH)]} {
+         lappend path {*}[split $env(PATH) ";"]
+      }
+   } else {
+      if {![info exists env(PATH)]} {
+         error "Path not set"
+      }
+      set path [split $env(PATH) ":"]
+   }
+   foreach dir $path {
+      set test [file join $dir $file]
+      if {[file executable $test]} {
+         return [Oc_DirectPathname $test]
+      }
+   }
+   error "No executable named \"$file\" found on path"
+}
+
+proc Oc_AccountName {} {
+   global env tcl_platform
+   set name {}
+   if {[info exists env(OOMMF_ACCOUNT_NAME)]
+       && [string length $env(OOMMF_ACCOUNT_NAME)]} {
+      set name $env(OOMMF_ACCOUNT_NAME)
+   } elseif {[info exists tcl_platform(user)]
+             && [string length $tcl_platform(user)]} {
+      set name $tcl_platform(user)
+   } else {
+      switch -- $tcl_platform(platform) {
+         unix {
+            if {[info exists env(USER)]
+                && [string length $env(USER)]} {
+               set name $env(USER)
+            } elseif {[info exists env(LOGNAME)]
+                      && [string length $env(LOGNAME)]} {
+               set name $env(LOGNAME)
+            } elseif {![catch {exec whoami} check]
+                      && [string length $check]} {
+               set name $check
+            } elseif {![catch {exec id -u -n} check]
+                      && [string length $check]} {
+               # whoami is deprecated by posix id command
+               set name $check
+            } elseif {![catch {exec id} check]
+                      && [string length $check]} {
+               # Solaris has a non-posix id command that
+               # doesn't support the -u and -n switches.
+               if {[regexp {uid=[0-9]+\(([^\)]+)\)} $check dummy check2]
+                   && [string length $check2]} {
+                  set name $check2
+               }
+            }
+         }
+         windows {
+            # Check environment
+            if {[info exists env(USERNAME)]
+                && [string length $env(USERNAME)]} {
+               set name $env(USERNAME)
+            }
+            if {![catch {file tail [Nb_GetUserName]} check]} {
+               set name $check
+            }
+            # Find some reliable entry in the registry?
+         }
+      }
+   }
+   if {[string match {} $name]} {
+      # Ultimate fallback
+      set name oommf
+   }
+   return $name
 }
 
 proc Oc_MakeHeaderWrappers {outdir} {
@@ -510,7 +546,7 @@ proc Oc_MakePortHeader {varinfo outfile} {
 #ifndef _OC_PORT
 #define _OC_PORT
 
-#define OOMMF_API_INDEX [$config OommfApiIndex]
+#define OOMMF_API_INDEX [Oc_Config OommfApiIndex]
 
 #include <cstdio>
 #include <cstdlib>
@@ -560,7 +596,7 @@ proc Oc_MakePortHeader {varinfo outfile} {
 /* Windows header file.  NB: This defines a lot of stuff we      */
 /* don't need or really want, like macros min(x,y) and max(x,y). */
 #ifndef NOMINMAX
-# define NOMINMAX
+# define NOMINMAX  // Protect std::max, etc.
 #endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -639,23 +675,6 @@ proc Oc_MakePortHeader {varinfo outfile} {
 #define CONFIG_TK_MINOR_VERSION [$config GetValue TK_MINOR_VERSION]
 #define CONFIG_TK_RELEASE_SERIAL $tkrs
 #define CONFIG_TK_RELEASE_LEVEL $tkrl\n\n"
-
-    # Does compiler support the 'using namespace std' directive?
-    if {[catch {
-	$config GetValue program_compiler_c++_property_no_std_namespace
-    } _] || !$_} {
-	append porth \
-    "#define OC_USE_STD_NAMESPACE using namespace std\n" \
-    "#define OC_USE_EXCEPTION typedef std::exception EXCEPTION\n" \
-    "#define OC_USE_BAD_ALLOC typedef std::bad_alloc BAD_ALLOC\n" \
-    "#define OC_USE_STRING typedef std::string String\n"
-    } else {
-	append porth \
-    "#define OC_USE_STD_NAMESPACE\n" \
-    "#define OC_USE_EXCEPTION typedef exception EXCEPTION\n" \
-    "#define OC_USE_BAD_ALLOC typedef bad_alloc BAD_ALLOC\n" \
-    "#define OC_USE_STRING typedef string String\n"
-    }
 
     # Does compiler have strict atan2 function?
     if {![catch {
@@ -761,7 +780,7 @@ inline int Oc_GetPid() { return getpid(); }\n"
     # STLport-4.6.2 has some bug involving vector<> and class
     # member function returns with reference parameters.  This
     # bug is exercised in the
-    #    void Oxs_Ext::GetGroupedUIntListInitValue(const String&,
+    #    void Oxs_Ext::GetGroupedUIntListInitValue(const std::string&,
     #                                              vector<OC_UINT4m>&)
     # function in oommf/app/oxs/base/ext.cc.  Define a macro to
     # support workaround hacks.
@@ -1501,15 +1520,15 @@ typedef  unsigned char      OC_UCHAR;
 #define OC_FMA_TYPE 0
 }] }
 
-
    # Byte order.  For now just use 4-byte wide ordering
    foreach vartype { int long short float double } {
        if { $varsize($vartype) == 4 } {
-           append porth "\n#define OC_BYTEORDER $varorder($vartype)\n"
-           break
+          append porth "\n/* Machine byte order (endianness)           */"
+          append porth "\n/* 4321 is little endian, 1234 is big endian */"
+          append porth "\n#define OC_BYTEORDER $varorder($vartype)\n"
+          break
        }
    }
-
 
    # Compile in thread support?
    if {![catch {$config GetValue oommf_threads} _] && $_} {
@@ -2031,62 +2050,65 @@ proc Oc_SafeSkipLock { id cmd wait } {
 
 proc Oc_OpenUniqueFile {args} {
     array set opts {
-	-pfx	""
-	-sfx	""
-	-sep1	""
-	-sep2	""
-	-start	0
+        -pfx    ""
+        -sfx    ""
+        -sep1   ""
+        -sep2   ""
+        -start  0
     }
     array set opts $args
     foreach var {pfx sfx sep1 sep2 start} {
-	set $var $opts(-$var)
+        set $var $opts(-$var)
     }
     if {[file isdirectory $pfx]} {
-	append pfx /
-	set sep1 ""
+        append pfx /
+        set sep1 ""
     }
 
     set fn $pfx$sfx
     set code [catch {open $fn {CREAT EXCL RDWR}} handle]
     if {$code == 0} {
-	return [list $handle $fn 0]
+        return [list $handle $fn 0]
     }
 
-    set N 4	;# number of digits in serial number.  Edit this
-		;# if you need a larger range of unique file names
+    set N 4     ;# number of digits in serial number.  Edit this
+                ;# if you need a larger range of unique file names
     set i [expr {$N+1}]
     set max 1
     while {[incr i -1]} {
-	append max 0
+        append max 0
     }
 
     if {$start >= $max} {
-	set start 0
+        set start 0
     }
     set i $start
     set serial [format -%0${N}d $i]
     set fn $pfx$sep1$serial$sep2$sfx
-    while {[set code [catch {open $fn {CREAT EXCL RDWR}} handle]]} {
-       if {![string match {*file already exists} $handle] \
-	    && ![string match {*file exists} $handle] \
+    set handle "file already exists"
+    while {[file exists $fn] \
+             || [set code [catch {open $fn {CREAT EXCL RDWR}} handle]]} {
+        if {![string match {*file already exists} $handle] \
+            && ![string match {*file exists} $handle] \
             && ![string match {*permission denied} $handle]} {
           # Windows is very prickly on permission wrt accessing
           # files held open by another process.
-	  error $handle $handle
-       }
-	incr i
-	if {$i >= $max} {
-	    set i 0
-	}
-	if {$i == $start} {
-	    set msg "Can't open unique file name matching: $pfx$sep1"
-	    incr max -1
-	    regsub -all 9 $max ? max
-	    append msg $max$sep2$sfx
-	    error $msg $msg
-	}
-	set serial [format -%0${N}d $i]
-	set fn $pfx$sep1$serial$sep2$sfx
+          error $handle $handle
+        }
+        incr i
+        if {$i >= $max} {
+            set i 0
+        }
+        if {$i == $start} {
+            set msg "Can't open unique file name matching: $pfx$sep1"
+            incr max -1
+            regsub -all 9 $max ? max
+            append msg $max$sep2$sfx
+            error $msg $msg
+        }
+        set serial [format -%0${N}d $i]
+        set fn $pfx$sep1$serial$sep2$sfx
+        set handle "file already exists"
     }
     return [list $handle $fn [incr i]]
 }

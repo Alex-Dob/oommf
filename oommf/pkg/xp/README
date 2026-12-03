@@ -62,6 +62,31 @@ Visual C++ compiler you might need
 Note that the remove_opts are removed first, and then the add_opts are
 added.
 
+If you find that problems appear only at some optimization levels or
+architecture selections (e.g., config/platform/local/<platform.tcl>
+setting $config SetValue program_compiler_c++_cpu_arch host), then you
+may be able to use compiler-specific #pragma commands inside source code
+files to narrow down where the floating-point sensitive codes lies. For
+example, the Microsoft Visual Studio and Intel C++ compilers support
+
+#pragma float_control(precise,on)
+...
+#pragma float_control(precise,off)
+
+to control floating-point semantics. These must appear at file scope
+(i.e., outside any function or class definitions), but one can often
+temporarily break functions apart into smaller pieces for testing. The
+GNU gcc family of compilers provide similar functionality with
+
+#pragma GCC optimize ("no-unsafe-math-optimizations")
+...
+#pragma GCC optimize ("unsafe-math-optimizations")
+
+Check the compiler documentations for additional options, for example
+
+#pragma GCC optimze ("O2","no-associative-math")
+
+
 Another difficulty in the Xp_DoubleDouble library is that on some
 architectures intermediate operations are performed at a wider precision
 than the variable type, and at some later point rounded to the narrower

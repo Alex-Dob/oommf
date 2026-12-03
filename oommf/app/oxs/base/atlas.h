@@ -13,8 +13,6 @@
 #include "threevector.h"
 #include "util.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_Atlas:public Oxs_Ext {
@@ -56,14 +54,14 @@ public:
   /// The return value is guaranteed to be in the range
   /// [0,GetRegionCount()-1].
 
-  virtual OC_INDEX GetRegionId(const String& name) const =0;
+  virtual OC_INDEX GetRegionId(const std::string& name) const =0;
   /// Given a region id string (name), returns
   /// the corresponding region id index.  If
   /// "name" is not included in the atlas, then
   /// -1 is returned.  Note: If name == "universe",
   /// then the return value will be 0.
 
-  virtual OC_BOOL GetRegionName(OC_INDEX id,String& name) const =0;
+  virtual OC_BOOL GetRegionName(OC_INDEX id,std::string& name) const =0;
   /// Given an id number, fills in "name" with
   /// the corresponding region id string.  Returns
   /// 1 on success, 0 if id is invalid.  If id is 0,
@@ -74,7 +72,7 @@ public:
   /// Valid RegionId numbers range from 0 to GetRegionCount() - 1,
   /// inclusive, where 0 is the special "universe" region.
 
-  void GetRegionList(vector<String>& regions) const;
+  void GetRegionList(std::vector<std::string>& regions) const;
 
 };
 

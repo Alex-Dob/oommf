@@ -9,7 +9,7 @@ Oc_Class Oc_Config {
     common namesDir
     common cacheDir
 
-    # The Oc_Config instance chosen which represents the platform on which 
+    # The Oc_Config instance chosen which represents the platform on which
     # this program is running
     common runPlatform
     common predefinedEnvVars
@@ -56,15 +56,15 @@ Oc_Class Oc_Config {
                 set msg "Multiple platform names are compatible with your\
                         computer:"
                 foreach c $detected {
-		    append msg \n\t[$c GetValue platform_name]
-		}
-		append msg "\nYou must edit the files in $namesDir .\n"
-		append msg "See the `Advanced Installation' section of the\n"
-		append msg "OOMMF User's Manual for instructions."
-		error $msg $msg
+                    append msg \n\t[$c GetValue platform_name]
+                }
+                append msg "\nYou must edit the files in $namesDir .\n"
+                append msg "See the `Advanced Installation' section of the\n"
+                append msg "OOMMF User's Manual for instructions."
+                error $msg $msg
             }
         }
-	global env
+        global env
         set predefinedEnvVars [concat [array names env OOMMF*] \
                      [array names env TCL*] [array names env TK*] \
                      [array names env OSTYPE] ]
@@ -72,22 +72,22 @@ Oc_Class Oc_Config {
         #       discovery code; See the Oc_IsCygwinPlatform and
         #       Oc_IsCygwin64Platform procs in oommf/pkg/oc/procs.tcl.
 
-        # Default thread options.  These can be changed in the
-        # platform specific files under oommf/config/platforms/local/
-        if {[catch {$runPlatform GetValue oommf_threads}]} {
-           # Default is to follow Tcl value, provided the Tcl version is
-           # 8.3 or later.  (Much of the Tcl library thread support API,
-           # e.g., Tcl_CreateThread, first appears in Tcl 8.3.)
-           global tcl_platform
-           foreach {major minor} [split [info tclversion] .] break
-           if {[info exists tcl_platform(threaded)] \
-                  && $tcl_platform(threaded) \
-                  && ($major>8 || ($major==8 && $minor>2))} {
-              $runPlatform SetValue oommf_threads 1  ;# Do threads
-           } else {
-              $runPlatform SetValue oommf_threads 0  ;# No threads
+        if {[string compare unix $::tcl_platform(platform)]==0} {
+           # Some unix environment variables affecting application
+           # builds and execution:
+           set chklst [list C_INCLUDE_PATH CPLUS_INCLUDE_PATH \
+                          LIBRARY_PATH LD_LIBRARY_PATH]
+           foreach chk $chklst {
+              if {[info exists env($chk)]} {
+                 lappend predefinedEnvVars $chk
+              }
            }
         }
+
+        # Default to do threads iff [tcl::pkgconfig get threaded].
+        # This can be changed in the platform specific files under
+        # oommf/config/platforms/local/
+        $runPlatform SetValue oommf_threads [tcl::pkgconfig get threaded]
 
         # Check to see if we are in the midst of building OOMMF.
         # Default is no.
@@ -113,7 +113,7 @@ Oc_Class Oc_Config {
        # (the TK_LIB config value is referenced by the generic platform
        # template), and dump results later if use_tk is zero.
        $runPlatform RecordTclTkConfiguration
-       $runPlatform FindTclTkIncludes 
+       $runPlatform FindTclTkIncludes
 
        # Once the config/platform file has been read, we can check for
        # cross-compiling and use_tk settings and adjust appropriately.
@@ -195,14 +195,14 @@ Oc_Class Oc_Config {
     }
 
     proc TkVersion {} {
-	set ret [package provide Tk]
-	if {[string length $ret]} {
-	    return $ret
-	}
-	set ret [info tclversion]
-	if {[package vcompare $ret 8] >= 0} {
-	    return $ret
-	}
+       set ret [package provide Tk]
+       if {[string length $ret]} {
+          return $ret
+       }
+       set ret [info tclversion]
+       if {[package vcompare $ret 8] >= 0} {
+          return $ret
+       }
        format "%g" [expr {$ret - 3.4}]  ;# Round slightly
     }
 
@@ -242,7 +242,7 @@ Oc_Class Oc_Config {
     }
 
     method Features {glob} {
-	return [array names values $glob]
+        return [array names values $glob]
     }
 
     method GetValue {feature} {
@@ -250,115 +250,187 @@ Oc_Class Oc_Config {
         if {[info exists values($feature)]} {
             return $values($feature)
         }
-	set msg "Unknown feature '$feature' in configuration '$name'\n\t"
-	global env tcl_platform
-	if {[string match TCL_* $feature]} {
-	    if {[info exists env(OOMMF_TCL_CONFIG)]} {
-		append msg "Something may be wrong with the Tcl configuration\
-			file:\n\t\t$env(OOMMF_TCL_CONFIG)"
-	    } else {
-		if {![string match windows $tcl_platform(platform)]} {
-		    append msg "No Tcl configuration file found\
-			    (tclConfig.sh)\n\tSet the environment variable\
-			    OOMMF_TCL_CONFIG to its absolute location."
-		} else {
-		    append msg "Have you edited [file join $cacheDir \
-			    $name.tcl] ?"
-		}
-	    }
-	} elseif {[string match TK_* $feature]} {
-	    if {[info exists env(OOMMF_TK_CONFIG)]} {
-		append msg "Something may be wrong with the Tk configuration\
-			file:\n\t\t$env(OOMMF_TK_CONFIG)"
-	    } else {
-		if {![string match windows $tcl_platform(platform)]} {
-		    append msg "No Tk configuration file found\
-			    (tkConfig.sh)\n\tSet the environment variable\
-			    OOMMF_TK_CONFIG to its absolute location."
-		} else {
-		    append msg "Have you edited [file join $cacheDir \
-			    $name.tcl] ?"
-		}
-	    }
-	} else {
-	    append msg "Have you edited [file join $cacheDir $name.tcl] ?"
-	}
+        set msg "Unknown feature '$feature' in configuration '$name'\n\t"
+        global env tcl_platform
+        if {[string match TCL_* $feature]} {
+            if {[info exists env(OOMMF_TCL_CONFIG)]} {
+                append msg "Something may be wrong with the Tcl configuration\
+                        file:\n\t\t$env(OOMMF_TCL_CONFIG)"
+            } else {
+                if {![string match windows $tcl_platform(platform)]} {
+                    append msg "No Tcl configuration file found\
+                            (tclConfig.sh)\n\tSet the environment variable\
+                            OOMMF_TCL_CONFIG to its absolute location."
+                } else {
+                    append msg "Have you edited [file join $cacheDir \
+                            $name.tcl] ?"
+                }
+            }
+        } elseif {[string match TK_* $feature]} {
+            if {[info exists env(OOMMF_TK_CONFIG)]} {
+                append msg "Something may be wrong with the Tk configuration\
+                        file:\n\t\t$env(OOMMF_TK_CONFIG)"
+            } else {
+                if {![string match windows $tcl_platform(platform)]} {
+                    append msg "No Tk configuration file found\
+                            (tkConfig.sh)\n\tSet the environment variable\
+                            OOMMF_TK_CONFIG to its absolute location."
+                } else {
+                    append msg "Have you edited [file join $cacheDir \
+                            $name.tcl] ?"
+                }
+            }
+        } else {
+            append msg "Have you edited [file join $cacheDir $name.tcl] ?"
+        }
         return -code error $msg
     }
 
     method Tclsh {} {
-	global env
-	if {[info exists env(OOMMF_TCLSH)]} {
-	    return $env(OOMMF_TCLSH)
-	}
-	if {![catch {$this GetValue TCL_EXEC_PREFIX} epfx]} {
-	    set v [$this GetValue TCL_VERSION]
-	    lappend sl [file join $epfx bin tclsh$v]
-	    lappend sl [file join $epfx bin tclsh[join [split $v .] ""]]
-	    eval lappend sl [glob -nocomplain [file join $epfx bin *tclsh$v*]]
-	    eval lappend sl [glob -nocomplain [file join $epfx bin \
-		    *tclsh[join [split $v .] ""]*]]
-	    foreach s $sl {
-		set s [auto_execok $s]
-		if {[llength $s]} {
-		    set env(OOMMF_TCLSH) [lindex $s 0]
-		    return $env(OOMMF_TCLSH)
-		}
-	    }
-	}
-	if {[regexp -nocase tclsh [file tail [info nameofexecutable]]]} {
-	    set env(OOMMF_TCLSH) [info nameofexecutable]
-	    return $env(OOMMF_TCLSH)
-	}
-	return -code error "Can't find a tclsh shell program"
+        global env
+        if {[info exists env(OOMMF_TCLSH)]} {
+            return $env(OOMMF_TCLSH)
+        }
+        if {![catch {$this GetValue TCL_EXEC_PREFIX} epfx]} {
+            set v [$this GetValue TCL_VERSION]
+            lappend sl [file join $epfx bin tclsh$v]
+            lappend sl [file join $epfx bin tclsh[join [split $v .] ""]]
+            eval lappend sl [glob -nocomplain [file join $epfx bin *tclsh$v*]]
+            eval lappend sl [glob -nocomplain [file join $epfx bin \
+                    *tclsh[join [split $v .] ""]*]]
+            foreach s $sl {
+                set s [auto_execok $s]
+                if {[llength $s]} {
+                    set env(OOMMF_TCLSH) [lindex $s 0]
+                    return $env(OOMMF_TCLSH)
+                }
+            }
+        }
+        if {[regexp -nocase tclsh [file tail [info nameofexecutable]]]} {
+            set env(OOMMF_TCLSH) [info nameofexecutable]
+            return $env(OOMMF_TCLSH)
+        }
+        return -code error "Can't find a tclsh shell program"
     }
 
     method Wish {} {
-	global env
-	if {[info exists env(OOMMF_WISH)]} {
-	    return $env(OOMMF_WISH)
-	}
-	if {![catch {$this GetValue TK_EXEC_PREFIX} epfx]} {
-	    set v [$this GetValue TK_VERSION]
-	    lappend sl [file join $epfx bin wish$v]
-	    lappend sl [file join $epfx bin wish[join [split $v .] ""]]
-	    eval lappend sl [glob -nocomplain [file join $epfx bin *wish$v*]]
-	    eval lappend sl [glob -nocomplain [file join $epfx bin \
-		    *wish[join [split $v .] ""]*]]
-	    foreach s $sl {
-		set s [auto_execok $s]
-		if {[llength $s]} {
-		    set env(OOMMF_WISH) [lindex $s 0]
-		    return $env(OOMMF_WISH)
-		}
-	    }
-	}
-	if {[regexp -nocase wish [file tail [info nameofexecutable]]]} {
-	    set env(OOMMF_WISH) [info nameofexecutable]
-	    return $env(OOMMF_WISH)
-	}
-	if {[regexp -nocase tclsh [file tail [info nameofexecutable]]]} {
-	    set p [file dirname [info nameofexecutable]]
-	    set v [file tail [info nameofexecutable]]
-	    regsub -nocase tclsh $v wish v
-	    set s [file join $p $v]
-	    set s [auto_execok $s]
-	    if {[llength $s]} {
-		set env(OOMMF_WISH) [lindex $s 0]
-		return $env(OOMMF_WISH)
-	    }
-	}
-	return -code error "Can't find a wish shell program"
+        global env
+        if {[info exists env(OOMMF_WISH)]} {
+            return $env(OOMMF_WISH)
+        }
+        if {![catch {$this GetValue TK_EXEC_PREFIX} epfx]} {
+            set v [$this GetValue TK_VERSION]
+            lappend sl [file join $epfx bin wish$v]
+            lappend sl [file join $epfx bin wish[join [split $v .] ""]]
+            eval lappend sl [glob -nocomplain [file join $epfx bin *wish$v*]]
+            eval lappend sl [glob -nocomplain [file join $epfx bin \
+                    *wish[join [split $v .] ""]*]]
+            foreach s $sl {
+                set s [auto_execok $s]
+                if {[llength $s]} {
+                    set env(OOMMF_WISH) [lindex $s 0]
+                    return $env(OOMMF_WISH)
+                }
+            }
+        }
+        if {[regexp -nocase wish [file tail [info nameofexecutable]]]} {
+            set env(OOMMF_WISH) [info nameofexecutable]
+            return $env(OOMMF_WISH)
+        }
+        if {[regexp -nocase tclsh [file tail [info nameofexecutable]]]} {
+            set p [file dirname [info nameofexecutable]]
+            set v [file tail [info nameofexecutable]]
+            regsub -nocase tclsh $v wish v
+            set s [file join $p $v]
+            set s [auto_execok $s]
+            if {[llength $s]} {
+                set env(OOMMF_WISH) [lindex $s 0]
+                return $env(OOMMF_WISH)
+            }
+        }
+        return -code error "Can't find a wish shell program"
     }
 
-    method SnapshotDate {} {
+    method Python {} {
+       # Try to find python3 executable
+       global env
+       if {[info exists env(OOMMF_NO_PYTHON)] && $env(OOMMF_NO_PYTHON)} {
+          # Python use disabled
+          return -code error "OOMMF Python support is disabled"
+       }
+
+       set trylst [list]  ;# Python name search order
+       if {[info exists env(OOMMF_PYTHON)]} {
+          lappend trylst $env(OOMMF_PYTHON)
+       } else {
+          lappend trylst python python3
+       }
+       set baselst $trylst  ;# Save for error message
+
+       # On Windows, python.com, python.exe, python.bat, and python.cmd
+       # are all valid interpretations of 'exec python', but auto_execok
+       # only returns one --- the first it finds searching for
+       # python.com across the entire PATH, then python.exe, etc. Note
+       # that this differs from the Windows cmd.exe search order, which
+       # checks all four extensions for each PATH component, component
+       # by component. We won't worry about the order until someone
+       # complains, but we do want to check all possibilities until we
+       # find a working python 3+ executable.
+       if {[string equal windows $::tcl_platform(platform)]} {
+          set extensions [list .com .exe .bat .cmd]
+          foreach base $baselst {
+             if {[string equal {} [file extension $base]]} {
+                foreach ext $extensions {
+                   lappend trylst ${base}${ext}
+                }
+             }
+          }
+       }
+
+       set mypython {}
+       foreach try $trylst {
+          if {[string length [set tstpython [auto_execok $try]]]==0 \
+                 || [catch {exec $tstpython --version} verinfo]} {
+             # Note: On Windows, auto_execok may return a shortcut to a
+             # Microsoft Store install option rather than an installed
+             # python executable. Such a link will however fail on exec.
+             continue
+          }
+          set mypython $tstpython
+          set majver 0
+          if {[regexp -nocase {python\s+([0-9.]+)} $verinfo _ verstr] \
+                 || [regexp -nocase {python([0-9.]+)} \
+                        [file tail $mypython] _ verstr]} {
+             set verlst [split $verstr .]
+             set majver [lindex $verlst 0]
+             if {$majver >= 3} {
+                break
+             }
+          }
+       }
+       if {[string equal $mypython {}]} {
+          return -code error "Can't find python executable: Tried $baselst"
+       }
+       if {$majver < 3} {
+          return -code error "Can't find python 3+ executable: Tried $baselst"
+       }
+       set env(OOMMF_PYTHON_VERSION) $verlst
+       set env(OOMMF_PYTHON) $mypython
+       return $mypython
+    }
+
+    proc OommfVersion {} {
+       return [package provide Oc]
+    }
+
+    proc SnapshotDate {} {
        # If not a snapshot release, return empty string.
        # Otherwise, return string of the form yyyy.mm.dd
        # return "2009.10.15"
        return {}
     }
 
-    method OommfApiIndex {} {
+    proc OommfApiIndex {} {
        # Date of most recent OOMMF API change.  Intended for use
        # primarily by external extension writers.  This value is
        # echoed in the ocport.h header by the Oc_MakePortHeader proc
@@ -402,7 +474,12 @@ Oc_Class Oc_Config {
        #  20230325 : Introduction of Oxs_StateInitializer class to allow
        #             Oxs_SimState modification control from MIF files.
        #
-       return 20230325
+       #  20260929 : New Oxs_DemagTensor base class that provides
+       #             Oxs_Demag access to additional demagnetization
+       #             kernels.  Example child classes include
+       #             Oxs_AverageDemagTensor, Oxs_CentralizedDemagTensor,
+       #             Oxs_DemagV2Tensor, and Oxs_DipoleDemagTensor.
+       return 20260929
     }
 
     method CrossCompileSummary {} {
@@ -501,47 +578,52 @@ Oc_Class Oc_Config {
            append ret "No"
         }
 
-        append ret "\nOOMMF API index:       \t[$this OommfApiIndex]"
+        append ret "\nOOMMF API index:       \t[Oc_Config OommfApiIndex]"
 
-	Oc_TempFile New xxx
-	append ret "\nTemp file directory: \t[$xxx Cget -directory]"
-	$xxx Delete
+        Oc_TempFile New xxx
+        append ret "\nTemp file directory: \t[$xxx Cget -directory]"
+        $xxx Delete
 
-	if {[llength $predefinedEnvVars]} {
-	    append ret "\n\nRelevant environment variables:"
-	    foreach e $predefinedEnvVars {
-		append ret "\n  $e = $env($e)"
-	    }
-	}
+        if {[llength $predefinedEnvVars]} {
+           append ret "\n\nRelevant environment variables:"
+           set maxwidth 2
+           foreach e $predefinedEnvVars {
+              set elen [string length $e]
+              if {$elen>$maxwidth} { set maxwidth $elen }
+           }
+           foreach e $predefinedEnvVars {
+              append ret [format "\n  %${maxwidth}s: %s" $e $env($e)]
+           }
+        }
 
        if {[info exists env(OOMMF_TCL_CONFIG)] && \
               ![info exists env(OOMMF_TCL_INCLUDE_DIR)]} {
-	    append ret "\nWARNING: Your installation of Tcl appears\
-		to be missing the header\nfile <tcl.h>.  Perhaps you\
-		need to re-install Tcl, requesting a full\ninstallation\
-		this time, or install the developers package for\
-		Tcl?\nIf you are sure a Tcl header file is installed on\
-		your system, then\nset the environment variable\
-		OOMMF_TCL_INCLUDE_DIR to the directory\nthat contains\
-		the Tcl header file."
-	}
-	if {$use_tk && [info exists env(OOMMF_TCL_CONFIG)] && \
+            append ret "\nWARNING: Your installation of Tcl appears\
+                to be missing the header\nfile <tcl.h>.  Perhaps you\
+                need to re-install Tcl, requesting a full\ninstallation\
+                this time, or install the developers package for\
+                Tcl?\nIf you are sure a Tcl header file is installed on\
+                your system, then\nset the environment variable\
+                OOMMF_TCL_INCLUDE_DIR to the directory\nthat contains\
+                the Tcl header file."
+        }
+        if {$use_tk && [info exists env(OOMMF_TCL_CONFIG)] && \
                ![info exists env(OOMMF_TK_INCLUDE_DIR)]} {
-	    append ret "\nWARNING: Your installation of Tk appears\
-		to be missing the header\nfile <tk.h>.  Perhaps you\
-		need to re-install Tk, requesting a full\ninstallation\
-		this time, or install the developers package for\
-		Tk?\nIf you are sure a Tk header file is installed on\
-		your system, then\nset the environment variable\
-		OOMMF_TK_INCLUDE_DIR to the directory\nthat contains\
-		the Tk header file."
-	}
+            append ret "\nWARNING: Your installation of Tk appears\
+                to be missing the header\nfile <tk.h>.  Perhaps you\
+                need to re-install Tk, requesting a full\ninstallation\
+                this time, or install the developers package for\
+                Tk?\nIf you are sure a Tk header file is installed on\
+                your system, then\nset the environment variable\
+                OOMMF_TK_INCLUDE_DIR to the directory\nthat contains\
+                the Tk header file."
+        }
 
-	if {[string match *WARNING* $ret]} {
-	    append ret "\n\nPlease see the Installation section of the\
-		    OOMMF User's Guide\nfor more information."
-	}
-	return $ret
+        if {[string match *WARNING* $ret]} {
+            append ret "\n\nPlease see the Installation section of the\
+                    OOMMF User's Guide\nfor more information."
+        }
+        return $ret
     }
     method Summary {} {
        global env
@@ -639,7 +721,7 @@ Oc_Class Oc_Config {
              append ret ", [expr {$tcl_platform(wordSize)*8}] bit"
           }
        }
-       if {[info exists tcl_platform(threaded)] && $tcl_platform(threaded)} {
+       if {[tcl::pkgconfig get threaded]} {
           append ret ", threaded"
        } else {
           append ret ", not threaded"
@@ -670,7 +752,7 @@ Oc_Class Oc_Config {
                 append ret ", [expr {$wordSize*8}] bit"
                 unset wordSize
              }
-             if {[regexp {tcl_platform\(threaded\) *= *([0-9]+)} \
+             if {[regexp {Tcl +threaded *= *([0-9]+)} \
                      $target_tcl_info dummy threaded] && $threaded} {
                 append ret ", threaded"
              } else {
@@ -712,7 +794,7 @@ Oc_Class Oc_Config {
                 append ret ", [expr {$wordSize*8}] bit"
                 unset wordSize
              }
-             if {[regexp {tcl_platform\(threaded\) *= *([0-9]+)} \
+             if {[regexp {Tcl +threaded *= *([0-9]+)} \
                      $target_tcl_info dummy threaded] && $threaded} {
                 append ret ", threaded"
              } else {
@@ -735,7 +817,7 @@ Oc_Class Oc_Config {
                            $work_info dummy wordSize]} {
                       append msg ", [expr {$wordSize*8}] bit"
                       unset wordSize
-                      if {[regexp {tcl_platform\(threaded\) *= *([0-9]+)} \
+                      if {[regexp {Tcl +threaded *= *([0-9]+)} \
                               $work_info dummy threaded] && $threaded} {
                          append msg ", threaded"
                       } else {
@@ -815,7 +897,7 @@ Oc_Class Oc_Config {
                 append ret ", [expr {$wordSize*8}] bit"
                 unset wordSize
              }
-             if {[regexp {tcl_platform\(threaded\) *= *([0-9]*)} \
+             if {[regexp {Tcl +threaded *= *([0-9]+)} \
                      $target_tcl_info dummy threaded] && $threaded} {
                 append ret ", threaded"
              } else {
@@ -848,6 +930,25 @@ Oc_Class Oc_Config {
        }
        unset tclinfoscript
 
+       if {[info exists ::env(OOMMF_NO_PYTHON)] && $::env(OOMMF_NO_PYTHON)} {
+          append ret "\n Python (OOMMF):      \tDisabled"
+       } else {
+          append ret "\n Python (OOMMF):      \t"
+          if {[catch {$this Python} mypython]} {
+             append ret "ERROR: $mypython"
+          } else {
+             append ret "$mypython\n"
+          append ret "                      \t --> Version "
+             if {[catch {exec $mypython --version} verinfo]} {
+                append ret "ERROR: $verinfo\n"
+             } else {
+                regsub -nocase {^\s*python\s*} $verinfo {} verinfo
+                append ret $verinfo
+             }
+          }
+          unset mypython
+       }
+
         append ret    "\nOOMMF threads:         \t"
         if {[$this GetValue oommf_threads]} {
            append ret "Yes: Default thread count = [Oc_GetDefaultThreadCount]"
@@ -867,80 +968,85 @@ Oc_Class Oc_Config {
            append ret "No"
         }
 
-        append ret "\nOOMMF API index:       \t[$this OommfApiIndex]"
+        append ret "\nOOMMF API index:       \t[Oc_Config OommfApiIndex]"
 
-	Oc_TempFile New xxx
-	append ret "\nTemp file directory: \t[$xxx Cget -directory]"
-	$xxx Delete
+        Oc_TempFile New xxx
+        append ret "\nTemp file directory: \t[$xxx Cget -directory]"
+        $xxx Delete
 
-	if {[llength $predefinedEnvVars]} {
-	    append ret "\n\nRelevant environment variables:"
-	    foreach e $predefinedEnvVars {
-		append ret "\n  $e = $env($e)"
-	    }
-	}
-	if {![info exists env(OOMMF_TCL_INCLUDE_DIR)]} {
-	    append ret "\nWARNING: Your installation of Tcl appears\
-		to be missing the header\nfile <tcl.h>.  Perhaps you\
-		need to re-install Tcl, requesting a full\ninstallation\
-		this time, or install the developers package for\
-		Tcl?\nIf you are sure a Tcl header file is installed on\
-		your system, then\nset the environment variable\
-		OOMMF_TCL_INCLUDE_DIR to the directory\nthat contains\
-		the Tcl header file."
-	}
-	if {$use_tk && ![info exists env(OOMMF_TK_INCLUDE_DIR)]} {
-	    append ret "\nWARNING: Your installation of Tk appears\
-		to be missing the header\nfile <tk.h>.  Perhaps you\
-		need to re-install Tk, requesting a full\ninstallation\
-		this time, or install the developers package for\
-		Tk?\nIf you are sure a Tk header file is installed on\
-		your system, then\nset the environment variable\
-		OOMMF_TK_INCLUDE_DIR to the directory\nthat contains\
-		the Tk header file."
-	}
-	set code [catch {socket -server Oc_Accept -myaddr localhost 0} s]
-	if {$code} {
-	    append ret "\nWARNING: It appears that your computer does\
-		    not have networking software enabled to support\
-		    Internet (TCP/IP) communications.  Your computer\
-		    does not have to be connected to the Internet to\
-		    run OOMMF, but it does need basic networking\
-		    capabilities installed."
-	} else {
-	    set code [catch {
-		global Oc_Done
-		proc Oc_Accept {args} {global Oc_Done; set Oc_Done 0}
-		proc Oc_Fail {} {global Oc_Done; set Oc_Done 1}
-		set c [socket -async localhost \
-			[lindex [fconfigure $s -sockname] 2]]
-		set e [after 15000 Oc_Fail]
-		vwait Oc_Done
-		after cancel $e
-		catch {close $c}
-		rename Oc_Fail {}
-		rename Oc_Accept {}
-		if {$Oc_Done} {
-		    error Fail
-		}
-	    } errmsg]
-	    unset Oc_Done
-	    if {$code} {
-		append ret "\nWARNING: Although it appears your computer\
-			has networking software enabled, it is not\
-			permitting socket communications.  OOMMF uses\
-			socket communications and cannot run without them.\
-			Perhaps you have a misconfigured firewall running?"
+        if {[llength $predefinedEnvVars]} {
+           append ret "\n\nRelevant environment variables:"
+           set maxwidth 2
+           foreach e $predefinedEnvVars {
+              set elen [string length $e]
+              if {$elen>$maxwidth} { set maxwidth $elen }
+           }
+           foreach e $predefinedEnvVars {
+              append ret [format "\n  %${maxwidth}s: %s" $e $env($e)]
+           }
+        }
+        if {![info exists env(OOMMF_TCL_INCLUDE_DIR)]} {
+            append ret "\nWARNING: Your installation of Tcl appears\
+                to be missing the header\nfile <tcl.h>.  Perhaps you\
+                need to re-install Tcl, requesting a full\ninstallation\
+                this time, or install the developers package for\
+                Tcl?\nIf you are sure a Tcl header file is installed on\
+                your system, then\nset the environment variable\
+                OOMMF_TCL_INCLUDE_DIR to the directory\nthat contains\
+                the Tcl header file."
+        }
+        if {$use_tk && ![info exists env(OOMMF_TK_INCLUDE_DIR)]} {
+            append ret "\nWARNING: Your installation of Tk appears\
+                to be missing the header\nfile <tk.h>.  Perhaps you\
+                need to re-install Tk, requesting a full\ninstallation\
+                this time, or install the developers package for\
+                Tk?\nIf you are sure a Tk header file is installed on\
+                your system, then\nset the environment variable\
+                OOMMF_TK_INCLUDE_DIR to the directory\nthat contains\
+                the Tk header file."
+        }
+        set code [catch {socket -server Oc_Accept -myaddr localhost 0} s]
+        if {$code} {
+            append ret "\nWARNING: It appears that your computer does\
+                    not have networking software enabled to support\
+                    Internet (TCP/IP) communications.  Your computer\
+                    does not have to be connected to the Internet to\
+                    run OOMMF, but it does need basic networking\
+                    capabilities installed."
+        } else {
+            set code [catch {
+                global Oc_Done
+                proc Oc_Accept {args} {global Oc_Done; set Oc_Done 0}
+                proc Oc_Fail {} {global Oc_Done; set Oc_Done 1}
+                set c [socket -async localhost \
+                        [lindex [fconfigure $s -sockname] 2]]
+                set e [after 15000 Oc_Fail]
+                vwait Oc_Done
+                after cancel $e
+                catch {close $c}
+                rename Oc_Fail {}
+                rename Oc_Accept {}
+                if {$Oc_Done} {
+                    error Fail
+                }
+            } errmsg]
+            unset Oc_Done
+            if {$code} {
+                append ret "\nWARNING: Although it appears your computer\
+                        has networking software enabled, it is not\
+                        permitting socket communications.  OOMMF uses\
+                        socket communications and cannot run without them.\
+                        Perhaps you have a misconfigured firewall running?"
                append ret "\nERROR MESSAGE: $errmsg"
-	    }
-	}
-	catch {close $s}
-   
-	if {[string match *WARNING* $ret]} {
-	    append ret "\n\nPlease see the Installation section of the\
-		    OOMMF User's Guide\nfor more information."
-	}
-	return $ret
+            }
+        }
+        catch {close $s}
+
+        if {[string match *WARNING* $ret]} {
+            append ret "\n\nPlease see the Installation section of the\
+                    OOMMF User's Guide\nfor more information."
+        }
+        return $ret
     }
 
     private method Detect {} {detectScript} {
@@ -969,10 +1075,10 @@ Oc_Class Oc_Config {
        set tkma [$this GetValue TK_MAJOR_VERSION]
        set tkmi [$this GetValue TK_MINOR_VERSION]
        if {[regexp {^8\.0([.p]([0-9]+))?$} [info patchlevel] m mm patch]
-	   && ($patch < 4)} {
-	  set vc vc
+           && ($patch < 4)} {
+          set vc vc
        } else {
-	  set vc ""
+          set vc ""
        }
 
        # Tcl provides support for accessing the Windows registry, and in
@@ -991,12 +1097,12 @@ Oc_Class Oc_Config {
           if {![string match absolute \
                [file pathtype $env(OOMMF_TCL_CONFIG)]]} {
              set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
-	     		$env(OOMMF_TCL_CONFIG)\nMust be absolute pathname"
+                        $env(OOMMF_TCL_CONFIG)\nMust be absolute pathname"
              error $msg $msg
           }
           if {![file readable $env(OOMMF_TCL_CONFIG)]} {
              set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
-	     		$env(OOMMF_TCL_CONFIG)\nFile not readable"
+                        $env(OOMMF_TCL_CONFIG)\nFile not readable"
              error $msg $msg
           }
           if {[catch {set env(OOMMF_BUILD_ENVIRONMENT_NEEDED)} \
@@ -1009,7 +1115,7 @@ Oc_Class Oc_Config {
              set errorInfo [Oc_StackTrace]
              Oc_Log Log "Tcl version mismatch:\n\t$env(OOMMF_TCL_CONFIG)\
                version info doesn't match running Tcl version\
-               [package provide Tcl]" warning $class 
+               [package provide Tcl]" warning $class
           }
        } else {
           if {![catch {$this FindTclConfig} _]} {
@@ -1020,8 +1126,8 @@ Oc_Class Oc_Config {
           set config_dict [$this ReadConfigFile $env(OOMMF_TCL_CONFIG)]
           if {[dict exists $config_dict TCL_LIB_FILE]} {
              set tlf [dict get $config_dict TCL_LIB_FILE]
-	     set test [file join $root lib $tlf]
-	     if {$need_tcl_lib_spec && [file exists $test]} {
+             set test [file join $root lib $tlf]
+             if {$need_tcl_lib_spec && [file exists $test]} {
                 $this SetValue TCL_LIB_SPEC $test
                 set need_tcl_lib_spec 0
              }
@@ -1040,34 +1146,38 @@ Oc_Class Oc_Config {
        # The following are relative to TCL_EXEC_PREFIX, thus $root
        # in our "standard" Tcl/Tk install on Windows.
        set Tcllib_base tcl$tlma$tlmi
-       set Tklib_base tk$tkma$tkmi
+       if {$tlma > 8} {
+          set Tklib_base tcl${tlma}tk$tkma$tkmi
+       } else {
+          set Tklib_base tk$tkma$tkmi
+       }
        foreach elt {Tcl Tk} {
           if {[set need_[string tolower $elt]_lib_spec] == 0} {
              continue
           }
-	  set base [set ${elt}lib_base]
-	  set test [file join $root lib $base$vc.lib]
-	  if {![file exists $test]} {
-	     # Not there; try "t" (threaded) suffix
-	     set test [file join $root lib ${base}t.lib]
-	     if {![file exists $test]} {
-		# Still no luck; see what we can find
-		set check [file join $root lib ${base}*.lib]
-		if {[llength $check]==1} {
-		   set test [lindex $check 0]
-		} else {
-		   if {[llength $check]==0} {
-		      set msg "Unable to locate $elt lib in\
+          set base [set ${elt}lib_base]
+          set test [file join $root lib $base$vc.lib]
+          if {![file exists $test]} {
+             # Not there; try "t" (threaded) suffix
+             set test [file join $root lib ${base}t.lib]
+             if {![file exists $test]} {
+                # Still no luck; see what we can find
+                set check [file join $root lib ${base}*.lib]
+                if {[llength $check]==1} {
+                   set test [lindex $check 0]
+                } else {
+                   if {[llength $check]==0} {
+                      set msg "Unable to locate $elt lib in\
                           folder [file join $root lib]"
-		   } else {
-		      set msg "Unable to identify unique $elt lib in\
+                   } else {
+                      set msg "Unable to identify unique $elt lib in\
                           folder [file join $root lib]"
-		   }
-		   error $msg $msg
-		}
-	     }
-	  }
-	  $this SetValue [string toupper $elt]_LIB_SPEC $test
+                   }
+                   error $msg $msg
+                }
+             }
+          }
+          $this SetValue [string toupper $elt]_LIB_SPEC $test
        }
     }
 
@@ -1129,37 +1239,37 @@ Oc_Class Oc_Config {
     }
 
     private method RecordTclTkConfiguration {} {
-	# Record values for a set of features which describe the
-	# Tcl/Tk configuration.
-	global env tcl_platform
+        # Record values for a set of features which describe the
+        # Tcl/Tk configuration.
+        global env tcl_platform
 
         # Special handling for Windows
-	if {[string match windows $tcl_platform(platform)]
-		&& (![info exists env(OSTYPE)]
+        if {[string match windows $tcl_platform(platform)]
+                && (![info exists env(OSTYPE)]
              || ![string match cygwin* $env(OSTYPE)])} {
            $this RecordWindowsTclTkConfiguration
            return
         }
 
-	# Not Windows or cygwin.  Look for tclConfig.sh.
-	if {[info exists env(OOMMF_TCL_CONFIG)]} {
-	    # Either the user or a parent app is trying to tell us
-	    # what tclConfig.sh file to use.
-	    if {![string match absolute \
-		    [file pathtype $env(OOMMF_TCL_CONFIG)]]} {
-		set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
-			$env(OOMMF_TCL_CONFIG)\nMust be absolute pathname"
-		error $msg $msg
-	    }
-	    if {![file readable $env(OOMMF_TCL_CONFIG)]} {
-		set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
-			$env(OOMMF_TCL_CONFIG)\nFile not readable"
-		error $msg $msg
-	    }
-	} else {
-	    catch {set env(OOMMF_TCL_CONFIG) [Oc_DirectPathname \
-		    [$this FindTclConfig]]} msg
-	}
+        # Not Windows or cygwin.  Look for tclConfig.sh.
+        if {[info exists env(OOMMF_TCL_CONFIG)]} {
+            # Either the user or a parent app is trying to tell us
+            # what tclConfig.sh file to use.
+            if {![string match absolute \
+                    [file pathtype $env(OOMMF_TCL_CONFIG)]]} {
+                set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
+                        $env(OOMMF_TCL_CONFIG)\nMust be absolute pathname"
+                error $msg $msg
+            }
+            if {![file readable $env(OOMMF_TCL_CONFIG)]} {
+                set msg "Error in environment variable:\nOOMMF_TCL_CONFIG =\
+                        $env(OOMMF_TCL_CONFIG)\nFile not readable"
+                error $msg $msg
+            }
+        } else {
+            catch {set env(OOMMF_TCL_CONFIG) [Oc_DirectPathname \
+                    [$this FindTclConfig]]} msg
+        }
 
         # Check to see if we are in the midst of building OOMMF.
         # Default is no.
@@ -1167,7 +1277,7 @@ Oc_Class Oc_Config {
                 build_environment_needed]} {
            set build_environment_needed 0
         }
-	if {[info exists env(OOMMF_TCL_CONFIG)]} {
+        if {[info exists env(OOMMF_TCL_CONFIG)]} {
            $this LoadConfigFile $env(OOMMF_TCL_CONFIG)
            # Warn if we got a config file for a different Tcl release,
            # unless we are in the midst of a build.  (Cross-compile
@@ -1178,48 +1288,48 @@ Oc_Class Oc_Config {
                  # No TCL_PATCH_LEVEL definition -- check TCL_VERSION only
                  if {![string match [package provide Tcl] \
                           [$this GetValue TCL_VERSION]]} {
-		    global errorInfo
-		    set errorInfo [Oc_StackTrace]
-		    Oc_Log Log "Tcl version\
-			    mismatch:\n\t$env(OOMMF_TCL_CONFIG) from\
-			    [$this GetValue TCL_VERSION]\n\tRunning Tcl\
-			    [package provide Tcl]" warning $class 
+                    global errorInfo
+                    set errorInfo [Oc_StackTrace]
+                    Oc_Log Log "Tcl version\
+                            mismatch:\n\t$env(OOMMF_TCL_CONFIG) from\
+                            [$this GetValue TCL_VERSION]\n\tRunning Tcl\
+                            [package provide Tcl]" warning $class
                  }
               } else {
                  # TCL_PATCH_LEVEL defined -- check it
                  if {![string match [info patchlevel] \
                           [$this GetValue TCL_VERSION]$pl]} {
-		    global errorInfo
-		    set errorInfo [Oc_StackTrace]
-		    Oc_Log Log "Tcl version\
-			    mismatch:\n\t$env(OOMMF_TCL_CONFIG) from\
-			    [$this GetValue TCL_VERSION]$pl\n\tRunning Tcl\
-			    [info patchlevel]" warning $class 
+                    global errorInfo
+                    set errorInfo [Oc_StackTrace]
+                    Oc_Log Log "Tcl version\
+                            mismatch:\n\t$env(OOMMF_TCL_CONFIG) from\
+                            [$this GetValue TCL_VERSION]$pl\n\tRunning Tcl\
+                            [info patchlevel]" warning $class
                  }
-                 
+
               }
            }
         }
-	# ...and look for tkConfig.sh
-	if {[info exists env(OOMMF_TK_CONFIG)]} {
+        # ...and look for tkConfig.sh
+        if {[info exists env(OOMMF_TK_CONFIG)]} {
            # Either the user or a parent app is trying to tell us
            # what tkConfig.sh file to use.
            if {![string match absolute \
-		    [file pathtype $env(OOMMF_TK_CONFIG)]]} {
+                    [file pathtype $env(OOMMF_TK_CONFIG)]]} {
               set msg "Error in environment variable:\nOOMMF_TK_CONFIG =\
-			$env(OOMMF_TK_CONFIG)\nMust be absolute pathname"
+                        $env(OOMMF_TK_CONFIG)\nMust be absolute pathname"
               error $msg $msg
            }
            if {![file readable $env(OOMMF_TK_CONFIG)]} {
               set msg "Error in environment variable:\nOOMMF_TK_CONFIG =\
-			$env(OOMMF_TK_CONFIG)\nFile not readable"
+                        $env(OOMMF_TK_CONFIG)\nFile not readable"
               error $msg $msg
            }
-	} else {
+        } else {
            catch {set env(OOMMF_TK_CONFIG) [Oc_DirectPathname \
                                                [$this FindTkConfig]]}
-	}
-	if {[info exists env(OOMMF_TK_CONFIG)]} {
+        }
+        if {[info exists env(OOMMF_TK_CONFIG)]} {
            $this LoadConfigFile $env(OOMMF_TK_CONFIG)
            # Warn if we got a config file for a different Tk release,
            # unless we are in the midst of a build.  (Cross-compile
@@ -1232,33 +1342,33 @@ Oc_Class Oc_Config {
                  global tk_patchLevel
                  if {![string match $tk_patchLevel \
                           [$this GetValue TK_VERSION]$pl]} {
-		    global errorInfo
-		    set errorInfo [Oc_StackTrace]
-		    Oc_Log Log "Tk version\
-			    mismatch:\n\t$env(OOMMF_TK_CONFIG) from\
-			    [$this GetValue TK_VERSION]$pl\n\tRunning Tk\
-			    $tk_patchLevel" warning $class 
+                    global errorInfo
+                    set errorInfo [Oc_StackTrace]
+                    Oc_Log Log "Tk version\
+                            mismatch:\n\t$env(OOMMF_TK_CONFIG) from\
+                            [$this GetValue TK_VERSION]$pl\n\tRunning Tk\
+                            $tk_patchLevel" warning $class
                  }
               } else {
                  if {![string match [$class TkVersion] \
                           [$this GetValue TK_VERSION]]} {
-		    global errorInfo
-		    set errorInfo [Oc_StackTrace]
-		    Oc_Log Log "Tk version\
-			    mismatch:\n\t$env(OOMMF_TK_CONFIG) from\
-			    [$this GetValue TK_VERSION]\n\tRunning Tk\
-			    [$class TkVersion]" warning $class 
+                    global errorInfo
+                    set errorInfo [Oc_StackTrace]
+                    Oc_Log Log "Tk version\
+                            mismatch:\n\t$env(OOMMF_TK_CONFIG) from\
+                            [$this GetValue TK_VERSION]\n\tRunning Tk\
+                            [$class TkVersion]" warning $class
                  }
               }
            }
         }
-	if {[string match windows $tcl_platform(platform)]
-		&& (![info exists env(OSTYPE)]
-			|| ![string match cygwin* $env(OSTYPE)])
-		&& (![info exists env(TERM)] 
-		    || ![string match cygwin $env(TERM)])} {
-	   $this SetWindowsTclTkLibValues
-	}
+        if {[string match windows $tcl_platform(platform)]
+                && (![info exists env(OSTYPE)]
+                        || ![string match cygwin* $env(OSTYPE)])
+                && (![info exists env(TERM)]
+                    || ![string match cygwin $env(TERM)])} {
+           $this SetWindowsTclTkLibValues
+        }
     }
 
     private method CheckTclIncludeVersion { filename } {
@@ -1272,7 +1382,7 @@ Oc_Class Oc_Config {
        }
        gets $f line
        while {![eof $f] && ![string match "#*define*TCL_VERSION*" $line]} {
-          gets $f line	    
+          gets $f line
        }
        close $f
        if {![regexp {TCL_VERSION[^0-9.]*([0-9.]+)[^0-9.]*$} \
@@ -1296,8 +1406,8 @@ Oc_Class Oc_Config {
           return 0  ;# Can't open file
        }
        gets $f line
-       while {![eof $f] && ![string match "#define*TK_VERSION*" $line]} {
-          gets $f line	    
+       while {![eof $f] && ![string match "#*define*TK_VERSION*" $line]} {
+          gets $f line
        }
        close $f
        if {![regexp {TK_VERSION[^0-9.]*([0-9.]+)[^0-9.]*$} \
@@ -1322,9 +1432,9 @@ Oc_Class Oc_Config {
           if {![file readable \
                    [file join $env(OOMMF_TCL_INCLUDE_DIR) tcl.h]]} {
              set msg "Error in environment\
-			variable:\nOOMMF_TCL_INCLUDE_DIR =\
-			$env(OOMMF_TCL_INCLUDE_DIR)\ntcl.h\
-			not found there, or not readable"
+                        variable:\nOOMMF_TCL_INCLUDE_DIR =\
+                        $env(OOMMF_TCL_INCLUDE_DIR)\ntcl.h\
+                        not found there, or not readable"
              error $msg $msg
           }
        } else {
@@ -1340,6 +1450,12 @@ Oc_Class Oc_Config {
              lappend search /Library/Frameworks/Tcl.framework/Versions/$tcl_version/Headers
              lappend search /System/Library/Frameworks/Tcl.framework/Headers
              lappend search /Library/Frameworks/Tcl.framework/Headers
+          }
+          if {![catch {$this GetValue TCL_INCLUDE_SPEC} incspec]
+              && [regexp {^-I\(.*\)} $incspec _ incdir]} {
+             if {[file isdirectory $incdir]} {
+                lappend search $incdir
+             }
           }
           if {![catch {$this GetValue TCL_INC_DIR} incdir]} {
              lappend search $incdir
@@ -1362,9 +1478,9 @@ Oc_Class Oc_Config {
           if {![file readable \
                    [file join $env(OOMMF_TK_INCLUDE_DIR) tk.h]]} {
              set msg "Error in environment\
-			variable:\nOOMMF_TK_INCLUDE_DIR =\
-			$env(OOMMF_TK_INCLUDE_DIR)\ntk.h\
-			not found there, or not readable"
+                        variable:\nOOMMF_TK_INCLUDE_DIR =\
+                        $env(OOMMF_TK_INCLUDE_DIR)\ntk.h\
+                        not found there, or not readable"
              error $msg $msg
           }
        } else {
@@ -1383,6 +1499,12 @@ Oc_Class Oc_Config {
              lappend search /Library/Frameworks/Tk.framework/Versions/$tcl_version/Headers
              lappend search /System/Library/Frameworks/Tk.framework/Headers
              lappend search /Library/Frameworks/Tk.framework/Headers
+          }
+          if {![catch {$this GetValue TK_INCLUDE_SPEC} incspec]
+              && [regexp {^-I(.*)} $incspec _ incdir]} {
+             if {[file isdirectory $incdir]} {
+                lappend search $incdir
+             }
           }
           if {![catch {$this GetValue TK_INC_DIR} incdir]} {
              lappend search $incdir
@@ -1426,7 +1548,7 @@ Oc_Class Oc_Config {
        }
        gets $f line
        while {![eof $f] && ![string match "TCL_VERSION=*" $line]} {
-          gets $f line	    
+          gets $f line
        }
        close $f
        if {![regexp {^TCL_VERSION=[^0-9.]*([0-9.]+)[^0-9.]*$} \
@@ -1571,7 +1693,7 @@ Oc_Class Oc_Config {
        set f [open $filename]
        gets $f line
        while {![eof $f] && ![string match "TK_VERSION=*" $line]} {
-          gets $f line	    
+          gets $f line
        }
        close $f
        if {![regexp {^TK_VERSION=[^0-9.]*([0-9.]+)[^0-9.]*$} \
@@ -1606,7 +1728,8 @@ Oc_Class Oc_Config {
           set lc [file tail $cdir]
           if {[string match tcl* $lc]} {
              regsub {^tcl} $lc tk lc
-             lappend checkdirs [file join [file dirname $cdir] $lc]
+             set tdir [file join [file dirname $cdir] $lc]
+             lappend checkdirs $tdir "${tdir}-quartz" "${tdir}-x11"
           }
           foreach td $checkdirs {
              set cf [file join $td tkConfig.sh]
@@ -1753,24 +1876,24 @@ Oc_Class Oc_Config {
     }
 
     private method RelToDir {dir cf} {
-	global tcl_platform
-	if {![info exists tcl_platform(wordSize)]} {
-	    set liblist [list lib lib64]
-	} else {
-	    # If wordSize is 8, then this is a 64-bit build of Tcl, so try
-	    # lib64 first.  Some platforms support both 32 and 64-bit
-	    # binaries, and use lib for 32-bit libraries, lib64 for 64-bit
-	    # libraries.  Other platforms just put all libraries into lib.
-	    if {$tcl_platform(wordSize) == 8} {
-		set liblist lib64
-	    }
-	    lappend liblist lib
-	}
-	foreach lib $liblist {
-	    set test_cf [file join $dir $lib $cf]
-	    if {[file readable $test_cf]} { break }
-	}
-	return $test_cf
+        global tcl_platform
+        if {![info exists tcl_platform(wordSize)]} {
+            set liblist [list lib lib64]
+        } else {
+            # If wordSize is 8, then this is a 64-bit build of Tcl, so try
+            # lib64 first.  Some platforms support both 32 and 64-bit
+            # binaries, and use lib for 32-bit libraries, lib64 for 64-bit
+            # libraries.  Other platforms just put all libraries into lib.
+            if {$tcl_platform(wordSize) == 8} {
+                set liblist lib64
+            }
+            lappend liblist lib
+        }
+        foreach lib $liblist {
+            set test_cf [file join $dir $lib $cf]
+            if {[file readable $test_cf]} { break }
+        }
+        return $test_cf
     }
 
     private method RelToExec {exe cf} {
@@ -1780,18 +1903,18 @@ Oc_Class Oc_Config {
 
     private method ReadConfigFile {fn} {
         # Returns a dictionary filled with values from the *Config.sh file $fn.
-	set f [open $fn r]
-	gets $f line
+        set f [open $fn r]
+        gets $f line
         set config_dict [dict create]
-	while {![eof $f]} {
-	    if {[regexp {^([A-Z0-9_]+)='([^']*)'} $line _ feat val]
-	    || [regexp "^(\[A-Z0-9_]+)=(\[^ \t\r\n]*)" $line _ feat val]} {
-		# Handle (some) shell variable substitutions
-		regsub -all {\\} $val {\\\\} val
-		regsub -all {\[} $val {\\[} val
-		regsub -all {\${(T(CL|K)_[A-Z_]+)}} $val \
-			{[$this GetValue "\1"]} val
-		set val [subst -novariables $val]
+        while {![eof $f]} {
+            if {[regexp {^([A-Z0-9_]+)='([^']*)'} $line _ feat val]
+            || [regexp "^(\[A-Z0-9_]+)=(\[^ \t\r\n]*)" $line _ feat val]} {
+                # Handle (some) shell variable substitutions
+                regsub -all {\\} $val {\\\\} val
+                regsub -all {\[} $val {\\[} val
+                regsub -all {\${(T(CL|K)_[A-Z_]+)}} $val \
+                        {[$this GetValue "\1"]} val
+                set val [subst -novariables $val]
                 # Special case: TCL_RANLIB
                 # The ranlib specified in tclConfig.sh comes from the
                 # Tcl build system environment and might not exist on
@@ -1811,11 +1934,11 @@ Oc_Class Oc_Config {
                 }
                 dict set config_dict $feat $val
             }
-	    gets $f line
-	}
+            gets $f line
+        }
         close $f
         return $config_dict
-    }      
+    }
 
     private method LoadConfigFile {fn} {
         set config_dict [$this ReadConfigFile $fn]
@@ -1870,4 +1993,3 @@ Oc_Class Oc_Config {
     }
 
 }
-

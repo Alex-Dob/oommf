@@ -1,4 +1,5 @@
 #!/bin/sh
+# -*-Tcl-*-
 # FILE: oxsregression.tcl
 #
 # Top-level regression tests control script.
@@ -31,11 +32,12 @@ set memcheck_timeout_stretch 20
 ########################################################################
 # TEST FILES AND LOCATIONS:
 
-#   MIF files are stored in the examples, bug and local directories, as
-# identified by the examples_dir, bug_dir and local_load_dir variables.
-#   Check result files are stored in the load, bug and local result
-# directories, respectively, for the examples, bug and local tests.
-# These are ODT and OVF files.
+#   MIF files are stored in the examples, examples_py, bug and local
+# directories, as identified by the examples_dir, examples_py_dir,
+# bug_dir and local_load_dir variables.
+#   Check result files are stored in the load, load_py, bug and local
+# result directories, respectively, for the examples, examples_py, bug
+# and local tests.  These are ODT and OVF files.
 #   Parameter spec files are stored in each of the result directories,
 # with the ".subtests" extensions.  There is one such file for
 # each test MIF file.  Each line in a subtest file is either a comment
@@ -174,35 +176,49 @@ if {![catch {file normalize $TCLSH} _]} {
    set TCLSH $_
 }
 
-set OOMMF [file join $HOME .. .. .. oommf.tcl]
+set OOMMF [file normalize [file join $HOME .. .. .. oommf.tcl]]
 
 set SIGFIGS 8   ;# Default
 set loglevel 0  ;# Default
-set logfile [file join $HOME oxsregression.log]
+set logfile [file normalize [file join $HOME oxsregression.log]]
 
-set load_dir [file join $HOME load_tests]
-set examples_dir [file join $HOME .. examples]
+set load_dir [file normalize [file join $HOME load_tests]]
+set examples_dir [file normalize [file join $HOME .. examples]]
 
-set local_load_dir [file join $HOME local_tests]
-set local_examples_dir [file join $HOME .. local]
+set load_py_dir [file normalize [file join $HOME load_py_tests]]
+set examples_py_dir [file normalize [file join $HOME .. examples_py]]
 
-set bug_dir [file join $HOME bug_tests]
+set local_load_dir [file normalize [file join $HOME local_tests]]
+set local_examples_dir [file normalize [file join $HOME .. local]]
+
+set bug_dir [file normalize [file join $HOME bug_tests]]
 
 set results_basename_template "oxsregression-test-output-%d"
 set results_basename [format $results_basename_template [pid]]
 set clean_basename "oxsregression-test-output-*"
 
-########################################################################
-# CHECK DISPLAY:
-#    See if any2ppm can be run.  If not, then tests which rely on this
-# will fail; set the global variable no_display appropriately so
-# tests that rely on Tk can be skipped, and adjust the "if {$no_display}"
-# section of the exclude.tcl files appropriately.
-set no_display 0
-set any2ppm_command [exec $TCLSH $OOMMF +command any2ppm -h]
-if {[catch {exec {*}$any2ppm_command 2>$nuldevice} _]} {
-   set no_display 1
+proc MakeRelativePath { basedir workpath } {
+   # Given a directory (basedir) and a file path (workpath), returns,
+   # if possible, a shortened version of workpath relative to
+   # basedir. Otherwise returns the normalized version of workpath.
+   set basedir [file normalize $basedir]
+   set basecomp [file split $basedir]
+   set workpath [file normalize $workpath]
+   set workcomp [file split $workpath]
+   set i 0
+   foreach c0 $basecomp c1 $workcomp {
+      if { $c0 ne $c1 } { break }
+      incr i
+   }
+   if {$i > 0} {
+      set tstpath [file join {*}[lrange $workcomp $i end]]
+      if {[file normalize [file join $basedir $tstpath]] eq $workpath} {
+         set workpath $tstpath    ;# Else error?!
+      }
+   }
+   return $workpath
 }
+
 proc Usage { {chan stderr} } {
    global loglevel results_basename_template SIGFIGS EXEC_TEST_TIMEOUT
    global no_thread_pkg
@@ -224,10 +240,11 @@ proc Usage { {chan stderr} } {
                   \[-resultsfile \<filename\>\]\
                   \[-showoutput\]\n \
                   \[-sigfigs \<\#\>\]\
-                  \[-threads \<\#\>\]\
+                  \[-skiptests testpat1 testpat2 ... -skipend\]\
+                  \[-threads \<\#\>\]\n \
                   \[-timeout \<\#\>\]\
                   \[-updaterefdata\]\
-                  \[-v\]\n \
+                  \[-v\] \[--\]\n \
                   \[testa testb ...\]"
    puts $chan " Where:"
    puts $chan "  -autoadd automatically adds new tests from\
@@ -237,8 +254,8 @@ proc Usage { {chan stderr} } {
    puts $chan "  -ignoreextra ignore extra columns in new data"
    puts $chan "  -keepfail saves results from failed tests"
    puts $chan "  -listtests shows selected tests and exits"
-   puts $chan "  -loglevel controls output to boxsi.errors\
-                   (default $loglevel)"
+   puts $chan "  -loglevel controls output to\
+                   [MakeRelativePath [pwd] $::logfile] (default $loglevel)"
    puts $chan "  -memcheck tests for invalid memory accesses and leaks\
                    (requires valgrind)"
    puts $chan "  -noexcludes ignore exclude files"
@@ -249,18 +266,42 @@ proc Usage { {chan stderr} } {
                    \"$results_basename_template\", with <pid> filling %d)"
    puts $chan "  -showoutput dumps test stdout and stderr output"
    puts $chan "  -sigfigs is number of significant figures (default $SIGFIGS)"
+   puts $chan "  -skiptests ... -skipend are glob patterns to not run"
    puts $chan "  -threads is number of threads to run (threaded builds only)"
    puts $chan "  -timeout is max seconds to wait for one test\
                    (default $EXEC_TEST_TIMEOUT; 0 == no timeout)"
    puts $chan "  -updaterefdata to overwrite reference data\
                    with new results"
    puts $chan "  -v enable verbose output"
+   puts $chan "  -- End of options"
    puts $chan "If no tests are specified, then all tests are run."
    if {$no_thread_pkg} {
       puts $chan "Note: -parallel option disabled because\
                   Tcl Thread package not installed."
    }
    exit [string match stderr $chan]
+}
+
+# End options marker handling
+set reqtests [list]
+set end_options_index [lsearch -exact $argv --]
+if {$end_options_index >= 0} {
+   set reqtests [lrange $argv $end_options_index+1 end]
+   set argv [lrange $argv 0 $end_options_index-1]
+}
+
+if {[lsearch -regexp $argv {^-+(h|help)$}]>=0} { Usage stdout }
+
+########################################################################
+# CHECK DISPLAY:
+#    See if any2ppm can be run.  If not, then tests which rely on this
+# will fail; set the global variable no_display appropriately so
+# tests that rely on Tk can be skipped, and adjust the "if {$no_display}"
+# section of the exclude.tcl files appropriately.
+set no_display 0
+set any2ppm_command [exec $TCLSH $OOMMF +command any2ppm -h]
+if {[catch {exec {*}$any2ppm_command 2>$nuldevice} _]} {
+   set no_display 1
 }
 
 proc FormatTime { btime atime } {
@@ -422,8 +463,8 @@ proc FindLocalMifs {} {
     return [lsort -dictionary $miflist]
 }
 
-if {[lsearch -regexp $argv {^-+(h|help)$}]>=0} { Usage stdout }
 
+# Primary command line processing. (The -h and -- options are handled above.)
 set autoadd 0
 set autoadd_index [lsearch -regexp $argv {^-+autoadd$}]
 if {$autoadd_index >= 0} {
@@ -548,6 +589,22 @@ if {$sigfig_index >= 0 && $sigfig_index+1 < [llength $argv]} {
    }
 }
 
+set userskiplist [list]
+set skip_index [lsearch -regexp $argv {^-+skiptests$}]
+if {$skip_index >= 0} {
+   set skip_stop_index [lsearch -regexp $argv {^-+skipend$}]
+   if {$skip_stop_index < 0} {
+      puts stderr "ERROR: -skiptests requires -skipend stop marker"
+      exit 2
+   }
+   if {$skip_stop_index <= $skip_index} {
+      puts stderr "ERROR: -skiptests marker must precede -skipend"
+      exit 2
+   }
+   lappend userskiplist {*}[lrange $argv $skip_index+1 $skip_stop_index-1]
+   set argv [lreplace $argv $skip_index $skip_stop_index]
+}
+
 set threads_index [lsearch -regexp $argv {^-+threads$}]
 if {$threads_index >= 0 && $threads_index+1 < [llength $argv]} {
    set ul [expr {$threads_index + 1}]
@@ -586,13 +643,24 @@ if {$verbose_index >= 0} {
    set argv [lreplace $argv $verbose_index $verbose_index]
 }
 
+set badopts [lsearch -all -inline -regexp $argv {^-}]
+if {[llength $badopts]} {
+   puts stderr "ERROR: Unrecognized command line option(s): $badopts"
+   Usage
+}
+
+# Requested tests are anything left in argv or following the -- marker,
+# retaining the command line order.
+set reqtests [concat $argv $reqtests]
+unset argv
+
 # Clean up?
 if {$cleanup} {
    if {![string match {} $alt_test_dir]} {
       set dirlist [list $alt_test_dir]  ;# User specified directory
    } else {
       # Default directories
-      set dirlist [list $load_dir $local_load_dir $bug_dir]
+      set dirlist [list $load_dir $load_py_dir $local_load_dir $bug_dir]
       # Vector field files are written initially to tmpdir. Include
       # that directory, if we can determine where it is.
       catch {
@@ -647,25 +715,28 @@ if {$cleanup} {
 # tests are disabled.
 if {![string match {} $alt_test_dir]} {
    set loadtests {}
+   set loadpytests {}
    set localtests {}
    set new_tests {}
+   set new_py_tests {}
    set bug_dir $alt_test_dir ;# If set, alt_test_dir replaces bug_dir
 } else {
    # Check for new or missing tests
-   set load_list [glob -nocomplain [file join $load_dir *.subtests]]
-   set examples_list [glob -nocomplain [file join $examples_dir *.mif]]
+
+   # MIF/Tcl tests
    set new_tests {}
    set missing_tests {}
-
+   set load_list [glob -nocomplain [file join $load_dir *.subtests]]
+   set examples_list [glob -nocomplain [file join $examples_dir *.mif]]
    if {$autoadd} {
       foreach test $examples_list {
          set root [file rootname [file tail $test]]
          set check [file join $load_dir ${root}.subtests]
          if {[lsearch -exact $load_list $check]<0} {
-            if {[llength $argv]==0} {
+            if {[llength $reqtests]==0} {
                lappend new_tests $root
             } else {
-               foreach test $argv {
+               foreach test $reqtests {
                   set basetest [lindex $test 0]
                   if {[string match $basetest $root]} {
                      lappend new_tests $root
@@ -676,7 +747,6 @@ if {![string match {} $alt_test_dir]} {
          }
       }
    }
-
    foreach test $load_list {
       set root [file rootname [file tail $test]]
       set check [file join $examples_dir ${root}.mif]
@@ -687,7 +757,7 @@ if {![string match {} $alt_test_dir]} {
 
    # Report new and missing tests
    if {[llength $new_tests]>0} {
-      puts "New tests---"
+      puts "New MIF/Tcl tests ---"
       foreach test $new_tests { puts $test }
       puts "------------"
    }
@@ -698,15 +768,81 @@ if {![string match {} $alt_test_dir]} {
       puts "----------------"
    }
 
-   # Build full load test list
+   # Build full load test lists
    set loadtests $new_tests
-   foreach test $load_list {
-      set root [file rootname [file tail $test]]
-      if {[lsearch -exact $missing_tests $root]<0} {
-         lappend loadtests $root
+   if {!$autoadd} {
+      foreach test $load_list {
+         set root [file rootname [file tail $test]]
+         if {[lsearch -exact $missing_tests $root]<0} {
+            lappend loadtests $root
+         }
       }
    }
    set loadtests [lsort $loadtests]
+
+   # MIF/Py tests
+   set new_py_tests {}
+   set missing_py_tests {}
+   if {[catch {exec $TCLSH $OOMMF +command python}]} {
+      # Alternatively, one can test for "mifpy2tcl" instead of "python".
+      # Python support disabled or unavailable
+      set load_py_list {}
+      set examples_py_list {}
+   } else {
+      set load_py_list [glob -nocomplain [file join $load_py_dir *.subtests]]
+      set examples_py_list [glob -nocomplain [file join $examples_py_dir *.mif]]
+      if {$autoadd} {
+         foreach test $examples_py_list {
+            set root [file rootname [file tail $test]]
+            set check [file join $load_py_dir ${root}.subtests]
+            if {[lsearch -exact $load_py_list $check]<0} {
+               if {[llength $reqtests]==0} {
+                  lappend new_py_tests $root
+               } else {
+                  foreach test $reqtests {
+                     set basetest [lindex $test 0]
+                     if {[string match $basetest $root]} {
+                        lappend new_py_tests $root
+                        break
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+   foreach test $load_py_list {
+      set root [file rootname [file tail $test]]
+      set check [file join $examples_py_dir ${root}.mif]
+      if {[lsearch -exact $examples_py_list $check]<0} {
+         lappend missing_py_tests $root
+      }
+   }
+
+   # Report new and missing tests
+   if {[llength $new_py_tests]>0} {
+      puts "New MIF/Python tests ---"
+      foreach test $new_py_tests { puts $test }
+      puts "------------"
+   }
+
+   if {[llength $missing_py_tests]>0} {
+      puts "Missing tests---"
+      foreach test $missing_py_tests { puts $test }
+      puts "----------------"
+   }
+
+   # Build full load test lists
+   set loadpytests $new_py_tests
+   if {!$autoadd} {
+      foreach test $load_py_list {
+         set root [file rootname [file tail $test]]
+         if {[lsearch -exact $missing_py_tests $root]<0} {
+            lappend loadpytests $root
+         }
+      }
+   }
+   set loadpytests [lsort $loadpytests]
 
    # Silently omit any missing local MIF files, so that
    # extensions can be removed from local w/o breaking
@@ -738,14 +874,14 @@ foreach test $bug_list {
 set bugtests [lsort $bugtests]
 
 
-# Compare loadtests, localtests and bugtests to requested tests in
-# argv, and construct a list of tests to do.  Each element of dotests
-# is a list of the form
+# Compare loadtests, loadpytests, localtests, bugtests and skiptests
+# to requested tests in reqtests, and construct a list of tests to do.
+# Each element of dotests is a list of the form
 #
-#           basetest testlevel mifdir resultdir [subtest# subtest# ...]
+#           basetest testlevel mifdir resultdir [subtests ...]
 #
-# Where each "subtest#" is a 0-based index into the subtests described
-# in the basetest.subtest files.  If no subtest# are given, then all
+# Where "subtests" are 0 or more compact range lists of the form
+# created by proc MakeCompactRange. If no subtests are given, then all
 # subtests are run.
 #   The "testlevel" is an integer (1 or 2) that is passed to boxsi as a
 # parameter to the -regression_test switch.  "1" is used for load tests,
@@ -757,9 +893,12 @@ set bugtests [lsort $bugtests]
 # is set to $results_basename.
 
 set dotests {}
-if {[llength $argv]==0} {
+if {[llength $reqtests]==0} {
    foreach test $loadtests {
       lappend dotests [list $test 1 $examples_dir $load_dir]
+   }
+   foreach test $loadpytests {
+      lappend dotests [list $test 1 $examples_py_dir $load_py_dir]
    }
    foreach test $localtests {
       lappend dotests [list $test 1 $local_examples_dir $local_load_dir]
@@ -768,46 +907,69 @@ if {[llength $argv]==0} {
       lappend dotests [list $test 2 $bug_dir $bug_dir]
    }
 } else {
-   foreach test $argv {
-      set basetest [lindex $test 0]
+   foreach test $reqtests {
+      if {[catch {lassign $test basetest} subtests]} {
+         puts stderr "Requested test \"$test\" is not a list"
+         exit 17
+      }
+      # NB: $subtests is compact range list.
       set loadmatchlist [lsearch -all -glob $loadtests $basetest]
+      set loadpymatchlist [lsearch -all -glob $loadpytests $basetest]
       set localmatchlist [lsearch -all -glob $localtests $basetest]
       set bugmatchlist [lsearch -all -glob $bugtests $basetest]
       if {[llength $loadmatchlist] == 0 \
+          && [llength $loadpymatchlist] == 0 \
           && [llength $localmatchlist] == 0 \
           && [llength $bugmatchlist] == 0} {
-         if {[string match {-*} $test]} {
-            puts stderr "ERROR: Unrecognized command line argument: \"$test\""
-            Usage
-         }
          puts stderr "Skipping unrecognized command line test \"$test\""
+         continue
       }
-      set test [lreplace $test 0 0]
-      regsub -all {,} $test { } test  ;# Replace commas with spaces
       if {[llength $loadmatchlist]>0} {
          foreach match $loadmatchlist {
-            lappend dotests [linsert $test 0 \
+            lappend dotests [linsert $subtests 0 \
                      [lindex $loadtests $match] 1 $examples_dir $load_dir]
+         }
+      }
+      if {[llength $loadpymatchlist]>0} {
+         foreach match $loadpymatchlist {
+            lappend dotests [linsert $subtests 0 \
+                     [lindex $loadpytests $match] 1 $examples_py_dir $load_py_dir]
          }
       }
       if {[llength $localmatchlist]>0} {
          foreach match $localmatchlist {
-            lappend dotests [linsert $test 0 \
+            lappend dotests [linsert $subtests 0 \
              [lindex $localtests $match] 1 $local_examples_dir $local_load_dir]
          }
       }
       if {[llength $bugmatchlist]>0} {
          foreach match $bugmatchlist {
-            lappend dotests [linsert $test 0 \
+            lappend dotests [linsert $subtests 0 \
                      [lindex $bugtests $match] 2 $bug_dir $bug_dir]
          }
       }
    }
 }
+
 if {[llength $dotests]==0} {
     puts stderr "*** NO TESTS ***"
     exit 1
 }
+
+# Resolve glob-patterns in userskiplist
+set tmplist [list]
+foreach testpat $userskiplist {
+   if {[catch {lassign $testpat basepat} subtests]} {
+      puts stderr "Requested skip test \"$testpat\" is not a list"
+      exit 17
+   }
+   # NB: $subtests is compact range list.
+   foreach match [lsearch -index 0 -inline -all -glob $dotests $basepat] {
+      lappend tmplist [list [lindex $match 0] $subtests \
+                          "Command line skip request"]
+   }
+}
+set userskiplist [lsort -unique $tmplist]
 
 # Utility code to compare .odt table output
 proc SwapColumns { swapcols row } {
@@ -841,10 +1003,119 @@ proc SwapColumns { swapcols row } {
    return $row
 }
 
-proc TestCount { testlist } {
+# There are 3 places where compact integer list sequences,
+# e.g. 1,3-5,7 == {1 3 4 5 7}, are encountered as subtest lists:
+#
+#  1) Command line tests to run
+#  2) Command line tests to skip
+#  3) Exclude file tests to skip
+#
+# These are generally retained in compact form, with the expanded
+# form used for temporary processing. However, the expanded form
+# is also a valid compact form.
+
+proc ExpandCompactRange { icompact maxcount } {
+   # Takes a comma or space separated string of individual non-negative
+   # integers and ranges of non-negative integers and returns a sorted
+   # list of non-negative integers. An empty string at the start of a
+   # range is replaced with 0, and an empty string at the end of a range
+   # is replaced with maxcount-1.  Values larger than maxcount-1 are
+   # replaced with maxcount-1. This syntax is similar to the range lists
+   # used by the unix 'cut(1)' command.
+   #
+   # If import icompact converts to an empty list then the return is the
+   # list {0 1 2 ... maxcount-1}.
+   #
+   # Note: An "expanded" range list, i.e., an explicit list of
+   # non-negative integers, is also a valid "compact" range list, and will
+   # be properly handled by this proc.
+   #
+   # Most uses of this routine have a natural upper bound to insert into
+   # the maxcount slot. If icompact doesn't contain any unbounded upper
+   # ranges, then maxcount set to -1 can be used --- an error will occur
+   # if icompact doesn't meet this restriction.
+   #
+   # This proc is essentially the inverse of MakeCompactRange.
+
+   # Convert $icompact into a normalized list
+   set wrklst [string map {"," " "} $icompact]
+   if {[catch {lrange $wrklst 0 end} wrklst]} {
+      puts stderr "Improper compact range request: \"$icompact\""
+      exit 77
+   }
+
+   # Create expanded explicit integer list from wrklst
+   set ilst [list]
+   if {[llength $wrklst]==0} {
+      # Create list {0 1 2 ... maxcount-1}. Starting with Tcl 9.0
+      # the for loop can be replaced with lseq.
+      if {$maxcount<0} {
+         puts stderr "Unbounded compact range request: \"$icompact\""
+         exit 77
+      }
+      for {set i 0} {$i<$maxcount} {incr i} { lappend ilst $i }
+   } else {
+      foreach elt $wrklst {
+         if {[regexp {^([0-9]*)-([0-9]*)$} $elt dummy elta eltb]} {
+            # Range request
+            if {$elta eq {}} { set elta 0 }
+            if {$maxcount<0} {
+               if {$eltb eq {}} {
+                  puts stderr "Unbounded compact range request: \"$icompact\""
+                  exit 77
+               }
+            } elseif {$eltb eq {} || $eltb>=$maxcount} {
+               set eltb [expr {$maxcount - 1}]
+            }
+            for {set i $elta} {$i<=$eltb} {incr i} {
+               lappend ilst $i
+            }
+         } elseif {$maxcount<0 || $elt<$maxcount}  {
+            # Individual test request
+            lappend ilst $elt
+         }
+      }
+   }
+   return [lsort -integer -uniq $ilst]
+}
+
+proc MakeCompactRange { ivals } {
+   # This proc takes a list of non-negative integers and returns a
+   # string consisting of sorted comma separated integers and integer
+   # ranges. For example
+   #    5 2 3 7 4 9 --> 2-5,7,9
+   # This proc is essentially the inverse of ExpandCompactRange.
+   set ivals [lsort -integer $ivals]
+   set irangestart [set irangeend [lindex $ivals 0]]
+   foreach i [lrange $ivals 1 end] {
+      if {$i == 1+$irangeend} {
+         set irangeend $i
+      } else {
+         if {$irangestart == $irangeend} {
+            lappend iwrk $irangestart
+         } else {
+            lappend iwrk "$irangestart-$irangeend"
+         }
+         set irangestart [set irangeend $i]
+      }
+   }
+   if {$irangestart == $irangeend} {
+      lappend iwrk $irangestart
+   } else {
+      if {$irangeend == 1+$irangestart} {
+         lappend iwrk $irangestart $irangeend
+      } else {
+         lappend iwrk "$irangestart-$irangeend"
+      }
+   }
+   return [join $iwrk ","]
+}
+
+proc TestCount { testlist {makedisplaylist 0}} {
    # Here "testlist" should be a list having the structure
    # specified for global "dotests" list.
    set count 0
+   set displaylist [list]
    foreach test $testlist {
       # Open subtests file and count lines.
       set basetest   [lindex $test 0]
@@ -859,31 +1130,15 @@ proc TestCount { testlist } {
       if {0 == $subcount} { set subcount 1 }
 
       set reqlist [lrange $test 4 end]
-      ## reqlist are explicit subtest requests
+      ## reqlist holds compact subtest requests
 
-      if {[llength $reqlist] == 0} {
-         # Include all subtests
-         incr count $subcount
-      } else {
-         # Include only explicitly requested subtests
-         foreach i $reqlist {
-            # Replace commas with spaces:
-            if {[regexp {^([0-9]*)-([0-9]*)$} $i dummy elta eltb]} {
-               # Range request
-               if {[string match {} $elta]} { set elta 0 }
-               if {[string match {} $eltb] || $eltb>=$subcount} {
-                  set eltb [expr {$subcount - 1}]
-               }
-               if {$eltb >= $elta} {
-                  incr count [expr {$eltb - $elta + 1}]
-               }
-            } elseif {0<=$i && $i<$subcount} {
-               # Individual test request
-               incr count
-            }
-         }
+      set expanded_subtests [ExpandCompactRange $reqlist $subcount]
+      incr count [llength $expanded_subtests]
+      if {$makedisplaylist} {
+         lappend displaylist [list $basetest [MakeCompactRange $expanded_subtests]]
       }
    }
+   if {$makedisplaylist} { return [list $count $displaylist] }
    return $count
 }
 
@@ -1358,8 +1613,8 @@ proc TestCompareOVF { oldfile newfile ovferrors } {
    set line0 [string trim [lindex $listresults 0]]
    set line1 [string trim [lindex $listresults 1]]
    set line2 [string trim [lindex $listresults 2]]
-   if {![string match "${oldfile} (in *" $line0] || \
-         ![string match "${newfile} (in *" $line2]} {
+   if {![string match "${oldfile}*" $line0] || \
+         ![string match "${newfile}*" $line2]} {
       append resultstr "Run compare error (b) \"$oldfile\" \"$newfile\";\
             Bad avfdiff -info output -->\n"
       append resultstr "$results\n<-- Run compare error\n"
@@ -1415,136 +1670,155 @@ proc TestCompare { oldfile newfile suberrors ovferrors} {
 
 proc ExcludeTests { testlist } {
    # Each testlist element has the form
+   #
    #    basetest testlevel mifdir resultdir [subtest# subtest# ...]
-   # If no subtests specified, then all subtests are included.  Subtests
-   # may include ranges.
+   #
+   # If no subtests specified, then all subtests are included. Subtests
+   # are "compact" range lists (cf. proc ExpandCompactRange). These should
+   # be accessed as [lrange $test 4 end] as there may be multiple items.
+   #
+   # The excludelist is built from exclude.tcl files in the test
+   # directories. Each excludelist element has the form
+   #
+   #    exclude_nametest {subtest# subtest# ...} "Reason for exclusion"
+   #
+   # where exclude_nametest is a glob string and the subtests are compact
+   # range lists. Unlike the testlist, the subtests here are wrapped
+   # inside a list, so can be accessed as [lindex $excltest 1].  If no
+   # subtests are specified, then all subtests are included. NB: The
+   # subtest specifications are applied to all tests matching the
+   # exclude_nametest glob string. In most cases if exclude_nametest
+   # includes glob wildcards then the subtest element will be empty, so
+   # each matching test is fully excluded. But this is not required. For
+   # example, an exclude line of the form
+   #
+   #    foo* 3- "Full moon"
+   #
+   # will exclude all subtest indices 3 and beyond for each test
+   # matching "foo*". (In particular, the compact range list is
+   # expanded separately for each matching test.)
+   #
+   # The userskiplist is constructed from -skiptests options on the
+   # command line, with the same format and treated in the same way as
+   # the excludelist. The "Reason for exclusion" is set to "Command
+   # line skip request".
+   #
+   # The skipped_tests global export has the same structure as excludelist
+   # entries, except the nametest field is an explicit string rather than
+   # a glob pattern.
 
-   # Each excludelist element has the form
-   #    basetest {subtest# subtest# ...} "Reason for exclusion"
-   # If no subtests specified, then all subtests are included.  Subtests
-   # may include ranges.
+   global noexcludes userskiplist load_dir load_py_dir bug_dir local_load_dir
+   global skipped_tests
+   if {$noexcludes && [llength $userskiplist]==0} { return $testlist }
 
-   global noexcludes examples_dir load_dir bug_dir local_load_dir skipped_tests
-   if {$noexcludes} { return $testlist }
-   set excludelist {}
-   catch {source [file join $load_dir exclude.tcl]}
-   set loadexcludes [lsort $excludelist]
-   set excludelist {}
-   catch {source [file join $bug_dir exclude.tcl]}
-   set bugexcludes [lsort $excludelist]
-
-   set excludelist {}
-   catch {source [file join $local_load_dir exclude.tcl]}
-   set localexcludes [lsort $excludelist]
-
-   set excludelist [concat $loadexcludes $bugexcludes $localexcludes]
+   if {!$noexcludes} {
+      set excludedict [dict create]
+      foreach tstdir [list load_dir load_py_dir bug_dir local_load_dir] {
+         if {[string equal bug_dir $tstdir] && ![file exists $bug_dir]} {
+            continue   ;# The bug directory is very large and so typically
+            ## excluded from OOMMF distributions.
+         }
+         set excludelist {}
+         set tstfile [file join "[set $tstdir]" exclude.tcl]
+         if {[catch {source $tstfile} errmsg]} {
+            puts stderr "ERROR sourcing $tstfile: $errmsg"
+         }
+         dict set excludedict $tstdir [lsort $excludelist]
+      }
+      set excludelist [concat {*}[dict values $excludedict]]
+   } else {
+      set excludelist [list]
+   }
 
    set skipped_tests {}
-   foreach excludetest $excludelist {
-      set matchlist {}
-      set index 0
-      set check [lindex $excludetest 0]
-      foreach elt $testlist {
-         if {[string compare $check [lindex $elt 0]]==0} {
-            lappend matchlist $index
-         }
-         incr index
-      }
-      if {[llength $matchlist]>0} {
-         lappend skipped_tests $excludetest
-      }
+   foreach excludetest [concat $excludelist $userskiplist] {
+      lassign $excludetest exclude_name exclude_subtests exclude_reason
+
+      # Get indices in testlist for each test that glob matches exclude_name.
+      set matchlist [lsearch -glob -all -index 0 $testlist $exclude_name]
+
+      # Update subtest list for each test match
       foreach index $matchlist {
-         if {[llength [lindex $excludetest 1]]==0} {
+         set test [lindex $testlist $index]
+         set basetest [lindex $test 0]
+         if {[llength $exclude_subtests] == 0} {
             # No subtests specified in exclude list, so remove all
             # tests of this basetest; indicate this by replacing
             # entry in testlist with an empty list.  We'll come
             # back at the end and remove all empty entries.
-            set testlist [lreplace $testlist $index $index {}]
+            lappend skipped_tests [lreplace $excludetest 0 0 $basetest]
+            lset testlist $index {}  ;# lset available in Tcl 8.5+
          } else {
             # Exclude list specifies a sub-range.
-            set test [lindex $testlist $index]
+
             # Open subtest file to determine subtest count.
-            set basetest   [lindex $test 0]
             set resultsdir [lindex $test 3]
             set subfile [file join $resultsdir ${basetest}.subtests]
             set lines [ReadSubtestFile $subfile]
             set subcount [llength $lines]
-            if {0 == $subcount} { set subcount 1 }
+            if {0 == $subcount} { set subcount 1 }  ;# Implicit element 0
 
-            # Make explicit subtest list with no embedded ranges.
-            set newsub {}
-            if {[llength $test] == 4} {
-               # testlist specifies run all subtests.
-               for {set i 0} {$i<$subcount} {incr i} {
-                  lappend newsub $i
-               }
-            } else {
-               # Include only explicitly requested subtests
-               set subtests [lrange $test 4 end]
-               foreach i $subtests {
-                  if {[regexp {^([0-9]*)-([0-9]*)$} $i dummy elta eltb]} {
-                     # Range request
-                     if {[string match {} $elta]} { set elta 0 }
-                     if {[string match {} $eltb] || $eltb>=$subcount} {
-                        set eltb [expr {$subcount - 1}]
-                     }
-                     for {set i $elta} {$i<=$eltb} {incr i} {
-                        lappend newsub $i
-                     }
-                  } elseif {0<=$i && $i<$subcount} {
-                     # Individual test
-                     lappend newsub $i
-                  }
-               }
-            }
+            # Make explicit subtest list with no embedded ranges. (Note difference
+            # in testlist vs. excludelist structure.)
+            set subtests [lrange $test 4 end]
+            set subtests [ExpandCompactRange $subtests $subcount]
 
-            # Remove elements from newsub that are in exclude list
-            foreach i [lindex $excludetest 1] {
-               if {[regexp {^([0-9]*)-([0-9]*)$} $i dummy elta eltb]} {
-                  # Range request
-                  if {[string match {} $elta]} { set elta 0 }
-                  if {[string match {} $eltb] || $eltb>=$subcount} {
-                     set eltb [expr {$subcount - 1}]
-                  }
-                  for {set i $elta} {$i<=$eltb} {incr i} {
-                     foreach match [lsearch -exact -all $newsub $i] {
-                        set newsub [lreplace $newsub $match $match {}]
-                     }
-                  }
-               } elseif {0<=$i && $i<$subcount} {
-                  # Individual test
-                  foreach match [lsearch -exact -all $newsub $i] {
-                     set newsub [lreplace $newsub $match $match {}]
-                  }
+            # Remove elements from subtests that are in exclude list. Note
+            # that the exclude_subtests expansion depends on the total
+            # number of basetest subtests, so can vary depending on the
+            # basetest.
+            set iexclude [ExpandCompactRange $exclude_subtests $subcount]
+            set iremove [list]
+            foreach i $iexclude {
+               if {[set match [lsearch -integer -sorted -increasing $subtests $i]]>=0} {
+                  lappend iremove $match ;# Index into subtests
                }
             }
-            set tmp {}
-            foreach elt $newsub {
-               if {[llength $elt]>0} {
-                  lappend tmp $elt
-               }
+            # We don't want to touch subtests during the above search so
+            # we preserve the sorted structure. Now make a couple passes
+            # through subtests to effect removals.
+            set iremove [lsort -integer -uniq $iremove]
+            foreach i $iremove { lset subtests $i {} }  ;# Mark for removal
+            set subtests \
+               [lsearch -all -inline -not -exact $subtests {}] ;# Remove
+            if {[llength $iremove]>0} {
+               lappend skipped_tests \
+                  [list $basetest [MakeCompactRange $iremove] $exclude_reason]
             }
-            set newsub $tmp
 
             # Update testlist
-            if {[llength $newsub] ==0 } {
-               set test {}
+            if {[llength $subtests] ==0 } {
+               set modtest {} ;# Will be removed at end
             } else {
-               set test [concat [lrange $test 0 3] $newsub]
+               set modtest [concat [lrange $test 0 3] [MakeCompactRange $subtests]]
             }
-            set testlist [lreplace $testlist $index $index $test]
+            lset testlist $index $modtest
          }
       }
+      # Remove empty members from testlist before looping back for next
+      # excludetest and running [lsearch -index 0 ...] which would choke
+      # on an empty list
+      set testlist [lsearch -all -inline -not -exact $testlist {}]
    }
 
-   # Remove empty members from testlist
-   set newtestlist {}
-   foreach elt $testlist {
-      if {[llength $elt] != 0} {
-         lappend newtestlist $elt
-      }
+   # Compact and sort skipped tests
+   set skipdict [dict create]
+   foreach elt [lsort $skipped_tests] {
+      lassign $elt name subtests reason
+      dict lappend skipdict [list $name $reason] {*}$subtests
    }
-   return $newtestlist
+   set skipped_tests [list]
+   dict for {key val} $skipdict {
+      lassign $key name reason
+      if {[llength $val]==0} {
+         set subtests {}
+      } else {
+         set subtests [MakeCompactRange [ExpandCompactRange $val -1]]
+      }
+      lappend skipped_tests [list $name $subtests $reason]
+   }
+
+   return $testlist
 }
 
 proc ReadSubtestFile { subfile } {
@@ -1616,7 +1890,7 @@ proc TimeoutExec { cmd timeout } {
 }
 
 proc RunTest { testcount subdesc runtestparams } {
-   # Return is a three item list: subtestname result_code result_string
+   # Return is a four item list: subtestname result_code result_string test_runtime
    # The result code should be one of the following strings: RUNERROR,
    # TIMEOUT, COMPERROR, NEWTEST, or SUCCESS
    dict with runtestparams {}  ;# Make local copies of parameters
@@ -1685,7 +1959,8 @@ proc RunTest { testcount subdesc runtestparams } {
    if {$verbose} {
       append resultstr "CMD: $boxsi_command\n"
    }
-   set start_time [clock seconds]
+   set start_time_ms [clock milliseconds]
+   set start_time [expr {round($start_time_ms*0.001)}]
    append resultstr "start time: [clock format $start_time]\n"
 
    # Publish test header
@@ -1699,9 +1974,10 @@ proc RunTest { testcount subdesc runtestparams } {
 
    # Run boxsi
    lassign [TimeoutExec $boxsi_command $EXEC_TEST_TIMEOUT] code errmsg
-   set stop_time [clock seconds]
-   set elapsed_time [expr {$stop_time-$start_time}]
-   append resultstr [format "stop  time: %s (%2d second%s)\n" \
+   set stop_time_ms [clock milliseconds]
+   set stop_time [expr {round($stop_time_ms*0.001)}]
+   set elapsed_time [expr {($stop_time_ms-$start_time_ms)*0.001}]
+   append resultstr [format "stop  time: %s (%5.2f second%s)\n" \
                         [clock format $stop_time] $elapsed_time \
                         [expr {$elapsed_time == 1 ? "" : "s"}]]
    if {$code > 0} {
@@ -1817,7 +2093,7 @@ proc RunTest { testcount subdesc runtestparams } {
          }
       }
    }
-   return [list $subtestname $resultcode $resultstr]
+   return [list $subtestname $resultcode $resultstr $elapsed_time]
 }
 
 proc LaunchTest { testcount subdesc runtestparams } {
@@ -1846,7 +2122,11 @@ proc PublishTests { n } {
       dict unset ::results ${n},header
    }
    while {[dict exists $::results $n]} {
-      lassign [dict get $::results $n] subtestname resultcode resultstr
+      lassign [dict get $::results $n] subtestname resultcode resultstr testruntime
+      if {$testruntime > [lindex [dict get $::results max_test_runtime] 0]} {
+         dict set ::results max_test_runtime [list $testruntime $n $subtestname $resultcode]
+      }
+      unset testruntime
       set testtime [expr {[clock seconds] - $::teststart_time}]
       set testtime_minutes [expr {int(floor($testtime/60.))}]
       set testtime_remainder [expr {$testtime - 60*$testtime_minutes}]
@@ -1883,12 +2163,9 @@ proc PublishTests { n } {
 set dotests [ExcludeTests $dotests]
 
 if {$listtests} {
-   set dumplist {}
-   foreach elt $dotests {
-      lappend dumplist [lreplace $elt 1 3]
-   }
-   puts $dumplist
-   puts "Total test count: [TestCount $dotests]"
+   lassign [TestCount $dotests 1] testcount testlist
+   puts [join $testlist "\n"]
+   puts "Total test count: $testcount"
    exit
 }
 
@@ -1904,12 +2181,31 @@ if {$updaterefdata} {
    }
 }
 
+
+if {$autoadd && [set newcnt [llength [concat $new_tests $new_py_tests]]] } {
+   puts -nonewline \
+      "Create reference results for $newcnt\
+       new tests? \[N/y\] -->"
+   flush stdout
+   gets stdin answer
+   set answer [string tolower $answer]
+   if {![string match "y" $answer] && ![string match "yes" $answer]} {
+      exit 5
+   }
+}
+
 # Build new tests with empty parameter list
 foreach root $new_tests {
    set newfile [file join $load_dir ${root}.subtests]
    set chan [open $newfile w]
    close $chan
 }
+foreach root $new_py_tests {
+   set newfile [file join $load_py_dir ${root}.subtests]
+   set chan [open $newfile w]
+   close $chan
+}
+
 
 # Launch an instance of mmArchive for use by tests.  (If there are other
 # instances of mmArchive running, then the tests may end up using one or
@@ -1940,6 +2236,8 @@ set reportcount 1   ;# Test numbering is 1-based
 set ::runningjobs 0
 set ::results [dict create] ;# Area to hold results from RunTest
 ## until they can be published.
+dict set ::results max_test_runtime [list -1 -1 "" ""] ;# Global value:
+## test runtime in seconds, test number, subtestname, resultcode
 
 set boxsi_base_command [exec $TCLSH $OOMMF +command boxsi]
 if {[info exists thread_count] && $thread_count>0} {
@@ -2017,10 +2315,7 @@ set teststart_time [clock seconds]
 set job_count 0
 set run_done {}
 foreach test $dotests {
-   set basetest   [lindex $test 0]
-   set reglevel   [lindex $test 1]
-   set mifdir     [lindex $test 2]
-   set resultsdir [lindex $test 3]
+   set subtests [lassign $test basetest reglevel mifdir resultsdir]
    set miffile [file join $mifdir ${basetest}.mif]
    if {![file exists $miffile]} {
       set miffile [file join $mifdir ${basetest}.mif2]
@@ -2038,25 +2333,11 @@ foreach test $dotests {
    }
 
    set testlist {}
-   if {[llength $test]>4} {
+   if {[llength $subtests]>0} {
       # Do particular subtests
-      foreach i [lrange $test 4 end] {
-         if {[regexp {^([0-9]*)-([0-9]*)$} $i dummy elta eltb]} {
-            # Range request
-            if {[string match {} $elta]} { set elta 0 }
-            if {[string match {} $eltb] || $eltb>=[llength $lines]} {
-               set eltb [expr {[llength $lines]-1}]
-            }
-            for {set j $elta} {$j<=$eltb} {incr j} {
-               lappend testlist [list $basetest $j [lindex $lines $j]]
-            }
-         } elseif {$i<0 || $i>=[llength $lines]} {
-            puts stderr \
-               "Skipping unrecognized command line test \"$basetest $i\""
-         } else {
-            # Individual test request
-            lappend testlist [list $basetest $i [lindex $lines $i]]
-         }
+      set itests [ExpandCompactRange $subtests [llength $lines]]
+      foreach i $itests {
+         lappend testlist [list $basetest $i [lindex $lines $i]]
       }
    } else {
       # Do all subtests
@@ -2126,6 +2407,18 @@ if {[llength $timeouterrors]>0} {
 if {[llength $comperrors]>0} {
    puts "Comparison failures: $comperrors"
 }
+
+# Max test runtime report
+lassign [dict get $::results max_test_runtime] \
+   testruntime testno testname testresult
+set maxtimemsg [format "Max test time: %5.2f seconds" $testruntime]
+append maxtimemsg " (test $testno/$testname"
+if {[string compare SUCCESS $testresult]!=0} {
+   append maxtimemsg " - runcode $testresult"
+}
+append maxtimemsg ")"
+puts $maxtimemsg
+
 if {[info exists skipped_tests] && [llength $skipped_tests]>0} {
    puts "Skipped tests:"
    set colwidthA -1
@@ -2169,7 +2462,24 @@ puts "Init  time: [FormatTime $epoch_init $epoch_start]"
 puts "Test  time: [FormatTime $epoch_test $epoch_init]"
 puts "Total time: [FormatTime $epoch_stop $epoch_start]"
 
-# Report errors, if any
-if {$runerrcount + $timeouterrcount + $comperrcount > 0} {
-   exit 10
+# Report errors, if any. The units digit on the error code
+# indicates the number of errors detected, with "9" indicating
+# 9 or more errors. The tens digit reports the type of errors
+# detected, signaled by setting bits:
+#   If tens digit is odd then at least one  run     error occurred
+#   If tens digit && 2 then at least one  timeout   error occurred
+#   If tens digit && 4 then at least one comparison error occurred
+set errcount [expr {$runerrcount + $timeouterrcount + $comperrcount}]
+if {$errcount>9} { set errcount 9 }
+set exitcode 0
+if {$runerrcount>0} {
+   incr exitcode 1
 }
+if {$timeouterrcount>0} {
+   incr exitcode 2
+}
+if {$comperrcount > 0} {
+   incr exitcode 4
+}
+
+exit [expr {10*$exitcode + $errcount}]

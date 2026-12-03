@@ -12,6 +12,7 @@
 
 #include "maganis.h"
 #include "maginit.h"
+#include "messagelocker.h"
 #include "mifio.h"
 #include "zeeman.h"
 
@@ -89,12 +90,12 @@ void ArgLine::Set(const char* argstr)
   *bptr='\0';
 
   // Use Tcl_SplitList to parse input string
-  int new_argc;  const char ** new_argv;
+  Tcl_Size new_argc;  const char ** new_argv;
   if(Tcl_SplitList(NULL,buf,&new_argc,&new_argv)!=TCL_OK)
     return;  // ERROR! Improper list structure.  No change made.
 
   // Fill *this
-  Set(new_argc,(const char * const *)new_argv);
+  Set(static_cast<int>(new_argc),(const char * const *)new_argv);
   /// The (const char * const *) is needed for some older (4.0?),
   /// confused versions of VC++.
 
@@ -287,7 +288,7 @@ int MIF::ReadLine(FILE* infile,int max_strc,int &strc,Nb_DString* strv)
   // list, in which case we reinstate the character and
   // retry at the next comment character (if any).
   char *cmtptr;
-  int paramc=0;  const char ** paramv=NULL;
+  Tcl_Size paramc=0;  const char ** paramv=NULL;
   cmtptr=workbuf+offset;
   while(1) {
     if((cmtptr=strchr(cmtptr,MIFCOMMENT))!=NULL) 
@@ -1206,7 +1207,7 @@ Nb_DString MIF::Write(int &errorcode)
   outstr.Append("\n");
 
   // Experiment Parameters 
-  int frl_argc; const char ** frl_argv;
+  Tcl_Size frl_argc; const char ** frl_argv;
   if(Tcl_SplitList(NULL,ab(FieldRangeList.GetStr()),
 		   &frl_argc,&frl_argv)==TCL_OK) {
     for(int i=0;i<frl_argc;i++) {

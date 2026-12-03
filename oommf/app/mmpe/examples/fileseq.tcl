@@ -1,3 +1,4 @@
+package require Oc
 set myzeeman_lastfile {}
 proc myzeeman { Bx By Bz step } {
     global myzeeman_lastfile

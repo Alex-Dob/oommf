@@ -16,8 +16,6 @@
 #include "scalarfield.h"
 #include "vectorfield.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_ScriptVectorField:public Oxs_VectorField {
@@ -29,7 +27,7 @@ private:
   Oxs_ThreeVector scale;
   Nb_ArrayWrapper< Oxs_OwnedPointer<Oxs_ScalarField> > scalarfields;
   Nb_ArrayWrapper< Oxs_OwnedPointer<Oxs_VectorField> > vectorfields;
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
 public:
   virtual const char* ClassName() const; // ClassName() is

@@ -134,7 +134,8 @@ using namespace std;
 // floating-point non-associativity that might be useful in this context
 // too.
 #if defined(__GNUC__) && __GNUC__ == 4 \
-  && !defined(__PGIC__) && !defined(__INTEL_COMPILER)
+  && !defined(__INTEL_LLVM_COMPILER) && !defined(__INTEL_COMPILER) \
+  && !defined(__PGIC__) && !defined(__clang__)
 // Builds using gcc (GCC) 4.8.5 20150623 (Red Hat 4.8.5-4) with
 // options -O2 and -march=native together on some platforms cause
 // failures in sqrt and the trig functions.  OTOH, -O1 appears okay.
@@ -144,14 +145,17 @@ using namespace std;
 # pragma GCC optimize ("-O1")
 #endif
 #if defined(__GNUC__) && defined(__GNUC_MINOR__) \
-  && !defined(__PGIC__) && !defined(__INTEL_COMPILER) \
+  && !defined(__INTEL_LLVM_COMPILER) && !defined(__INTEL_COMPILER) \
+  && !defined(__PGIC__) \
   && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 6))
 // The -ffp-contract=off control, which disables contraction of
 // floating point operations (such as changing a*b+c into an fma
 // instruction) appears in gcc 4.6.
 # pragma GCC optimize ("-ffp-contract=off")
 #endif
-#if defined(__INTEL_COMPILER) || defined(_MSC_VER)
+#if defined(__INTEL_LLVM_COMPILER)
+# pragma clang fp contract (off)
+#elif defined(_MSC_VER)  || defined(__INTEL_COMPILER)
 # pragma fp_contract (off)
 #endif
 
@@ -4463,9 +4467,8 @@ int Xp_FindRatApprox
   Xp_DoubleDouble x = xin;
   Xp_DoubleDouble y = yin;
 
-  int sign = 1;
-  if(x<0) { x *= -1;  sign *= -1; }
-  if(y<0) { y *= -1;  sign *= -1; }
+  if(x<0) { x *= -1; }
+  if(y<0) { y *= -1; }
 
   int swap = 0;
   if(x<y) { Xp_DoubleDouble t = x; x = y; y = t; swap = 1; }

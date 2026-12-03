@@ -1,0 +1,26 @@
+# OOMMF OIF 1.0
+# Begin: Header
+# meshtype: rectangular
+# xbase: 0.
+# ybase: 0.
+# zbase: 0.
+# xstepsize: 5e-9
+# ystepsize: 5e-9
+# zstepsize: 4e-9
+# xnodes: 12
+# ynodes: 3
+# znodes: 2
+# labels: Fe Ni Co \
+#
+
+#         spacer
+# End: Header
+# Begin: data text
+1  2  3  4  5  6  7  8  9 10 11 12
+4  4  4  4  4  4  4  4  4  4  4  4
+2  2  2  2  2  2  2  2  2  2  2  2
+
+4  4  4  4  4  4  4  4  4  4  4  4
+0  0  0  3  3  3  3  3  3  0  0  0
+0  0  0  0  3  3  3  3  0  0  0  0
+# End: data text

@@ -13,8 +13,6 @@
 #include "nb.h"
 #include "transformzeeman.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_TransformZeeman);
 
@@ -37,7 +35,7 @@ Oxs_TransformZeeman::Oxs_TransformZeeman(
   number_of_stages = GetUIntInitValue("stage_count",0);
   /// Default number_of_stages is 0, i.e., no preference.
 
-  String xform_type_string = GetStringInitValue("type","identity");
+  std::string xform_type_string = GetStringInitValue("type","identity");
   if(xform_type_string.compare("identity")==0) {
     transform_type = identity;
   } else if(xform_type_string.compare("diagonal")==0) {
@@ -47,14 +45,14 @@ Oxs_TransformZeeman::Oxs_TransformZeeman(
   } else if(xform_type_string.compare("general")==0) {
     transform_type = general;
   } else {
-    String msg = String("Invalid transform type: \"")
+    std::string msg = std::string("Invalid transform type: \"")
       + xform_type_string
-      + String("\".  Should be identity, diagonal, symmetric or general.");
+      + std::string("\".  Should be identity, diagonal, symmetric or general.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
-  String cmdoptreq;
-  String runscript;
+  std::string cmdoptreq;
+  std::string runscript;
   if(transform_type != identity) {
     cmdoptreq = GetStringInitValue("script_args",
                                    "stage stage_time total_time");
@@ -80,6 +78,22 @@ Oxs_TransformZeeman::Oxs_TransformZeeman(
                                                      cmdoptreq));
   }
 
+  // Setup outputs
+  Bapp_output.Setup(this,InstanceName(),"B","mT",
+		    &Oxs_TransformZeeman::Fill__Bapp_output);
+  Bappx_output.Setup(this,InstanceName(),"Bx","mT",
+		     &Oxs_TransformZeeman::Fill__Bapp_output);
+  Bappy_output.Setup(this,InstanceName(),"By","mT",
+		     &Oxs_TransformZeeman::Fill__Bapp_output);
+  Bappz_output.Setup(this,InstanceName(),"Bz","mT",
+		     &Oxs_TransformZeeman::Fill__Bapp_output);
+
+  Bapp_output.Register(director,0);
+  Bappx_output.Register(director,0);
+  Bappy_output.Register(director,0);
+  Bappz_output.Register(director,0);
+
+
 }
 
 Oxs_TransformZeeman::~Oxs_TransformZeeman()
@@ -90,6 +104,7 @@ OC_BOOL Oxs_TransformZeeman::Init()
   mesh_id = 0;
   fixedfield.Release();
   max_fixedfield = -1;
+  ave_fixedfield.Set(0,0,0);
   tfrm_row1.Set(0,0,0);
   tfrm_row2.Set(0,0,0);
   tfrm_row3.Set(0,0,0);
@@ -152,7 +167,7 @@ Oxs_TransformZeeman::GetAppliedField
   }
 
   // Convert script string values to OC_REAL8m's.
-  vector<OC_REAL8m> srv; // "Script Return Value"
+  std::vector<OC_REAL8m> srv; // "Script Return Value"
   for(int i=0;i<cmd.GetResultListSize();i++) {
     OC_REAL8m value;
     cmd.GetResultListItem(i,value);
@@ -163,9 +178,9 @@ Oxs_TransformZeeman::GetAppliedField
   switch(transform_type) {
   case diagonal:
     if(srv.size()!=6) {
-      String msg
-	= String("Error detected during field evaluation.")
-	+ String(" Script return is not a 6-tuple: ")
+      std::string msg
+	= std::string("Error detected during field evaluation.")
+	+ std::string(" Script return is not a 6-tuple: ")
 	+ cmd.GetWholeResult();
       cmd.DiscardInterpResult();
       throw Oxs_ExtError(this,msg.c_str());
@@ -179,9 +194,9 @@ Oxs_TransformZeeman::GetAppliedField
     break;
   case symmetric:
     if(srv.size()!=12) {
-      String msg
-	= String("Error detected during field evaluation.")
-	+ String(" Script return is not a 12-tuple: ")
+      std::string msg
+	= std::string("Error detected during field evaluation.")
+	+ std::string(" Script return is not a 12-tuple: ")
 	+ cmd.GetWholeResult();
       cmd.DiscardInterpResult();
       throw Oxs_ExtError(this,msg.c_str());
@@ -195,9 +210,9 @@ Oxs_TransformZeeman::GetAppliedField
     break;
   case general:
     if(srv.size()!=18) {
-      String msg
-	= String("Error detected during field evaluation.")
-	+ String(" Script return is not a 18-tuple: ")
+      std::string msg
+	= std::string("Error detected during field evaluation.")
+	+ std::string(" Script return is not a 18-tuple: ")
 	+ cmd.GetWholeResult();
       cmd.DiscardInterpResult();
       throw Oxs_ExtError(this,msg.c_str());
@@ -231,27 +246,59 @@ void Oxs_TransformZeeman::ComputeEnergyChunkInitialize
       fixedfield *= hmult; // On threaded builds the multiplication
       /// will run in parallel
     }
-    // Find max fixedfield value
+
+    // Find ave and max fixedfield values
     std::vector<OC_REAL8m> thread_maxvalsq(number_of_threads,0);
-    Oxs_RunThreaded<ThreeVector,
-                    std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
-      (fixedfield,
-       [&](OC_INT4m thread_id,OC_INDEX istart,OC_INDEX istop) {
-        OC_REAL8m thd_maxvalsq = thread_maxvalsq[thread_id]; // Thread local copy
-        for(OC_INDEX i=istart;i<istop;++i) {
-          OC_REAL8m magsq = fixedfield[i].MagSq();
-          if(magsq>thd_maxvalsq) thd_maxvalsq=magsq;
-        }
-        thread_maxvalsq[thread_id]    = thd_maxvalsq;
-      });
+    std::vector<ThreeVector> thread_sumfield(number_of_threads);
+    /// Note: ThreeVector initializes to (0,0,0) by default.
+
+    OC_REAL8m cellscaling = static_cast<OC_REAL8m>(fixedfield.Size());
+    if(state.mesh->HasUniformCellVolumes()) {
+      // Uniform cells
+      Oxs_RunThreaded<ThreeVector,
+                      std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
+        (fixedfield,
+         [&](OC_INT4m thread_id,OC_INDEX istart,OC_INDEX istop) {
+           OC_REAL8m thd_maxvalsq = thread_maxvalsq[thread_id]; // Local copy
+           ThreeVector thd_vecsum{0,0,0};
+           for(OC_INDEX i=istart;i<istop;++i) {
+             thd_vecsum += fixedfield[i];
+             OC_REAL8m magsq = fixedfield[i].MagSq();
+             if(magsq>thd_maxvalsq) thd_maxvalsq=magsq;
+           }
+           thread_maxvalsq[thread_id]  = thd_maxvalsq;
+           thread_sumfield[thread_id] += thd_vecsum;
+         });
+    } else { // Non-uniform cells
+      cellscaling = state.mesh->TotalVolume();
+      Oxs_RunThreaded<ThreeVector,
+                      std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
+        (fixedfield,
+         [&](OC_INT4m thread_id,OC_INDEX istart,OC_INDEX istop) {
+           OC_REAL8m thd_maxvalsq = thread_maxvalsq[thread_id]; // Local copy
+           const Oxs_Mesh& thd_mesh = *(state.mesh);
+           ThreeVector thd_vecsum{0,0,0};
+           for(OC_INDEX i=istart;i<istop;++i) {
+             thd_vecsum += thd_mesh.Volume(i) * fixedfield[i]; // Weighted sums
+             OC_REAL8m magsq = fixedfield[i].MagSq();
+             if(magsq>thd_maxvalsq) thd_maxvalsq=magsq;
+           }
+           thread_maxvalsq[thread_id]  = thd_maxvalsq;
+           thread_sumfield[thread_id] += thd_vecsum;
+         });
+    }
+
     for(int i=1;i<number_of_threads;++i) {
       if(thread_maxvalsq[0]<thread_maxvalsq[i]) {
         thread_maxvalsq[0] = thread_maxvalsq[i];
       }
+      thread_sumfield[0] += thread_sumfield[i];
     }
     max_fixedfield = sqrt(thread_maxvalsq[0]);
+    ave_fixedfield = (1.0/cellscaling) * thread_sumfield[0];
     mesh_id = state.mesh->Id();
   }
+
   OC_REAL8m Tmax=1;
   if(transform_type != identity) {
     GetAppliedField(state,tfrm_row1,tfrm_row2,tfrm_row3,
@@ -324,4 +371,39 @@ void Oxs_TransformZeeman::ComputeEnergyChunk
 
   ocedtaux.energy_total_accum += thd_energy;
   ocedtaux.pE_pt_accum += thd_pE_pt;
+}
+
+void
+Oxs_TransformZeeman::Fill__Bapp_output(const Oxs_SimState& state)
+{
+  ThreeVector H;
+  if(transform_type == identity) {
+    H = ave_fixedfield;
+  } else {
+    H = ThreeVector(tfrm_row1*ave_fixedfield,
+                    tfrm_row2*ave_fixedfield,
+                    tfrm_row3*ave_fixedfield); // Apply transform
+
+  }
+  const ThreeVector B = (MU0*1000) * H; // Report Bapp in mT
+  if(Bapp_output.GetCacheRequestCount()>0) {
+    Bapp_output.cache.state_id=0;
+    Bapp_output.cache.value = sqrt(B.MagSq());
+    Bapp_output.cache.state_id=state.Id();
+  }
+  if(Bappx_output.GetCacheRequestCount()>0) {
+    Bappx_output.cache.state_id=0;
+    Bappx_output.cache.value = B.x;
+    Bappx_output.cache.state_id=state.Id();
+  }
+  if(Bappy_output.GetCacheRequestCount()>0) {
+    Bappy_output.cache.state_id=0;
+    Bappy_output.cache.value = B.y;
+    Bappy_output.cache.state_id=state.Id();
+  }
+  if(Bappz_output.GetCacheRequestCount()>0) {
+    Bappz_output.cache.state_id=0;
+    Bappz_output.cache.value = B.z;
+    Bappz_output.cache.state_id=state.Id();
+  }
 }

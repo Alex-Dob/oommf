@@ -421,7 +421,7 @@ Oc_Class Ow_GraphWin {
     # color, which is used to color lines and unfilled symbols.  The
     # secondary color provides good contrast to the lead color and is
     # used for coloring filled symbols.
-    # 
+    #
     # The colors used with light colored background are stored in
     # colorset_light:
     #  Index  Lead color              Secondary color
@@ -451,7 +451,7 @@ Oc_Class Ow_GraphWin {
     # Note: The combination of curly brackets and # characters plays
     # havoc with emacs Tcl-mode indentation.  The above combination of
     # one set of curly braces with double quotes works OK, however.
-    # 
+    #
     # The colors used with dark colored background are stored in
     # colorset_dark:
     #  Index  Lead color              Secondary color
@@ -756,15 +756,17 @@ Oc_Class Ow_GraphWin {
     }
 
     callback method ResizeCanvas { width height } { graph } {
-        set border [expr {2*[$graph cget -borderwidth] \
-                +2*[$graph cget -highlightthickness]}]
+        set border [expr {
+		2*[winfo pixels . [$graph cget -borderwidth]]
+                +2*[winfo pixels . [$graph cget -highlightthickness]]
+		}]
         # Note: The <Configure> resize request *includes* both
         #       -borderwidth and -highlightthickness!
 
         set newwidth [expr {round($width-$border)}]
         set newheight [expr {round($height-$border)}]
-        if {[$graph cget -width]!=$newwidth || \
-                [$graph cget -height]!=$newheight} {
+        if {[winfo pixels . [$graph cget -width]]!=$newwidth || \
+                [winfo pixels . [$graph cget -height]]!=$newheight} {
             set confbind [bind $graph <Configure>]
             bind $graph <Configure> {}  ;# Temporarily disable
             $graph configure -width $newwidth -height $newheight
@@ -1828,8 +1830,8 @@ Oc_Class Ow_GraphWin {
 
         # Set origin and scaling factors
         # NOTE: Canvas widget has +y downward
-        set canwidth [$graph cget -width]
-        set canheight [$graph cget -height]
+        set canwidth [winfo pixels . [$graph cget -width]]
+        set canheight [winfo pixels . [$graph cget -height]]
         set lmargin [expr {$canwidth*(1-$graphsize)/2.}]
         set rmargin $lmargin
         set tmargin [expr {$title_height+$canheight*(1-$graphsize)/2.}]
@@ -3196,7 +3198,7 @@ Oc_Class Ow_GraphWin {
              if {$xmin<0.0} {
                 set xmin [expr {$xmin * 1.05}]
                 set xmax [expr {$xmax * 0.95}]
-             } else {                        
+             } else {
                 set xmin [expr {$xmin * 0.95}]
                 set xmax [expr {$xmax * 1.05}]
              }
@@ -3205,7 +3207,7 @@ Oc_Class Ow_GraphWin {
              if {$ymin<0.0} {
                 set ymin [expr {$ymin * 1.05}]
                 set ymax [expr {$ymax * 0.95}]
-             } else {                        
+             } else {
                 set ymin [expr {$ymin * 0.95}]
                 set ymax [expr {$ymax * 1.05}]
              }
@@ -3226,73 +3228,71 @@ Oc_Class Ow_GraphWin {
        # Assumes min<=max, and if logscale is true then also 0<min
        OWgwAssert {$min<=$max && (!$logscale || 0<$min)} \
           "Bad imports to RoundRange: ${min}, ${max}, ${logscale}"
-       if {$min<0 && $max>0} {
-          # Min and max have opposite signs; keep one digit
-          # (Note: logscale must be false)
-          set scale [expr {pow(10,floor(log10($max)))}]
-          set tmax [expr {ceil($max/$scale)*$scale}]
-          set scale [expr {pow(10,floor(log10(-$min)))}]
-          set tmin [expr {floor($min/$scale)*$scale}]
-          set minsigfig [set maxsigfig 1]
+       set orig_min $min ; set orig_max $max
+       set guard_digits 1e-12 ;# Round inputs to this relative precision
+       ## before range expansion. For example, causes upper values like
+       ## 1+0.9*$guard_digits to round-ceil to 1.0 rather than 2.0.
+       if {$max>0} { ;# Round down (towards -infinity)
+          set max [expr {$max/(1.0+$guard_digits)}]
        } else {
-          # Min and max have same sign
-          set absmin [expr {abs($min)}]
-          set absmax [expr {abs($max)}]
-          if {$min<0.0} {
-             set t $absmin ; set absmin $absmax ; set absmax $t
-          }
-          if {$absmax>=10*$absmin} {
-             # Ratio bigger than 10; keep one digit on larger
-             # value.  Round smaller value to zero for linear
-             # scale axes, or one digit on log scale axes.
-             if {$absmax == 0.0} {
-                set tmax 1
-             } else {
-                set scale [expr {pow(10,floor(log10($absmax)))}]
-                set tmax [expr {ceil($absmax/$scale)*$scale}]
-             }
-             if {!$logscale} {
-                set tmin 0
-             } else {
-                set scale [expr {pow(10,floor(log10($absmin)))}]
-                set tmin [expr {floor($absmin/$scale)*$scale}]
-                OWgwAssert {0<$tmin} "Coding error; tmin = $tmin <= 0"
-             }
-             set minsigfig [set maxsigfig 1]
-          } else {
-             # Ratio smaller than 10; compute number of digits
-             # necessary to distinguish min from max
-             set diff [expr {$absmax-$absmin}]
-             if {$diff <= 0.0} {
-                # min == max.  Inflate +/- 6.25%.
-                set absmax [expr {$absmax*1.0625}]
-                set absmin [expr {$absmin/1.0625}]
-                set diff [expr {$absmax-$absmin}]
-             }
-             set scale [expr {pow(10,floor(log10($diff)))}]
-             set tmax [expr {ceil($absmax/$scale)}]
-             set maxsigfig [expr {1+int(floor(log10($tmax)))}]
-             set tmax [expr {$tmax*$scale}]
-             set tmin [expr {floor($absmin/$scale)}]
-             if {$logscale && $tmin<=0.0} {
-                set tmin 0.1 ;# Safety; sample case: min=9, max=89
-                set minsigfig 1
-             } else {
-                set minsigfig \
-                   [expr {$tmin==0.0 ? 1 : 1+int(floor(log10($tmin)))}]
-             }
-             set tmin [expr {$tmin*$scale}]
-          }
-          if {$min<0.0} {
-             # Change sign and swap order
-             set t $tmin
-             set tmin [expr {-1*$tmax}]
-             set tmax [expr {-1*$t}]
+          set max [expr {$max/(1.0-$guard_digits)}]
+       }
+       if {$min>0} { ;# Round up (towards +infinity)
+          set min [expr {$min/(1.0-$guard_digits)}]
+       } else {
+          set min [expr {$min/(1.0+$guard_digits)}]
+       }
+
+       if {$min >= $max} {
+          # Special case: min and max equal or nearly so. Expand range
+          # by 1%. Note: The guard_digit rounding step above does not
+          # change the sign on min or max, so $min>=$max implies either
+          # both have same sign or else at least one is zero.
+          if {$orig_max>0.0} {
+             set min [expr {$orig_min/1.01}]
+             set max [expr {$orig_max*1.01}]
+          } elseif {$orig_min<0.0} {
+             set min [expr {$orig_min*1.01}]
+             set max [expr {$orig_max/1.01}]
+          } else { ;# max == min == 0.0  (==> !logscale)
+             set min -1.0 ; set max 1.0  ;# Any better ideas?
           }
        }
-       set tmin [Ow_GraphWin DisplayFormat $tmin $minsigfig]
-       set tmax [Ow_GraphWin DisplayFormat $tmax $maxsigfig]
-       return [list $tmin $tmax]
+
+       set diff [expr {$max-$min}]
+       if {$min<0 && 0<$max} {
+          set diff [expr {0.5*$diff}] ;# Digits range on both sides of 0
+       }
+
+       set scale [expr {pow(10,-int(floor(log10($diff))))}]
+
+       ## Compute upper limit; NB: Protect against tmax==0
+       set tmax [expr {ceil($max*$scale)}]
+       set maxsigfig [expr {abs($tmax)<10 ? \
+                               1 : 1+int(floor(log10(abs($tmax))))}]
+       set rmax [expr {$tmax/$scale}]
+
+       ## Compute lower limit; NB: Protect against tmin==0
+       set tmin [expr {floor($min*$scale)}]
+       set minsigfig [expr {abs($tmin)<10 ? \
+                               1 : 1+int(floor(log10(abs($tmin))))}]
+       set rmin [expr {$tmin/$scale}]
+       if {$logscale && $rmin<=0} {
+          # If logscale, round lower limit to retain one decimal digit
+          set minsigfig 1
+          set rescale [expr {pow(10,-int(floor(log10($min))))}]
+          set smin [expr {$min*$rescale}]
+          if {$smin<2.0} { ;# Safety: floored smin value must be >0
+             set smin 1.0
+          } else {
+             set smin [expr {floor($smin)}]
+          }
+          set rmin [expr {$smin/$rescale}]
+       }
+
+       set rmin [Ow_GraphWin DisplayFormat $rmin $minsigfig]
+       set rmax [Ow_GraphWin DisplayFormat $rmax $maxsigfig]
+       return [list $rmin $rmax]
     }
 
     private method SpecifyGraphExtents {xmin xmax ymin ymax y2min y2max} {

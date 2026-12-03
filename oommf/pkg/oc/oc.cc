@@ -27,9 +27,11 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include <atomic>
 #include <exception>
 #include <iostream>
 #include <list>
+#include <new>
 #include <string>
 #include <thread>
 #include <vector>
@@ -58,8 +60,6 @@
 // read first.
 #include <algorithm>
 
-OC_USE_STD_NAMESPACE;
-OC_USE_EXCEPTION;
 /* End includes */
 
 /*
@@ -94,12 +94,12 @@ OC_BOOL Oc_IsGlobalInterpThread() {
 /*
  * Do we load the Tk extension? (Default = yes)
  */
-static OC_BOOL use_tk = 1;
+static std::atomic<bool> use_tk{true};
 
 /*
  * Do we parse the command line?
  */
-static OC_BOOL parseCommandLine = 0;
+static std::atomic<bool> parseCommandLine{false};
 
 /*
  * The following static strings contain Tcl scripts which are evaluated
@@ -116,47 +116,13 @@ static char patchScript0[] =
    set tk_library [file join [file dirname $tcl_library] tk4.2]\n\
 }";
 
-// NOMAC: Assumes '..' means 'parent directory'
+// 'file normalize' introduced in Tcl 8.4. An earlier OOMMF
+// implementation of this functionality used cd + pwd, but cd is
+// dangerous in a multi-threaded environment because cd in one thread
+// changes the current working directory for the entire process.
 static char initScript0[] =
 "proc Oc_DirectPathname { pathname } {\n\
-    global Oc_DirectPathnameCache\n\
-    set canCdTo [file dirname $pathname]\n\
-    set rest [file tail $pathname]\n\
-    switch -exact -- $rest {. - .. {\n\
-        set canCdTo [file join $canCdTo $rest]\n\
-        set $rest {}\n\
-    }}\n\
-    if {[string match absolute [file pathtype $canCdTo]]} {\n\
-        set index $canCdTo\n\
-    } else {\n\
-        set index [file join [pwd] $canCdTo]\n\
-    }\n\
-    if {[info exists Oc_DirectPathnameCache($index)]} {\n\
-        return [file join $Oc_DirectPathnameCache($index) $rest]\n\
-    }\n\
-    if {[catch {set savedir [pwd]} msg]} {\n\
-        return -code error \"Can't determine pathname for\n\
-\t$pathname:\n\t$msg\"\n\
-    }\n\
-    while {[catch {cd $canCdTo}]} {\n\
-        switch -exact -- [file tail $canCdTo] {\n\
-            {} {set Oc_DirectPathnameCache($index) $canCdTo\n\
-                return [file join $Oc_DirectPathnameCache($index) $rest]}\n\
-            . {} .. {\n\
-                set Oc_DirectPathnameCache($index) [file dirname \\\n\
-                        [Oc_DirectPathname [file dirname $canCdTo]]]\n\
-                return [file join $Oc_DirectPathnameCache($index) $rest]}\n\
-            default {set rest [file join [file tail $canCdTo] $rest]}\n\
-        }\n\
-        set canCdTo [file dirname $canCdTo]\n\
-        set index [file dirname $index]\n\
-    }\n\
-    catch {set Oc_DirectPathnameCache($index) [pwd]}\n\
-    cd $savedir\n\
-    if {![info exists Oc_DirectPathnameCache($index)]} {\n\
-        set Oc_DirectPathnameCache($index) [Oc_DirectPathname $canCdTo]\n\
-    }\n\
-    return [file join $Oc_DirectPathnameCache($index) $rest]\n\
+    return [file normalize $pathname]\n\
 }";
 
 static char initScript1[] =
@@ -278,53 +244,37 @@ Oc_RegisterObjCommand(Tcl_Interp* interp, const char* name,
   return TCL_OK;
 }
 
-// C++ interface to the Oc_DirectPathname Tcl command.  NB: This uses
-// the global Tcl interp, so it can only be called from the main thread.
-void Oc_DirectPathname(const char *nickname,Oc_AutoBuf& fullname)
+// C++ interface to the Oc_DirectPathname Tcl command.
+std::string Oc_DirectPathname(const std::string& nickname)
 {
-  Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL) {
-    OC_THROW("No Tcl interpreter available (Oc_DirectPathname)");
+  std::string result;
+  Tcl_Obj* ipath = Tcl_NewStringObj(nickname.c_str(),-1);
+  Tcl_IncrRefCount(ipath);
+  Tcl_Obj* opath = Tcl_FSGetNormalizedPath(nullptr,ipath);
+  if(opath == nullptr) {
+    OC_THROW("Invalid path (Oc_DirectPathname)");
+  } else {
+    result = Tcl_GetString(opath); // Make copy
   }
-
-  // Construct a command to call Oc_DirectPathname,
-  // using Tcl_Merge to protect spaces in nickname.
-  int argc = 2;
-  Oc_AutoBuf mybuf[2];
-  char* argv[2];
-  mybuf[0].Dup("Oc_DirectPathname");
-  mybuf[1].Dup(nickname);
-  argv[0]=mybuf[0].GetStr();
-  argv[1]=mybuf[1].GetStr();
-
-  char* merged_string = Tcl_Merge(argc,argv);
-  Oc_AutoBuf cmd = merged_string; // Copy list into autobuf
-  Tcl_Free(merged_string); // Free memory allocated inside Tcl_Merge()
-
-  Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
-  if(Tcl_Eval(interp,cmd.GetStr()) != TCL_OK) {
-    Oc_AutoBuf msg;
-    const char* errfmt = "Error in Oc_DirectPathname:\n"
-      "Command: %s\nError: %s";
-    msg.SetLength(strlen(errfmt)+strlen(cmd.GetStr())
-                  +strlen(Tcl_GetStringResult(interp)));
-    Oc_Snprintf(msg.GetStr(),msg.GetLength(),
-                errfmt,cmd.GetStr(),Tcl_GetStringResult(interp));
-    Tcl_DiscardInterpState(saved);
-    OC_THROW(msg); // Don't throw msg.GetStr(), because msg gets
-    /// deleted out-of-scope and the pointer to its character string
-    /// becomes invalid.
-  }
-  fullname.Dup(Tcl_GetStringResult(interp));
-  Tcl_RestoreInterpState(interp, saved);
+  Tcl_DecrRefCount(ipath); // Tcl docs say the lifetime of opath is
+  /// "equivalent to that of the pathPtr passed in"
+  return result;
 }
+void Oc_DirectPathname(const char *nickname,Oc_AutoBuf& fullname)
+{ // Legacy version of preceding
+  fullname.Dup(Oc_DirectPathname(std::string(nickname)).c_str());
+  return;
+}
+
 
 // C++ interface to 'file' Tcl command.
 // Example: Oc_TclFileCmd("dirname",fullname,dirname);
+// First is the legacy interface. New code should use the subsequent
+// std::string version.
 void Oc_TclFileCmd(const char* subcmd,const char* filename,Oc_AutoBuf& result)
 {
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL) {
+  if(interp==nullptr) {
     OC_THROW("No Tcl interpreter available (Oc_TclFileCmd)");
   }
 
@@ -360,6 +310,38 @@ void Oc_TclFileCmd(const char* subcmd,const char* filename,Oc_AutoBuf& result)
   }
   result.Dup(Tcl_GetStringResult(interp));
   Tcl_RestoreInterpState(interp, saved);
+}
+
+std::string Oc_TclFileCmd
+(const char* subcmd,
+ const std::string& filename)
+{
+  Tcl_Interp* interp=Oc_GlobalInterpreter();
+  if(interp==nullptr) {
+    OC_THROW("No Tcl interpreter available (Oc_TclFileCmd)");
+  }
+
+  // Construct a command to call file dirname,
+  // using Tcl_Merge to protect spaces in filename.
+  std::vector<const char*> argv;
+  argv.push_back("file");
+  argv.push_back(subcmd);
+  argv.push_back(filename.c_str());
+  char* cptr = Tcl_Merge(static_cast<int>(argv.size()),argv.data());
+  if(cptr == nullptr) { OC_THROWTEXT("Tcl_Merge error"); }
+  std::string cmd = cptr; // Copy
+  Tcl_Free(cptr);
+  Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
+  if(Tcl_Eval(interp,cmd.c_str()) != TCL_OK) {
+    Oc_Exception foo(__FILE__,__LINE__,nullptr,
+                     "Oc_DirectPathname(const std::string&)",
+                     2001,"%.2000s",Tcl_GetStringResult(interp));
+    Tcl_DiscardInterpState(saved);
+    OC_THROW(foo);
+  }
+  std::string result = Tcl_GetStringResult(interp);
+  Tcl_RestoreInterpState(interp, saved);
+  return result;
 }
 
 
@@ -746,7 +728,7 @@ Oc_IgnoreSignal(ClientData, Tcl_Interp *interp, int argc, char **argv)
 extern "C" { void OcSigTermHandler(int); }
 extern "C" { typedef void ocsighandler_type(int); }
 static ocsighandler_type *OcSavedTermHandler = SIG_DFL;
-static std::list< pair<OcSigFunc*,ClientData> > sigterm_handlers;
+static std::list< std::pair<OcSigFunc*,ClientData> > sigterm_handlers;
 static Oc_Mutex ocsigtermhandler_mutex;
 
 void OcSigTermHandler(int signo)
@@ -757,7 +739,7 @@ void OcSigTermHandler(int signo)
   try {
     // Loop through handlers, from back (last registered) to
     // front(first registered).
-    for(std::list< pair<OcSigFunc*,ClientData> >::reverse_iterator rit
+    for(std::list< std::pair<OcSigFunc*,ClientData> >::reverse_iterator rit
           = sigterm_handlers.rbegin();
         rit != sigterm_handlers.rend(); ++rit) {
       try {
@@ -777,7 +759,7 @@ void OcSigTermHandler(int signo)
 void Oc_AppendSigTermHandler(OcSigFunc* handler,ClientData cd)
 {
   Oc_LockGuard lck(ocsigtermhandler_mutex);
-  sigterm_handlers.push_back(pair<OcSigFunc*,ClientData>(handler,cd));
+  sigterm_handlers.push_back(std::pair<OcSigFunc*,ClientData>(handler,cd));
   if(sigterm_handlers.size()==1) {
 #if (OC_SYSTEM_TYPE==OC_WINDOWS)
     OcSavedTermHandler = signal(SIGINT,OcSigTermHandler);
@@ -792,10 +774,10 @@ void Oc_AppendSigTermHandler(OcSigFunc* handler,ClientData cd)
 void Oc_RemoveSigTermHandler(OcSigFunc* handler,ClientData cd)
 {
   Oc_LockGuard lck(ocsigtermhandler_mutex);
-  std::list< pair<OcSigFunc*,ClientData> >::iterator it
+  std::list< std::pair<OcSigFunc*,ClientData> >::iterator it
     = std::find(sigterm_handlers.begin(),
                 sigterm_handlers.end(),
-                pair<OcSigFunc*,ClientData>(handler,cd));
+                std::pair<OcSigFunc*,ClientData>(handler,cd));
   if(it != sigterm_handlers.end()) {
     sigterm_handlers.erase(it);
     if(sigterm_handlers.size()==0) {
@@ -808,6 +790,28 @@ void Oc_RemoveSigTermHandler(OcSigFunc* handler,ClientData cd)
     }
   }
 }
+
+////////////////////////////////////////////////////////////////////////
+// SIGUSR1 handling
+#ifdef SIGUSR1
+static std::atomic<int> oc_usr1_signal_flag{0};
+int Oc_Poll_SIGUSR1_Status() { return oc_usr1_signal_flag; }
+void Oc_Clear_SIGUSR1_Status() { oc_usr1_signal_flag.store(0); }
+extern "C" void signal_USR1_Handler(int) {
+  oc_usr1_signal_flag.store(1);
+}
+void Oc_Initialize_SIGUSR1_Handling() {
+  signal(SIGUSR1, signal_USR1_Handler);
+}
+
+#else // !SIGUSR1
+int Oc_Poll_SIGUSR1_Status() { return -1; }  // -1 indicates non-support
+void Oc_Clear_SIGUSR1_Status() {}
+void Oc_Initialize_SIGUSR1_Handling() {}
+
+#endif // SIGUSR1
+////////////////////////////////////////////////////////////////////////
+
 
 // Access to Oc_Option database in global interp. Returns 1 on success
 // and stores the value in the export "value". If the value is not set
@@ -1122,6 +1126,8 @@ Oc_LockChannel(ClientData, Tcl_Interp *interp, int argc, char **argv)
   //  just lock the first byte instead.  This should suffice for the
   //  cooperative locking scheme for which this routine is intended.
   //  -mjd, 30-July-1999
+  //
+  // NB: See also Oc_FileLock in messages.{h,cc} from March 2025.
 
   Tcl_ResetResult(interp);
   if (argc != 3) {
@@ -1269,7 +1275,7 @@ ClearGlobalInterpreter(ClientData, Tcl_Interp *interp)
 void
 Oc_SetDefaultTkFlag(int val)
 {
-  use_tk = val;
+  use_tk = (val?true:false);
 }
 
 static const char* tk_usage_info="\n\
@@ -1284,29 +1290,28 @@ static const char* tk_usage_info="\n\
 static int
 separateArgumentStrings(Tcl_Interp *interp,
 const char *wholestr,
-int &tkc, const char * &tkstr,
-int &appc, const char * &appstr,
+Tcl_Size &tkc, const char * &tkstr,
+Tcl_Size &appc, const char * &appstr,
 int &consoleRequested)
 {
   int i,j;
-  struct _Option_Info {
-    char* name;
-    int count;  // >=0; Number of *additional* parameters
+  struct OcOptionInfo {
+    std::string name;
+    Tcl_Size count;  // >=0; Number of *additional* parameters
   };
 
   // Extract Tk options from tk_usage_info
-  int tkuic; const char ** tkuiv;
+  Tcl_Size tkuic; const char ** tkuiv;
 
   // No argv?  Then no argument strings.
   Tcl_SplitList(interp,tk_usage_info,&tkuic,&tkuiv);
-  _Option_Info *oi=new _Option_Info[size_t(tkuic)];
+  std::vector<OcOptionInfo> oi(tkuic);
   for(j=0;j<tkuic;j++) {
-    int optionc; const char ** optionv;
+    Tcl_Size optionc; const char ** optionv;
     // Split option list into 3 components: name, type(s), description
     Tcl_SplitList(interp,tkuiv[j],&optionc,&optionv);
-    oi[j].name=new char[strlen(optionv[0])+1];
-    strcpy(oi[j].name,optionv[0]);
-    int typec; const char ** typev;
+    oi[j].name = optionv[0];
+    Tcl_Size typec; const char ** typev;
     // Parse type(s) list to determine parameter count
     Tcl_SplitList(interp,optionv[1],&typec,&typev);
     oi[j].count=typec;
@@ -1317,7 +1322,7 @@ int &consoleRequested)
   // Note: tkstr and appstr are dynamically allocated.  It is
   //       the responsibility of the calling routine to call
   //       Tcl_Free to release their memory.
-  int wc;  const char ** wv;  // Whole list
+  Tcl_Size wc;  const char ** wv;  // Whole list
   if (wholestr == NULL) {
     wc = 0;
     // Some versions of g++ complain about casting the return from
@@ -1329,17 +1334,17 @@ int &consoleRequested)
     return TCL_ERROR;
   }
 
-  int tc; const char ** tv=new const char *[size_t(wc)];  // Tk's arg list
-  int ac; const char ** av=new const char *[size_t(wc)];  // App's arg list
+  std::vector<const char*> tv;
+  std::vector<const char*> av;
 
-  i=tc=ac=0;
+  i=0;
   int opts_done=0;  // Terminate options processing, due to "--" flag.
   while(i<wc) {
     if(!opts_done) {
       if(strcmp("--",wv[i])==0) opts_done=1;
       else {
         for(j=0;j<tkuic;j++) {
-          if(strcmp(oi[j].name,wv[i])==0) break; // Match found
+          if(oi[j].name.compare(wv[i])==0) break; // Match found
         }
       }
     }
@@ -1347,26 +1352,22 @@ int &consoleRequested)
       // wv[i] is a recognized Tk argument.  Place it and
       // any additional parameters into tv.
       for(int k=0;k<1+oi[j].count;k++)
-        tv[tc++]=wv[i++];
+        tv.push_back(wv[i++]);
     } else {
       // wv[i] is not a recognized Tk argument.  Place it
       // into av;
       if (strcmp(wv[i],"-console") == 0) {
         consoleRequested = 1;
       }
-      av[ac++]=wv[i++];
+      av.push_back(wv[i++]);
     }
   }
 
   // Create new list strings
-  tkc=tc;  tkstr=Tcl_Merge(tc,tv);
-  appc=ac; appstr=Tcl_Merge(ac,av);
+  tkc =static_cast<Tcl_Size>(tv.size());  tkstr =Tcl_Merge(tkc,tv.data());
+  appc=static_cast<Tcl_Size>(av.size());  appstr=Tcl_Merge(appc,av.data());
 
-  // Release unneeded arrays
-  for(j=0;j<tkuic;j++) delete[] oi[j].name;
-  delete[] oi;
-  delete[] tv;
-  delete[] av;
+  // Release Tcl-allocated buffers
   Tcl_Free((char *)wv);
 
   return TCL_OK;
@@ -1378,7 +1379,7 @@ int &consoleRequested)
  * decrementing argc.
  */
 static void
-removeArg(int &argc, const char ** argv, int remove_index)
+removeArg(Tcl_Size &argc, const char ** argv, int remove_index)
 {
   if(remove_index<0 || remove_index>=argc) return;
   for(int j=remove_index+1;j<argc;j++) {
@@ -1396,7 +1397,7 @@ extractOcOptions(Tcl_Interp *interp)
   char scratch[256];
 
   // Pull out and decompose Tcl argv variable
-  int argc; const char ** argv; const char * argvstr;
+  Tcl_Size argc; const char ** argv; const char * argvstr;
   if((argvstr=Tcl_GetVar(interp,"argv", TCL_GLOBAL_ONLY))==NULL) return;
   Tcl_SplitList(interp,argvstr,&argc,&argv);
 
@@ -1410,7 +1411,7 @@ extractOcOptions(Tcl_Interp *interp)
     // Known options
     if(i+1<argc && strcmp(argv[i],"-tk")==0) {
       // Use/don't use Tk option: -tk OC_BOOL
-      use_tk=atoi(argv[i+1]);
+      use_tk=(atoi(argv[i+1])?true:false);
       removeArg(argc,argv,i);
       removeArg(argc,argv,i);
     }
@@ -1424,7 +1425,7 @@ extractOcOptions(Tcl_Interp *interp)
   // Re-assemble Tcl argv variable
   argvstr=Tcl_Merge(argc,argv);
   Tcl_SetVar(interp,"argv",argvstr, TCL_GLOBAL_ONLY);
-  snprintf(scratch,sizeof(scratch),"%d",argc);
+  snprintf(scratch,sizeof(scratch),"%s",std::to_string(argc).c_str());
   Tcl_SetVar(interp,"argc",scratch,TCL_GLOBAL_ONLY);
 
   // Release memory dynamically allocated by Tcl library routines.
@@ -1513,8 +1514,8 @@ Oc_Init(Tcl_Interp *interp)
     // Break Tk arguments out of command line argument list.
     // Provide dummy initial values for tk_argc, tk_argv,
     // app_argc, and app_argv to quiet some nanny compilers.
-    int tk_argc=0;
-    int app_argc=0;
+    Tcl_Size tk_argc=0;
+    Tcl_Size app_argc=0;
     const char* orig_argv;
     const char* tk_argv=0;
     const char* app_argv=0;
@@ -1532,7 +1533,7 @@ Oc_Init(Tcl_Interp *interp)
 
     // Initialize Tk, with argv copied from tk_argv
     Tcl_SetVar(interp,"argv", tk_argv,TCL_GLOBAL_ONLY);
-    snprintf(scratch,sizeof(scratch),"%d",tk_argc);
+    snprintf(scratch,sizeof(scratch),"%d",static_cast<int>(tk_argc));
     Tcl_SetVar(interp,"argc",scratch,TCL_GLOBAL_ONLY);
     if (Tk_Init(interp) != TCL_OK) {
       if (globalInterp != interp) {
@@ -1546,13 +1547,14 @@ Oc_Init(Tcl_Interp *interp)
                  "containing an error-free tk.tcl.",
               Tcl_GetStringResult(interp));
       } else {
-        Tcl_Panic("Tk initialization error:\n\n%s", Tcl_GetStringResult(interp));
+        Tcl_Panic("Tk initialization error:\n\n%s",
+                  Tcl_GetStringResult(interp));
       }
     }
 
     // Reset argv with app arguments
     Tcl_SetVar(interp,"argv", app_argv,TCL_GLOBAL_ONLY);
-    snprintf(scratch,sizeof(scratch),"%d",app_argc);
+    snprintf(scratch,sizeof(scratch),"%d",static_cast<int>(app_argc));
     Tcl_SetVar(interp,"argc",scratch,TCL_GLOBAL_ONLY);
     Tcl_Free((char *)tk_argv); Tcl_Free((char *)app_argv);  // Release
 
@@ -1605,10 +1607,16 @@ Oc_Init(Tcl_Interp *interp)
                      (Tcl_CmdProc *)Oc_LogSupportInitPrefixCmd);
   Oc_RegisterCommand(interp,"Oc_GetLogMark",
                      (Tcl_CmdProc *)Oc_LogSupportGetLogMarkCmd);
+  Oc_RegisterCommand(interp,"Oc_ReportClearLogFileList",
+                     (Tcl_CmdProc *)Oc_ReportClearLogFileList);
   Oc_RegisterCommand(interp,"Oc_ReportAddLogFile",
                      (Tcl_CmdProc *)Oc_ReportAddLogFile);
-  Oc_RegisterCommand(interp,"Oc_ReportWriteToClog",
-                     (Tcl_CmdProc *)Oc_ReportWriteToClog);
+  Oc_RegisterCommand(interp,"Oc_ReportCopyToClog",
+                     (Tcl_CmdProc *)Oc_ReportCopyToClog);
+  Oc_RegisterCommand(interp,"Oc_SetLogLockControls",
+                     (Tcl_CmdProc *)Oc_SetLogLockControls);
+  Oc_RegisterCommand(interp,"Oc_GetLogLockControls",
+                     (Tcl_CmdProc *)Oc_GetLogLockControls);
 
   // Import Oc_Atan2 into Tcl, and replace default expr/mathfunc atan2
   // with it. NB: Child interpreters appear to revert back to default
@@ -1793,7 +1801,7 @@ Oc_Init(Tcl_Interp *interp)
 // Oc proxy for Tcl/Tk_Main
 void Oc_Main(int argc,char** argv,Tcl_AppInitProc* appinit)
 {
-  char **my_argv = NULL;
+  char **my_argv = nullptr;
   // Any program that uses Oc_Main is setting itself up to be a
   // shell program.  A shell program will treat its first argument
   // as the name of a file containing the script the shell should
@@ -1832,7 +1840,7 @@ void Oc_Main(int argc,char** argv,Tcl_AppInitProc* appinit)
     my_argv[argc] = new char[9];
     strcpy(my_argv[argc++],"-console");
     argv = my_argv;
-    parseCommandLine = 1;
+    parseCommandLine = true;
     // Note: The "new" calls above allocate a small amount of
     // memory which is never freed.  It is difficult to do
     // anything about this, however, because the Tk_Main call
@@ -1910,19 +1918,14 @@ void Oc_Main(int argc,char** argv,Tcl_AppInitProc* appinit)
 
   try {
     Tk_Main(argc,argv,appinit);
-  }
-  catch (bad_alloc&) {
+  } catch (std::bad_alloc&) {
     Tcl_Panic("Out of memory!\n");
-  }
-  catch (Oc_Exception& err) {
-    Oc_AutoBuf msg;
-    Tcl_Panic("%s",err.ConstructMessage(msg));
-  }
-  catch (EXCEPTION& e) {
-    Tcl_Panic("Uncaught standard exception: %s\n"
-                              "Probably out of memory.", e.what());
-  }
-  catch (const char* err) {
+  } catch (Oc_Exception& err) {
+    Tcl_Panic("%s",err.ConstructMessage().c_str());
+  } catch (std::exception& e) {
+    Tcl_Panic("Uncaught standard exception: %s; type: %s\n",
+              e.what(),typeid(e).name());
+  } catch (const char* err) {
     Tcl_Panic("%s",err);
   }
 }
@@ -2142,7 +2145,7 @@ WinMain(HINSTANCE /* hInstance */, HINSTANCE /* hPrevInstance */,
     }
 
   // Windows doesn't tokenize the command line
-  int argc;
+  Tcl_Size argc;
   char *argv[256];
   const char **argv_temp;
   char cmdline[16384];
@@ -2171,14 +2174,23 @@ WinMain(HINSTANCE /* hInstance */, HINSTANCE /* hPrevInstance */,
   argc++;
   Tcl_Free((char *)argv_temp);
 
+  // See the same call in main() below.
+#if (TCL_MAJOR_VERSION == 9 && TCL_MINOR_VERSION > 0)
+#if (OC_SYSTEM_TYPE == OC_WINDOWS)
+  TclZipfs_AppHook(NULL,NULL);
+#else
+  TclZipfs_AppHook(&argc,&argv);
+#endif
+#endif
+
   // Now we can pretend a Unix system gave us argc and argv
   int errorcode = 0;
   try { // Panic on any uncaught exceptions
-    errorcode = Oc_AppMain(argc, argv);
+    errorcode = Oc_AppMain(static_cast<int>(argc), argv);
   } catch(std::exception& errexc) {
     std::cerr << "\nUNCAUGHT EXCEPTION: " << errexc.what() << "\n";
     Tcl_Panic("Uncaught exception: %s\n", errexc.what());
-  } catch(string& errstr) {
+  } catch(std::string& errstr) {
     std::cerr << "\nUNCAUGHT EXCEPTION: " << errstr << "\n";
     Tcl_Panic("Uncaught exception (string): %s\n", errstr.c_str());
   } catch(char* err_cstr) {
@@ -2214,13 +2226,37 @@ main(int argc, char **argv)
       NullifyTclStandardChannel(TCL_STDERR);
     }
 
+    // Starting with Tcl 9.1 (see TIP 732), there is another round
+    // of initialization needed to get Tcl fully working before we
+    // let our apps make arbitrary calls into the Tcl library.
+
+// Don't bother trying the call until we see we are trying to run
+// with Tcl 9.1 or later...
+#if (TCL_MAJOR_VERSION == 9 && TCL_MINOR_VERSION > 0)
+
+// On Windows, use NULL arguments to avoid compile errors about
+// mismatched argument types
+#if (OC_SYSTEM_TYPE == OC_WINDOWS)
+  TclZipfs_AppHook(NULL,NULL);
+
+// On other systems, pass arguments as documented.
+// TODO: Might be able to shortcut this with argc==0
+// All we really need is to force the Tcl library to mount the
+// virtual filsystem from its archive.  We inform the Tcl library
+// about the executable name in other places.
+#else
+  TclZipfs_AppHook(&argc,&argv);
+
+#endif
+#endif
+
     int errorcode = 0;
     try { // Panic on any uncaught exceptions
       errorcode = Oc_AppMain(argc, argv);
     } catch(std::exception& errexc) {
       std::cerr << "\nUNCAUGHT EXCEPTION: " << errexc.what() << "\n";
       Tcl_Panic("Uncaught exception: %s\n", errexc.what());
-    } catch(string& errstr) {
+    } catch(std::string& errstr) {
       std::cerr << "\nUNCAUGHT EXCEPTION: " << errstr << "\n";
       Tcl_Panic("Uncaught exception (string): %s\n", errstr.c_str());
     } catch(char* err_cstr) {
@@ -2270,7 +2306,7 @@ long          Oc_Nop(long x) { return x; }
 unsigned int  Oc_Nop(unsigned int x) { return x; }
 unsigned long Oc_Nop(unsigned long x) { return x; }
 const void*   Oc_Nop(const void* x) { return x; }
-const String& Oc_Nop(const String& x) { return x; }
+const std::string& Oc_Nop(const std::string& x) { return x; }
 Tcl_Channel   Oc_Nop(Tcl_Channel x) { return x; }
 #if OC_USE_SSE
 __m128d         Oc_Nop(__m128d x) { return x; }

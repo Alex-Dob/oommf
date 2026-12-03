@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Segfaults and other asynchronous termination</TITLE>
 <META NAME="description" CONTENT="Segfaults and other asynchronous termination">
@@ -9,106 +9,108 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
 <LINK REL="next" HREF="Out_bounds_memory_access.html">
-<LINK REL="previous" HREF="Bypassing_TT_oommf.tcl_TT_b.html">
-<LINK REL="up" HREF="Debugging_OOMMF.html">
+<LINK REL="previous" HREF="Bypassing_oommf_tcl_bootstr.html">
 <LINK REL="next" HREF="Out_bounds_memory_access.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html239"
-  HREF="Out_bounds_memory_access.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html235"
-  HREF="Debugging_OOMMF.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html229"
-  HREF="Bypassing_TT_oommf.tcl_TT_b.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html237"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Out_bounds_memory_access.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Bypassing_oommf_tcl_bootstr.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html98"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html240"
-  HREF="Out_bounds_memory_access.html">Out-of-bounds memory access</A>
-<B> Up:</B> <A NAME="tex2html236"
-  HREF="Debugging_OOMMF.html">Debugging OOMMF</A>
-<B> Previous:</B> <A NAME="tex2html230"
-  HREF="Bypassing_TT_oommf.tcl_TT_b.html">Bypassing the oommf.tcl bootstrap</A>
+<B> Next:</B> <A
+ HREF="Out_bounds_memory_access.html">Out-of-bounds memory access</A>
+<B> Up:</B> <A
+ HREF="Debugging_OOMMF.html">Debugging OOMMF</A>
+<B> Previous:</B> <A
+ HREF="Bypassing_oommf_tcl_bootstr.html">Bypassing the oommf.tcl bootstrap</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00640000000000000000"></A><A NAME="sec:debug:segfaults"></A>
+<H1><A ID="SECTION10750000000000000000"></A><A ID="sec:debug:segfaults"></A>
 <BR>
 Segfaults and other asynchronous termination
 </H1>
 If an OOMMF application suddenly aborts without displaying an error
 message, the most likely culprit is a segfault caused by attempted
 access to memory outside the program's purview. If this occurs while
-running <B>oxsii</B> or <B>boxsi</B>, the first thing to check is the
-<TT><B>oxsii.log</B></TT> and <TT><B>boxsi.log</B></TT> log files in the OOMMF root
+running <SPAN  CLASS="textbf">Oxsii</SPAN> or <SPAN  CLASS="textbf">Boxsi</SPAN>, the first thing to check is the
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oxsii.log</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">boxsi.log</SPAN></SPAN> log files in the OOMMF root
 directory. If there are no hints there, and the error is repeatable,
 then you can enable core dumps and re-run the program until the crash
 repeats. You can then obtain a stack trace from the core dump to
 determine the origin of the failure.
 
 <P>
-On Linux, enable core dumps with the shell command <TT>ulimit -Sc
-  unlimited</TT>, and then run <TT>ulimit -Sc</TT> to check that the
+On Linux, enable core dumps with the shell command <SPAN  CLASS="texttt">ulimit -Sc
+  unlimited</SPAN>, and then run <SPAN  CLASS="texttt">ulimit -Sc</SPAN> to check that the
 request was honored. If not, then ask your sysadmin about enabling core
 dumps. (Core dumps can be rather large, so after analysis is complete
-you should disable core dumps by running <TT>ulimit -Sc 0</TT> in the
+you should disable core dumps by running <SPAN  CLASS="texttt">ulimit -Sc 0</SPAN> in the
 affected shell, or else exit that shell altogether.) Once core dumps are
 enabled, run the offending application from the core-dumped enabled
 shell prompt. When the application aborts an image of the program state
 at the time of termination is written to disk. The name and location of
 the core dump varies between Linux distributions. On older systems the
 core file will be written to the current working directory with a name
-of the form <TT><B>core.&lt;pid&gt;</B></TT>, where <TT>&lt;pid&gt;</TT> is the pid of the
-process. (If the process is <B>oxsii</B> or <B>boxsi</B> then the working
-directory will be the directory containing the <TT><B>.mif</B></TT> file.)
-Otherwise, use the command <TT>sysctl kernel.core_pattern</TT> to determine
+of the form <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">core.&lt;pid&gt;</SPAN></SPAN>, where <SPAN  CLASS="texttt">&lt;pid&gt;</SPAN> is the pid of the
+process. (If the process is <SPAN  CLASS="textbf">Oxsii</SPAN> or <SPAN  CLASS="textbf">Boxsi</SPAN> then the working
+directory will be the directory containing the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.mif</SPAN></SPAN> file.)
+Otherwise, use the command <SPAN  CLASS="texttt">sysctl kernel.core_pattern</SPAN> to determine
 the pattern used to create core files. If the pattern begins with a
-<TT>|</TT> ``pipe'' symbol, then the core is piped through the indicated
+<SPAN  CLASS="texttt">|</SPAN> &ldquo;pipe&rdquo; symbol, then the core is piped through the indicated
 program, and you will have to check the system documentation for that
 program to figure out where the core went!
 
 <P>
-If the core was piped through <B>systemd-coredump</B>, then you can use
-the <B>coredumpctl</B> utility to gain information about the
+If the core was piped through <SPAN  CLASS="textbf">systemd-coredump</SPAN>, then you can use
+the <SPAN  CLASS="textbf">coredumpctl</SPAN> utility to gain information about the
 process. (More on this below.) Some Linux variants, for example Ubuntu, use
-<B>apport</B>, but may configure it to effectively disable core dumps for
+<SPAN  CLASS="textbf">apport</SPAN>, but may configure it to effectively disable core dumps for
 executables outside the system package management system. In this case
-you might want to install the <TT>systemd-coredump</TT> package to replace
-<B>apport</B>, or else use <TT>sysctl</TT> to change
-<TT>kernel.core_pattern</TT> to a simple file pattern (e.g.,
-<TT>/tmp/core-%e.%p.%h.%t</TT>).
+you might want to install the <SPAN  CLASS="texttt">systemd-coredump</SPAN> package to replace
+<SPAN  CLASS="textbf">apport</SPAN>, or else use <SPAN  CLASS="texttt">sysctl</SPAN> to change
+<SPAN  CLASS="texttt">kernel.core_pattern</SPAN> to a simple file pattern (e.g.,
+<SPAN  CLASS="texttt">/tmp/core-%e.%p.%h.%t</SPAN>).
 
 <P>
-If you have a core dump, you can run the GNU debugger <B>gdb</B> on the
+If you have a core dump, you can run the GNU debugger <SPAN  CLASS="textbf">gdb</SPAN> on the
 executable and core dump to determine where the fault occurred:
 
 <P>
 
-<DIV ALIGN="LEFT">
-<TT>
- $ <FONT COLOR="#00bbee">cd app/oxs</FONT>
-<BR>$ <FONT COLOR="#00bbee">gdb linux-x86_64/oxs /tmp/core.12345</FONT>
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ $ <SPAN ID="hue3514">cd app/oxs</SPAN>
+<BR>$ <SPAN ID="hue3516">gdb linux-x86_64/oxs /tmp/core.12345</SPAN>
 <BR>
 Program terminated with signal 11, Segmentation fault.
 <BR>#0 &nbsp;0x00000000005a40da in Oxs_UniaxialAnisotropy::RectIntegEnergy
 <BR>&nbsp;&nbsp;(Oxs_SimState const&amp;, Oxs_ComputeEnergyDataThreaded&amp;,
 <BR>&nbsp;&nbsp;Oxs_ComputeEnergyDataThreadedAux&amp;, long, long) const ()
-<BR>(gdb) <FONT COLOR="#ff3311">bt</FONT>
+<BR>(gdb) <SPAN ID="hue3518">bt</SPAN>
 <BR>#0 &nbsp;0x00000000005a40da in Oxs_UniaxialAnisotropy::RectIntegEnergy
 <BR>&nbsp;&nbsp;(Oxs_SimState const&amp;, Oxs_ComputeEnergyDataThreaded&amp;,
 <BR>&nbsp;&nbsp;Oxs_ComputeEnergyDataThreadedAux&amp;, long, long) const ()
@@ -121,59 +123,103 @@ Program terminated with signal 11, Segmentation fault.
 <BR>#4 &nbsp;0x00007f90ea7fb330 in ?? () from /lib64/libstdc++.so.6
 <BR>#5 &nbsp;0x00007f90ea019ea5 in start_thread () from /lib64/libpthread.so.0
 <BR>#6 &nbsp;0x00007f90e9d42b0d in clone () from /lib64/libc.so.6
-<BR>(gdb) <FONT COLOR="#ff3311">quit</FONT>
-<BR></TT>
+<BR>(gdb) <SPAN ID="hue3520">quit</SPAN>
+<BR></SPAN>
 </DIV>
 <BR>
 (For visibility, shell commands are colored
-<FONT COLOR="#00bbee">cyan</FONT>, and <B>gdb</B> commands are
-<FONT COLOR="#ff3311">red</FONT>. The <B>gdb</B> commands are also prefixed with
-the <TT>(gdb)</TT> prompt. For example, ``bt'' above invokes the <B>gdb</B>
-``backtrace'' command.) We see that the segmentation fault occurred in
-the member routine <TT>RectIntegEnergy</TT> of class
-<TT>Oxs_UniaxialAnisotropy</TT>, called by <TT>ComputeEnergyChunk</TT>, and so
-on. If <B>oxs</B> had been built with debugging symbols
+<SPAN ID="hue3522">cyan</SPAN>, and <SPAN  CLASS="textbf">gdb</SPAN> commands are
+<SPAN ID="hue3525">red</SPAN>. The <SPAN  CLASS="textbf">gdb</SPAN> commands are also prefixed with
+the <SPAN  CLASS="texttt">(gdb)</SPAN> prompt. For example, &ldquo;bt&rdquo; above invokes the <SPAN  CLASS="textbf">gdb</SPAN>
+&ldquo;backtrace&rdquo; command.) We see that the segmentation fault occurred in
+the member routine <SPAN  CLASS="texttt">RectIntegEnergy</SPAN> of class
+<SPAN  CLASS="texttt">Oxs_UniaxialAnisotropy</SPAN>, called by <SPAN  CLASS="texttt">ComputeEnergyChunk</SPAN>, and so
+on. If <SPAN  CLASS="textbf">Oxs</SPAN> had been built with debugging symbols
 (<A HREF="Configuration_Files.html#sec:debug:configfiles">cf. configuration files</A>), then the stack trace would include
 the corresponding source code files and line numbers.
 
 <P>
-If the core dump was journaled by <B>systemd-coredump</B>, then the
-command <TT>coredumpctl list</TT> will list all available core dumps,
+If the core dump was journaled by <SPAN  CLASS="textbf">systemd-coredump</SPAN>, then the
+command <SPAN  CLASS="texttt">coredumpctl list</SPAN> will list all available core dumps,
 including a timestamp, the pid, and the name of the executable. You can
-get a stack trace with <TT>coredumpctl info &lt;pid&gt;</TT>, or load the core
-dump directly into <B>gdb</B> with <TT>coredumpctl gdb &lt;pid&gt;</TT>. (Some
-versions of <B>coredumpctl</B> want ``debug'' in place of ``gdb'' in that
+get a stack trace with <SPAN  CLASS="texttt">coredumpctl info &lt;pid&gt;</SPAN>, or load the core
+dump directly into <SPAN  CLASS="textbf">gdb</SPAN> with <SPAN  CLASS="texttt">coredumpctl gdb &lt;pid&gt;</SPAN>. (Some
+versions of <SPAN  CLASS="textbf">coredumpctl</SPAN> want &ldquo;debug&rdquo; in place of &ldquo;gdb&rdquo; in that
 command; check your system documentation for details.)
 
 <P>
 On macOS, crash reports are automatically generated and can be viewed
-from the macOS <B>Console</B> app. Select ``User Reports'' or ``Crash
-Reports'' from the left hand sidebar, and select the crashed
+from the macOS <SPAN  CLASS="textbf">Console</SPAN> app. Select &ldquo;User Reports&rdquo; or &ldquo;Crash
+Reports&rdquo; from the left hand sidebar, and select the crashed
 process. The report provides details about the run, including a stack
 trace.
 
 <P>
-You can also create core files on macOS in a very similar way as on
-Linux. Set <TT>ulimit -Sc unlimited</TT> and run the application. Core
-files are written to the directory <TT><B>/cores/</B></TT>, with naming convention
-<TT><B>core.&lt;pid&gt;</B></TT>. If you built OOMMF with <B>g++</B>, then you can
-obtain a stack trace with <B>gdb</B> as above. (Note that in MacPorts the
-<B>gdb</B> executable is named <TT>ggdb</TT>.) If you built with
-<B>clang++</B> then you may want to use the LLVM <B>lldb</B> debugger,
-which should be included with the <B>clang++</B> package. Here is an
-example <B>lldb</B> session, for an <B>oxs</B> executable built with
+On older versions of macOS, core files are created in the same way as
+Linux: Set &ldquo;<SPAN  CLASS="texttt">ulimit -Sc unlimited</SPAN>&rdquo; and run the application. Core
+files are written to the directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">/cores/</SPAN></SPAN>, with naming convention
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">core.&lt;pid&gt;</SPAN></SPAN>. With Monterey (12.5) and later versions of
+macOS additional steps are required:
+
+<OL>
+<LI>Check that you have write access to the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">/cores/</SPAN></SPAN>
+  directory. The default appears to be 0755; adjust to
+<PRE>
+  sudo chmod 1777 /cores
+</PRE>
+if necessary.
+</LI>
+<LI>Run
+<PRE>
+  sysctl kern.coredump
+</PRE>
+If the value isn't 1, then make it so with
+<PRE>
+  sudo sysctl kern.coredump=1
+</PRE>
+</LI>
+<LI><A ID="enum:entitlement"></A> Create an <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.entitlements</SPAN></SPAN> file
+<PRE>
+  /usr/libexec/PlistBuddy -c \
+  "Add :com.apple.security.get-task-allow bool true" segv.entitlements
+</PRE>
+</LI>
+<LI><A ID="enum:codesign"></A> Code-sign the executable with the file from
+  Step&nbsp;<A HREF="#enum:entitlement">3</A>, for example
+<PRE>
+  codesign -s - -f --entitlements segv.entitlements \
+  oommf/app/oxs/darwin/oxs
+</PRE>
+</LI>
+<LI><A ID="enum:coredump"></A> Enable core dumps in the shell with
+<PRE>
+  ulimit -Sc unlimited
+</PRE>
+as before.
+</LI>
+</OL>
+Step&nbsp;<A HREF="#enum:codesign">4</A> must be repeated with each new executable, and
+Step&nbsp;<A HREF="#enum:coredump">5</A> in each fresh shell.
+
+<P>
+If you built OOMMF with <SPAN  CLASS="textbf">g++</SPAN>, then you can
+obtain a stack trace with <SPAN  CLASS="textbf">gdb</SPAN> as above. (Note that in MacPorts the
+<SPAN  CLASS="textbf">gdb</SPAN> executable is named <SPAN  CLASS="texttt">ggdb</SPAN>.) If you built with
+<SPAN  CLASS="textbf">clang++</SPAN> then you may want to use the LLVM <SPAN  CLASS="textbf">lldb</SPAN> debugger,
+which should be included with the <SPAN  CLASS="textbf">clang++</SPAN> package. Here is an
+example <SPAN  CLASS="textbf">lldb</SPAN> session, for an <SPAN  CLASS="textbf">Oxs</SPAN> executable built with
 debugging symbols:
 
 <P>
 
-<DIV ALIGN="LEFT">
-<TT>
- % <FONT COLOR="#00bbee">cd app/oxs</FONT>
-<BR>% <FONT COLOR="#00bbee">lldb -c /cores/core.54416 darwin/oxs</FONT>
-<BR>(lldb) target create &#34;darwin/oxs&#34; -core &#34;/cores/core.54416&#34;
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ % <SPAN ID="hue3561">cd app/oxs</SPAN>
+<BR>% <SPAN ID="hue3563">lldb -c /cores/core.54416 darwin/oxs</SPAN>
+<BR>(lldb) target create "darwin/oxs" &ndash;core "/cores/core.54416"
 <BR>
 Core file '/cores/core.54416' (x86_64) was loaded.
-<BR>(lldb) <FONT COLOR="#ff3311">bt</FONT>
+<BR>(lldb) <SPAN ID="hue3565">bt</SPAN>
 <BR>* thread #1, stop reason = signal SIGSTOP
 <BR>&nbsp;* frame #0: 0x0000000103cfc188 oxs`Oxs_UniaxialAnisotropy::RectIntegEnergy
 <BR>&nbsp;(this=0x00007ff0f4801000, state=0x00007ff0f350e830, ocedt=0x00007ffeec35a9a8,
@@ -190,123 +236,129 @@ Core file '/cores/core.54416' (x86_64) was loaded.
 <BR>&nbsp;(this=0x0000000103ef3860, runobj=0x00007ffeec35b440, data=0x0000000000000000)
 <BR>&nbsp;at oxsthread.cc:856
 <BR>[...]
-<BR>(lldb) <FONT COLOR="#ff3311">quit</FONT>
-<BR></TT>
+<BR>(lldb) <SPAN ID="hue3567">quit</SPAN>
+<BR></SPAN>
 </DIV>
 <BR>
-Similar to the <B>gdb</B> example, the debugger prompt is ``(lldb)'', and
-``bt'' requests a stack trace.
+Similar to the <SPAN  CLASS="textbf">gdb</SPAN> example, the debugger prompt is &ldquo;(lldb)&rdquo;, and
+&ldquo;bt&rdquo; requests a stack trace.
 
 <P>
 To create and examine core dumps on Windows, download and install
-<B>ProcDump</B> and either <B>WinDbg</B> or <B>Visual Studio</B>
+<SPAN  CLASS="textbf">ProcDump</SPAN> and either <SPAN  CLASS="textbf">WinDbg</SPAN> or <SPAN  CLASS="textbf">Visual Studio</SPAN>
 applications from Microsoft. To get symbols in the process dump file you
 will need to build OOMMF with symbols, i.e., include
 <PRE>
 Oc_Option Add * Platform cflags {-debug 1}
 </PRE>
-in the <TT><B>config/local/options.tcl</B></TT>. Also, since <TT>-def NDEBUG</TT> is
-not included on this line, the C macro <TT>NDEBUG</TT> will not be
-defined, which enables code <TT>assert</TT> statements and other consistency
+in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/local/options.tcl</SPAN></SPAN>. Also, since <SPAN  CLASS="texttt">-def NDEBUG</SPAN> is
+not included on this line, the C macro <SPAN  CLASS="texttt">NDEBUG</SPAN> will not be
+defined, which enables code <SPAN  CLASS="texttt">assert</SPAN> statements and other consistency
 checks, including in particular array bound checks for
-<TT>Oxs_MeshValue</TT> arrays.
+<SPAN  CLASS="texttt">Oxs_MeshValue</SPAN> arrays.
 
 <P>
-You can create an <TT>oxs</TT> process dump by
+You can create an <SPAN  CLASS="texttt">oxs</SPAN> process dump by
 
 <P>
 
-<DIV ALIGN="LEFT">
-<TT>
- &gt; <FONT COLOR="#00bbee">cd app<TT>&#92;</TT>oxs</FONT>
-<BR>&gt; <FONT COLOR="#00bbee">procdump -ma -t -e -x . windows-x86_64<TT>&#92;</TT>oxs.exe boxsi.tcl foo.mif</FONT>
-<BR></TT>
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3580">cd app<SPAN &nbsp;CLASS="texttt">\</SPAN>oxs</SPAN>
+<BR>&gt; <SPAN ID="hue3584">procdump -ma -t -e -x . windows-x86_64<SPAN &nbsp;CLASS="texttt">\</SPAN>oxs.exe boxsi.tcl foo.mif</SPAN>
+<BR></SPAN>
 </DIV>
 <BR>
-On program exit (termination, <TT>-t</TT>) or unhandled exception (<TT>-e</TT>)
-<TT>procdump</TT> will write a full dump file (<TT>-ma</TT>) to
-<TT><B>oxs.exe_YYMMDD_HHMMSS.dmp</B></TT> in the <TT><B>app/oxs</B></TT> directory.
+On program exit (termination, <SPAN  CLASS="texttt">-t</SPAN>) or unhandled exception (<SPAN  CLASS="texttt">-e</SPAN>)
+<SPAN  CLASS="texttt">procdump</SPAN> will write a full dump file (<SPAN  CLASS="texttt">-ma</SPAN>) to
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oxs.exe_YYMMDD_HHMMSS.dmp</SPAN></SPAN> in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">app/oxs</SPAN></SPAN> directory.
 
 <P>
-Follow this procedure to examine the dump file in <B>WinDbg</B>:
+Follow this procedure to examine the dump file in <SPAN  CLASS="textbf">WinDbg</SPAN>:
 
 <OL>
-<LI>Launch <B>WinDbg</B>.
+<LI>Launch <SPAN  CLASS="textbf">WinDbg</SPAN>.
 </LI>
-<LI>Use the menu item <TT>File|Open Crash Dump...</TT> to load the
-  <TT><B>.dmp</B></TT> file.
+<LI>Use the menu item <SPAN  CLASS="texttt">File|Open Crash Dump...</SPAN> to load the
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.dmp</SPAN></SPAN> file.
 </LI>
-<LI>Then <TT>View|Call Stack</TT> will open a call stack window.
+<LI>Then <SPAN  CLASS="texttt">View|Call Stack</SPAN> will open a call stack window.
 </LI>
 <LI>Double-clicking on a call stack frame will highlight the
   corresponding line of code in the C++ source. By default only
   the upper portion of the call stack is displayed, which may be just
-  system exit handling code. You may need to click the ``More'' control
+  system exit handling code. You may need to click the &ldquo;More&rdquo; control
   in the toolbar one or more times and scroll down to reach
-  OOMMF routines. Enable the ``Source'' toolbar option to include
+  OOMMF routines. Enable the &ldquo;Source&rdquo; toolbar option to include
   filenames and line references in the stack list.
 </LI>
 <LI>You can examine variable values at the time of the crash by
-  opening the <TT>View|Locals</TT> window. Referring to the the source code
+  opening the <SPAN  CLASS="texttt">View|Locals</SPAN> window. Referring to the source code
   and local variable windows in
   <A HREF="#fig:windbgstack">the figure below</A>,
-  we see that the index variable <TT>i</TT> has value 40000, but the size of
-  the <TT>Ms_inverse</TT> array only has size 40000. Thus the access into
-  <TT>Ms_inverse</TT> on line 241 (highlighted) is one element beyond the
+  we see that the index variable <SPAN  CLASS="texttt">i</SPAN> has value 40000, but the size of
+  the <SPAN  CLASS="texttt">Ms_inverse</SPAN> array only has size 40000. Thus the access into
+  <SPAN  CLASS="texttt">Ms_inverse</SPAN> on line 241 (highlighted) is one element beyond the
   end of the array.
 </LI>
 </OL>
-<DIV ALIGN="CENTER">
-<A NAME="fig:windbgstack"></A> <B>Figure 5.2: <B>WinDbg</B>
-  screenshot displaying call stack, source code, and local variables
-  read from a crash dump generated by <B>procdump</B>.</B>
-<BR> <IMG ALT="<B>WinDbg</B>&nbsp;screenshot" SRC="../giffiles/windbg-stacktrace.gif">
 
-</DIV>
+<DIV style="text-align:justify; margin:2em; display:flex;
+            flex-direction:column; align-items:center;">
+ <IMG ALT="WinDbg&nbsp;screenshot" SRC="images/windbg-stacktrace.png">
+
+
+ <DIV style="text-align:justify;">
+<A ID="fig:windbgstack"></A> Figure <SPAN CLASS="arabic">6</SPAN>.<SPAN CLASS="arabic">2</SPAN>: <SPAN  CLASS="textbf">WinDbg</SPAN>
+  screenshot displaying call stack, source code, and local variables
+  read from a crash dump generated by <SPAN  CLASS="textbf">procdump</SPAN>.
+<BR>
+</DIV></DIV>
 
 <P>
-An alternative to <B>WinDbg</B> is to use the debugger built into Visual
+An alternative to <SPAN  CLASS="textbf">WinDbg</SPAN> is to use the debugger built into Visual
 Microsoft's Visual Studio:
 
 <OL>
 <LI>Launch Visual Studio.
 </LI>
-<LI>Select the <TT>Continue without code</TT> option (below the ``Get
-  started'' column).
+<LI>Select the <SPAN  CLASS="texttt">Continue without code</SPAN> option (below the &ldquo;Get
+  started&rdquo; column).
 </LI>
-<LI>Select <TT>File|Open|File ...</TT>, and load the <TT><B>*.dmp</B></TT> file.
+<LI>Select <SPAN  CLASS="texttt">File|Open|File ...</SPAN>, and load the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">*.dmp</SPAN></SPAN> file.
 </LI>
-<LI>Under ``Actions'' in the ``Minidump File Summary'' window, select
-    <TT>Debug with Native Only</TT>.
+<LI>Under &ldquo;Actions&rdquo; in the &ldquo;Minidump File Summary&rdquo; window, select
+    <SPAN  CLASS="texttt">Debug with Native Only</SPAN>.
 </LI>
-<LI>If not automatically displayed, bring up <TT>Debug|Windows|Call Stack</TT>.
+<LI>If not automatically displayed, bring up <SPAN  CLASS="texttt">Debug|Windows|Call Stack</SPAN>.
 </LI>
 <LI>Double-clicking in the call stack will bring up and highlight the
     corresponding line of code in the C++ source.
 </LI>
-<LI>Use the <TT>Debug|Windows|Autos</TT> and <TT>Debug|Windows|Locals</TT> menu
+<LI>Use the <SPAN  CLASS="texttt">Debug|Windows|Autos</SPAN> and <SPAN  CLASS="texttt">Debug|Windows|Locals</SPAN> menu
   items to display variable values.
 </LI>
 </OL>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html239"
-  HREF="Out_bounds_memory_access.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html235"
-  HREF="Debugging_OOMMF.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html229"
-  HREF="Bypassing_TT_oommf.tcl_TT_b.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html237"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Out_bounds_memory_access.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Bypassing_oommf_tcl_bootstr.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html98"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

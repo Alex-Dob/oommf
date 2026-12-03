@@ -13,7 +13,6 @@
 
 /* End includes */
 
-OC_USE_STRING;
 class Oxs_SimState; // Forward reference
 
 class Oxs_StateInitializer : public Oxs_Ext {

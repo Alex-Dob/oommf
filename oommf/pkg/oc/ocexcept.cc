@@ -15,6 +15,7 @@
 #include <cstring>
 
 #include <iostream>
+#include <string>
 #include <vector>
 
 #include "ocexcept.h"
@@ -36,16 +37,16 @@ std::string Oc_WinStrError(DWORD errorID);
 // Constructor helper.  This is broken out to make it available to
 // child classes.
 void Oc_Exception::SetErrMsg
-(size_t errmsg_size_in,
- const char* errfmt_in,
+(size_t errmsg_size_,
+ const char* errfmt_,
  va_list arg_ptr)
 {
-  if(errfmt_in == NULL) {
-    errmsg.Dup("");
-  } else {
-    errmsg_size_in += 15; // Add a little extra space, in case the client
-    errmsg.SetLength(errmsg_size_in);   /// is arithmetically challenged.
-    Oc_Vsnprintf(errmsg.GetStr(),errmsg_size_in,errfmt_in,arg_ptr);
+  errmsg.clear();
+  if(errfmt_ != nullptr) {
+    ++errmsg_size_; // Safety
+    errmsg.resize(errmsg_size_);
+    Oc_Vsnprintf(&errmsg[0],errmsg_size_,errfmt_,arg_ptr);
+    errmsg.resize(strlen(errmsg.c_str()));
   }
 }
 
@@ -59,7 +60,7 @@ Oc_Exception::Oc_Exception
  const char* errfmt_in,    // Format string for extended error message
  ...)                      // arguments for errfmt
   : file(file_in), lineno(lineno_in),
-    classname(classname_in), funcname(funcname_in)
+    classname(classname_in), funcname(funcname_in), exitcode(-1)
 {
   va_list arg_ptr;
   va_start(arg_ptr,errfmt_in);
@@ -75,35 +76,56 @@ Oc_Exception::Oc_Exception
  const char* errmsg_in)       // Error message
   : file(file_in), lineno(lineno_in),
     classname(classname_in), funcname(funcname_in),
-    errmsg(errmsg_in)
+    errmsg(errmsg_in), exitcode(-1)
 {}
 
 Oc_Exception::Oc_Exception
-(const char* file_in,      // File from which exception is thrown
- int lineno_in,            // Line number from which exception is thrown
- const char* classname_in, // Name of class throwing exception
- const char* funcname_in,  // Name of function throwing exception
- const std::string& errmsg_in) // Error message
-  : file(file_in), lineno(lineno_in),
-    classname(classname_in), funcname(funcname_in),
-    errmsg(errmsg_in.c_str())
-{}
+(int errorcode_,
+ const char* membername_,
+ const ClassDoc &class_doc_,
+ const char* filename_,int lineno_,
+ const char* fmt_,...)
+  : file(filename_), lineno(lineno_),
+    classname(class_doc_.classname), funcname(membername_),
+    exitcode(errorcode_)
+{ // Drop-in replacement for oommf/pkg/nb/errorhandlers: FatalError()
+  const size_t BigBufSize = 16000;
+  va_list arg_ptr;
+  va_start(arg_ptr,fmt_);
+  SetErrMsg(BigBufSize,fmt_,arg_ptr);
+  va_end(arg_ptr);
+  source_extras =  "Class revision/date: ";
+  source_extras += class_doc_.revision;
+  source_extras += "/";
+  source_extras += class_doc_.revdate;
+  source_extras += "\nClass maintainer: ";
+  source_extras += class_doc_.maintainer;
+}
+
+Oc_Exception::Oc_Exception
+(int errorcode_,
+ const char* func_,
+ const char* filename_,int lineno_,
+ const char* fmt_,...)
+  : file(filename_), lineno(lineno_),
+    funcname(func_),
+    exitcode(errorcode_)
+{ // Replacement for oommf/pkg/nb/errorhandlers: PlainError()
+  const size_t BigBufSize = 16000;
+  va_list arg_ptr;
+  va_start(arg_ptr,fmt_);
+  SetErrMsg(BigBufSize,fmt_,arg_ptr);
+  va_end(arg_ptr);
+}
 
 void Oc_Exception::PrependMessage(const char* prefix)
 {
-  size_t prefix_len = strlen(prefix);
-  Oc_AutoBuf tmp;
-  tmp.SetLength(prefix_len+errmsg.GetLength());
-  strcpy(tmp.GetStr(),prefix);
-  strcpy(tmp.GetStr()+prefix_len,errmsg.GetStr());
-  errmsg = tmp;
+  errmsg.insert(0,prefix);
 }
 
 void Oc_Exception::PostpendMessage(const char* suffix)
 {
-  size_t suffix_len = strlen(suffix);
-  errmsg.SetLength(errmsg.GetLength()+suffix_len);
-  strcpy(errmsg.GetStr()+suffix_len,suffix);
+  errmsg += suffix;
 }
 
 
@@ -111,45 +133,28 @@ void Oc_Exception::PostpendMessage(const char* suffix)
 // out of the data stored in this object.  We may add interfaces
 // to the private data if there arises a need for specially
 // tailored error messages.
-const char* Oc_Exception::ConstructMessage(Oc_AutoBuf& msg) const {
+std::string Oc_Exception::ConstructMessage() const {
   // File info
-  Oc_AutoBuf fileinfo;
-  const char* fileinfo_fmt
-    = "Error detected; refer to program source file %s, line %d, ";
-  size_t fileinfo_bufsize = strlen(fileinfo)
-    + strlen(file.GetStr()) + INT_DISPLAY_LENGTH_BOUND;
-  fileinfo.SetLength(fileinfo_bufsize);
-  Oc_Snprintf(fileinfo.GetStr(),fileinfo_bufsize,
-              fileinfo_fmt,file.GetStr(),lineno);
+  std::string fileinfo = "Error detected; refer to program source file "
+    + file + ", line " + std::to_string(lineno) + ", ";
 
   // Class info
-  Oc_AutoBuf proginfo;
-  if(strlen(classname.GetStr())>0) {
-    const char* proginfo_fmt="in class %s, member function %s.";
-    size_t proginfo_bufsize = strlen(proginfo_fmt)
-      + strlen(classname.GetStr()) + strlen(funcname.GetStr());
-    proginfo.SetLength(proginfo_bufsize);
-    Oc_Snprintf(proginfo.GetStr(),proginfo_bufsize,
-                proginfo_fmt,classname.GetStr(),funcname.GetStr());
+  std::string proginfo;
+  if(classname.size()>0) {
+    proginfo = "in class " + classname
+      + ", member function " + funcname + ".";
   } else {
-    const char* proginfo_fmt="in function %s.";
-    size_t proginfo_bufsize = strlen(proginfo_fmt)
-      + strlen(funcname.GetStr());
-    proginfo.SetLength(proginfo_bufsize);
-    Oc_Snprintf(proginfo.GetStr(),proginfo_bufsize,
-                proginfo_fmt,funcname.GetStr());
+    proginfo = "in function " + funcname + ".";
+  }
+  if(source_extras.size()>0) {
+    proginfo += "\n" + source_extras;
   }
 
   // Build message.
-  const char* combine_fmt = "%s%s\nERROR DETAILS: %s";
-  msg.SetLength(strlen(combine_fmt)
-                +strlen(fileinfo.GetStr())
-                +strlen(proginfo.GetStr())
-                +strlen(errmsg.GetStr()));
-  Oc_Snprintf(msg.GetStr(),msg.GetLength(),combine_fmt,
-              fileinfo.GetStr(),proginfo.GetStr(),errmsg.GetStr());
+  std::string msg = fileinfo + proginfo
+    + "\nERROR DETAILS: " + errmsg;
 
-  return msg.GetStr();
+  return msg;
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -183,10 +188,11 @@ const char* Oc_Exception::ConstructMessage(Oc_AutoBuf& msg) const {
 // converted and thrown to a user-specified C++ type. The import to
 // _set_se_translator has a signature
 //
-//    func(unsigned int,EXCEPTION_POINTERS*)
+//    func(unsigned int,_EXCEPTION_POINTERS*)
 //
 // and it is suppose to do nothing except use its imports to create
-// and throw a C++ object.
+// and throw a C++ object. NB: _EXCEPTION_POINTERS is a struct defined
+// in the Microsoft Visual C header file <eh.h>.
 //
 // The OC_ASYNC_EXCEPTION_HANDLING == OC_ASYNC_EXCEPT_SEH code below
 // hijacks this mechanism by having funcptr set the unnamed namespace
@@ -212,11 +218,11 @@ const char* Oc_Exception::ConstructMessage(Oc_AutoBuf& msg) const {
 // C++ cl /EHa switch is enabled and _set_se_translator needs to be
 // set. It will be either
 //
-//   Oc_AsyncError::CatchSEH(unsigned int,EXCEPTION_POINTERS*)
+//   Oc_AsyncError::CatchSEH(unsigned int,_EXCEPTION_POINTERS*)
 //
 // if Oc_Option AsyncExceptionHandling is either POSIX or SEH, or
 //
-//   Oc_AsyncError::NoCatchSEH(unsigned int,EXCEPTION_POINTERS*)
+//   Oc_AsyncError::NoCatchSEH(unsigned int,_EXCEPTION_POINTERS*)
 //
 // if Oc_Option AsyncExceptionHandling is NONE. As with the std:signal()
 // handler, _set_se_translator must be set separately in each execution
@@ -239,7 +245,7 @@ const char* Oc_Exception::ConstructMessage(Oc_AutoBuf& msg) const {
 // in the platform/<platform>.tcl files. That is the current setting
 // on macOS, because at this time (Apr 2022) macOS doesn't implement
 // quick_exit --- possibly because of weaknesses in the quick_exit
-// specification.
+// specification. (Note that std::_Exit() is supported, however.)
 //
 // One last comment on quick_exit handlers. These are intended to be
 // chained, LIFO, with support for a stack at least 32 entries deep. In
@@ -305,10 +311,11 @@ void Oc_AsyncError::RegisterHandler()
   }
   if(request.compare("none")!=0) {
     std::clog << std::endl;
-    Oc_Report::Log << Oc_LogSupport::GetLogMark()
+    Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
                    << "WARNING: async exception handling not available ("
                    << request << " requested)."
                    << std::endl;
+    Oc_Report::Log.FlushFileBuffer();
   }
 }
 
@@ -381,7 +388,12 @@ namespace { // Unnamed namespace
   // AsyncExceptionHandling in Oc_Option is set to POSIX, then the
   // following mapping is used to translate Windows error code to POSIX
   // codes before calling the POSIX signal handler HandleSignal()
-  // (cf. Oc_AsyncError::SignalSEH()).
+  // (cf. Oc_AsyncError::SignalSEH()). The Windows error code macros are
+  // brought in through the <Windows.h> (note capitalization) header
+  // file, which is probably to be found in one of "Windows Kits" directories,
+  // such as
+  //    /Program Files (x86)/Windows Kits/10/Include/10.0.22621.0/um/Windows.h
+  // because, um, of course!
   const std::vector<OcAsyncErrorWinSignalMap> OcAsyncErrorWinSignalList = {
     // NB: Some of these are only approximate translations.
     // First two should be SIGBUS, but Windows doesn't #define SIGBUS
@@ -413,7 +425,7 @@ Oc_AsyncError::handler_type(OC_ASYNC_EXCEPT_NOT_SET);
 void Oc_AsyncError::CatchSignal(int signalNumber)
 { // By spec, signal handlers are suppose to be very minimalistic. There
   // are only a handful of library functions that are allowed (the list
-  // includes std::abort, std::_Exit std::quick_exit, and std::signal),
+  // includes std::abort, std::_Exit, std::quick_exit, and std::signal),
   // heap allocation is not safe, and in general the only static storage
   // duration objects that can be safely accessed are those of type
   // std::atomic and volatile std::sig_atomic_t. So, in this routine we
@@ -422,10 +434,11 @@ void Oc_AsyncError::CatchSignal(int signalNumber)
   // oc_signal_status and respond with more complex handling.
   std::signal(signalNumber,SIG_DFL);
   ocasyncerror_signal_status = signalNumber;
-  std::quick_exit(99);
+  Oc_AsyncError::QuickExit(99);
 }
 
-void Oc_AsyncError::HandleSignal() {
+void Oc_AsyncError::HandleSignal()
+{ // std::quick_exit handler for POSIX async error handling
   int errcode = ocasyncerror_signal_status;
   if(errcode == 0) return; // errcode not set
   const size_t list_size = OcAsyncErrorSignalTypeList.size();
@@ -438,10 +451,22 @@ void Oc_AsyncError::HandleSignal() {
   }
   std::clog << std::endl; // clog probably shares output with cout and
                          /// cerr, so move clog to a clean line.
-  Oc_Report::Log << Oc_LogSupport::GetLogMark()
+  Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
                  << "FATAL ERROR: " << errdesc << std::endl;
   /// Oc_Report::Log writes to both std::clog and also any disk file(s)
   /// registered via Oc_Report::Log.AddFile().
+  Oc_Report::Log.FlushFileBuffer();
+
+  // Note: std::abort triggers a core dump. We presumably(?) don't
+  // want that on a SIGTERM or Ctrl+C (=SIGINT). OTOH, allow SIGQUIT
+  // (Ctrl+\) to coredump.
+#ifdef SIGTERM
+  if(errcode == SIGTERM) return;
+#endif
+#ifdef SIGINT
+  if(errcode == SIGINT)  return;
+#endif
+
 # ifdef SIGABRT
   std::signal(SIGABRT,SIG_DFL); // std::abort() raises SIGABRT. We've
   /// already done our handling, so fall back to system default.
@@ -450,7 +475,7 @@ void Oc_AsyncError::HandleSignal() {
 }
 
 # if OC_ASYNC_EXCEPTION_HANDLING == OC_ASYNC_EXCEPT_SEH
-void Oc_AsyncError::CatchSEH(unsigned int errcode,EXCEPTION_POINTERS*)
+void Oc_AsyncError::CatchSEH(unsigned int errcode,_EXCEPTION_POINTERS*)
 { // _set_se_translator handler.
   // WARNING: _set_se_translator handlers are suppose to throw an
   //          exception, but we want to terminate instead.  This works
@@ -461,7 +486,7 @@ void Oc_AsyncError::CatchSEH(unsigned int errcode,EXCEPTION_POINTERS*)
   /// say what it does...
 
   ocasyncerror_seh_errcode = errcode;
-  std::quick_exit(99);
+  Oc_AsyncError::QuickExit(99);
 }
 
 void Oc_AsyncError::HandleSEH()
@@ -478,10 +503,11 @@ void Oc_AsyncError::HandleSEH()
   std::string errdesc = Oc_WinStrError(msgid); /// link time.
   std::clog << std::endl; // clog probably shares output with cout and
                          /// cerr, so move clog to a clean line.
-  Oc_Report::Log << Oc_LogSupport::GetLogMark()
+  Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
                  << "FATAL ERROR: " << errdesc << std::endl;
   /// Oc_Report::Log writes to both std::clog and also any disk file(s)
   /// registered via Oc_Report::Log.AddFile().
+  Oc_Report::Log.FlushFileBuffer();
 # ifdef SIGABRT
   std::signal(SIGABRT,SIG_DFL); // std::abort() raises SIGABRT. We've
   /// already done our handling, so fall back to system default.
@@ -509,7 +535,7 @@ void Oc_AsyncError::SignalSEH()
   HandleSignal();
 }
 
-void Oc_AsyncError::NoCatchSEH(unsigned int,EXCEPTION_POINTERS*)
+void Oc_AsyncError::NoCatchSEH(unsigned int,_EXCEPTION_POINTERS*)
 { // _set_se_translator handler implementing no-catch behavior for code
   // compiled using the Visual C++ /EHa compiler option.
   _set_se_translator(nullptr); // Docs say this is legal, but don't
@@ -597,10 +623,11 @@ void Oc_AsyncError::RegisterHandler()
     // set.
     if(request.compare("seh")==0) {
       std::clog << std::endl;
-      Oc_Report::Log << Oc_LogSupport::GetLogMark()
+      Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
                      << "WARNING: SEH async exception handling not"
                         " available; using POSIX handling instead."
                      << std::endl;
+      Oc_Report::Log.FlushFileBuffer();
     }
     if (std::at_quick_exit(Oc_AsyncError::HandleSignal)) {
       OC_THROWEXCEPT("Oc_AsyncError","RegisterHandler",

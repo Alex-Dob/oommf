@@ -1,0 +1,751 @@
+diff -ru tuw_cvodeevolve/cvodedemo.mif tuw_cvodeevolve-new/cvodedemo.mif
+--- tuw_cvodeevolve/cvodedemo.mif	2017-10-06 15:10:51.150666000 -0400
++++ tuw_cvodeevolve-new/cvodedemo.mif	2026-05-08 19:37:25.000000000 -0400
+@@ -4,7 +4,7 @@
+ 
+ RandomSeed 1
+ 
+-# Allowed values for EvolverType: 
++# Allowed values for EvolverType:
+ #             stiff  --- Cvode stiff solver (BDF)
+ #          nonstiff  --- Cvode nonstiff solver (Adams)
+ #                rk  --- Stock Oxs RungeKutta evolver
+@@ -15,6 +15,10 @@
+ # Damping parameter (dimensionless)
+ Parameter alpha 0.05
+ 
++# Error control. Note: The stiff and non-stiff solver error controls do
++# not map directly to the rk and euler error controls.
++Parameter abstol 1e-9
++
+ Specify Oxs_BoxAtlas:atlas {
+    xrange {0 100e-9}
+    yrange {0 100e-9}
+@@ -50,33 +54,47 @@
+ Specify Oxs_Demag {}
+ 
+ # Notes on Tuw_CvodeEvolve:
+-#   ode_style and alpha are required parameters.  ode_style
++#   ode_style and alpha are required parameters. ode_style
+ # should be one of nonstiff (for Adams) or stiff (to get implicit
+-# Euler).  alpha is dimensionless damping coefficient.
++# Euler). alpha is dimensionless damping coefficient.
+ #  The following optional parameters are supported:
+-#    error : Allowed error, in deg/ns.  Default is 1.0
+-#    reltol : Relative tolerance.  Default is 1e-5
+-#    abstol : Absolute tolerance.  Default is 1e-8
++#    error : Allowed error, in deg/ns. Default is 1.0
++#    reltol : Relative tolerance. Default is 1e-5
++#    abstol : Absolute tolerance. Default is 1e-8
+ #    renormtol : Renormalize spin magnitude when max(| |spin_i| - 1.0 |)
+ #                  is bigger than this.  Default is 1e-5.
+ #    do_precess : Default is 1, i.e., enable precession
+ #    gamma_G    : Gyromagnetic ratio, m/A.s.  Default is 2.211e5.
++#
++# Note: The rk and euler evolver absolute_step_error specification is in
++#       degrees; the blocks below convert from radians to degrees.
++
+ switch $EvolverType {
+-    stiff -
+-    nonstiff {
+-	Specify Tuw_CvodeEvolve:evolver [subst {
+-	    ode_style $EvolverType
+-	    alpha $alpha
+-	    exact_report_period 1
+-            abstol 1e-9
+-	}]
+-    }
+-    rk { Specify Oxs_RungeKuttaEvolve:evolver [subst { alpha $alpha }] }
+-    euler { Specify Oxs_EulerEvolve:evolver [subst { alpha $alpha }] }
+-    default {
+-	error "Invalid EvolverType parameter; should be one of\
+-               stiff, nonstiff, rk, or euler"
+-    }
++   stiff -
++   nonstiff {
++      Specify Tuw_CvodeEvolve:evolver [subst {
++         ode_style $EvolverType
++         alpha $alpha
++         exact_report_period 1
++         abstol $abstol
++      }]
++   }
++   rk {
++      Specify Oxs_RungeKuttaEvolve:evolver [subst {
++         alpha $alpha
++         absolute_step_error [expr {$abstol*180/$pi}]
++      }]
++   }
++   euler {
++      Specify Oxs_EulerEvolve:evolver [subst {
++         alpha $alpha
++         absolute_step_error [expr {$abstol*180/$pi}]
++      }]
++   }
++   default {
++      error "Invalid EvolverType parameter; should be one of\
++                     stiff, nonstiff, rk, or euler"
++   }
+ }
+ 
+ # Oxs_TimeDriver notes:
+Only in tuw_cvodeevolve: README
+diff -ru tuw_cvodeevolve/tuw_cvodeevolve.cc tuw_cvodeevolve-new/tuw_cvodeevolve.cc
+--- tuw_cvodeevolve/tuw_cvodeevolve.cc	2019-09-27 03:59:38.079238000 -0400
++++ tuw_cvodeevolve-new/tuw_cvodeevolve.cc	2026-05-08 19:37:25.000000000 -0400
+@@ -4,20 +4,43 @@
+  *
+  */
+ 
+-#include <float.h>
++#include <cfloat>
+ 
+-#include "nb.h"
++#include "tuw_cvodeevolve.h"
+ 
+-#include "energy.h"             // Needed to make MSVC++ 5 happy
++#include "energy.h"
+ #include "mesh.h"
++#include "nb.h"
+ #include "oxsexcept.h"
+-#include "tuw_cvodeevolve.h"
+-
+-#include <cvode/cvode_spgmr.h>
+-#include <nvector/nvector_serial.h>
+ 
+ /* End includes */
+ 
++// NB: CVODE API varies between releases.
++#if OOMMF_SUNDIALS_VERSION == 2
++# include <cvode/cvode_spgmr.h>
++#elif OOMMF_SUNDIALS_VERSION >= 3
++# include <sunlinsol/sunlinsol_spgmr.h>
++# if  OOMMF_SUNDIALS_VERSION == 3
++// Compatibility hacks for version 3 ==> 4
++#  include <cvode/cvode_spils.h>
++#  define CVLS_SUCCESS     CV_SUCCESS
++#  define CVLS_MEM_NULL    CV_MEM_NULL
++#  define CVLS_ILL_INPUT   CV_ILL_INPUT
++#  define CVLS_MEM_FAIL    CV_MEM_FAIL
++#  define CVLS_SUNLS_FAIL  CVSPILS_SUNLS_FAIL
++#  define SUNLinSol_SPGMRSetGSType(a,b) SUNSPGMRSetGSType(a,b)
++#  define SUNLinSol_SPGMR(a,b,c)        SUNSPGMR(a,b,c)
++#  define CVodeSetLinearSolver(a,b,c)   CVSpilsSetLinearSolver(a,b)
++# endif // OOMMF_SUNDIALS_VERSION == 3
++# if OOMMF_SUNDIALS_VERSION < 7
++#  define SUN_COMM_NULL   NULL
++#  define SUN_SUCCESS     SUNLS_SUCCESS
++#  define SUN_MODIFIED_GS MODIFIED_GS
++#  define SUN_PREC_NONE   PREC_NONE
++# endif // OOMMF_SUNDIALS_VERSION < 7
++#endif // OOMMF_SUNDIALS_VERSION ==2, >=3
++
++
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(Tuw_CvodeEvolve);
+ 
+@@ -27,12 +50,21 @@
+   Oxs_Director* newdtr, // App director
+   const char* argstr)   // MIF input block parameters
+   : Oxs_TimeEvolver(name,newdtr,argstr),
+-    style(NONSTIFF), logfile(NULL),
++    style(NONSTIFF),
++#if OOMMF_SUNDIALS_VERSION < 7
++    logfile(nullptr),
++#else
++    logger_active(false),
++#endif
+     state_id(0), stage_number(0),
+     stepsize(0.),
+     cvode_initialized(0),
+     cvode_reset_request(0), cvode_reset_count(0), successful_cvode_count(0),
+-    cvode_mem(NULL), yout(NULL)
++    cvode_mem(nullptr), yout(nullptr)
++#if OOMMF_SUNDIALS_VERSION >= 3
++    , LS(nullptr)
++# endif
++
+ {
+   datablock.evolveptr = this;
+   datablock.mif_interp = director->GetMifInterp();
+@@ -97,16 +129,16 @@
+ 
+   // Setup output objects
+   max_dm_dt_output.Setup(this,InstanceName(),
+-     "Max dm/dt","deg/ns",0,
++     "Max dm/dt","deg/ns",
+      &Tuw_CvodeEvolve::UpdateDerivedOutputs);
+   cvode_reset_count_output.Setup(this,InstanceName(),
+-     "CVODE reset count","",0,
++     "CVODE reset count","",
+      &Tuw_CvodeEvolve::UpdateDerivedOutputs);
+   Delta_E_output.Setup(this,InstanceName(),
+-     "Delta E","J",0,
++     "Delta E","J",
+      &Tuw_CvodeEvolve::UpdateDerivedOutputs);
+   success_cvode.Setup(this, InstanceName(),
+-     "Successful calls to CVode","counts",0,
++     "Successful calls to CVode","counts",
+      &Tuw_CvodeEvolve::UpdateDerivedOutputs);
+ 
+   // Register output objects
+@@ -126,9 +158,12 @@
+   stepsize=initial_timestep;
+   /// Assume this is an invalid stage number.
+   if(cvode_initialized) {
+-    N_VDestroy(yout);          yout=NULL;
+-    CVodeFree(&cvode_mem);   cvode_mem=NULL;
++    N_VDestroy(yout);          yout=nullptr;
++    CVodeFree(&cvode_mem);    cvode_mem=nullptr;
+     cvode_initialized=0;
++#if OOMMF_SUNDIALS_VERSION >= 3
++    if(LS) SUNLinSolFree(LS); LS=nullptr;
++#endif
+   }
+   cvode_reset_request=0;
+   cvode_reset_count=0;
+@@ -136,7 +171,7 @@
+   total_energy_name += string(":Total energy");
+   datablock.state_energy_func =
+     director->FindOutputObjectExact(total_energy_name.c_str());
+-  if(datablock.state_energy_func==NULL) {
++  if(datablock.state_energy_func==nullptr) {
+     string msg = string("Tuw_CvodeEvolve::Init: ")
+       + total_energy_name
+       + string(" output object not found.");
+@@ -145,14 +180,17 @@
+   datablock.state_energy_func->SetOutputFormat("%.17g");
+   datablock.state_energy_func->CacheRequestIncrement(1);
+ 
+-  if(logfile!=NULL) {
++#if OOMMF_SUNDIALS_VERSION < 7
++  if(logfilename.length()>0 && logfile!=nullptr) {
++    // logfilename == "" indicates stderr logging.
+     fclose(logfile);
+-    logfile=NULL;
++    logfile=nullptr;
+     logfilename="";
+   }
+-  if(director->GetLogFilename(logfilename)==0) {
++  logfilename = director->GetLogFilename();
++  if(logfilename.length()>0) {
+     logfile = fopen(logfilename.c_str(),"a");
+-    if(logfile==NULL) {
++    if(logfile==nullptr) {
+       string msg =
+         string("Tuw_CvodeEvolve::Init: Unable to open"
+                " log file \"")
+@@ -160,25 +198,56 @@
+         + string("\" for appending.");
+       throw Oxs_Ext::Error(this,msg.c_str());
+     }
++  } else {
++    // logfilename == "" indicates stderr logging.
++    logfile = stderr;
++  }
++#else // OOMMF_SUNDIALS_VERSION >= 7
++  if(logger_active) {
++    SUNLogger_Flush(logger,SUN_LOGLEVEL_ALL);
++    SUNLogger_Destroy(&logger);
++    logger_active = false;
++  }
++  logfilename = director->GetLogFilename();
++#endif // OOMMF_SUNDIALS_VERSION <>= 7
++  if(logfilename.length()>0) {
++    // CVODE doesn't know the Oxs log file cooperative lock
++    std::cerr
++      << "\nWARNING: CVODE doesn't know the Oxs log file"
++      << " cooperative locking protocol,\n"
++      << " and so may corrupt \""  << logfilename  << "\"." << std::endl;
+   }
+ 
++  
+   return Oxs_TimeEvolver::Init();
+ }
+ 
+ Tuw_CvodeEvolve::~Tuw_CvodeEvolve()
+ {
+-  if(datablock.state_energy_func!=NULL) {
++  if(datablock.state_energy_func!=nullptr) {
+     datablock.state_energy_func->CacheRequestIncrement(-1);
+   }
+   if(cvode_initialized) {
+     N_VDestroy(yout);
+     CVodeFree(&cvode_mem);
+-  }
+-  if(logfile!=NULL) {
++#if OOMMF_SUNDIALS_VERSION >= 3
++    if(LS) SUNLinSolFree(LS); LS=nullptr;
++#endif
++  }
++#if OOMMF_SUNDIALS_VERSION < 7
++  if(logfilename.length()>0 && logfile!=nullptr) {
++    // logfilename == "" indicates stderr logging.
+     fclose(logfile);
+-    logfile=NULL;
+-    logfilename="";
++    logfile=nullptr;
+   }
++#else
++  if(logger_active) {
++    SUNLogger_Flush(logger,SUN_LOGLEVEL_ALL);
++    SUNLogger_Destroy(&logger);
++    logger_active = false;
++  }
++#endif
++  logfilename="";
+ }
+ 
+ void Tuw_CvodeEvolve::ComputeEnergyAndMaxDmDt
+@@ -192,7 +261,7 @@
+   energy.AdjustSize(mesh);
+   mxH.AdjustSize(mesh);
+   OC_REAL8m pE_pt=0.;
+-  GetEnergyDensity(state,energy,&mxH,NULL,pE_pt);
++  GetEnergyDensity(state,energy,&mxH,nullptr,pE_pt);
+ 
+   // Zero torque at fixed spin sites
+   UpdateFixedSpinList(mesh);
+@@ -202,7 +271,7 @@
+   }
+ 
+   datablock.state_energy_func->Output(&state,
+-                                       datablock.mif_interp,0,NULL);
++                                       datablock.mif_interp,0,nullptr);
+   OC_BOOL err;
+   total_energy
+     = Nb_Atof(Tcl_GetStringResult(datablock.mif_interp),err);
+@@ -281,7 +350,7 @@
+   energy.AdjustSize(mesh);
+   mxH.AdjustSize(mesh);
+   OC_REAL8m pE_pt=0.;
+-  evolver->GetEnergyDensity(fixed_state,energy,&mxH,NULL,pE_pt);
++  evolver->GetEnergyDensity(fixed_state,energy,&mxH,nullptr,pE_pt);
+ 
+   // Zero torque at fixed spin sites
+   evolver->UpdateFixedSpinList(mesh);
+@@ -291,7 +360,7 @@
+   }
+ 
+   datablock->state_energy_func->Output(&fixed_state,
+-                                       datablock->mif_interp,0,NULL);
++                                       datablock->mif_interp,0,nullptr);
+   OC_BOOL err;
+   datablock->total_energy
+     = Nb_Atof(Tcl_GetStringResult(datablock->mif_interp),err);
+@@ -356,12 +425,12 @@
+ OC_BOOL
+ Tuw_CvodeEvolve::Step(const Oxs_TimeDriver* driver,
+                 Oxs_ConstKey<Oxs_SimState> current_state,
+-                const Oxs_DriverStepInfo& /* step_info */,
++                Oxs_DriverStepInfo& /* step_info */,
+                 Oxs_Key<Oxs_SimState>& next_state)
+ {
+   const Oxs_SimState& cstate = current_state.GetReadReference();
+   Oxs_SimState* workstate = &(next_state.GetWriteReference());
+-  driver->FillState(cstate,*workstate);
++  driver->FillStateMemberData(cstate,*workstate);
+ 
+   if(cstate.mesh->Id() != workstate->mesh->Id()) {
+     throw Oxs_Ext::Error
+@@ -386,7 +455,7 @@
+   // Save energy from current state, so Delta E can be computed
+   // below.
+   datablock.state_energy_func->Output(&cstate,
+-                                      datablock.mif_interp,0,NULL);
++                                      datablock.mif_interp,0,nullptr);
+   OC_BOOL err;
+   OC_REAL8m old_energy
+     = Nb_Atof(Tcl_GetStringResult(datablock.mif_interp),err);
+@@ -410,7 +479,7 @@
+   /// Note: cstate and *workstate have same stage_number.
+   workstate->iteration_count = cstate.iteration_count + 1;
+   workstate->stage_iteration_count = cstate.stage_iteration_count + 1;
+-  driver->FillStateSupplemental(*workstate);
++  driver->FillStateSupplemental(cstate,*workstate);
+   int itask = CV_ONE_STEP;
+   if(stepsize>workstate->last_timestep) {
+     // Driver cut requested stepsize.  Force CVode call to
+@@ -433,14 +502,26 @@
+ 
+   // Update user datablock for Cvode call
+   datablock.state_key = &next_state;
+-  workstate = NULL; // GetDmDt locks down next_state, so we shouldn't
++  workstate = nullptr; // GetDmDt locks down next_state, so we shouldn't
+   /// keep a non-const pointer to it.
+ 
+   // Do step
+   if(!cvode_initialized) {
+-     // Allocate memory for cvode internal spin array
++#if OOMMF_SUNDIALS_VERSION >= 6
++    if(SUNContext_Create(SUN_COMM_NULL,&sunctx) != 0) {
++      throw Oxs_Ext::Error
++        (this, "Tuw_CvodeEvolve::Step: Unable to create SUNContext");
++    }
++#endif
++
++    // Allocate memory for cvode internal spin array
++#if OOMMF_SUNDIALS_VERSION >= 6
++    yout = N_VNew_Serial(3*size,sunctx);
++#else
+     yout = N_VNew_Serial(3*size);
+-    if(yout==NULL) {
++#endif
++
++    if(yout==nullptr) {
+         throw Oxs_Ext::Error
+           (this, "Tuw_CvodeEvolve::Step: Insufficient memory to create yout.");
+     }
+@@ -457,12 +538,47 @@
+ 
+     // Allocate and initialize CVode memory
+     switch(style) {
++#if OOMMF_SUNDIALS_VERSION == 2 || OOMMF_SUNDIALS_VERSION == 3
++      // Note: The CVodeCreate interface changed betwen Sundials
++      // releases 3 and 4. In the "1.2 Changes from previous versions"
++      // section of the cv_guide.pdf documentation, paragraph "Changes
++      // in v4.0.0" states:
++      //
++      //    With the introduction of sunnonlinsol modules, the input
++      //    parameter iter to CVodeCreate has been removed along with
++      //    the function CVodeSetIterType and the constants CV NEWTON
++      //    and CV FUNCTIONAL. Similarly, the ITMETH parameter has been
++      //    removed from the Fortran interface function FCVMALLOC.
++      //    Instead of specifying the nonlinear iteration type when
++      //    creating the cvode memory structure, cvode uses the
++      //    sunnonlinsol newton module implementation of a Newton
++      //    iteration by default.
++      //
++      // This change appears to be responsible for Sundials 2 and 3
++      // builds of tuw_cvodeevolve failing the OOMMF regression tests.
++      // This appears to be a minor change that does not affect program
++      // correctness.
+     case NONSTIFF:
+       cvode_mem = CVodeCreate(CV_ADAMS, CV_FUNCTIONAL);
+       break;
+     case STIFF:
+       cvode_mem = CVodeCreate(CV_BDF, CV_NEWTON);
+       break;
++#elif 4 <= OOMMF_SUNDIALS_VERSION && OOMMF_SUNDIALS_VERSION <= 5
++    case NONSTIFF:
++      cvode_mem = CVodeCreate(CV_ADAMS);
++      break;
++    case STIFF:
++      cvode_mem = CVodeCreate(CV_BDF);
++      break;
++#elif OOMMF_SUNDIALS_VERSION >=6
++    case NONSTIFF:
++      cvode_mem = CVodeCreate(CV_ADAMS,sunctx);
++      break;
++    case STIFF:
++      cvode_mem = CVodeCreate(CV_BDF,sunctx);
++      break;
++#endif // OOMMF_SUNDIALS_VERSION
+     default:
+       throw Oxs_Ext::Error
+         (this,"Tuw_CvodeEvolve::Step: Invalid ODESolverStyle");
+@@ -476,9 +592,19 @@
+         (this, "Tuw_CvodeEvolve::CVodeSetUserData: bad fdata");
+     }
+ 
++#if OOMMF_SUNDIALS_VERSION <= 6
+     CVodeSetErrFile(cvode_mem, logfile);
++#else
++    SUNContext_GetLogger(sunctx,&logger);
++    if(logfilename.length()>0) {
++      SUNLogger_SetErrorFilename(logger,logfilename.c_str());
++    } else {
++      SUNLogger_SetErrorFilename(logger,"stderr");
++    }
++    logger_active = true;
++#endif
+ 
+-    success = CVodeInit(cvode_mem, GetDmDt_Cstyle, start_time,yout);
++    success = CVodeInit(cvode_mem, GetDmDt_Cstyle, start_time, yout);
+     if (success != CV_SUCCESS) {
+       switch (success) {
+       case CV_MEM_NULL:
+@@ -498,8 +624,10 @@
+       }
+     }
+     CVodeSStolerances(cvode_mem, reltol, abstol);
+-    success = CVSpgmr(cvode_mem, PREC_NONE, 0);
+ 
++
++#if OOMMF_SUNDIALS_VERSION == 2
++    success = CVSpgmr(cvode_mem, PREC_NONE, 0);
+     if (success != CVSPILS_SUCCESS) {
+       switch (success) {
+       case CVSPILS_MEM_NULL:
+@@ -518,7 +646,58 @@
+         throw Oxs_Ext::Error(this, "Tuw_CvodeEvolve::CVSpgmr: Unknown error.");
+       }
+     }
+-    CVSpilsSetGSType (cvode_mem , MODIFIED_GS);
++    CVSpilsSetGSType (cvode_mem, MODIFIED_GS);
++
++#elif OOMMF_SUNDIALS_VERSION >= 3
++    // Create linear solver object (CVODE doc p 36)
++# if  OOMMF_SUNDIALS_VERSION < 6
++    LS = SUNLinSol_SPGMR(yout,PREC_NONE,0);   /*** ??? asdf ***/
++# else
++    LS = SUNLinSol_SPGMR(yout,SUN_PREC_NONE,0,sunctx);
++# endif
++    if(!LS) {
++      throw Oxs_Ext::Error(this,
++            "Tuw_CvodeEvolve::Step; SUNLinSol_SPGMR: Error");
++    }
++
++    // Set linear solver optional inputs...
++
++    // Attach linear solver module
++    success = CVodeSetLinearSolver(cvode_mem,LS,nullptr);
++    if (success != CVLS_SUCCESS) {
++      switch (success) {
++      case CVLS_MEM_NULL:
++        throw Oxs_Ext::Error
++          (this, "Tuw_CvodeEvolve::Step; CVodeSetLinearSolver:"
++           " cvode_mem == nullptr");
++        break;
++      case CVLS_ILL_INPUT:
++        throw Oxs_Ext::Error
++          (this, "Tuw_CvodeEvolve::Step; CVodeSetLinearSolver:"
++           " CVLS not compatible with LS");
++        break;
++      case CVLS_SUNLS_FAIL:
++        throw Oxs_Ext::Error
++          (this, "Tuw_CvodeEvolve::Step; CVodeSetLinearSolver: "
++           " LS call failure");
++        break;
++      case CVLS_MEM_FAIL:
++        throw Oxs_Ext::Error
++          (this, "Tuw_CvodeEvolve::Step; CVodeSetLinearSolver:"
++           " Memory allocation failure");
++        break;
++      default:
++        throw Oxs_Ext::Error
++          (this, "Tuw_CvodeEvolve::Step; CVodeSetLinearSolver:"
++           " Unknown error");
++      }
++    }
++
++    if(SUNLinSol_SPGMRSetGSType(LS, SUN_MODIFIED_GS) != SUN_SUCCESS) {
++      throw Oxs_Ext::Error(this,
++         "Tuw_CvodeEvolve::Step; SUNLinSol_SPGMRSetGSType: Error");
++    }
++#endif // OOMMF_SUNDIALS_VERSION
+ 
+     // CVode doesn't like very tiny stepsizes when starting an integration.
+     if(start_time + stepsize <= start_time*(1+1024*OC_REAL8_EPSILON) ) {
+@@ -565,8 +744,11 @@
+     }
+ 
+     CVodeSStolerances(cvode_mem, reltol, abstol);
++
++#if OOMMF_SUNDIALS_VERSION == 2
+     CVSpgmr(cvode_mem, PREC_NONE, 0);
+     CVSpilsSetGSType (cvode_mem , MODIFIED_GS);
++#endif // OOMMF_SUNDIALS_VERSION
+ 
+     if(start_time + stepsize <= start_time*(1+1024*OC_REAL8_EPSILON) ) {
+       stepsize += 1024*start_time*OC_REAL8_EPSILON;
+@@ -584,7 +766,7 @@
+ 
+   if(success != CV_SUCCESS) {
+     char buf[1024];
+-    const char* errtype=NULL;
++    const char* errtype=nullptr;
+     switch(success) {
+     case 0: // If test above should prevent this branch
+       errtype = "SUCCESS";
+@@ -614,10 +796,10 @@
+       errtype = "SOLVE_FAILURE";
+       break;
+     default:
+-      errtype = NULL; // Unknown error.
++      errtype = nullptr; // Unknown error.
+       break;
+     }
+-    if(errtype!=NULL) {
++    if(errtype!=nullptr) {
+       Oc_Snprintf(buf,sizeof(buf),
+                   "Tuw_CvodeEvolve::Step: CVode error=%s",errtype);
+     } else {
+@@ -625,7 +807,7 @@
+                   "Tuw_CvodeEvolve::Step: Unrecognized CVode ERROR,"
+                   " errorcode=%d",success);
+     }
+-    if(logfile!=NULL) {
++    if(logfilename.length()>0) {
+       strncat(buf,"\nFor additional details, see message preceding"
+               " this one in the Oxs log file \"",
+               sizeof(buf)-strlen(buf)-1);
+@@ -712,7 +894,7 @@
+   // Derived data
+   if(state_cheat) {
+     fixedstate = workstate;
+-    workstate = NULL;
++    workstate = nullptr;
+     fixedstate->AddDerivedData("Max dm/dt",
+                               datablock.max_dm_dt);
+     fixedstate->AddDerivedData("Delta E",
+@@ -724,10 +906,10 @@
+       state_cheat = 0;
+       workstate = &(next_state.GetWriteReference()); // Toggle state id
+       workstate->ClearDerivedData();
+-      fixedstate=NULL; // Safety
++      fixedstate=nullptr; // Safety
+     }
+   }
+-  workstate = NULL;
++  workstate = nullptr;
+   if(!state_cheat) {
+     fixedstate = &(next_state.GetReadReference());
+     OC_REAL8m fixed_max_dm_dt,fixed_energy;
+@@ -739,6 +921,7 @@
+     /// AddDerivedData calls will overwrite the old approximate
+     /// values.
+   }
++  driver->FillStateDerivedData(cstate,*fixedstate);
+ 
+   state_id = fixedstate->Id();
+   stage_number = fixedstate->stage_number;
+diff -ru tuw_cvodeevolve/tuw_cvodeevolve.h tuw_cvodeevolve-new/tuw_cvodeevolve.h
+--- tuw_cvodeevolve/tuw_cvodeevolve.h	2017-10-06 15:10:51.158674000 -0400
++++ tuw_cvodeevolve-new/tuw_cvodeevolve.h	2026-05-08 19:38:54.000000000 -0400
+@@ -7,7 +7,13 @@
+ #ifndef _TUW_CVODEEVOLVE
+ #define _TUW_CVODEEVOLVE
+ 
+-#include <stdio.h>  // for FILE* logfile.
++#include <cstdio>  // for FILE* logfile.
++
++// cvode stuff
++#include <sundials/sundials_config.h> // Sundials version info
++#include <cvode/cvode.h>
++#include <nvector/nvector_serial.h>
++
+ 
+ #include "director.h"
+ #include "ext.h"
+@@ -19,12 +25,32 @@
+ #include "timedriver.h"
+ #include "timeevolver.h"
+ 
+-// cvode stuff
+-#include <cvode/cvode.h>
++using std::string;
+ 
+ /* End includes */
+ 
+-typedef realtype real; 
++// Determine sundials version from sundials/sundials_config.h
++// Annoyingly, in sundials version 2.x the only versioning information
++// is the string
++//   #define SUNDIALS_PACKAGE_VERSION "2.7.0"
++// which doesn't play nicely with the preprocessor. OTOH, the macro
++//   #define SUNDIALS_VERSION_MAJOR ...
++// (also SUNDIALS_VERSION_{MINOR,PATCH} and subpackage info) is defined
++// in sundials 3.x and later. So use SUNDIALS_VERSION_MAJOR if defined,
++// and otherwise assume version 2.x
++#ifndef OOMMF_SUNDIALS_VERSION
++# ifndef SUNDIALS_VERSION_MAJOR
++#  define OOMMF_SUNDIALS_VERSION 2
++# else
++#  define OOMMF_SUNDIALS_VERSION SUNDIALS_VERSION_MAJOR
++# endif
++#endif
++
++#if OOMMF_SUNDIALS_VERSION <= 6
++typedef realtype real;
++#else
++typedef sunrealtype real;
++#endif
+ typedef int integer;
+ 
+ class Tuw_CvodeEvolve;  // Forward reference
+@@ -49,8 +75,8 @@
+   OC_REAL8m alpha;  // Landau-Lifschitz damping coef
+   OC_REAL8m max_dm_dt; // GetDmDt export, in rad/sec
+   OC_REAL8m total_energy; // Energy for current state.
+-  Tuw_CvodeEvolveDataBlock() : evolveptr(NULL), mif_interp(NULL),
+-                          state_energy_func(NULL), state_key(NULL),
++  Tuw_CvodeEvolveDataBlock() : evolveptr(nullptr), mif_interp(nullptr),
++                          state_energy_func(nullptr), state_key(nullptr),
+                           do_precess(0), gamma(0.), alpha(0.),
+                           max_dm_dt(0.), total_energy(0.) {}
+   ~Tuw_CvodeEvolveDataBlock() {}
+@@ -65,8 +91,24 @@
+   enum ODESolverStyle { NONSTIFF, STIFF };
+   ODESolverStyle style;
+ 
++  // Oxs uses an empty log filename to indicate log output to (only)
++  // stderr.  The Sundials version = 7 (and presumably >7) logging
++  // interface takes a log file character string, with "stdout" and
++  // "stderr" interpreted specially as referring to the stdout and
++  // stderr channels. For Sundials versions < 7 the logging interface
++  // takes a FILE* opened for appending.
++  //
++  // WARNING: For all versions, Sundials logging won't be conforming
++  //          to the OOMMF cooperative file locking protocols, so log
++  //          corruption is likely if multiple jobs are writing to the
++  //          same log file.
+   string logfilename;
++#if OOMMF_SUNDIALS_VERSION < 7
+   FILE* logfile;
++#else
++  bool logger_active;
++  SUNLogger logger;
++#endif
+ 
+   // Base step size control parameters
+   OC_REAL8m min_timestep;           // Seconds
+@@ -78,7 +120,7 @@
+   OC_REAL8m allowed_error; // deg/ns
+ 
+   // Data cached from last state
+-  OC_UINT4m state_id;
++  Oxs_SimState::ID_TYPE state_id;
+   OC_UINT4m stage_number; // Needed to detect stage changes, so
+                       /// cvode driver can be re-initialized.
+   OC_REAL8m stepsize; // Seconds.  First guess at new stepsize
+@@ -90,8 +132,14 @@
+   OC_BOOL cvode_reset_request;
+   OC_UINT4m cvode_reset_count;
+   OC_UINT4m successful_cvode_count;
++#if OOMMF_SUNDIALS_VERSION >= 6
++  SUNContext sunctx;
++#endif
+   void* cvode_mem;
+   N_Vector yout;
++#if OOMMF_SUNDIALS_VERSION >= 3
++  SUNLinearSolver LS;
++# endif
+   real reltol,abstol;
+   OC_REAL8m renormtol;
+ 
+@@ -121,7 +169,7 @@
+   virtual  OC_BOOL
+   Step(const Oxs_TimeDriver* driver,
+        Oxs_ConstKey<Oxs_SimState> current_state,
+-       const Oxs_DriverStepInfo& step_info,
++       Oxs_DriverStepInfo& step_info,
+        Oxs_Key<Oxs_SimState>& next_state);
+   // Returns true if step was successful, false if
+   // unable to step as requested.
+diff -ru tuw_cvodeevolve/tuw_cvodeevolve.rules tuw_cvodeevolve-new/tuw_cvodeevolve.rules
+--- tuw_cvodeevolve/tuw_cvodeevolve.rules	2024-08-12 17:26:08.829781000 -0400
++++ tuw_cvodeevolve-new/tuw_cvodeevolve.rules	2026-05-08 19:37:25.000000000 -0400
+@@ -24,8 +24,9 @@
+       set matches [FileGrep $testfile 1 {*}$include_chkpats]
+       if {[llength $matches]>0} {
+          set sundials_version [lindex $matches 0 1]
+-         puts "Building against Sundials version $sundials_version"
+-    }
++         puts "Building tuw_cvodeevolve against\
++               Sundials version $sundials_version"
++      }
+       break
+    }
+ }
+Only in tuw_cvodeevolve: versdate.txt

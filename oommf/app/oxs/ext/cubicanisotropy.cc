@@ -20,8 +20,6 @@
 #include "cubicanisotropy.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_CubicAnisotropy);
 
@@ -161,24 +159,24 @@ void Oxs_CubicAnisotropy::ComputeEnergyChunkInitialize
         // orthogonal unit vectors.  Guarantee this is the case:
         const OC_REAL8m eps = 1e-14;
         if(fabs(axis1[i].MagSq()-1)>eps) {
-          String msg =
-            String("Invalid initialization detected for object ")
-            + String(InstanceName())
-            + String(": Anisotropy axis 1 isn't norm 1");
+          std::string msg =
+            std::string("Invalid initialization detected for object ")
+            + std::string(InstanceName())
+            + std::string(": Anisotropy axis 1 isn't norm 1");
           throw Oxs_ExtError(msg.c_str());
         }
         if(fabs(axis2[i].MagSq()-1)>eps) {
-          String msg =
-            String("Invalid initialization detected for object ")
-            + String(InstanceName())
-            + String(": Anisotropy axis 2 isn't norm 1");
+          std::string msg =
+            std::string("Invalid initialization detected for object ")
+            + std::string(InstanceName())
+            + std::string(": Anisotropy axis 2 isn't norm 1");
           throw Oxs_ExtError(msg.c_str());
         }
         if(fabs(axis1[i]*axis2[i])>eps) {
-          String msg =
-            String("Invalid initialization detected for object ")
-            + String(InstanceName())
-            + String(": Specified anisotropy axes aren't perpendicular");
+          std::string msg =
+            std::string("Invalid initialization detected for object ")
+            + std::string(InstanceName())
+            + std::string(": Specified anisotropy axes aren't perpendicular");
           throw Oxs_ExtError(msg.c_str());
         }
       }
@@ -186,24 +184,24 @@ void Oxs_CubicAnisotropy::ComputeEnergyChunkInitialize
       // axis1 and axis2 are uniform.  Check norm and orthogonality
       const OC_REAL8m eps = 1e-14;
       if(fabs(uniform_axis1_value.MagSq()-1)>eps) { // Safety
-        String msg =
-          String("Invalid initialization detected for object ")
-          + String(InstanceName())
-          + String(": Anisotropy axis 1 isn't norm 1");
+        std::string msg =
+          std::string("Invalid initialization detected for object ")
+          + std::string(InstanceName())
+          + std::string(": Anisotropy axis 1 isn't norm 1");
         throw Oxs_ExtError(msg.c_str());
       }
       if(fabs(uniform_axis2_value.MagSq()-1)>eps) { // Safety
-        String msg =
-          String("Invalid initialization detected for object ")
-          + String(InstanceName())
-          + String(": Anisotropy axis 2 isn't norm 1");
+        std::string msg =
+          std::string("Invalid initialization detected for object ")
+          + std::string(InstanceName())
+          + std::string(": Anisotropy axis 2 isn't norm 1");
         throw Oxs_ExtError(msg.c_str());
       }
       if(fabs(uniform_axis1_value*uniform_axis2_value)>eps) {
-        String msg =
-          String("Invalid initialization detected for object ")
-          + String(InstanceName())
-          + String(": Specified anisotropy axes aren't perpendicular");
+        std::string msg =
+          std::string("Invalid initialization detected for object ")
+          + std::string(InstanceName())
+          + std::string(": Specified anisotropy axes aren't perpendicular");
         throw Oxs_ExtError(msg.c_str());
       }
     }

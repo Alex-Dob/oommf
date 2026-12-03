@@ -29,6 +29,8 @@
 #include "threevector.h"
 #include "rectangularmesh.h"
 
+using String = std::string;
+
 /* End includes */
 
 class Klm_Demag_PBC:public Oxs_Energy {
@@ -114,7 +116,7 @@ private:
   // to be 1.  Total matrix size is effectively cdimz*cstridez
   // Oxs_Complex elements, or twice that many "double" elements.
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   // The A## arrays hold demag coefficients, transformed into
   // frequency domain.  These are held long term.  xcomp,

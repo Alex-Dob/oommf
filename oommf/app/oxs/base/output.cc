@@ -74,10 +74,10 @@ void Oxs_Output::Deregister() {
   director=0; // Protect against multiple deregistration
 }
 
-String Oxs_Output::LongName() const
+std::string Oxs_Output::LongName() const
 {
-  String longname = String(owner_name) + String(":")
-    + String(output_name);
+  std::string longname = std::string(owner_name) + std::string(":")
+    + std::string(output_name);
   return longname;
 }
 
@@ -85,7 +85,7 @@ String Oxs_Output::LongName() const
 // "Note" comment attached to the Oxs_ScalarOutput and
 // Oxs_VectorFieldOutput constructors for an explanation of
 // this initialization nonsense.
-OC_BOOL Oxs_Output::GetMifOption(const char* label,String& value) const
+OC_BOOL Oxs_Output::GetMifOption(const char* label,std::string& value) const
 {
   if(director==NULL) {
     OXS_THROW(Oxs_ProgramLogicError,"Director not specified.");

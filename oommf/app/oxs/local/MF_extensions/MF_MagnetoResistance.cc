@@ -177,17 +177,17 @@ delta_y3 = GetRealInitValue("dy3",0.);
     msg += String(".");
     throw Oxs_ExtError(msg.c_str());
   }
-MR_output.Setup(this,InstanceName(),"Total resistance","Ohm",0,
+MR_output.Setup(this,InstanceName(),"Total resistance","Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
-mr_area_output.Setup(this,InstanceName(),"Area0 resistance","Ohm",0,
+mr_area_output.Setup(this,InstanceName(),"Area0 resistance","Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
-mr_area1_output.Setup(this,InstanceName(),"Area1 resistance","Ohm",0,
+mr_area1_output.Setup(this,InstanceName(),"Area1 resistance","Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
-mr_area2_output.Setup(this,InstanceName(),"Area2 resistance","Ohm",0,
+mr_area2_output.Setup(this,InstanceName(),"Area2 resistance","Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
-mr_area3_output.Setup(this,InstanceName(),"Area3 resistance","Ohm",0,
+mr_area3_output.Setup(this,InstanceName(),"Area3 resistance","Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
-conductance_output.Setup(this,InstanceName(),"Channel conductance","1/Ohm",0,
+conductance_output.Setup(this,InstanceName(),"Channel conductance","1/Ohm",
      &MF_MagnetoResistance::UpdateDerivedOutputs);
 
   VerifyAllInitArgsUsed();
@@ -434,36 +434,36 @@ OC_INDEX indeks,a,b,ii3 =0;
 it = links.begin(); ++it; indeks = it->index1; // Compacting this
                                   // confuses some compilers -mjd
 mesh->GetCoords(indeks,a,b,ii3);
-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
+for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
 {
-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
+	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
 	{
 		tmp = con[mesh->Index(i1,i2,ii3)];
 		area_conductance += tmp.z;
 	}
 }
 tmp.x=tmp.y=tmp.z=0.;
-for (int i1=area_x1; i1 <= area_x1 +delta_x1; i1++)
+for (int i1=static_cast<int>(area_x1); i1 <= area_x1 +delta_x1; i1++)
 {
-	for (int i2=area_y1; i2 <= area_y1 + delta_y1; i2++)
+	for (int i2=static_cast<int>(area_y1); i2 <= area_y1 + delta_y1; i2++)
 	{
 		tmp = con[mesh->Index(i1,i2,ii3)];
 		area_conductance1 += tmp.z;
 	}
 }
 tmp.x=tmp.y=tmp.z=0.;
-for (int i1=area_x2; i1 <= area_x2 +delta_x2; i1++)
+for (int i1=static_cast<int>(area_x2); i1 <= area_x2 +delta_x2; i1++)
 {
-	for (int i2=area_y2; i2 <= area_y2 + delta_y2; i2++)
+	for (int i2=static_cast<int>(area_y2); i2 <= area_y2 + delta_y2; i2++)
 	{
 		tmp = con[mesh->Index(i1,i2,ii3)];
 		area_conductance2 += tmp.z;
 	}
 }
 tmp.x=tmp.y=tmp.z=0.;
-for (int i1=area_x3; i1 <= area_x3 +delta_x3; i1++)
+for (int i1=static_cast<int>(area_x3); i1 <= area_x3 +delta_x3; i1++)
 {
-	for (int i2=area_y3; i2 <= area_y3 + delta_y3; i2++)
+	for (int i2=static_cast<int>(area_y3); i2 <= area_y3 + delta_y3; i2++)
 	{
 		tmp = con[mesh->Index(i1,i2,ii3)];
 		area_conductance3 += tmp.z;

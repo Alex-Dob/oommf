@@ -49,6 +49,14 @@ using std::floor;
 #define WIDE_PI        OC_REALWIDE(3.141592653589793238462643383279502884L)
 #endif
 
+#ifndef SQRTPI
+#define SQRTPI           OC_REAL8m(1.772453850905516027298167483341145183L)
+#endif
+
+#ifndef WIDE_SQRTPI
+#define WIDE_SQRTPI    OC_REALWIDE(1.772453850905516027298167483341145183L)
+#endif
+
 #ifndef SQRT2
 #define SQRT2            OC_REAL8m(1.414213562373095048801688724209698079L)
 #endif
@@ -65,12 +73,15 @@ using std::floor;
 #define	WIDE_SQRT1_2   OC_REALWIDE(0.7071067811865475244008443621048490393L)
 #endif
 
-#ifndef MU0     /* 4 PI 10^7 */
-#define MU0             OC_REAL8m(12.56637061435917295385057353311801154e-7L)
+// Prior to 2019, mu0 was defined to be exactly 4.PI.1e-7, but with the
+// 2019 SI redefinition this is an experimentally derived value. The
+// value here is taken from the 2022 CODATA recommended values.
+#ifndef MU0
+#define MU0             OC_REAL8m(12.5663706127e-7L)
 #endif
 
 #ifndef WIDE_MU0
-#define WIDE_MU0      OC_REALWIDE(12.56637061435917295385057353311801154e-7L)
+#define WIDE_MU0      OC_REALWIDE(12.5663706127e-7L)
 #endif
 
 #define SCRATCH_BUF_SIZE 1024  // Size of scratch space buffers
@@ -103,18 +114,6 @@ inline void Oc_MilliSleep(unsigned int milliseconds)
   //  std::this_thread::sleep_for(std::chrono::milliseconds(x));
   Tcl_Sleep(milliseconds);
 }
-
-//////////////////////////////////////////////////////////////////////////
-// Class documentation structure
-struct ClassDoc {
-public:
-  const OC_CHAR *classname;
-  const OC_CHAR *maintainer;
-  const OC_CHAR *revision;
-  const OC_CHAR *revdate;
-  ClassDoc(const OC_CHAR *new_classname,const OC_CHAR *new_maintainer,
-	   const OC_CHAR *new_revision,const OC_CHAR *new_revdate);
-};
 
 //////////////////////////////////////////////////////////////////////////
 // Tcl/Tk Interface

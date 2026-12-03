@@ -12,6 +12,7 @@
 #define _OC_EXCEPT
 
 #include <cstdarg>
+#include <cstdlib>
 #include <atomic>
 #include <string>
 
@@ -22,23 +23,44 @@
 // NB: OC_ASYNC_EXCEPT* macros defined in ocport.h, which
 //     is #include'd in imports.h
 # include <eh.h> // For _set_se_translator (structured exception handling)
+                 // Defines struct _EXCEPTION_POINTERS.
 # include <winternl.h> // RtlNtStatusToDosError
 #endif
 
 
 /* End includes */     /* Optional directive to pimake */
 
+//////////////////////////////////////////////////////////////////////////
+// Class documentation structure
+struct ClassDoc {
+public:
+  const char* const classname;
+  const char* const maintainer;
+  const char* const revision;
+  const char* const revdate;
+  ClassDoc(const char* classname_,const char* maintainer_,
+	   const char* revision_, const char* revdate_)
+    : classname(classname_), maintainer(maintainer_),
+      revision(revision_), revdate(revdate_) {}
+};
+
 ////////////////////////////////////////////////////////////////////////
 // A simple throw wrapper
 #define OC_THROWTEXT(text)                                       \
-  OC_THROW(Oc_AutoBuf("ERROR\n"                                  \
+  OC_THROW(std::string("ERROR\n"                                 \
                "   in file: " __FILE__ "\n"                      \
                "   at line: " OC_STRINGIFY(__LINE__) "\n")       \
-           + Oc_AutoBuf(text) )
+           + std::string(text) )
 
 // Wrapper for throwing a pure string Oc_Exception (no formatting)
 #define OC_THROWEXCEPT(class,func,errmsg) \
   OC_THROW(Oc_Exception(__FILE__,__LINE__,class,func,errmsg))
+
+// Wrapper for PlainError replacement. Note that the Oc_Exception
+// constructor required parameter "fmt" is embedded in the macro
+// ellipsis; this is necessary to allow a fmt string without args.
+#define OC_PLAINERROR(errcode,func,...)                             \
+  throw(Oc_Exception(errcode,func,__FILE__,__LINE__,__VA_ARGS__))
 
 ////////////////////////////////////////////////////////////////////////
 // Simple exception object.  Sample usage is:
@@ -64,8 +86,8 @@ public:
    size_t errmsg_size,       // Buffer size needed to hold extd. error msg
    const char* errfmt,       // Format string for extended error message
    ...);                     // arguments for errfmt
-  // Any of the char* may be set to NULL, in which case an empty string
-  // will be substituted.
+  // Any of the char* may be set to nullptr, in which case an empty
+  // string will be substituted.
 
   // Versions of the previous where the error message is a pure string
   // not requiring any formatting.
@@ -77,11 +99,32 @@ public:
    const char* errmsg_in);   // Error message
 
   Oc_Exception
-  (const char* file_in,      // File from which exception is thrown
-   int lineno_in,            // Line number from which exception is thrown
-   const char* classname_in, // Name of class throwing exception
-   const char* funcname_in,  // Name of function throwing exception
-   const std::string& errmsg_in); // Error message
+  (const char* file_,      // File from which exception is thrown
+   int lineno_,            // Line number from which exception is thrown
+   const char* classname_, // Name of class throwing exception
+   const char* funcname_,  // Name of function throwing exception
+   const std::string& errmsg_) // Error message
+    : Oc_Exception(file_,lineno_,classname_,funcname_,errmsg_.c_str()) {}
+
+  // Drop-in replacement for oommf/pkg/nb/errorhandlers: FatalError()
+  Oc_Exception
+  (int errorcode,const char* membername,
+   const ClassDoc &class_doc,
+   const char* filename,int lineno,
+   const char* fmt,...);
+
+  Oc_Exception
+  (int errorcode,const char* membername,
+   const ClassDoc &class_doc,
+   const char* filename,int lineno,
+   const std::string& errmsg)
+    : Oc_Exception(errorcode,membername,class_doc,filename,lineno,
+                   errmsg.c_str()) {}
+
+  // Replacement for oommf/pkg/nb/errorhandlers: PlainError()
+  Oc_Exception(int errorcode,const char* func,
+               const char* filename,int lineno,
+               const char* fmt,...);
 
   virtual ~Oc_Exception() {} // Make sure all child classes get
   /// their destructor called on destruction of base class ptr.
@@ -91,34 +134,48 @@ public:
   // to the private data if there arises a need for specially
   // tailored error messages.  As a convenience, the return value is
   // a pointer to the import msg buffer.
-  const char* ConstructMessage(Oc_AutoBuf& msg) const;
+  std::string ConstructMessage() const;
+  const char* ConstructMessage(Oc_AutoBuf& msg) const {
+    msg = ConstructMessage();
+    return msg.GetStr();
+  }
 
   // Routines to modify errmsg.  These are intended for use
   // by routines that catch and rethrow the exception, in
   // order to add additional info.
   void PrependMessage(const char* prefix);
   void PostpendMessage(const char* suffix);
+  void PrependMessage(const std::string& prefix) {
+    PrependMessage(prefix.c_str());
+  }
+  void PostpendMessage(const std::string& suffix) {
+    PostpendMessage(suffix.c_str());
+  }
+
+  int ExitCode() const { return exitcode; }
 
 protected:
   void SetErrMsg(size_t errmsg_size,const char* errfmt,va_list ap);
 
 private:
-  Oc_AutoBuf file;      // File from which exception is thrown
-  int        lineno;    // Line number from which exception is thrown
-  Oc_AutoBuf classname; // Name of class throwing exception, or
+  std::string file;      // File from which exception is thrown
+  int         lineno;    // Line number from which exception is thrown
+  std::string classname; // Name of class throwing exception, or
   /// empty if exception is being thrown from outside a class.
-  Oc_AutoBuf funcname;  // Name of function throwing exception
-  Oc_AutoBuf errmsg;    // Extended error information
+  std::string funcname;  // Name of function throwing exception
+  std::string errmsg;    // Extended error information
+  std::string source_extras; // Typically maintainer information from ClassDoc
+  int         exitcode;  // Optional exit code
 };
 
 // Error reported by Tcl interpreter
 class Oc_TclError : public Oc_Exception {
 private:
-  Oc_AutoBuf error_info;
-  Oc_AutoBuf error_code;
+  std::string error_info;
+  std::string error_code;
 public:
-  const char* ErrorInfo() { return error_info.GetStr(); }
-  const char* ErrorCode() { return error_code.GetStr(); }
+  const char* ErrorInfo() { return error_info.c_str(); }
+  const char* ErrorCode() { return error_code.c_str(); }
   const char* MessageType() const { return "Tcl error"; }
   Oc_TclError
   (const char* file,      // File from which exception is thrown
@@ -182,11 +239,26 @@ private:
   static void CatchSignal(int signalNumber);
   static void HandleSignal();
 #if OC_ASYNC_EXCEPTION_HANDLING == OC_ASYNC_EXCEPT_SEH
-  static void CatchSEH(unsigned int errcode,EXCEPTION_POINTERS*);
+  static void CatchSEH(unsigned int errcode,_EXCEPTION_POINTERS*);
   static void HandleSEH();
   static void SignalSEH();
-  static void NoCatchSEH(unsigned int errcode,EXCEPTION_POINTERS*);
+  static void NoCatchSEH(unsigned int errcode,_EXCEPTION_POINTERS*);
 #endif
+
+  // clang++ on macOS, at least as of late 2023, does not support the
+  // C++11 standard function quick_exit(), but does have _Exit().
+  // _Exit() doesn't call at_quick_exit() handlers, but is better than
+  // nothing?!
+#if OC_HAVE_QUICKEXIT
+  [[noreturn]] static void QuickExit (int status) noexcept {
+    std::quick_exit(status);
+  }
+#else // !OC_HAVE_QUICKEXIT
+  [[noreturn]] static void QuickExit (int status) noexcept {
+    std::_Exit(status);
+  }
+#endif // OC_HAVE_QUICKEXIT
+
 };
 #endif // OC_ASYNC_EXCEPTION_HANDLING == OC_ASYNC_EXCEPT_NONE
 

@@ -169,8 +169,11 @@ public:
 
   ~Nb_List() { Reset(rib_xtnd_size); }
   void Free(void) { Reset(rib_xtnd_size); }
-  OC_INDEX GetSize() const { 
+  OC_INDEX GetSize() const {
     return (last_used_spine_index*rib_xtnd_size)+last_used_rib_index+1;
+  }
+  size_t GetUSize() const {
+    return static_cast<size_t>(GetSize());
   }
   void RestartGet();
 
@@ -200,7 +203,7 @@ public:
   /// Copies elt into position specified by key.  Returns 0
   /// on success, 1 if key is invalid or out-of-bounds
 
-  void Clear(void) { 
+  void Clear(void) {
     last_used_spine_index=-1;
     last_used_rib_index=rib_xtnd_size-1;
     RestartGet();
@@ -218,7 +221,7 @@ public:
   OC_BOOL TclSplit(const char* str) {
     Free(); // Release current *this storage, if any.
 
-    int argc;
+    Tcl_Size argc;
     const char ** argv;
     if(Tcl_SplitList(NULL,Oc_AutoBuf(str),&argc,&argv)!=TCL_OK) {
       return 0; // Bad list
@@ -353,13 +356,20 @@ template<class T> void Nb_List<T>::ExtendSpine(OC_INDEX new_length)
 
   T** tarr;
   assert(alloc_spine>=0);
-  if((tarr=new T*[size_t(alloc_spine+xtnd_size)])==0)
+  if((tarr=new T*[size_t(alloc_spine+xtnd_size)])==0) {
     FatalError(-1,STDDOC,ErrNoMem);
+  }
+#ifndef NDEBUG
+  for(OC_INDEX i=0;i<alloc_spine+xtnd_size;++i) {
+    tarr[i] = nullptr; // Safety
+  }
+#endif
   if(arr!=NULL) {
-    if(alloc_rib_count>alloc_spine)
+    if(alloc_rib_count>alloc_spine) {
       FatalError(-1,STDDOC,
 		 "Programming error: alloc_rib_count=%d > alloc_spine=%d",
 		 alloc_rib_count,alloc_spine);
+    }
     for(OC_INDEX i=0;i<alloc_rib_count;i++) tarr[i]=arr[i];
     delete[] arr;
   }
@@ -374,8 +384,9 @@ template<class T> void Nb_List<T>::AddRib()
 #define MEMBERNAME "AddRib"
   if(alloc_rib_count+1>alloc_spine) ExtendSpine();
   assert(rib_xtnd_size>=0);
-  if((arr[alloc_rib_count++]=new T[size_t(rib_xtnd_size)])==0)
-    FatalError(-1,STDDOC,ErrNoMem);
+  T* newrib = new T[static_cast<size_t>(rib_xtnd_size)];
+  if(newrib == nullptr) FatalError(-1,STDDOC,ErrNoMem);
+  arr[alloc_rib_count++] = newrib;
 #undef MEMBERNAME
 }
 

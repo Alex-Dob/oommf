@@ -9,7 +9,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avf2ps
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 
@@ -66,6 +66,14 @@ Oc_CommandLine Option filter {
         global filter;  set filter $pipeline
 } {Post-processing programs to apply to output}
 
+set filetype EPS
+Oc_CommandLine Option format {
+   {format {regexp -nocase {^(eps|svg)$} $format} \
+       {is one of {EPS, SVG}}}
+} {
+   global filetype;  set filetype [string toupper $format]
+} {Output file type}
+
 Oc_CommandLine Option [Oc_CommandLine Switch] {
         {{file list} {} {Input vector field file(s)}}
     } {
@@ -110,7 +118,14 @@ if {[string match windows $tcl_platform(platform)]} {
 
 # Set default output filename substitution
 if {![info exists opatsub]} {
-    set opatsub .eps
+   switch -exact $filetype {
+      EPS { set opatsub .eps }
+      SVG { set opatsub .svg }
+      default {
+         puts stderr "PROGRAMMING ERROR: Invalid format: $filetype"
+         exit 99
+      }
+   }
 }
 
 if {$verbosity >= 3} {
@@ -139,7 +154,7 @@ if {$verbosity >= 2} {
  Colormap name: $plot_config(arrow,colormap)
  Colormap size: $plot_config(arrow,colorcount)
  Quantity: $plot_config(arrow,quantity)
- Color phase: $plot_config(arrow,colorphase)
+ Color offset: $plot_config(arrow,coloroffset)
  Color reverse: $plot_config(arrow,colorreverse)
  Autosample: $plot_config(arrow,autosample)
  Subsample: $plot_config(arrow,subsample)
@@ -152,7 +167,7 @@ if {$verbosity >= 2} {
  Colormap size: $plot_config(pixel,colorcount)
  Opaque: $plot_config(pixel,opaque)
  Quantity: $plot_config(pixel,quantity)
- Color phase: $plot_config(pixel,colorphase)
+ Color offset: $plot_config(pixel,coloroffset)
  Color reverse: $plot_config(pixel,colorreverse)
  Autosample: $plot_config(pixel,autosample)
  Subsample: $plot_config(pixel,subsample)
@@ -255,7 +270,7 @@ proc ReadFile { filename } {
     }
 
     # Adjust data scaling
-    SetDataValueScaling $plot_config(misc,datascale)
+    SetFrameValueScaling $plot_config(misc,datascale)
 
     # Mesh loads in with +z forward, so transform
     # mesh to show desired axis
@@ -267,7 +282,12 @@ proc ReadFile { filename } {
 ########################################################################
 
 # Loop through input files
-foreach in [concat $inGlob $infile] {
+set importfiles [concat $inGlob $infile]
+if {[llength $importfiles]==0} {
+   puts stderr "No input files"
+   exit 1
+}
+foreach in $importfiles {
     if {[regsub -- $opatexp $in $opatsub out] != 1} {
         set out $in$opatsub
     }
@@ -332,8 +352,8 @@ foreach in [concat $inGlob $infile] {
     # Read input file into frame
     ReadFile $in
 
-    # Dump PostScript
-    PSWriteMesh $outChan
+    # Write output in scalable vector format
+    WriteMeshSV $outChan $filetype
 
     if {[catch {close $outChan} msg]} {
         return -code error $msg

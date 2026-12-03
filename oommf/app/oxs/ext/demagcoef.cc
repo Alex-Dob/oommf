@@ -103,9 +103,6 @@
 # include "nb.h"
 # include "oxsthread.h"
 # include "oxswarn.h"
-  OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// For some compilers this is needed to get "long double"
-/// versions of the basic math library functions.
 #endif // STANDALONE
 
 # include "demagcoef.h"
@@ -133,6 +130,10 @@ const Xp_DoubleDouble Xp_DoubleDouble::DD_SQRT2
 
 ///////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////
+////////// vvv NAMESPACE Oxs_DemagSupplemental NAMESPACE vvv //////////
+namespace Oxs_DemagSupplemental {
 
 ////////////////////////////////////////////////////////////////////////////
 // Routines to calculate kernel coefficients
@@ -637,7 +638,7 @@ void ComputeD6f
         arr(i,j,k) = 0.0;
       }
       if(n >= nstop) break;  // All done!
-      if(++j >= ydim) {
+      if(++j >= ydim+2) {
         ++k; j=0;
         z = (k+koff-1)*dz;
         // -1 is because we compute on shifted grid and then collapse
@@ -779,6 +780,12 @@ void Oxs_FoldWorkspace
 //       values instead of D2 values, although that would require
 //       additional workspace.
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+} // Close namespace Oxs_XDemagSupplemental
+
+////////// ^^^ NAMESPACE Oxs_DemagSupplemental NAMESPACE ^^^ ///////////
+////////////////////////////////////////////////////////////////////////
+
 
 ////////////////////////////////////////////////////////////////////////
 // Asymptotic approximations to N
@@ -1621,10 +1628,10 @@ Oxs_DemagNxxAsymptotic::Asymptotic(const OxsDemagNabData& ptdata) const
         xsum += (xcount-i) * Nxx->AsymptoticPair(rptdata,mrptdata);
       }
       // Weight x-strip interactions into xy-plate
-      ysum += (ycount - abs(j))*xsum;
+      ysum += (ycount - std::abs(j))*xsum;
     }
     // Weight xy-plate interactions into total sum
-    zsum += (zcount - abs(k))*ysum;
+    zsum += (zcount - std::abs(k))*ysum;
   }
   return zsum*result_scale;
 }
@@ -2098,10 +2105,10 @@ Oxs_DemagNxyAsymptotic::Asymptotic(const OxsDemagNabData& ptdata) const
         xsum += (xcount-i) * Nxy->AsymptoticPair(rptdata,mrptdata);
       }
       // Weight x-strip interactions into xy-plate
-      ysum += (ycount - abs(j))*xsum;
+      ysum += (ycount - std::abs(j))*xsum;
     }
     // Weight xy-plate interactions into total sum
-    zsum += (zcount - abs(k))*ysum;
+    zsum += (zcount - std::abs(k))*ysum;
   }
   return zsum*result_scale;
 }
@@ -2174,14 +2181,18 @@ Oxs_DemagNxyAsymptotic::AsymptoticPairX
         xsum += (xcount-i) * tmpsum;
       }
       // Weight x-strip interactions into xy-plate
-      ysum += (ycount - abs(j))*xsum;
+      ysum += (ycount - std::abs(j))*xsum;
     }
     // Weight xy-plate interactions into total sum
-    zsum += (zcount - abs(k))*ysum;
+    zsum += (zcount - std::abs(k))*ysum;
   }
   return zsum*result_scale;
 }
 
+
+////////////////////////////////////////////////////////////////////////
+////////// vvv NAMESPACE Oxs_DemagSupplemental NAMESPACE vvv ///////////
+namespace Oxs_DemagSupplemental {
 
 ////////////////////////////////////////////////////////////////////////
 // Support classes for periodic boundaries
@@ -2779,6 +2790,12 @@ OxsDemagNxyIntegralZBase::Compute
 
   return INxy;
 }
+
+} // Close namespace Oxs_DemagSupplemental
+
+////////// ^^^ NAMESPACE Oxs_DemagSupplemental NAMESPACE ^^^ ///////////
+////////////////////////////////////////////////////////////////////////
+
 
 ///////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////

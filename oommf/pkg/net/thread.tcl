@@ -157,6 +157,18 @@ Oc_Class Net_Thread {
        }
     }
 
+    method RaiseGui {args} {
+       if {[info exists myWidget]} {
+          catch {$myWidget RaiseGui}
+       }
+    }
+
+    method LowerGui {args} {
+       if {[info exists myWidget]} {
+          catch {$myWidget LowerGui}
+       }
+    }
+
     # Constructor is a non-blocking operation.
     Constructor { args } {
         eval $this Configure $args

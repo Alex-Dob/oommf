@@ -299,7 +299,7 @@ proc ConstructExePath { exename } {
       if {![string match {} $testname]} {
          set fullname $testname
          break
-      }      
+      }
    }
    if {![info exists fullname]} {
       puts stderr "ERROR: buildtest.tcl can't find\
@@ -547,7 +547,9 @@ foreach test $buildtest_values {
          continue
       }
       catch {unset platform_check}
-      array set platform_check $result
+      array set platform_check $result ;# NB: The tclplatform.tcl
+      ## script will use [tcl::pkgconfig get threaded] to report
+      ## threaded status if tcl_platform(threaded) dne.
       if {![info exists platform_check(threaded)] \
              || !$platform_check(threaded)} {
          puts stderr "ERROR: Threaded build request with non-threaded Tcl"

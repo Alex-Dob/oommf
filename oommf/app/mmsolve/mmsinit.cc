@@ -10,6 +10,7 @@
 #include "nb.h"
 
 #include "grid.h"
+#include "messagelocker.h"
 #include "mifio.h"
 #include "mmsolve.h"
 

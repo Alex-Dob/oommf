@@ -21,6 +21,8 @@
 #include "MF_Y_MagCut.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
+using String = std::string;
+
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(MF_Y_MagCut);
 
@@ -44,7 +46,7 @@ delta_x = GetIntInitValue("dx",0);
 delta_y = GetIntInitValue("dy",0);
 delta_z = GetIntInitValue("dz",0);
 
-m_area_y_output.Setup(this,InstanceName(),"area my","",0,
+m_area_y_output.Setup(this,InstanceName(),"area my","",
      &MF_Y_MagCut::UpdateDerivedOutputs);
 
   VerifyAllInitArgsUsed();
@@ -134,11 +136,11 @@ OC_REAL8m counter = 0.;
 
 ThreeVector tmp;
 tmp1 = 0.;
-for (int i1=area_x; i1 <= area_x +delta_x; i1++)
+for (int i1=static_cast<int>(area_x); i1 <= area_x +delta_x; i1++)
 {
-	for (int i2=area_y; i2 <= area_y + delta_y; i2++)
+	for (int i2=static_cast<int>(area_y); i2 <= area_y + delta_y; i2++)
 	{
-			for (int i3=area_z; i3 <= area_z + delta_z; i3++)
+			for (int i3=static_cast<int>(area_z); i3 <= area_z + delta_z; i3++)
 			{
 				pom = mesh->Index(i1,i2,i3);
 			if ( Ms_[pom] == 0 )

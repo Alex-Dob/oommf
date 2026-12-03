@@ -19,7 +19,7 @@ private:
   Oxs_OwnedPointer<Oxs_MinEvolver> evolver_obj; // Evolver basket
   Oxs_Key<Oxs_MinEvolver> evolver_key;
 
-  vector<OC_REAL8m> stopping_mxHxm;  // A/m
+  std::vector<OC_REAL8m> stopping_mxHxm;  // A/m
 
   Oxs_Output* max_mxHxm_output_obj_ptr; // Pointer to object providing
   /// max mxHxm data.  This is needed to determine StageDone events.

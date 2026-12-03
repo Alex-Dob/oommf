@@ -51,9 +51,9 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 
 ########################################################################
 # START EDIT HERE
-# In order to properly build, install, and run on your computing 
+# In order to properly build, install, and run on your computing
 # platform, the OOMMF software must know certain features of your
-# computing environment.  In this file are lines which set the value of 
+# computing environment.  In this file are lines which set the value of
 # certain features of your computing environment.  Each line looks like:
 #
 # $config SetValue <feature> {<value>}
@@ -61,7 +61,7 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # where each <feature> is the name of some feature of interest,
 # and <value> is the value which is assigned to that feature in a
 # description of your computing environment.  Your task is to edit
-# the values as necessary to properly describe your computing 
+# the values as necessary to properly describe your computing
 # environment.
 #
 # The character '#' at the beginning of a line is a comment character.
@@ -83,11 +83,11 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 ########################################################################
 # REQUIRED CONFIGURATION
 
-# Set the feature 'program_compiler_c++' to the program to run on this 
-# platform to compile source code files written in the language C++ into 
-# object files.  Select from the choices below.  If the compiler is not 
-# in your path, be sure to use the whole pathname.  Also include any 
-# options required to instruct your compiler to only compile, not link.  
+# Set the feature 'program_compiler_c++' to the program to run on this
+# platform to compile source code files written in the language C++ into
+# object files.  Select from the choices below.  If the compiler is not
+# in your path, be sure to use the whole pathname.  Also include any
+# options required to instruct your compiler to only compile, not link.
 #
 # If your compiler is not listed below, additional features will have
 # to be added in the BUILD CONFIGURATION section below to describe to
@@ -247,7 +247,9 @@ proc GuessGccVersion { gcc } {
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string:
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -300,13 +302,7 @@ proc GuessGccVersion { gcc } {
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/ script,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -374,7 +370,7 @@ if {[string match g++ $ccbasename]} {
     # set opts [list -O0 -ffloat-store]  ;# No optimization
     # set opts [list -O%s]               ;# Minimal
     set opts [list -O3 -fomit-frame-pointer -fstrict-aliasing]
-    # You can also try adding -malign-double -ffast-math 
+    # You can also try adding -malign-double -ffast-math
     #
     # The next block sets cpu-specific options, based on a guess (see
     # GuessCPU proc defined at the top of this file) of the current
@@ -453,7 +449,7 @@ if {[string match g++ $ccbasename]} {
     catch {unset nowarn}
 
     $config SetValue program_compiler_c++_option_opt "format \"$opts\""
- 
+
    # NOTE: If you want good performance, be sure to edit ../options.tcl
     #  or ../local/options.tcl to include the line
     #    Oc_Option Add * Platform cflags {-def NDEBUG}
@@ -463,7 +459,7 @@ if {[string match g++ $ccbasename]} {
     $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
     $config SetValue program_compiler_c++_option_debug {format "-g"}
     $config SetValue program_compiler_c++_option_def {format "\"-D%s\""}
- 
+
     # Compiler warnings:
     # Omitted: -Wredundant-decls -Wshadow -Wcast-align
     # I would also like to use -Wcast-qual, but casting away const is
@@ -520,7 +516,7 @@ if {[string match g++ $ccbasename]} {
     # 'tclsh oommf.tcl pimake objclean', and then rebuild.
     # In theory, anyway.  I haven't been able to get this
     # switch to work with pgCC 5.0-2.
-    #  
+    #
     #
     # The -fast option sets processor specific options.  You can
     # override these by directly setting the cpuopts variable, e.g.,
@@ -547,7 +543,7 @@ if {[string match g++ $ccbasename]} {
     $config SetValue program_compiler_c++_option_out {format "-o \"%s\""}
     $config SetValue program_compiler_c++_option_src {format \"%s\"}
     $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
- 
+
     # Compiler warnings:
     $config SetValue program_compiler_c++_option_warn {format \
 	    "-Minformlevel=warn"}

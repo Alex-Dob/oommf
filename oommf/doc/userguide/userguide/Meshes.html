@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Meshes</TITLE>
 <META NAME="description" CONTENT="Meshes">
@@ -9,58 +9,60 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Energies.html">
 <LINK REL="previous" HREF="Atlases.html">
-<LINK REL="up" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="next" HREF="Energies.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html570"
-  HREF="Energies.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html566"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html560"
-  HREF="Atlases.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html568"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Energies.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Atlases.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html286"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html571"
-  HREF="Energies.html">Energies</A>
-<B> Up:</B> <A NAME="tex2html567"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Previous:</B> <A NAME="tex2html561"
-  HREF="Atlases.html">Atlases</A>
+<B> Next:</B> <A
+ HREF="Energies.html">Energies</A>
+<B> Up:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Previous:</B> <A
+ HREF="Atlases.html">Atlases</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00832000000000000000"></A><A NAME="sec:Meshes"></A>
+<H2><A ID="SECTION10832000000000000000"></A><A ID="sec:Meshes"></A>
 <BR>
 Meshes
 </H2>
 Meshes define the discretization impressed on the simulation.  There
 should be exactly one mesh declared in a MIF&nbsp;2 file.  The usual
-(finite) mesh type is <TT>Oxs_RectangularMesh</TT>.  For simulations that
+(finite) mesh type is <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN>.  For simulations that
 are periodic along one or more axes, use the
-<TT>Oxs_PeriodicRectangularMesh</TT> type.
+<SPAN  CLASS="texttt">Oxs_PeriodicRectangularMesh</SPAN> type.
 
 <P>
 <DL>
 <DT><STRONG>Oxs_RectangularMesh:</STRONG></DT>
-<DD><A NAME="HTMLoxsrectangularmesh"></A><A NAME="PTRM"></A><A NAME="5068"></A>This mesh is comprised of a lattice of rectangular prisms.
+<DD><A ID="HTMLoxsrectangularmesh"></A><A ID="PTRM"></A><A ID="5391"></A>This mesh is comprised of a lattice of rectangular prisms.
 The specify block has the form
 
 <BLOCKQUOTE><DL><DT>
@@ -71,21 +73,22 @@ The specify block has the form
 <DD><TT>atlas </TT> <I>atlas_spec</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 This creates an axes parallel rectangular mesh across the entire space
-covered by <B>atlas</B>.  The mesh sample rates along each axis are
-specified by <B>cellsize</B> (in meters).  The mesh is
+covered by <SPAN  CLASS="textbf">atlas</SPAN>.  The mesh sample rates along each axis are
+specified by <SPAN  CLASS="textbf">cellsize</SPAN> (in meters).  The mesh is
 cell-based, with the center of the first cell one half step in from the
-minimal extremal point (xmin,ymin,ymax) for <I>atlas_spec</I>.
-The <I>name</I> is commonly set to ``mesh'', in which case the mesh
-object may be referred to by other <TT>Oxs_Ext</TT> objects by the short
-name <TT>:mesh</TT>.
+minimal extremal point (xmin,ymin,ymax) for <SPAN  CLASS="textit">atlas_spec</SPAN>.
+The <SPAN  CLASS="textit">name</SPAN> is commonly set to &ldquo;mesh&rdquo;, in which case the mesh
+object may be referred to by other <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects by the short
+name <SPAN  CLASS="texttt">:mesh</SPAN>.
 
 <P>
 
-<B>Examples:</B> <TT><B>sample.mif</B></TT>, <TT><B>stdprob3.mif</B></TT>, <TT><B>stdprob4.mif</B></TT>.
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob3.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob4.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_PeriodicRectangularMesh:</STRONG></DT>
-<DD><A NAME="PTPRM"></A><A NAME="HTMLoxsperiodicrectangularmesh"></A><A NAME="5082"></A>Like the <TT>Oxs_RectangularMesh</TT>, this mesh is also comprised of a
+<DD><A ID="PTPRM"></A><A ID="HTMLoxsperiodicrectangularmesh"></A><A ID="5405"></A>Like the <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN>, this mesh is also comprised of a
 lattice of rectangular prisms.  However, in this case the
 mesh is declared to be periodic along one or more of the axis
 directions.  The specify block has the form
@@ -98,44 +101,48 @@ directions.  The specify block has the form
 <DD><TT>atlas </TT> <I>atlas_spec</I>
 <DD><TT>periodic </TT> <I>periodic_axes</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>atlas</B> and <B>cellsize</B> values are the same as
-for the <TT>Oxs_RectangularMesh</TT> class.  The <I>periodic_axis</I>
+The <SPAN  CLASS="textbf">atlas</SPAN> and <SPAN  CLASS="textbf">cellsize</SPAN> values are the same as
+for the <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN> class.  The <SPAN  CLASS="textit">periodic_axis</SPAN>
 value should be a string consisting of one or more of the letters
-``x'', ``y'', or ``z'', denoting the periodic direction(s).
-<TT>Oxs_Ext</TT> objects that are incompatible with
-<TT>Oxs_PeriodicRectangularMesh</TT> will issue an error message at
-runtime.  In particular, the
-<A HREF="Energies.html#PTDE"><TT>Oxs_Demag</TT></A> class supports
-periodicity in none or one direction, but not more.  Also, some
+&ldquo;x&rdquo;, &ldquo;y&rdquo;, or &ldquo;z&rdquo;, denoting the periodic direction(s).
+<SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects that are incompatible with
+<SPAN  CLASS="texttt">Oxs_PeriodicRectangularMesh</SPAN> will issue an error message at
+runtime.  For example, the
+<A HREF="Energies.html#PTDE"><SPAN  CLASS="texttt">Oxs_Demag</SPAN></A> class supports
+periodicity for up to two directions, but not three.  Also, some
 third-party extensions provide independent periodicity support using
-the older <TT>Oxs_RectangularMesh</TT> class rather than
-<TT>Oxs_PeriodicRectangularMesh</TT>.
-
+the older <SPAN  CLASS="texttt">Oxs_RectangularMesh</SPAN> class rather than
+<SPAN  CLASS="texttt">Oxs_PeriodicRectangularMesh</SPAN>.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>pbcbrick.mif</B></TT>, <TT><B>pbcstripes.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pbcbrick.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pbcstripes.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html570"
-  HREF="Energies.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html566"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html560"
-  HREF="Atlases.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html568"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Energies.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Atlases.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html286"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

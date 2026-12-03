@@ -898,6 +898,10 @@ proc Ow_AboutBox {menu item} {
    append txt "Primary Author: [[Oc_Main GetAuthor] Cget -name]\n"
    append txt "Bug reports to: [[Oc_Main GetAuthor] Cget -email]\n"
    global tcl_platform
+   append txt "\nOOMMF release [Oc_Config OommfVersion]"
+   if {[string length [Oc_Config SnapshotDate]]>0} {
+      append txt "/[Oc_Config SnapshotDate]"
+   }
    append txt "\nRunning on: [info hostname]\n"
    append txt   "OS/machine: $tcl_platform(os)/$tcl_platform(machine)\n"
    if {[info exists tcl_platform(user)]} {
@@ -1430,8 +1434,20 @@ proc Ow_Dialog { modal title bitmap message {width ""} \
     set height [expr {int(ceil(0.5*$width))}]
     set textcolor [ttk::style lookup TButton -foreground]
     set msg [canvas $window.top.msg -confine 1 \
-             -borderwidth 2 -relief flat \
+             -borderwidth 4 -relief flat \
              -highlightthickness 0 -selectborderwidth 0]
+    ## There is some screwy interaction between canvas -width,
+    ## -borderwidth and text bounding boxes. On my Ubuntu 22.04
+    ## development box running Tcl/Tk 8.6.12, if -boderwidth < 4
+    ## then text rendered with
+    ##
+    ##   $msg create text 2 2 -anchor nw -font _ow_dialog_boldfont \
+    ##     -text $message -width $width -fill $textcolor -tags text
+    ##
+    ## with $width = $msg cget -width will wrap prematurely and the last
+    ## bit of the message gets hidden. I didn't check to see if the
+    ## results depend on the font.
+
     if {[lsearch -exact [font names] _ow_dialog_boldfont]<0} {
        # Call Tk 'font' directly, rather than Oc_Font, in case Oc_Font
        # is not yet initialized.
@@ -1443,10 +1459,12 @@ proc Ow_Dialog { modal title bitmap message {width ""} \
 
     update idletasks
     foreach {xmin ymin xmax ymax} [$msg bbox all] {}
-    if {$ymax<$height} {
+    set xwidth  [expr {$xmax - $xmin}] ;# Add margin to prevent premature
+    set yheight [expr {$ymax - $ymin}] ;# line splitting
+    if {$yheight<$height} {
         # No scrollbar
-        $msg configure -width $xmax -height $ymax
-        $window.top configure -width $xmax -height $height
+        $msg configure -width $xwidth -height $yheight
+        $window.top configure -width $xwidth -height $height
         pack $msg -side left -fill both -expand 1
         pack $window.top -side top -fill both -expand 1
         global ${msg}_text
@@ -1466,7 +1484,7 @@ proc Ow_Dialog { modal title bitmap message {width ""} \
             ## event after this setup, and $message will be reloaded
             ## at that time.
         }
-        $window.top configure -width $xmax -height $height
+        $window.top configure -width $xwidth -height $height
         $msg configure -width 0 -height 0
         $msg create rectangle 0 0 1 1 -outline {} ;# Space holder
         ## just to make sure 0 0 is in the bbox.
@@ -1587,7 +1605,7 @@ proc Ow_Dialog { modal title bitmap message {width ""} \
     Ow_SetIcon $window
 
     if {$modal} {
-       update idletasks
+        update idletasks
         focus $window
         catch {tkwait visibility $window; grab $window }
         # Note: It appears dangerous to put a "grab" on a window

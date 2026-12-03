@@ -8,12 +8,11 @@
 #include <cassert>
 #include <string>
 
+#include "xp.h"
 #include "chunkenergy.h"
 #include "director.h"
 #include "energy.h"
 #include "mesh.h"
-
-OC_USE_STRING;
 
 /* End includes */
 
@@ -287,7 +286,7 @@ Oxs_ComputeEnergiesChunkThread::Cmd
 
       // Overflow check
       OC_REAL8m cache_invscale = 1.0;
-      if(!isfinite(max_mxH_sq_cache)) {
+      if(!Xp_IsFinite(max_mxH_sq_cache)) {
         // Overflow. Try to recompute with scaling.
         assert(mxH_accum != nullptr);
         max_mxH_sq_cache = max_mxH_sq;  // Current overall max
@@ -305,7 +304,7 @@ Oxs_ComputeEnergiesChunkThread::Cmd
             // Potentially overflow on squaring.
             // We know overflow occurred for at least one i, so we only
             // need to check overflow candidates.
-            if(!isfinite(scale)) {
+            if(!Xp_IsFinite(scale)) {
               // Unrecoverable overflow
               Oxs_ExtError("Floating point overflow detected"
                            " in torque computation.");
@@ -479,7 +478,7 @@ void Oxs_ComputeEnergies
   const std::vector<Oxs_Energy*> &energies = ocei.energies;
 
   if(state.Id()==0) {
-    String msg = String("Programming error:"
+    std::string msg = std::string("Programming error:"
                         " Invalid (unlocked) state detected"
                         " in Oxs_ComputeEnergies");
     throw Oxs_ExtError(msg);
@@ -487,7 +486,7 @@ void Oxs_ComputeEnergies
 
   if(ocei.scratch_energy==nullptr || ocei.scratch_H==nullptr) {
     // Bad input
-    String msg = String("Oxs_ComputeEnergies import"
+    std::string msg = std::string("Oxs_ComputeEnergies import"
                         " contains NULL scratch pointers.");
     throw Oxs_ExtError(msg);
   }
@@ -497,15 +496,15 @@ void Oxs_ComputeEnergies
   // Export names for attach support. These should become const member
   // variables if this routine is moved into a class.
   using wkq = Oxs_Director::WellKnownQuantity; // shortcut
-  const String energy_density_name
+  const std::string energy_density_name
     = director.GetWellKnownQuantityLabel(wkq::total_energy_density);
-  const String total_H_name
+  const std::string total_H_name
     = director.GetWellKnownQuantityLabel(wkq::total_H);
-  const String total_mxH_name
+  const std::string total_mxH_name
     = director.GetWellKnownQuantityLabel(wkq::total_mxH);
-  const String total_mxHxm_name
+  const std::string total_mxHxm_name
     = director.GetWellKnownQuantityLabel(wkq::total_mxHxm);
-#ifndef NODEBUG
+#ifndef NDEBUG
   for(auto q : Oxs_Director::WellKnownQuantity_List) {
     assert(!director.WellKnownQuantityRequestStatus(q)
            || !director.GetWellKnownQuantityLabel(q).empty());
@@ -577,22 +576,24 @@ void Oxs_ComputeEnergies
     // No energies.  Zero requested outputs and return.
     // This is a corner case that shouldn't occur in practical use.
     // NB: SharedCopy() marks *H as read-only.
+    //     Also, SharedCopy() returns an rvalue, so there is not
+    //     need to std::move() it.
     const ThreeVector zerovec = ThreeVector(0.0,0.0,0.0);
     if(energy) *(energy)     = 0.0;
     if(H)      *(ocee.H)     = zerovec;
     if(mxH)    *(ocee.mxH)   = zerovec;
     if(mxHxm)  *(ocee.mxHxm) = zerovec;
     if(director.WellKnownQuantityRequestStatus(wkq::total_energy_density)) {
-      state.AddDerivedData(energy_density_name,std::move(energy->SharedCopy()));
-      }
+      state.AddDerivedData(energy_density_name,energy->SharedCopy());
+    }
     if(director.WellKnownQuantityRequestStatus(wkq::total_H)) {
-      state.AddDerivedData(total_H_name,std::move(H->SharedCopy()));
+      state.AddDerivedData(total_H_name,H->SharedCopy());
     }
     if(director.WellKnownQuantityRequestStatus(wkq::total_mxH)) {
-      state.AddDerivedData(total_mxH_name,std::move(mxH->SharedCopy()));
+      state.AddDerivedData(total_mxH_name,mxH->SharedCopy());
       }
     if(director.WellKnownQuantityRequestStatus(wkq::total_mxHxm)) {
-      state.AddDerivedData(total_mxHxm_name,std::move(mxHxm->SharedCopy()));
+      state.AddDerivedData(total_mxHxm_name,mxHxm->SharedCopy());
     }
     return;
   }
@@ -884,17 +885,19 @@ void Oxs_ComputeEnergies
 
   // Honor attachment requests
   // NB: SharedCopy() marks *H as read-only.
+    //   Also, SharedCopy() returns an rvalue, so there is not
+    //   need to std::move() it.
   if(director.WellKnownQuantityRequestStatus(wkq::total_energy_density)) {
-    state.AddDerivedData(energy_density_name,std::move(energy->SharedCopy()));
+    state.AddDerivedData(energy_density_name,energy->SharedCopy());
   }
   if(director.WellKnownQuantityRequestStatus(wkq::total_H)) {
-    state.AddDerivedData(total_H_name,std::move(H->SharedCopy()));
+    state.AddDerivedData(total_H_name,H->SharedCopy());
   }
   if(director.WellKnownQuantityRequestStatus(wkq::total_mxH)) {
-    state.AddDerivedData(total_mxH_name,std::move(mxH->SharedCopy()));
+    state.AddDerivedData(total_mxH_name,mxH->SharedCopy());
   }
   if(director.WellKnownQuantityRequestStatus(wkq::total_mxHxm)) {
-    state.AddDerivedData(total_mxHxm_name,std::move(mxHxm->SharedCopy()));
+    state.AddDerivedData(total_mxHxm_name,mxHxm->SharedCopy());
   }
 
 #if REPORT_TIME

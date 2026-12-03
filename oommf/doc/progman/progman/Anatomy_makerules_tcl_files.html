@@ -1,0 +1,251 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Anatomy of makerules.tcl files</TITLE>
+<META NAME="description" CONTENT="Anatomy of makerules.tcl files">
+<META NAME="keywords" CONTENT="progman">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="progman.css">
+
+<LINK REL="next" HREF="MakeRule_command.html">
+<LINK REL="previous" HREF="Platform_Independent_Make_O.html">
+<LINK REL="next" HREF="MakeRule_command.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MakeRule_command.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Platform_Independent_Make_O.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Platform_Independent_Make_O.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html59"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="MakeRule_command.html">The MakeRule command</A>
+<B> Up:</B> <A
+ HREF="Platform_Independent_Make_O.html">Platform-Independent Make Operational Details</A>
+<B> Previous:</B> <A
+ HREF="Platform_Independent_Make_O.html">Platform-Independent Make Operational Details</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION10310000000000000000"></A><A ID="sec:anatomymakerules"></A>
+<BR>
+Anatomy of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files
+</H1>
+As may be deduced from the file extension, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files are
+Tcl scripts and so can make use of the usual Tcl commands. However,
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files are run inside a Tcl interpreter that has
+been augmented by <SPAN  CLASS="textbf">pimake</SPAN> with a number of additional commands. We
+discuss both types of commands here, beginning with some of the standard
+Tcl commands commonly found in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files:
+<DL>
+<DT><STRONG>list, llength, lappend, lsort, lindex, lsearch, concat</STRONG></DT>
+<DD>Tcl list formation and access commands.
+</DD>
+<DT><STRONG>file</STRONG></DT>
+<DD>Provides platform independent access to the file system, including
+  subcommands to split and join file names by path component.
+</DD>
+<DT><STRONG>glob</STRONG></DT>
+<DD>Returns a list of filenames matching a wildcard pattern.
+</DD>
+<DT><STRONG>format, subst</STRONG></DT>
+<DD>Construct strings with variable substitutions.
+</DD>
+</DL>
+Refer to the
+<A ID="tex2html15"
+  HREF="https://www.tcl-lang.org/doc">Tcl documentation</A>
+for full details.
+
+<P>
+Notice that all the Tcl command names are lowercase.  In contrast,
+commands added by <SPAN  CLASS="textbf">pimake</SPAN> have mixed-case names. The most common
+OOMMF commands you'll find in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files are
+<DL>
+<DT><STRONG>MakeRule</STRONG></DT>
+<DD>Defines dependency rules, which is the principle goal
+  of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files. This command is documented in detail
+  <A HREF="MakeRule_command.html#sec:makerule">below</A>.
+</DD>
+<DT><STRONG>Platform</STRONG></DT>
+<DD>Platform independent methods for common operations, with
+  these subcommands:
+<DL>
+<DT><STRONG>Name</STRONG></DT>
+<DD>Identifier for current platform, e.g.,
+  <SPAN  CLASS="texttt">windows-x86_64</SPAN>, <SPAN  CLASS="texttt">linux-x86_64</SPAN>, <SPAN  CLASS="texttt">darwin</SPAN>.
+</DD>
+<DT><STRONG>Executables</STRONG></DT>
+<DD>Given a file stem returns the name for the
+  corresponding executable on the current platform by prepending the
+  platform directory and appending an execution suffix, if any. For
+  example, <SPAN  CLASS="texttt">Platform Executables varinfo</SPAN> would return
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">windows-x86_64/varinfo.exe</SPAN></SPAN> on Windows, and
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">linux-x86_64/varinfo</SPAN></SPAN> on Linux.
+</DD>
+<DT><STRONG>Objects</STRONG></DT>
+<DD>Similar to Platform Executables, but returns object file
+  names; the object file suffix is <SPAN  CLASS="texttt">.obj</SPAN> on Windows and <SPAN  CLASS="texttt">.o</SPAN> on
+  Linux and macOS.
+</DD>
+<DT><STRONG>Compile</STRONG></DT>
+<DD>Uses the compiler specified in the
+ <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platform/&lt;platform&gt;.tcl</SPAN></SPAN> to compile the specified
+ source code file (<SPAN  CLASS="texttt">-src</SPAN> option) into the named object file (<SPAN  CLASS="texttt">-out</SPAN>
+ option).
+</DD>
+<DT><STRONG>Link</STRONG></DT>
+<DD>Uses the linker specified in
+ <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platform/&lt;platform&gt;.tcl</SPAN></SPAN> to link together the specified
+ object files (<SPAN  CLASS="texttt">-obj</SPAN> option) into the named executable (<SPAN  CLASS="texttt">-out</SPAN>
+ option).
+</DD>
+</DL>
+</DD>
+<DT><STRONG>CSourceFile New</STRONG></DT>
+<DD>Creates an instance of the <SPAN  CLASS="texttt">CSourceFile</SPAN>
+  class. The <SPAN  CLASS="texttt">-inc</SPAN> option to <SPAN  CLASS="texttt">New</SPAN> specifies directories to add
+  to the search path for header files. <SPAN  CLASS="texttt">CSourceFile</SPAN> instances
+  support these subcommands:
+  <DL>
+<DT><STRONG>Dependencies</STRONG></DT>
+<DD>Dependency list for specified C++ source
+    file consisting of the source file itself, header files included by
+    <SPAN  CLASS="texttt">#include</SPAN> statements in the source code files, and also any
+    header files found by a recursive tracing of <SPAN  CLASS="texttt">#include</SPAN>
+    statements.  The header file search excludes system header files
+    requested using angle-brackets, e.g., <SPAN  CLASS="texttt">#include &lt;stdio.h&gt;</SPAN>. A
+    source code file can speed the tracing process by placing a <SPAN  CLASS="texttt">/*
+      End includes */</SPAN> comment following the last <SPAN  CLASS="texttt">#include</SPAN>
+    statement, as in this example from
+    <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/mmdispsh.cc</SPAN></SPAN>:
+<PRE>
+  /* FILE: mmdispsh.cc                 -*-Mode: c++-*-
+   *
+   * A shell program which includes Tcl commands needed to support a
+   * vector display application.
+   *
+   */
+
+  #include "oc.h"
+  #include "vf.h"
+  #include "mmdispcmds.h"
+
+  /* End includes */
+  ...
+</PRE>
+   The <SPAN  CLASS="texttt">/* End includes */</SPAN> statement terminates the search for
+   further <SPAN  CLASS="texttt">#include</SPAN> statements in that file.
+  
+</DD>
+<DT><STRONG>DepPath</STRONG></DT>
+<DD>List of directories containing files on which
+    the specified C++ source file depends.
+  
+</DD>
+</DL>
+</DD>
+<DT><STRONG>RecursiveDeps</STRONG></DT>
+<DD>Given a target, creates a dependency to a target
+  by the same name in each child directory of the current directory
+  containing a <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> file. Should only be used with the default targets
+  <SPAN  CLASS="texttt">all</SPAN>, <SPAN  CLASS="texttt">configure</SPAN>, <SPAN  CLASS="texttt">clean</SPAN>, <SPAN  CLASS="texttt">mostlyclean</SPAN>, <SPAN  CLASS="texttt">objclean</SPAN>,
+  <SPAN  CLASS="texttt">maintainer-clean</SPAN>, <SPAN  CLASS="texttt">distclean</SPAN>, and <SPAN  CLASS="texttt">upgrade</SPAN>. The default
+  targets have implicit dependencies that recurse the dependency downward
+  to the next child directories. If a <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> file found in
+  this manner has an explicit dependency the given target, then
+  that dependency is invoked instead of the implicit one and the recursion on
+  that directory branch will stop. As an example, the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN>
+  file in the OOMMF root directory has the rule
+<PRE>
+  MakeRule Define {
+    -targets        all
+    -dependencies   [RecursiveDeps all]
+  }
+</PRE>
+  All of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files one level below <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg</SPAN></SPAN> and
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app</SPAN></SPAN> have &ldquo;<SPAN  CLASS="texttt">all</SPAN>&rdquo; targets that compile and link their
+  corresponding libraries or executables. So
+<PRE>
+  tclsh oommf.tcl pimake all
+</PRE>
+  run in the root OOMMF directory will build all of those libraries
+  and applications. In contrast, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> files under
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc</SPAN></SPAN> do <SPAN  CLASS="textbf">not</SPAN> have explicit <SPAN  CLASS="texttt">all</SPAN> targets, so the
+  <SPAN  CLASS="texttt">tclsh oommf.tcl pimake all</SPAN> call has no effect in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc/</SPAN></SPAN>
+  subtree.
+
+<P>
+On the other hand, the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">makerules.tcl</SPAN></SPAN> in directories under
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg/</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/</SPAN></SPAN>, and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc/</SPAN></SPAN> <SPAN  CLASS="textbf">do</SPAN> have
+  explicit rules for the various <SPAN  CLASS="texttt">clean</SPAN> targets, so
+<PRE>
+  tclsh oommf.tcl pimake maintainer-clean
+</PRE>
+  run from the OOMMF root directory will be active throughout all
+  three subtrees. The <SPAN  CLASS="texttt">maintainer-clean</SPAN> rules delete all files that
+  can be regenerated from source, meaning object files, libraries,
+  executables, and notably all the documentation files under
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/doc/</SPAN></SPAN>. Building the OOMMF documentation requires a working
+  installation of
+  <A ID="tex2html16"
+  HREF="https://www.latex-project.org"><SPAN CLASS="logo,LaTeX">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X</SPAN></A>
+and
+  either <A ID="tex2html17"
+  HREF="https://www.latex2html.org"><SPAN CLASS="logo,LaTeX2HTML">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X2<TT>HTML</TT></SPAN></A>
+or <A ID="tex2html18"
+  HREF="https://dlmf.nist.gov/LaTeXML/"><SPAN CLASS="logo,LaTeX">L<SUP><SMALL>A</SMALL></SUP>T<SMALL>E</SMALL>X</SPAN>ML</A>, so
+
+don't run the <SPAN  CLASS="texttt">maintainer-clean</SPAN> target unless you are prepared to
+  rebuild the OOMMF documentation!
+</DD>
+</DL>
+The Tcl source defining the <SPAN  CLASS="texttt">MakeRule</SPAN>, <SPAN  CLASS="texttt">Platform</SPAN>,
+<SPAN  CLASS="texttt">CSourceFile</SPAN>, and <SPAN  CLASS="texttt">RecursiveDeps</SPAN> commands can be found in the
+<SPAN  CLASS="texttt">oommf/app/pimake/</SPAN> directory. Example use of these commands can be
+found in the <A HREF="MakeRule_command.html#sec:makerule">following section</A>.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MakeRule_command.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Platform_Independent_Make_O.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Platform_Independent_Make_O.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html59"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

@@ -4,7 +4,7 @@
 % bad characters dumped into it).
 %
 % The following interlock is taken from Knuth's  ``The TeXbook'',
-% p383 (Appendix D: Dirty Tricks).  It insures this file gets read
+% p383 (Appendix D: Dirty Tricks).  It ensures this file gets read
 % at most once.  (NOTE: Unfortunately, latex2html doesn't do
 % \if statements.)
 %\ifx\oommfheadread\relax\endinput\else\let\oommfheadread=\relax\fi
@@ -13,6 +13,68 @@
 
 % For label/reference/link options, see the "LINK REFERENCE" and
 % "LINK POINTS" comment sections below.
+
+% Output selection control:
+%                            PS   PDF   LaTeXML   LaTeX2HTML
+%                 \psonly     Y
+%              \notpsonly          Y       Y          Y
+%                \pdfonly          Y
+%               \ifnotpdf     Y            Y          Y
+%            \latexmlonly                  Y
+%         \notlatexmlonly     Y    Y                  Y
+%                   \html                             Y
+%  \{begin,end}{htmlonly}                             Y
+% %{begin,end}{latexonly}     Y    Y       Y
+%             \HTMLoutput                  Y          Y
+%          \NONHTMLoutput     Y    Y
+%
+% The command \latex has the same coverage as \{begin,end}latexonly,
+% while the two argument \latexhtml[2] prints the second argument
+% for LaTeX2HTML and the first for the other three.
+%
+% Note: latex2html does not grok latex \if-\else-\fi blocks.
+%
+% The %{begin,end}{latexonly} form is processed only by latex2html,
+% and so can be used prior to \usepackage{html}. To get the
+% complementary latex2html-only block, use a form like
+%
+%    %begin{latexonly}
+%    \iffalse
+%    %end{latexonly}
+%    --> input for latex2html only <--
+%    %begin{latexonly}
+%    \fi
+%    %end{latexonly}
+%
+% The \iffalse+\fi lines are ignored by latex2html, which is good since
+% latex2html doesn't do \if statements, but latex, pdflatex, and latexml
+% all see the \iffalse and ignore the block.
+
+% Workaround for missing \year support in LaTeX2HTML. There is a PERl
+% implementation of \myCurrentYear in doc/common/latex2html-init.
+% begin{latexonly}
+\newcommand{\myCurrentYear}{\the\year}
+%end{latexonly}
+
+% Formatted version and date shown on the title page of the User's Guide
+% and the Programming Manual, the citation information on the Disclaimer
+% page, and also the page footer for LaTeX2HTML output.
+\newcommand{\OOMMFdate}{November 12, 2026}
+\newcommand{\OOMMFyear}{2026}
+%\newcommand{\OOMMFdate}{\today}
+%\newcommand{\OOMMFyear}{\myCurrentYear}
+\newcommand{\OOMMFrelease}{2.1a4}
+
+\usepackage{amsmath} % Multiline equations
+
+\usepackage{ragged2e}
+
+%begin{latexonly}
+\usepackage{nicefrac} % Typically distributed with the units package
+% If latex2html can't find an implementation for this package then
+% equation image creation completely fails. So just blind this load
+% to latex2html and use clunky definition for \onehalf (see below).
+%end{latexonly}
 
 \usepackage{makeidx}
 \usepackage{multirow}
@@ -23,9 +85,15 @@
 % "else" equivalent in %begin{latexonly}, so wait until package html
 % is loaded and do \html{\usepackage{color}}.
 \usepackage{xcolor}
-\usepackage{graphics}
+%end{latexonly}
 
+\usepackage{graphics}
+\graphicspath{{images/}}
+% See the "Graphics inclusion" section below for type selection
+
+%begin{latexonly}
 \usepackage{ifthen}   % \ifthenelse construct
+%end{latexonly}
 
 % Test if a command is defined, by Ulrich Diez in
 % tex.stackexchange.com, 3-Nov-2020. Use like
@@ -152,47 +220,6 @@
 \fi
 %end{latexonly}
 
-%begin{latexonly}
-%\ifnum\oommfpdf=0
-% pdflatex command not in use
-% The html package included below uses \pdfoutput to determine whether
-% or not pdf-TeX is being used.  Unfortunately, the code in html.sty
-% that determines this is broken, at least v1.39 2001/10/01 as shipped
-% with Fedora Core 6 (FC6) when used with the latex in FC6.  This
-% results in breakage of some commands defined in html.sty, including at
-% least \htmlimage and \htmladdnormallink.  The breakage is such that
-% the pdf-versions of these commands are wrongly defined in the case
-% where latex or latex2html is running.  One workaround would be to
-% redefine these commands after \usepackage{html}, but a more general
-% fix would appear to be to just redefine \pdfoutput so that the logic
-% in html.sty works.  This latter approach is done here, by unsetting
-% \pdfoutput.  I've included this lengthy note because the problematic
-% case is when \pdfoutput is defined to value 0.  Is there code
-% someplace that functions differently if \pdfoutput is 0 than if it is
-% undefined?  I don't know.  If it turns out that this breaks something,
-% then one can try redefining \pdfoutput to 0 after \usepackage{html},
-% or otherwise leaving \pdfoutput alone and just redefining \htmlimage
-% etc. as needed.
-% UPDATE 28-May-2022: This breaks \usepackage{html} on latex, or at
-%  least on the latex install on my Mac, which is
-%   pdfTeX 3.141592653-2.6-1.40.24 (TeX Live 2022/MacPorts 2022.62882_0)
-%  YMMV.
-%\let\pdfoutput\relax
-%\fi
-%end{latexonly}
-
-% \ifnum\oommfpdf=0
-% pdflatex command not in use
-% \renewcommand{\htmlimage}[1]{} % pdf-mode detection code is broken
-%    in some versions of html.sty, causing \htmlimage to be re-defined
-%    as taking 2 arguments.  This causes some havoc.  Define it back to
-%    be safe.
-%    NOTE: This code superceded by \let\pdfoutput\relax code above.
-%    The code in this current stanza is left in but commented out in
-%    case it occurs that the more general fix above breaks stuff.
-% \renewcommand{\htmladdnormallink}[2]{#1} % Ditto.
-% \fi
-
 \notpsonly{\usepackage[colorlinks=true]{hyperref}}
 % Note 1: latex2html reads the .aux files created by latex and dvips,
 % but the hyperref package writes material to .aux that latex2html
@@ -242,7 +269,7 @@
 %  Here is the pdfborderstyle specification from Adobe:
 %
 %  -------------------------------------------------------------------------
-%  TABLE 8.17 Entires in a border style dictionary
+%  TABLE 8.17 Entrees in a border style dictionary
 %  -------------------------------------------------------------------------
 %  KEY  TYPE  VALUE
 %  -------------------------------------------------------------------------
@@ -283,10 +310,107 @@
 %
 %  -------------------------------------------------------------------------
 
+\usepackage{url}  % NB: latexml.sty also includes the url package
+%% An advantage of using the url package as opposed to writing a
+%% simple alternative is that \url from package url handles tildes.
+%% OTOH, in that case "%" characters become problematic. If you
+%% escape them with a backslash, then the backslash shows up in
+%% the link text. The suggested workaround is to use the \urldef
+%% command in the preamble to define a macro for the link address,
+%% for example
+%%
+%%   \urldef{\mikeurl}\url{https://math.nist.gov/%7EMDonahue}
+%%   ...
+%%   \begin{document}
+%%   ...
+%%   \footnote{\mikeurl}
+%%
+%% The \urldef command treats the following string similar to
+%% verbatim.
+%
+% Special OOMMF urls
+\newcommand{\mjdlink}{https://math.nist.gov/\%7EMDonahue}
+\newcommand{\dgplink}{https://math.nist.gov/\%7EDPorter}
+\urldef{\mjdurl}\url{https://math.nist.gov/%7EMDonahue}
+\urldef{\dgpurl}\url{https://math.nist.gov/%7EDPorter}
+% Use like
+% \htmladdspecialfootlink{Mike Donahue}{\mjdlink}{\mjdurl}
 
+%begin{latexonly}
+
+% Definitions of some command and environments from html package, for
+% use by non-latex2html builds when html.sty is not loaded.
+% DEFINITIONS START
+\newcommand{\html}[1]{}
+\usepackage{verbatim}  % Defines \comment/\endcomment
+\newenvironment{htmlonly}{\comment}{\endcomment}
+\newenvironment{rawhtml}{\comment}{\endcomment}
+\newcommand{\latex}[1]{#1}
+\newenvironment{latexonly}{}{}
+% DEFINITIONS END
+\newcommand{\latexhtml}[2]{#1}
+\providecommand{\latextohtml}{\LaTeX2\texttt{HTML}}
+\providecommand{\htmlref}[2]{\hyperref[#2]{#1}}
+% Note: It seems that latexml defines \htmlref in its
+% Perl implementation of the hyperref package?!
+
+% Some versions of the hyperref package define \htmladdnormallink and
+% \htmladdnormallinkfoot, for example the 2021 version distributed
+% with TeX Live 2022/dev/Debian, while others, such as 2025-07-12
+% v7.01o distributed with MiKTeX 25.12, do not. NB: There may be some
+% minor differences between the versions "provided" below and those
+% from the hyperref package. If desired, one could try \checkfor
+% defined above to always get the oommfhead defined version:
+%
+%   \checkfor{htmladdnormallink}{%
+%   \renewcommand{\htmladdnormallink}[2]{\href{#2}{#1}}%
+%   }{\newcommand{\htmladdnormallink}[2]{\href{#2}{#1}}}
+%
+\providecommand{\htmladdnormallink}[2]{\href{#2}{#1}}
+\iflatexml
+\providecommand{\htmladdnormallinkfoot}[2]{\href{#2}{#1}}
+\else
+\providecommand{\htmladdnormallinkfoot}[2]{#1\footnote{\href{#2}{\url{#2}}}}
+\fi
+\psonly{\newcommand{\hyperrefhtml}[4]{#2\ref{#4}#3}}
+\notpsonly{\newcommand{\hyperrefhtml}[4]{\hyperref[#4]{#1}}}
+\newcommand{\htmladdspecialfootlink}[3]{\href{#2}{#1}}
+%% NB: The 3rd argument is only used in .ps (.dvi) processing
+\ifoommfps
+  % According to a note accompanying the hyperref package inclusion line
+  % above, latex2html reads the .aux files created by latex and dvips,
+  % but hyperref writes material to .aux that latex2html hiccups on.
+  % Also, in PostScript builds \href puts its second argument in a
+  % non-breaking box, which messes up line segmentation --- for example,
+  % the
+  %
+  % \htmladdnormallink{National Institute of Standards and Technology}
+  %
+  % command at the top of progman.tex flows into the right margin if
+  % the \href command from hyperref is used. So instead of including
+  % hyperref, define do nothing wrappers around the hyperref commands
+  % as necessary.
+  \newcommand{\href}[2]{#2} % First arg is url, second is link text
+  \renewcommand{\htmlref}[2]{#1} % Arg #1 is link text, #2 is LaTeX ref
+  \renewcommand{\htmladdspecialfootlink}[3]{#1\footnote{#3}}
+\fi
+%end{latexonly}
+
+% The %begin/end{latexonly} \iffalse wrapper yields a
+% latex2html-only block.
+%begin{latexonly}
+\iffalse
+%end{latexonly}
 \usepackage{html}
+%begin{latexonly}
+\fi
+%end{latexonly}
 
 \html{
+% For some reason l2h v2026 chokes on the earlier definition of
+% \htmladdspecialfootlink. This probably has something to do with
+% package ordering wrt \usepackage{html}, but it's unclear.
+\renewcommand{\htmladdspecialfootlink}[3]{\href{#2}{#1}}
 \usepackage{l2hbugs}
 % latex2html 2021 chokes on xcolor (see xcolor note above)
 \usepackage{color}
@@ -305,7 +429,7 @@
 % \hyperrefhtml{htmltext}{nonhtmlpretext}{nonhtmlposttext}{label}
 %   HTML output uses htmltext and label, nonHTML output uses
 %   pre/posttext + label. For nonHTML this is a wrapper
-%   abouht \hyperrefpage from package hyperref.
+%   about \hyperrefpage from package hyperref.
 %
 % \pagehyperref{htmltext}{nonhtmlpretext}{nonhtmlposttext}{label}
 %   Same as \hyperrefhtml, except that for nonHTML output the page
@@ -390,7 +514,6 @@
 %  htmladdnormallink        41
 %  htmladdnormallinkfoot    26
 %  hyperref                311
-%  htmlimage                14
 %  htmladdimage              0
 %  htmlcite                  0
 %  htmlrule                  2
@@ -428,10 +551,6 @@
 % files are set up such that this html binding file is loaded instead of
 % the stock version, but I'll see if Bruce Miller will change the stock
 % version in the next release.
-
-%begin{latexonly}
-\renewcommand\htmlimage[1]{}  % Otherwise breaks 'latex' (for .ps
-% output) on macOS 25-Apr-2022. No idea why...
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TOCLOFT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % If there are more than nine subsections in a section (for example,
@@ -504,7 +623,6 @@
 \html{
 \newcommand{\pdfonly}[1]{}
 \newcommand{\ifnotpdf}[1]{#1}
-%\let\hyperrefhtml=\hyperref
 \newcommand{\hyperrefhtml}[4]{\htmlref{#1}{#4}}
 \newcommand{\htmlonlyref}[2]{\htmlref{#1}{#2}}
 % Use \htmlonlyref for links to be available in HTML, but not
@@ -545,21 +663,14 @@
 \setlength{\textheight}{8.5in}
 
 \begin{htmlonly}
-\HTMLset{myTODAY}{\today}
+% OOMMFdate is used in the latex2html page footer
+\HTMLset{OOMMFdate}{\OOMMFdate}
 \usepackage{localmods}
-\end{htmlonly}
-
-\newcommand{\myimage}[2]{\HTMLcode[#1 #2]{IMG}}
-
 \htmlinfo*
-\bodytext{BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF"}
-
-%\htmladdtonavigation{\htmladdnormallink
-%    {\myimage{ALT="OOMMF Home",BORDER="2"}{https://math.nist.gov/oommf/images/oommficon.gif}}{https://math.nist.gov/oommf}}
-
+\newcommand{\myimage}[2]{\HTMLcode[#1 #2]{IMG}}
 \htmladdtonavigation{\htmladdnormallink
-    {\myimage{ALT="OOMMF Home",BORDER="2"}{oommficon.gif}}{https://math.nist.gov/oommf}}
+    {\myimage{ALT="OOMMF Home",BORDER="2"}{images/oommficon.png}}{https://math.nist.gov/oommf}}
+\end{htmlonly}
 
 \usepackage{alltt}  % Verbatim package supporting control sequences.
 % Both LaTeXML and LaTeX2HTML have bindings for the alltt environment,
@@ -582,7 +693,7 @@
 %
 % But \textcolor seems okay. We can probably do away with \colorit,
 % but I'm leaving the infrastructure in place for reference.
-% begin{latexonly}
+%begin{latexonly}
 \newcommand{\colorit}[2]{\textcolor{#1}{#2}}
 %end{latexonly}
 \html{
@@ -858,7 +969,10 @@
 \newcommand{\Tk}{Tk}
 \newcommand{\OOMMF}{OOMMF}
 \newcommand{\MIF}{MIF}
+\newcommand{\PyMIF}{PyMIF}
+\newcommand{\Python}{Python}
 \newcommand{\ODT}{ODT}
+\newcommand{\OIF}{OIF}
 \newcommand{\OVF}{OVF}
 \newcommand{\SVF}{SVF}
 \newcommand{\VIO}{VIO}
@@ -866,6 +980,7 @@
 \newcommand{\eps}{Encapsulated PostScript}
 \newcommand{\postscript}{PostScript}
 \newcommand{\pdf}{Portable Document Format}
+\newcommand{\svg}{Scalable Vector Graphics}
 \latex{\newcommand{\mumag}{$\mu$MAG}}
 \html{\newcommand{\mumag}{muMAG}}
 \newcommand{\micrometer}{\latex{$\mu$m}\html{\begin{rawhtml}&micro;m\end{rawhtml}}}
@@ -873,6 +988,18 @@
 \newcommand{\SI}{SI}     % as in SI units
 \newcommand{\ASCII}{ASCII}
 \newcommand{\emdash}{\latex{---}\html{\begin{rawhtml}&mdash;\end{rawhtml}}}
+
+% Why we can't have nice things
+\latex{\newcommand{\onehalf}{\nicefrac{1}{2}}}
+\html{\newcommand{\onehalf}{1/2}}
+
+% Sometimes LaTeX2HTML loses paragraph breaks. Use \l2hpar to "remind"
+% latex2html. BTW, different releases of LaTeX2HTML suffer this bug at
+% different places. Nonetheless, an extra \par at an actual paragraph
+% break shouldn't hurt, n'est-ce pas?
+\latex{\newcommand{\ltohpar}{}}
+\html{\newcommand{\ltohpar}{\par}}
+
 
 % --- Font control reference --
 % The first set below are cumulative. They come in both command
@@ -947,6 +1074,7 @@
 % text. (BTW, latex2html gives a "cannot wrap" warning on \renewcommand,
 % so just use separate \latex and \html versions.)
 
+%begin{latexonly}
 % If latexml.sty not loaded, then use this definition of \LaTeXML
 % (which is lifted directly from latexml.sty). Placing this above
 % inside \IfFileExists{latexml.sty} results in pdflatex complaining
@@ -973,6 +1101,8 @@
 \providecommand{\LaTeXML}{\LaTeX\textsc{ML}}
 % In the actual logo the last three letters, "XML", are in a slightly
 % smaller font.
+%end{latexonly}
+\html{\newcommand{\LaTeXML}{\LaTeX\textsc{ML}}}
 
 % Filenames and program code identifiers
 \blackhole{
@@ -1026,7 +1156,10 @@
 \newcommand{\fs}{\texttt{/}} % Forward slash, tt font
 
 % MIF 2.x Specify block definitions.
-\newcommand{\bi}{\hspace*{2em}}
+\newlength{\bulletindentwidth}
+\setlength{\bulletindentwidth}{2em}
+\newcommand{\bi}{\hspace*{\bulletindentwidth}}
+\newcommand{\biN}[1]{\hspace*{#1\bulletindentwidth}}
 % \bi is bullet indent.
 \latex{\newcommand{\ocb}{\textrm{\{}}}
 \latex{\newcommand{\ccb}{\textrm{\}}}}
@@ -1049,7 +1182,7 @@
 \newcommand{\optkey}[1]{\latex{\textbf{#1}}\html{\texttt{\textbf{#1}}}}
 
 % Codelisting environment
-% \newenvironment{codelisting}[4]{%
+% \newenvironment{codelisting}[5]{%
 %  \def\codelistingtype{#1}     % f for float, p for ``in page''
 %  \def\codelistinglabel{#2}    % \label tag
 %  \def\codelistingcaption{#3}  % caption
@@ -1063,6 +1196,41 @@
 % cases the conditional is handled using the ifthenelse command from the
 % latex \ifthen package. For latex2html the condition is implemented by
 % variable name interpolation.)
+%
+
+% WARNING: LaTeXML 0.8.6 and 0.8.8 (others?) drop \htmlref
+% (aka \hyperref[]{} from the LaTeX hyperref package) links to section
+% labels inside the same section. This is contrary to pdflatex behavior.
+% For example, given
+
+%
+%   \section{Sample \cd{Oxs\_Energy} Class}\label{sec:energyexample}
+%
+%  the caption to a codelisting environment like
+%
+%    \begin{codelisting}{p}{fig:energyexampledfn}{Example energy class
+%    definition.}{sec:energyexample}{ref}
+%      ...
+%    \end{codelisting}
+%
+%  will read
+%
+%    Figure 4.3: Example energy class code. (description)
+%
+%  In the pdflatex output the text "(description)" will be a link to the
+%  start of the "Sample \cd{Oxs\_Energy} Class" section. But in the
+%  LaTeXML .html output "(description)" appears as un-linked plain text
+%  if Figure 4.3 is in "Sample \cd{Oxs\_Energy} Class" section proper.
+%  (Here "proper" excludes subsections and other lower labeled
+%  divisions.)
+%
+%  The grep search
+%
+%    grep '(description)' *html | grep -vi '(description)</a>'
+%
+%  will list all instances of un-linked '(description)' text. It is
+%  probably best to replace all such with hyperlink/hypertarget
+%  style links (\codelisting parameter #5).
 %
 %begin{latexonly}
 \iflatexml %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1194,6 +1362,12 @@
 %
 % following text ...
 %
+% An alternative is to use a tabular environment with a 'p' column
+% to allow multiple line entries, e.g.,
+%   \begin{tabular}{rp{0.72\textwidth}}
+% But LaTeXML makes a hash of this, vertically centering the p column
+% text instead of top aligning it. YMMV.
+%
 
 %begin{latexonly}
 % AFAICT, LaTeXML 0.8.7 ignores the optional width and alignment
@@ -1202,7 +1376,7 @@
 % factor in \rightbox definition is an approximate fudge factor.
 \newlength{\rightdescwidth}
 \setlength{\rightdescwidth}{5em}
-\iflatexml % LaTeXML branch
+\iflatexml % LaTeXML branch %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \newlength{\rightboxwidth}
 \newlength{\rightboxwidthb}
 \newcommand{\rightbox}[2]{%
@@ -1212,12 +1386,12 @@
 \hspace*{\rightboxwidth}#2}
 \newcommand{\rightdesclabel}[1]{\rightbox{\rightdescwidth}{\textbf{#1}}}
 
-\else % not LaTeXML branch
+\else % not LaTeXML branch %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %\newcommand{\rightdesclabel}[1]{\hfill\textbf{#1}}
 \newcommand{\rightdesclabel}[1]{\makebox[\rightdescwidth][r]{\textbf{#1}}}
 
-\fi % end LaTeXML branching
+\fi % end LaTeXML branching %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \newcounter{rightdesccnt}
 \newenvironment{rightdesc}
@@ -1225,9 +1399,10 @@
     {\arabic{rightdesccnt}}
     {\usecounter{rightdesccnt}
      \setlength{\labelwidth}{\rightdescwidth}
-     \setlength{\labelsep}{0.5em}
+     \setlength{\labelsep}{1.0em}
      \setlength{\listparindent}{0.5em}
      \setlength{\leftmargin}{\rightdescwidth}
+     \addtolength{\leftmargin}{1em}
      \setlength{\itemindent}{0em}
      \let\makelabel=\rightdesclabel
     }
@@ -1242,28 +1417,25 @@
 \end{htmlonly}
 
 % Ersatz figure environment.  This is a standard figure environment in
-% LaTex, but a dummy block in HTML.  This is useful because LaTeX2HTML
-% passes figure environments to LaTex, and converts the resulting
-% postscript to a graphics bitmap for inclusion.  Sometimes we don't
-% want this, for example if the figure data is already in bitmap format.
-% Also, we may want to throw in an ALT tag.
+% latex/pdflatex/latexml, but a dummy block in latex2html.  This is
+% useful because LaTeX2HTML passes figure environments to
+% latex/pdflatex, and converts the resulting postscript/pdf to a
+% graphics bitmap for inclusion.  Sometimes we don't want this, for
+% example if the figure data is SVG or already in bitmap format.
+%   Also, we may want to throw in an ALT tag.
+%
 % SAMPLE USAGE:
-%   \ofig{\includeimage{6in}{!}{oxsclass}{Oxs class diagram}}{OXS
-%        top-level class diagram.}{fig:oxsclass}
-% Note: The fourth argument to \includeimage is an ALT tag. Beware
-%   that newlines in the ALT tag field cause breakage in LaTeX2HTML
-%   handling that results in the ALT tag being dropped altogether.
+%   \ofig{\includeimage{6in}{!}{oxsclass}{Oxs class diagram}}
+%        {OXS~top-level~class~diagram.}{fig:oxsclass}
+%
+% Note: The last argument to \includeimage is an ALT tag. Beware that
+%   newlines in the ALT tag field cause breakage in LaTeX2HTML handling
+%   that results in the image being dropped altogether. Also, this
+%   should be plain text only. For example, don't wrap an application
+%   name in \app{}; this will only confuse the LaTeX2HTML \HTMLcode
+%   command handling the image inclusion.
 %
 %begin{latexonly}
-\iflatexml
-% \newcommand{\ofig}[3]%
-% {\begin{center}
-%  \addtocounter{figure}{1}\label{#3}
-%  \textbf{Figure \thefigure: #2}\\
-%  #1
-% \end{center}}
-%
-%
 \newcommand{\ofig}[3]{%
 \begin{figure}
  \begin{center}
@@ -1271,36 +1443,51 @@
    \caption{#2\label{#3}}
  \end{center}
 \end{figure}}
-\else
-\newcommand{\ofig}[3]{%
-\begin{figure}
- \begin{center}
-   #1\\
-   \caption{#2\label{#3}}
- \end{center}
-\end{figure}}
-\fi
 %end{latexonly}
+
 \html{
-\newcommand{\ofig}[3]%
-{\begin{center}
- \addtocounter{figure}{1}\label{#3}
- \textbf{Figure \thefigure: #2}\\
+\newcommand{\ofig}[3]{%
+\begin{rawhtml}
+<DIV style="text-align:justify; margin:2em; display:flex;
+            flex-direction:column; align-items:center;">
+\end{rawhtml}
  #1
-\end{center}}
-}
+\begin{rawhtml}
+ <DIV style="text-align:justify;">
+\end{rawhtml}
+\addtocounter{figure}{1}\label{#3}
+ Figure \thefigure: #2\\
+\begin{rawhtml}
+</DIV></DIV>
+\end{rawhtml}
+}}
 %% Is \refstepcounter{figure} needed in the \html def?
 
 
 % Graphics inclusion.
-%  Usage: \includepic{basename}{altstring}
-%     A fixed scale parameter is used in the LaTeX code;
-%   under HTML the graphic is brought directly in without any scaling.
-%     Basename is the name of the graphic to include,
-%   expanded as psfiles/basename.ps under latex, and
-%   giffiles/basename.gif under html.
-%     Altstring it a string to be passed to the ALT= tag
+%  Usage: \includepic{.ext}{basename}{altstring}
+
+%     The .ext extension parameter is optional. It is ignored in all
+%  modes except late2html, for which the default is .png.  A fixed scale
+%  parameter is used in the LaTeX code; under HTML the graphic is
+%  brought directly in without any scaling.
+
+%     Basename is the name of the graphic to include, expanded as
+%     follows:
+%
+%    Mode        File
+%    latex       images/basename.eps
+%    pdflatex    images/basename.{pdf,png}
+%    latex2html  images/basename#1
+%    latexml     images/basename.{svg,png}
+%
+%   Altstring is a string to be passed to the ALT= tag
 %   in HTML.  It is not used in the LaTeX code.
+%
+%   NB: When saving a PDF from inkscape, be CERTAIN to select "Use
+%   exported object's size" rather than page size to not only get the
+%   scaling right but also the rotation (i.e., landscape vs. portrait).
+%
 % Note: Previously the scaling for psfiles was set to "0.5", with the
 %   note that that setting provided excellent onscreen rendering in
 %   ghostview if scaling were set to 4.0 "pixel-based", although this
@@ -1329,74 +1516,94 @@
 %begin{latexonly}
 \iflatexml
 % includepic for latexml
-\newcommand{\includepic}[2]{%
-\scalebox{1.0}{\includegraphics{pngfiles/#1.png}} }
+ \DeclareGraphicsExtensions{.png}
+ \newcommand{\includepic}[3][]{%
+ \includegraphics[alt={#3}]{#2#1}}
+ % LaTeXML, at least versions 0.8.6 and 0.8.8, messes up the image
+ % placement if \includegraphics is inside \scalebox. So just drop
+ % \scalebox for now.
 \else
  \ifnum\oommfpdf=0
    % includepic for latex
-   \newcommand{\includepic}[2]{%
-   \scalebox{1.0}{\includegraphics{psfiles/#1.ps}} }
+   \DeclareGraphicsExtensions{.eps}
+   \newcommand{\includepic}[3][]{%
+   \scalebox{1.0}{\includegraphics{#2#1}} }
  \else
    % includepic for pdflatex
-   \newcommand{\includepic}[2]{%
-   \scalebox{1.0}{\includegraphics{pngfiles/#1.png}} }
+   \DeclareGraphicsExtensions{.pdf,.png}
+   \newcommand{\includepic}[3][]{%
+   \scalebox{1.0}{\includegraphics{#2#1}} }
  \fi
 \fi
 %end{latexonly}
 \begin{htmlonly}
 % includepic for latex2html
-\newcommand{\includepic}[2]{%
-\HTMLcode[../giffiles/#1.gif,ALT="#2"]{IMG}
+\newcommand{\includepic}[3][.png]{%
+\HTMLcode[images/#2#1,ALT="#3"]{IMG}
 }
 \end{htmlonly}
+% NOTE: The content for the ALT tag must not contain any newlines, as
+%  that confuses the LaTeX2HTML \HTMLcode command. See the discussion
+%  with the OOMMF \includeimage command for more details.
+
 
 % Alternate graphics inclusion
-%  Usage: \includeimage{width}{height}{basename}{altstring}
-%     Width and height are dimensions, e.g., 4in.  One of
-%   these may be an exclamation mark '!', in which case
-%   the corresponding dimension will be scaled as necessary
-%   to keep the original aspect ratio.  Presently these two
-%   parameters are used only in the LaTeX code; under HTML
-%   (both LaTeX2HTML and LaTeXML) the graphic is brought
+%  Usage: \includeimage[.ext]{width}{height}{basename}{altstring}
+%     The .ext parameter is optional. It is ignored in all modes except
+%   latex2html, in which case it defaults to .png. (Compare
+%   to \includepic.)
+%     Width and height are dimensions, e.g., 4in.  One of these may be
+%   an exclamation mark '!', in which case the corresponding dimension
+%   will be scaled as necessary to keep the original aspect ratio.
+%   Presently these two parameters are used only in the LaTeX code;
+%   under HTML (both LaTeX2HTML and LaTeXML) the graphic is brought
 %   directly in without any scaling.
-%     Basename is the name of the graphic to include,
-%   expanded as psfiles/basename.ps under latex, and
-%   giffiles/basename.gif or pngfiles/basename.png under html.
-%     Altstring it a string to be passed to the ALT= tag
-%   in HTML. It works with latex2html, but is ignored by
-%   latex and pdflatex. It is also currently ignored by
-%   latexml, although there has been some discussion on this
-%   on the latexml github issues page, Feb-Dec 2021. Check
-%   back later?
+%     Basename is the name of the graphic to include, expanded in the
+%   same manner as for \includepic.
+%     Altstring it a string to be passed to the ALT= tag in HTML. It
+%   works with latex2html, but is ignored for latex and pdflatex. It is
+%   also currently ignored by latexml, although there has been some
+%   discussion on this on the latexml github issues page, Feb-Dec
+%   2021. Check back later?
 %
 %   NB: The ALT tag is mostly read verbatim, and newlines cause breakage
-%       resulting in the ALT tag being dropped altogether.  Whitespace
-%       is retained, but LaTeX non-breaking spaces characters "~" are
+%       resulting in the image being dropped altogether.  Whitespace is
+%       retained, but LaTeX non-breaking spaces characters "~" are
 %       converted to HTML "&nbsp;". This can be used to protect text
-%       against automatic line splitting from text editors.
+%       against automatic line splitting from text editors.  Also, this
+%       should be plain text only. For example, don't wrap an
+%       application name in \app{}; this will only confuse the
+%       LaTeX2HTML \HTMLcode command handling the image inclusion.
 %
 %begin{latexonly}
 \iflatexml % latexml
-\renewcommand{\includeimage}[4]{%
-\includegraphics{pngfiles/#3.png}%
+\DeclareGraphicsExtensions{.png}
+\newcommand{\includeimage}[5][]{%
+\includegraphics{#4}%
 }
 \else
 \ifnum\oommfpdf=0 % latex
-\newcommand{\includeimage}[4]{%
-\resizebox{#1}{#2}{\includegraphics{psfiles/#3.ps}}%
+\DeclareGraphicsExtensions{.eps}
+\newcommand{\includeimage}[5][]{%
+\resizebox{#2}{#3}{\includegraphics{#4}}%
 }
 \else % pdflatex
-\newcommand{\includeimage}[4]{%
-\resizebox{#1}{#2}{\includegraphics{pngfiles/#3.png}}%
+\DeclareGraphicsExtensions{.pdf,.png}
+\newcommand{\includeimage}[5][]{%
+\resizebox{#2}{#3}{\includegraphics{#4}}%
 }
 \fi % end \oommfpdf=0
 \fi % end \iflatexml
 %end{latexonly}
 \begin{htmlonly}
-\newcommand{\includeimage}[4]{%
-\HTMLcode[../giffiles/#3.gif,ALT="#4"]{IMG}
+\newcommand{\includeimage}[5][.png]{%
+\HTMLcode[images/#4#1,ALT="#5"]{IMG}
 }
 \end{htmlonly}
+% WARNING: As noted above, LaTeX2HTML chokes on \includeimage
+% if the ALT string (parameter #5) breaks across lines. So
+% DON'T DO THAT! You may want to use '~' characters to protect
+% against text editor's automatic line splitting.
 
 % Workaround for some apparently broken LaTeX2HTML Table of Contents
 % controls.

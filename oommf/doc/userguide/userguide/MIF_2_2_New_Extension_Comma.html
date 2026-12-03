@@ -1,0 +1,415 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>MIF&nbsp;2.2 New Extension Commands</TITLE>
+<META NAME="description" CONTENT="MIF&nbsp;2.2 New Extension Commands">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="Sample_MIF_2_2_File.html">
+<LINK REL="previous" HREF="Differences_between_MIF_2_2.html">
+<LINK REL="next" HREF="Sample_MIF_2_2_File.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_MIF_2_2_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Differences_between_MIF_2_2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html489"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Sample_MIF_2_2_File.html">Sample MIF&nbsp;2.2 File</A>
+<B> Up:</B> <A
+ HREF="MIF_2_2.html">MIF 2.2</A>
+<B> Previous:</B> <A
+ HREF="Differences_between_MIF_2_2.html">Differences between MIF&nbsp;2.2 and</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H2><A ID="SECTION101842000000000000000"></A><A ID="sec:mif22ExtensionCommands"></A><A ID="24821"></A>
+<BR>
+MIF&nbsp;2.2 New Extension Commands
+</H2>
+ In addition to the commands available in
+<A HREF="MIF_2_1_Extension_Commands.html#sec:mif2ExtensionCommands">MIF&nbsp;2.1 files</A>,
+MIF&nbsp;2.2 introduces the following new commands:
+<A HREF="#PTmif2GetMifFilename"><SPAN  CLASS="texttt">GetMifFilename</SPAN></A>,
+<A HREF="#PTmif2GetMifParameters"><SPAN  CLASS="texttt">GetMifParameters</SPAN></A>,
+<A HREF="#PTmif2GetOptions"><SPAN  CLASS="texttt">GetOptions</SPAN></A>,
+<A HREF="#PTmif2SetOptions"><SPAN  CLASS="texttt">SetOptions</SPAN></A>,
+<A HREF="#PTmif2DefaultFieldFilename"><SPAN  CLASS="texttt">DefaultFieldFilename</SPAN></A>,
+<A HREF="#PTmif2EvalScalarField"><SPAN  CLASS="texttt">EvalScalarField</SPAN></A>,
+<A HREF="#PTmif2EvalVectorField"><SPAN  CLASS="texttt">EvalVectorField</SPAN></A>,
+<A HREF="#PTmif2GetAtlasExtent"><SPAN  CLASS="texttt">GetAtlasExtent</SPAN></A>,
+<A HREF="#PTmif2GetAtlasRegions"><SPAN  CLASS="texttt">GetAtlasRegions</SPAN></A>,
+and
+<A HREF="#PTmif2GetAtlasRegionByPosition"><SPAN  CLASS="texttt">GetAtlasRegionByPosition</SPAN></A>.
+
+<P>
+
+
+<P>
+<DL>
+<DT><STRONG>GetMifFilename</STRONG></DT>
+<DD><A ID="PTmif2GetMifFilename"></A><A ID="24849"></A>
+The <SPAN  CLASS="texttt">GetMifFilename</SPAN> command returns the full (absolute) name of the
+MIF file being read.  This command takes no parameters.
+
+<P>
+</DD>
+<DT><STRONG>GetMifParameters</STRONG></DT>
+<DD><A ID="PTmif2GetMifParameters"></A><A ID="24852"></A>
+This command takes no parameters, and returns an even numbered list of
+&ldquo;Parameter&rdquo; label + value pairs as set on the command line or in the
+Load Problem dialog box.  If no parameters were specified, then the return
+will be an empty list.
+
+<P>
+</DD>
+<DT><STRONG>GetOptions</STRONG></DT>
+<DD><A ID="PTmif2GetOptions"></A>The <SPAN  CLASS="texttt">GetOptions</SPAN> command takes no parameters.  It returns the
+accumulated contents of all preceding <SPAN  CLASS="texttt">SetOptions</SPAN> blocks, as an even
+numbered list of label + value pairs.
+
+<P>
+</DD>
+<DT><STRONG>SetOptions</STRONG></DT>
+<DD><A ID="PTmif2SetOptions"></A><A ID="24857"></A>
+In MIF&nbsp;2.1 files, the output basename and output file formats are
+specified inside the driver's Specify block.  In MIF&nbsp;2.2 these
+specifications are moved to a separate <SPAN  CLASS="texttt">SetOptions</SPAN> block.  This
+block can be placed anywhere in the MIF file, but is typically placed
+near the start of the file so that it affects all output
+initializations.  The <SPAN  CLASS="texttt">SetOptions</SPAN> command takes a single argument,
+which is a list of label + value pairs.  The supported labels are:
+
+<UL>
+<LI><SPAN  CLASS="texttt">basename</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">scalar_output_format</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">scalar_field_output_format</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">scalar_field_output_meshtype</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">scalar_field_output_filename_script</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">vector_field_output_format</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">vector_field_output_meshtype</SPAN>
+</LI>
+<LI><SPAN  CLASS="texttt">vector_field_output_filename_script</SPAN>
+</LI>
+</UL>
+The <SPAN  CLASS="texttt">basename</SPAN> value is used as a prefix for output filename
+construction by the data output routines.  If <SPAN  CLASS="texttt">basename</SPAN> is not
+specified, then the default value is the filename of the input MIF file
+minus its extension (<SPAN  CLASS="texttt">.mif</SPAN>).  The <SPAN  CLASS="texttt">scalar_output_format</SPAN> value
+is a C-style printf string specifying the output format for DataTable
+output.  The default value is &ldquo;<SPAN  CLASS="texttt">%.17g</SPAN>&rdquo;.  The
+<SPAN  CLASS="texttt">scalar(vector)_field_output_format</SPAN> value
+should be a two element list that specifies the style and precision for
+output sent to <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"
+ ID="24880"><SPAN  CLASS="textbf">mmDisp</SPAN></A> and
+<A HREF="Data_Archive_mmArchive.html#sec:mmarchive"
+ ID="24885"><SPAN  CLASS="textbf">mmArchive</SPAN></A>.  The first
+element in the list should be one of <SPAN  CLASS="texttt">binary</SPAN> or <SPAN  CLASS="texttt">text</SPAN>,
+specifying the output style.  If binary output is selected, then the
+second element specifying precision should be either 4 or 8, denoting
+component binary output length in bytes. For text output, the second
+element should be a C-style printf string like that used by
+<SPAN  CLASS="texttt">scalar_output_format</SPAN>.
+Be forewarned that for large field files text-style output may be many
+times slower that binary; if you require text format for
+post-processing, it may be better to save from
+<SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN> in binary format and convert afterwards to
+text using <A HREF="Vector_Field_File_Format_Co.html#sec:avf2ovf"
+ ID="24895"><SPAN  CLASS="textbf">avf2ovf</SPAN></A>.
+The default value for
+<SPAN  CLASS="texttt">scalar(vector)_field_output_format</SPAN> is &ldquo;<SPAN  CLASS="texttt">binary 8</SPAN>&rdquo;.
+The grid type for the
+<SPAN  CLASS="texttt">scalar(vector)_field_output_meshtype</SPAN> options should be either
+&ldquo;rectangular&rdquo; (default) or &ldquo;irregular&rdquo;. The
+&ldquo;<SPAN  CLASS="texttt">scalar(vector)_field_output_filename_script</SPAN>&rdquo;
+value is a Tcl script used to construct filenames for the respective
+output type.
+
+<P>
+Typically <SPAN  CLASS="texttt">SetOptions</SPAN> is declared near the top of the MIF file,
+before any <SPAN  CLASS="texttt">Specify</SPAN> blocks, so that the options apply to all
+<SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects.  However, multiple <SPAN  CLASS="texttt">SetOptions</SPAN> blocks are
+allowed.  Values specified in one <SPAN  CLASS="texttt">SetOption</SPAN> block will be
+superseded if reset by later <SPAN  CLASS="texttt">SetOption</SPAN> blocks. Values not specified
+in a <SPAN  CLASS="texttt">SetOption</SPAN> block retain the previous setting. Judicious
+placement of <SPAN  CLASS="texttt">SetOptions</SPAN> blocks allows formats and filenames to be
+varied across different outputs in one MIF file.
+
+<P>
+For outputs associated with a
+<A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN></A> tag in the MIF file,
+any options appended onto the <SPAN  CLASS="texttt">Destination</SPAN> command take
+precedence. Otherwise, the options used are those active at the point of
+the <SPAN  CLASS="texttt">Destination</SPAN> command, except for options specified as an empty
+string &mdash; those instead inherit the options active at the point of the
+<SPAN  CLASS="texttt">Specify</SPAN> command for the output owner.
+
+<P>
+Any outputs not associated with a <SPAN  CLASS="texttt">Destination</SPAN> command operate with
+the options active at the bottom of the MIF file.
+
+<P>
+The filename for <SPAN  CLASS="texttt">DataTable</SPAN> output written through <SPAN  CLASS="textbf">mmArchive</SPAN>
+has the form
+<PRE>
+&lt;basename&gt;.odt
+</PRE>
+For the field outputs, the default filename format is
+<PRE>
+&lt;basename&gt;-&lt;outputname&gt;-&lt;stage&gt;-&lt;iteration&gt;.&lt;ext&gt;
+</PRE>
+where the stage and iteration are two and seven digit integers, with
+leading zeros as needed. (If the total number of stages in a simulation
+is larger than 99, then the stage format width is expanded to fit.) The
+extension is determined by the type of output: <SPAN  CLASS="texttt">.omf</SPAN> for
+magnetization, <SPAN  CLASS="texttt">.ohf</SPAN> for H fields, <SPAN  CLASS="texttt">.obf</SPAN> for B fields, <SPAN  CLASS="texttt">.oef</SPAN>
+for energy density fields, and <SPAN  CLASS="texttt">.ovf</SPAN> for everything else. The
+filename format can be altered using a filename script. This script
+should be a Tcl <SPAN  CLASS="texttt">proc</SPAN> that takes one argument and returns the
+desired filename. The import argument is a Tcl <SPAN  CLASS="texttt">dict</SPAN> structure
+that includes the following fields:
+ 
+<DL>
+<DD>
+<DIV class="LEFT">
+</DD>
+<DT><STRONG>basename</STRONG></DT>
+<DD>The active <SPAN  CLASS="texttt">SetOption</SPAN> basename, extended to an
+absolute pathname
+</DD>
+<DT><STRONG>event</STRONG></DT>
+<DD>Generating event: <SPAN  CLASS="texttt">Step</SPAN>, <SPAN  CLASS="texttt">Stage</SPAN>, <SPAN  CLASS="texttt">Done</SPAN>,
+or <SPAN  CLASS="texttt">Interactive</SPAN>
+</DD>
+<DT><STRONG>fullname</STRONG></DT>
+<DD>Output owner:name, as it appears in the
+<SPAN  CLASS="textbf">Oxsii</SPAN>/<SPAN  CLASS="textbf">Boxsi</SPAN> interactive interface; e.g.,
+  <SPAN  CLASS="texttt">Oxs_UZeeman::Field</SPAN>
+</DD>
+<DT><STRONG>iteration</STRONG></DT>
+<DD>Iteration count
+</DD>
+<DT><STRONG>iteration_fmt</STRONG></DT>
+<DD>Suggested iteration format; defaults to &ldquo;%07d&rdquo;
+</DD>
+<DT><STRONG>name</STRONG></DT>
+<DD>The output short name, e.g. <SPAN  CLASS="texttt">&rdquo;Total field&rdquo;</SPAN>
+</DD>
+<DT><STRONG>owner</STRONG></DT>
+<DD>The output owner including optional instance name,
+  e.g. <SPAN  CLASS="texttt">Oxs_UZeeman:</SPAN> or <SPAN  CLASS="texttt">Oxs_RungeKuttaEvolve:evolver</SPAN>
+</DD>
+<DT><STRONG>ptype</STRONG></DT>
+<DD>The protocol type; either <SPAN  CLASS="texttt">scalarField</SPAN> or <SPAN  CLASS="texttt">vectorField</SPAN>
+</DD>
+<DT><STRONG>saniname</STRONG></DT>
+<DD>File-system friendly &ldquo;sanitized&rdquo; version of fullname,
+  e.g., <SPAN  CLASS="texttt">Oxs_RungeKuttaEvolve-evolver-Total_field</SPAN>
+</DD>
+<DT><STRONG>stage</STRONG></DT>
+<DD>Stage number
+</DD>
+<DT><STRONG>stage_fmt</STRONG></DT>
+<DD>Suggested stage format; default to &ldquo;%02d&rdquo;
+</DD>
+<DT><STRONG>state_id</STRONG></DT>
+<DD>Internal state number
+</DD>
+<DT><STRONG>units</STRONG></DT>
+<DD>Output units, e.g., &ldquo;A/m&rdquo;; this will be an empty string
+if the output is unitless
+</DD>
+</DL></DIV>
+
+<P>
+Inside the filename proc use the Tcl <SPAN  CLASS="texttt">dict get</SPAN> command to retrieve
+items from the params dict as needed. You can also call
+<PRE>
+DefaultFieldFilename $params
+</PRE>
+to get the default scalar or vector field filename as described above.
+
+<P>
+The following MIF fragment illustrates <SPAN  CLASS="texttt">SetOptions</SPAN> usage including
+a vector field filename script that truncates the iteration count on
+stage events:
+
+<BLOCKQUOTE>
+<PRE>
+proc ShortStageVF { params } {
+   set filename [DefaultFieldFilename $params]
+   set event [dict get $params event]
+   if {[string compare Stage $event] == 0} {
+      # Strip trailing iteration count (but retaining extension)
+      regsub -- {-[0-9]+(\.[a-zA-Z]+)$} $filename {\1} filename
+   }
+   return $filename
+}
+
+SetOptions {
+ basename fubar
+ scalar_output_format %.12g
+ scalar_field_output_format {text %.4g}
+ scalar_field_output_meshtype irregular
+ vector_field_output_format {binary 4}
+ vector_field_output_filename_script ShortStageVF
+}
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+</DD>
+<DT><STRONG>DefaultFieldFilename</STRONG></DT>
+<DD><A ID="PTmif2DefaultFieldFilename"></A><A ID="24953"></A>
+Can be called from inside an output filename script with
+the <SPAN  CLASS="texttt">$params</SPAN> import to retrieve the MIF default filename. See the
+<A HREF="#PTmif2SetOptions"><SPAN  CLASS="texttt">SetOptions</SPAN></A> section for details and an
+example.
+
+<P>
+</DD>
+<DT><STRONG>EvalScalarField</STRONG></DT>
+<DD><A ID="PTmif2EvalScalarField"></A><A ID="24958"></A>
+This command allows access in a MIF file to values from a scalar field
+defined in a preceding <SPAN  CLASS="texttt">Specify</SPAN> block.  For example,
+
+<BLOCKQUOTE>
+<PRE>
+Oxs_AtlasScalarField:Ms {
+   atlas :atlas
+   default_value 0
+   values {
+      Adisks 520e3
+      Bdisks 520e3
+   }
+}}
+
+set Ms_a [EvalScalarField :Ms 50e-9 20e-9 2e-9]
+</PRE>
+
+</BLOCKQUOTE>
+The four arguments to <SPAN  CLASS="texttt">EvalScalarField</SPAN> are a reference to the scalar
+field (here <SPAN  CLASS="texttt">:Ms</SPAN>), and the three coordinates of the point where you
+want the field evaluated.  The coordinates are in the problem coordinate
+space, i.e., in meters.
+
+<P>
+</DD>
+<DT><STRONG>EvalVectorField</STRONG></DT>
+<DD><A ID="PTmif2EvalVectorField"></A><A ID="24965"></A>
+This command is the same as the <SPAN  CLASS="texttt">EvalScalarField</SPAN> command, except
+that the field reference is to a vector field, and the return value is a
+three item list representing the three components of the vector field at
+the specified point.
+
+<P>
+</DD>
+<DT><STRONG>GetAtlasExtent</STRONG></DT>
+<DD><A ID="PTmif2GetAtlasExtent"></A>This command takes one or two arguments. The first a reference to an
+atlas, and the optional second argument is the name of a region inside
+that atlas. The return is a 6-tuple, <SPAN  CLASS="texttt">xmin ymin zmin xmax ymax
+  zmax</SPAN>, defining the corner points of the axes-parallel bounding box
+for either the atlas as a whole (one argument) or the specified region
+(two arguments).  Sample usage:
+
+<BLOCKQUOTE>
+<PRE>
+lassign [GetAtlasExtent :atlas] xmin ymin zmin xmax ymax zmax
+Report "Region oct000 extents: [GetAtlasExtent :atlas oct000]"
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+</DD>
+<DT><STRONG>GetAtlasRegions</STRONG></DT>
+<DD><A ID="PTmif2GetAtlasRegions"></A>This command takes one argument, which is a reference to an atlas, and
+returns an ordered list of all the regions in that atlas.  The first
+item on the returned list will always be &ldquo;universe&rdquo;, which includes
+all points not in any of the other regions, including in particular any
+points outside the nominal bounds of the atlas.  Sample usage:
+
+<BLOCKQUOTE>
+<PRE>
+set regions_list [GetAtlasRegions :atlas]
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+</DD>
+<DT><STRONG>GetAtlasRegionByPosition</STRONG></DT>
+<DD><A ID="PTmif2GetAtlasRegionByPosition"></A>This command takes four arguments: a reference to atlas, followed by the
+x, y, and z coordinates of a point using problem coordinates (i.e.,
+meters).  The return value is the name of the region containing the
+specified point.  This name will match exactly one of the names on the
+list returned by the <SPAN  CLASS="texttt">GetAtlasRegions</SPAN> command for the given atlas.
+Note that the return value might be the &ldquo;universe&rdquo; region.  Sample
+usage:
+
+<BLOCKQUOTE>
+<PRE>
+set rogue [GetAtlasRegionByPosition :atlas 350e-9 57e-9 8e-9]
+</PRE>
+
+</BLOCKQUOTE>
+
+<P>
+</DD>
+</DL>
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_MIF_2_2_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Differences_between_MIF_2_2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html489"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

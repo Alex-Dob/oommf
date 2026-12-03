@@ -31,6 +31,8 @@
 #include "key.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
+using String = std::string;
+
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(UHH_ThetaEvolve);
 
@@ -187,17 +189,17 @@ UHH_ThetaEvolve::UHH_ThetaEvolve(
 	gaus2_isset = 0;    //no gaussian random numbers calculated yet
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
-  temperature_output.Setup(this,InstanceName(),"Temperature","K",0,
+  temperature_output.Setup(this,InstanceName(),"Temperature","K",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &UHH_ThetaEvolve::UpdateDerivedOutputs);
 
   VerifyAllInitArgsUsed();
@@ -794,7 +796,7 @@ OC_REAL8m UHH_ThetaEvolve::Gaussian_Random(const OC_REAL8m muGaus, const OC_REAL
 
 // Box-Muller algorithm, see W.H. Press' "Numerical recipes" chapter7.2 for details
 // the above generator is found there also
-OC_REAL8m R, gaus1, FAC;
+OC_REAL8m R, gaus1=0.0, FAC;
 
 	if (!gaus2_isset) {
 		R = 1.;

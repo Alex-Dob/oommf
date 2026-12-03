@@ -68,7 +68,7 @@ if {[llength [info commands bind]] && [llength [info commands wm]] \
 
     # Redefine 'toplevel' so all toplevel windows automatically use the
     # AutoSize binding, and get assigned to the "."  group.
-    rename toplevel Tcl_toplevel
+    catch {rename toplevel Tcl_toplevel}
     proc toplevel { pathName args } {
        set win [eval Tcl_toplevel $pathName $args]
        bindtags $win [concat AutoSize [bindtags $win]]
@@ -186,7 +186,7 @@ unset _shift_tab_script
 if {[llength [info commands interp]]} {
     # Make loaded packages available via [package require]
     # in slave interpreters.
-    rename interp Tcl_interp
+    catch {rename interp Tcl_interp}
     proc interp {args} {
 	set code [catch {uplevel 1 [linsert $args 0 Tcl_interp]} result]
 	if {!$code && [string match c* [lindex $args 0]]} {

@@ -12,7 +12,7 @@ if {[Oc_Main HasTk]} {
 }
 
 Oc_Main SetAppName mmArchive
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/11/24 21:17:20 $} _ date
 Oc_Main SetDate [string trim $date]
 Oc_Main SetAuthor [Oc_Person Lookup dgp]
@@ -21,7 +21,27 @@ Oc_Main SetDataRole consumer
 Oc_Main Preload Oc_TempName Oc_TempFile
 
 Oc_CommandLine ActivateOptionSet Net
+
+# Disable termination on some signals. Other apps rely on
+# mmArchive to save data to disk, so we don't want it to
+# exit before its time.
+Oc_IgnoreTermLoss
+catch {Oc_IgnoreSignal SIGUSR1}
+catch {Oc_IgnoreSignal SIGUSR2}
+
+set detach 0
+Oc_CommandLine Option detach {} {global detach; set detach 1} \
+   "Detach app from parent"
+
 Oc_CommandLine Parse $argv
+
+# If detach is requested, close all stdio channels. This may allow
+# the parent to exit without waiting on mmArchive to close.
+if {$detach} {
+   catch {close stdin}
+   catch {close stdout}
+   catch {close stderr}
+}
 
 Oc_EventHandler Bindtags all all
 
@@ -145,8 +165,10 @@ append gui {
 proc CheckFileMove { f1 f2 errmsg_var } {
    upvar $errmsg_var errmsg
    # Returns 1 if it looks okay to move file f1 to f2
-   if {[string compare [file extension $f1] [file extension $f2]]!=0} {
-      set errmsg "File extensions don't match"
+   set f1ext [file extension $f1]
+   set f2ext [file extension $f2]
+   if {[string length $f2ext]>0 && ![string equal $f1ext $f2ext]} {
+      set errmsg "Temp file move disallowed: file extensions don't match"
       return 0  ;# Don't allow extension change
    }
    if {![file isfile $f1]} {
@@ -280,7 +302,8 @@ proc WriteTriples {conn triples} {
    global conn_data_fmt    ;# Format list for data
 
    set basewidth 20        ;# Default column width
-   set basefmt "%- 20.17g"  ;# Base format for table body
+   # set basefmt "%- 20.17g"  ;# Base format for table body
+   set basefmt "%-20s"     ;# Preserve import format
 
    # Create "tripdata" array that maps labels to values
    foreach trip $triples {

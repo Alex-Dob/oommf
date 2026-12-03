@@ -15,8 +15,6 @@
 #include "randomvectorfield.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_RandomVectorField);
 
@@ -115,12 +113,12 @@ Oxs_RandomVectorField::Value
   if(use_cache) {
     OC_INDEX index = cache_mesh->FindNearestIndex(pt);
     if(index>results_cache.Size()) {
-      String msg = String("Import pt not mapped, indicating that mesh \"");
-      msg += String(cache_mesh->InstanceName());
-      msg += String("\" has changed since initialization of"
+      std::string msg = std::string("Import pt not mapped, indicating that mesh \"");
+      msg += std::string(cache_mesh->InstanceName());
+      msg += std::string("\" has changed since initialization of"
                     " Oxs_RandomVectorField \"");
-      msg += String(InstanceName());
-      msg += String("\"");
+      msg += std::string(InstanceName());
+      msg += std::string("\"");
       throw Oxs_ExtError(this,msg);
     }
     value = results_cache[index];
@@ -166,13 +164,13 @@ Oxs_RandomVectorField::FillMeshValue
     // common, so the optimization may be worthwhile. (Note: there is
     // similar code in planerandomvectorfield.cc.)
     if(mesh->Size() != results_cache.Size()) {
-      String msg = String("Cache and mesh sizes differ,"
+      std::string msg = std::string("Cache and mesh sizes differ,"
                           " indicating that mesh \"");
-      msg += String(cache_mesh->InstanceName());
-      msg += String("\" has changed since initialization of"
+      msg += std::string(cache_mesh->InstanceName());
+      msg += std::string("\" has changed since initialization of"
                     " Oxs_RandomVectorField \"");
-      msg += String(InstanceName());
-      msg += String("\"");
+      msg += std::string(InstanceName());
+      msg += std::string("\"");
       throw Oxs_ExtError(this,msg);
     }
     array = results_cache;

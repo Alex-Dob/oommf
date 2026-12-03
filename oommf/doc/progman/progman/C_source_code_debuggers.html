@@ -1,0 +1,126 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>C++ source code debuggers</TITLE>
+<META NAME="description" CONTENT="C++ source code debuggers">
+<META NAME="keywords" CONTENT="progman">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="progman.css">
+
+<LINK REL="previous" HREF="Out_bounds_memory_access.html">
+<LINK REL="next" HREF="Introduction_to_GNU_gdb_deb.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Introduction_to_GNU_gdb_deb.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Out_bounds_memory_access.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html102"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU</A>
+<B> Up:</B> <A
+ HREF="Debugging_OOMMF.html">Debugging OOMMF</A>
+<B> Previous:</B> <A
+ HREF="Out_bounds_memory_access.html">Out-of-bounds memory access</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION10770000000000000000"></A><A ID="sec:debug:debuggers"></A>
+<BR>
+C++ source code debuggers
+</H1>
+If you know roughly where a bug is occurring in the code, you can often
+debug it by temporarily inserting <SPAN  CLASS="texttt">printf</SPAN> or <SPAN  CLASS="texttt">std::cout &lt;&lt;</SPAN>
+statements in the code. But for more complex problems it can be more
+informative and quicker in the long run to create a debugging build (i.e.,
+one with debugging symbols and perhaps with compiler optimizations
+disabled) and run the program in a debugger. This section provides
+general information on running OOMMF in a debugger, including short
+examples in three common debuggers: <SPAN  CLASS="textbf">gdb</SPAN>, <SPAN  CLASS="textbf">lldb</SPAN>, and <SPAN  CLASS="textbf">Visual
+  Studio Debugger</SPAN>.
+
+<P>
+First edit the configuration files for debugging, as explained in
+<A HREF="Configuration_Files.html#sec:debug:configfiles">the <SPAN  CLASS="textbf">Configuration files</SPAN>
+  section.</A>
+Then run
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ $ <SPAN ID="hue3662">tclsh oommf.tcl pimake distclean</SPAN>
+<BR>$ <SPAN ID="hue3664">tclsh oommf.tcl pimake</SPAN>
+<BR></SPAN>
+</DIV>
+<BR>
+to create a build of OOMMF with debugging symbols. After this you can
+load an OOMMF executable into a debugger, run the
+program, and examine its execution.  (Remember to <A HREF="Bypassing_oommf_tcl_bootstr.html#sec:debug:bootstrap">bypass
+the <SPAN  CLASS="texttt">oommf.tcl</SPAN> bootstrap</A>.)  There are many debuggers
+available, some with multiple front-ends. But one overriding criterion
+in selecting a debugger is to choose one that supports the debugging
+symbol format output by your C++ compiler. To provide a brief
+taste of this subject, we will look at three debuggers: GNU's venerable
+<SPAN  CLASS="textbf">gdb</SPAN> for use with <SPAN  CLASS="texttt">g++</SPAN>, the <SPAN  CLASS="textbf">lldb</SPAN> debugger packaged with
+Xcode/<SPAN  CLASS="textbf">clang++</SPAN> on macOS, and the debugger built into Microsoft's
+<SPAN  CLASS="textbf">Visual Studio</SPAN> for use with Visual C++ <SPAN  CLASS="texttt">cl</SPAN> binaries.
+
+<P>
+<BR><HR>
+<!--Table of Child-Links-->
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html104"
+  HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU <SPAN  CLASS="textbf">gdb</SPAN> debugger</A>
+<LI><A ID="tex2html105"
+  HREF="Introduction_to_LLVM_lldb.html">Introduction to the LLVM <SPAN  CLASS="textbf">lldb</SPAN></A>
+<LI><A ID="tex2html106"
+  HREF="Debugging_OOMMF_in_Visual_S.html">Debugging OOMMF in Visual Studio</A>
+</UL>
+<!--End of Table of Child-Links-->
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Introduction_to_GNU_gdb_deb.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Out_bounds_memory_access.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html102"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

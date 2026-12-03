@@ -19,7 +19,7 @@ wm withdraw .
 set mmpe_directory [file dirname [Oc_DirectPathname [info script]]]
 
 Oc_Main SetAppName mmProbEd
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/10/09 05:50:34 $} _ date
 Oc_Main SetDate [string trim $date]
 # regexp \\\044Author:(.*)\\\044 {$Author: donahue $} _ author
@@ -493,6 +493,8 @@ proc ScaleButton {name btext ButtonNow width1 width2 command args} {
 	    -command  "NewField $name $ButtonNow $width1 $width2 \
 	    $args"
     pack $b2 -fill x -expand 1
+    # Display child fields
+    NewField $name $ButtonNow $width1 $width2 {*}$args [$b2 get]
 }
 #*************************************************************************#
 proc NewField {name ButtonNow width1 width2 args}  {

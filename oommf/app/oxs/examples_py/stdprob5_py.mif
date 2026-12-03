@@ -1,0 +1,99 @@
+# MIF/Python 1.0
+# MIF Example File: stdprob5.mif
+# Description:
+#	Example MIF specification for muMAG standard problem number 5 on
+#	spin momentum transfer.
+
+from math import pi
+mu0 = 4*pi*1e-7
+
+# Geometry
+Parameter('length', 100e-9)   # m
+Parameter('width', 100e-9)    # m
+Parameter('thickness', 10e-9) # m
+Parameter('R', 10e-9)         # m
+
+Specify({'class'  : 'Oxs_BoxAtlas', 'instance' : 'atlas',
+         'xrange' : [   -length/2,    length/2],
+         'yrange' : [    -width/2,     width/2],
+         'zrange' : [-thickness/2, thickness/2]})
+
+# Simulation parameters
+Parameter('initproblem', 0)   # 1 = initialization pass; 0 = normal run
+Parameter('cellsize', 2e-9)   # m
+Parameter('stop', 0.01)       # rad/ns
+#Parameter('stop', 20)	      # rad/ns
+
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+
+# Material parameters
+Parameter('Ms', 8.0e5)       # A/m
+Parameter('A', 1.3e-11)      # J/m
+#Parameter K	 0           # J/m^3
+Parameter('alpha', 0.1)      # Gilbert damping
+Parameter('gamma', 2.211e5)  # m/C = (rad/s)/(A/m)
+
+# Spin torque parameters
+Parameter('P', 1)
+Parameter('J', 1e12)         # A/m^2
+Parameter('xi', 0.05)        # degree of non-adiabaticity
+
+basename = 'stdprob5'
+if initproblem:
+    basename += '-{:0.3f}'.format(xi)
+
+SetOptions({ 'basename' : basename })
+
+Specify({'class' : 'Oxs_Demag'})
+
+Specify({'class' : 'Oxs_UniformExchange', 'instance' : 'NiFe',
+   'A' : A
+})
+
+Destination('archive', 'mmArchive')
+
+if initproblem:
+    # Compute the initial magnetization state
+    Specify({'class' : 'Oxs_RungeKuttaEvolve', 'instance' : 'evolver',
+             'gamma_G' : gamma,
+             'alpha'   : 1,
+             'method'  : 'rkf54'})
+    TclCode('''
+    proc Vortex { R x y z } {
+       return "[expr {-($y-0e-9)}] [expr {$x-0e-9}] $R"
+     }''')
+    Specify({'class' : 'Oxs_ScriptVectorField', 'instance' : 'm0',
+             'atlas'       : ':atlas',
+             'script'      : ['Vortex', R],
+             'script_args' : 'rawpt',
+             'norm'        : 1})
+    Schedule('DataTable', 'archive',  'Step', 1)
+    Schedule('DataTable', 'archive', 'Stage', 1)
+else:
+    Specify({'class' : 'Oxs_SpinXferEvolve', 'instance' : 'evolver',
+             'alpha'        : alpha,
+             'P'            : P,
+             'J'            : J,
+             'eps_prime'    : xi/2,
+             'propagate_mp' : 1,
+             'J_direction'  : '+x'})
+    Specify({'class' : 'Oxs_FileVectorField', 'instance' : 'm0',
+             'file'  : 'stdprob5.omf',
+             'atlas' : ':atlas'})
+    Schedule('DataTable', 'archive',  'Step', 1)
+    Schedule('DataTable', 'archive', 'Stage', 1)
+
+
+stopping_dm_dt = 180*stop/pi # Convert radians to degrees
+Specify({  'class' : 'Oxs_TimeDriver',
+         'evolver' : ':evolver',
+         'mesh'    : ':mesh',
+         'Ms'      : Ms,
+         'm0'      : ':m0',
+         'stopping_dm_dt' : stopping_dm_dt})
+
+Schedule('Oxs_TimeDriver::Magnetization', 'archive', 'Stage', 1)
+

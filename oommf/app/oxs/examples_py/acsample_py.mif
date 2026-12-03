@@ -1,0 +1,88 @@
+# MIF/Python 1.0
+# MIF Example File: acsample.mif
+# Description: Example with an ac applied field, in the (1,0,0) direction
+
+import math
+mu0 = 4*math.pi*1e-7
+
+RandomSeed(1)
+
+Parameter('cellsize',3e-9)
+
+Parameter('amp',100)   # Amplitude of the applied field, in mT
+Parameter('freq',0.8)  # Frequency of applied field, in GHz
+
+# Convert field amplitude from mT to A/m
+amp = amp*0.001/mu0
+
+# Convert freq from GHz to natural frequency in rad/sec
+freq = freq*1e9*2*math.pi
+
+Specify({'class' : 'Oxs_BoxAtlas',
+      'instance' : 'atlas',
+        'xrange' : [0, 150e-9],
+        'yrange' : [0,  75e-9],
+        'zrange' : [0,   6e-9]})
+
+Specify({'class' : 'Oxs_RectangularMesh',
+      'instance' : 'mesh',
+      'cellsize' : [cellsize, cellsize ,cellsize],
+         'atlas' : 'atlas'})
+
+Specify({'class' : 'Oxs_CubicAnisotropy',
+           'K1'  : -4.5e3,
+         'axis1' : [1, 0, 0],
+         'axis2' : [0, 1, 0]})
+
+Specify({'class' : 'Oxs_UniformExchange',
+             'A' : 9e-12})
+
+# Substituting Python variable values into TclCode strings is
+# complicated (fiddly?) in that Tcl makes extensive use of curly braces
+# for list structure, while the Python format and f-string entities use
+# curly braces for identifying replacement fields. One workaround is to
+# escape curly braces intended for Tcl parsing by replacing '{' with
+# '{{' and '}' with '}}'. An alternative to Python format and f-strings
+# is Template from the string module, which uses '$' as a replacement
+# marker character. Tcl uses '$' for variable substitution, but this can
+# be coped with by using the '.safe_substitute' method (instead of
+# '.substitute') from Template and giving each Template substituted
+# reference a unique name. (The standard '.substitute' method throws an
+# error if it encounters any '$' characters not tied to a substituted
+# reference.)
+
+from string import Template
+t=Template('''
+proc SineField { total_time } {
+   set amp $pyamp
+   set freq $pyfreq
+   set Hx [expr {$amp*sin($freq*$total_time)}]
+   set dHx [expr {$amp*$freq*cos($freq*$total_time)}]
+   return [list $Hx 0 0 $dHx 0 0]
+}
+''')
+TclCode(t.safe_substitute({'pyamp' : amp, 'pyfreq' : freq}))
+
+
+Specify({'class' : 'Oxs_ScriptUZeeman',
+         'script_args' : 'total_time',
+         'script' : 'SineField'})
+
+Specify({'class' : 'Oxs_Demag'})
+
+Specify({'class' : 'Oxs_RungeKuttaEvolve',
+      'instance' : 'evolve',
+         'alpha' : 0.05,
+        'method' : 'rkf54s'})
+
+SetOptions({'basename' : 'acsample'})
+
+Specify({'class' : 'Oxs_TimeDriver',
+       'evolver' : 'evolve',
+       'comment' : 'run for 20 ns total, with a stage event triggered every 1 ns.',
+ 'stopping_time' : 1e-9,
+   'stage_count' : 20,
+          'mesh' : 'mesh',  # My mesh
+            'Ms' : 800e3,
+      'comment2' : 'A/m',
+            'm0' : [1, 0.02, 0.01,]})

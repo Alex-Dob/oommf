@@ -1,13 +1,58 @@
-#LaTeX2HTML Version 96.1 : dot.latex2html-init
+# LaTeX2HTML init file; cf. dot.latex2html-init
 #
+# If this file needs tweaking depending on LaTeX2HTML
+# version, then check the variable $TEX2HTMLVERSION
+# and related values set in /usr/bin/latex2html.
 
-$HTML_VERSION = "3.2,math";
-$NO_SIMPLE_MATH = 1;
+# The default setting for HTML_VERSION varies by version:
+#
+#  +--------------------+----------------------+
+#  | LaTeX2HTML version | default HTML_VERSION |
+#  +--------------------+----------------------+
+#  |     2018.2         |        4.0           |
+#  |     2018.3         |        5.0           |
+#  |     2021.2         |        5.0           |
+#  +--------------------+----------------------+
+#
+#$HTML_VERSION = "3.2,math";
+
 
 $LOCAL_ICONS = 1;     # Makes a copy of the icon directory under
                       # the directory containing the final html docs.
 
 $CUSTOM_TITLES = 1;   # Use custom_title_hook to generate filenames
+
+$BODYTEXT = 'BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;"';
+# Note 1: LaTeXHTML version 2021.2 (1-July-2021) writes the following
+# into the document .css file:
+#
+#    BODY { width:95%; max-width:50em; margin:auto; }
+#
+# The max-width setting limits the text width to 50em. From the
+# records in the LaTeX2HTML github repo is looks like this came in
+# with the commit
+#
+#    SHA1 ID 1556639188a2cf9da602e77e499c9852424bd3b5
+#    Author: Dan Gildea <dgildea>  2018-06-24 08:11:24
+#    Commit message: pdflatex by default, html 5
+#
+# The 2018.2 release of LaTeX2HTML (16-May-2018) doesn't include this
+# so in that release and earlier max-width gets the default value of
+# "none". With the values above LaTeX2HTML 2021.2 matches pretty
+# closely the output from 2018.2. Adjust as desired.
+#
+# Note 2: Earlier versions of OOMMF set the background and link colors
+# using a "\bodytext" command in oommfhead.tex. I tried appending that
+# with the above STYLE attribute, but I wasn't able to the the percent
+# sign to pass properly through to the .html output. But it works OK
+# here. CAUTION: The \bodytext command overwrites the $BODYTEXT
+# setting, so you can't use them in tandem. A related command in the
+# html package is \htmlbody, which sets or replaces individual
+# attributes, so use that if changes need to be made from the TeX
+# source.
+
 
 ### Command Line Argument Defaults #######################################
 
@@ -19,17 +64,6 @@ $MAX_SPLIT_DEPTH = 5;	# Stop making separate files at this depth
 
 $MAX_LINK_DEPTH = 2;    # Stop showing child nodes at this depth   
 
-$NOLATEX = 0;           # 1 = do not pass unknown environments to Latex
-
-$EXTERNAL_IMAGES = 0;   # 1 = leave the images outside the document 
-
-$ASCII_MODE = 0;        # 1 = do not use any icons or internal images
-
-# 1 =  use links to external postscript images rather than inlined bitmap
-# images.
-$PS_IMAGES = 0;
-
-# $TITLE = $default_title;      # The default is "No Title" 
 $TITLE = "OOMMF Documentation";      # The default is "No Title" 
 
 $DESTDIR = '';         # Put the result in this directory 
@@ -81,11 +115,7 @@ $SHOW_SECTION_NUMBERS = 0;
 $NO_FOOTNODE = 1;
 
 ### Other global variables ###############################################
-$CHILDLINE = "<BR> <HR>\n";
-
-# This is the line width measured in pixels and it is used to right justify
-# equations and equation arrays; 
-$LINE_WIDTH = 500;		
+#$CHILDLINE = "<BR> <HR>\n";
 
 # Used in conjunction with AUTO_NAVIGATION
 $WORDS_IN_PAGE = 300;	
@@ -104,14 +134,14 @@ $WORDS_IN_NAVIGATION_PANEL_TITLES = 4;
 # or "minipage".
 # Effective values are those greater than 0.
 # Sensible values are between 0.1 - 4.
-$MATH_SCALE_FACTOR = 1.4;
-$DISP_SCALE_FACTOR = 1.2;
+#$MATH_SCALE_FACTOR = 1.4;
+#$DISP_SCALE_FACTOR = 1.2;
 
 # This number will determine the size of 
 # image generating environments such as "figure", "table" or "minipage".
 # Effective values are those greater than 0.
 # Sensible values are between 0.1 - 4.
-$FIGURE_SCALE_FACTOR = 1.6;
+#$FIGURE_SCALE_FACTOR = 1.6;
 
 # Use scalable font in LaTeX image generation.
 $SCALABLE_FONTS = 1;
@@ -120,7 +150,7 @@ $SCALABLE_FONTS = 1;
 #  This includes $$_images.tex and $$_images.log created during image
 #  conversion.
 #  Caution: Intermediate files can be *enormous*.
-$DEBUG = 0;
+#$DEBUG = 0;
 
 #  If both of the following two variables are set then the "Up" button
 #  of the navigation panel in the first node/page of a converted document
@@ -129,13 +159,9 @@ $DEBUG = 0;
 $EXTERNAL_UP_LINK = "";
 $EXTERNAL_UP_TITLE = "";
 
-# If this is set then the resulting HTML will look marginally better if viewed 
-# with Netscape.
-$NETSCAPE_HTML = 0;
-
 # Valid paper sizes are "letter", "legal", "a4","a3","a2" and "a0"
 # Paper sizes has no effect other than in the time it takes to create inlined
-# images and in whether large images can be created at all ie
+# images and in whether large images can be created at all i.e.
 #  - larger paper sizes *MAY* help with large image problems 
 #  - smaller paper sizes are quicker to handle
 $PAPERSIZE = "letter";
@@ -228,7 +254,7 @@ $WHITE_BACKGROUND = 1; # Not actually needed if $TRANSPARENT_FIGURES==0,
 # set in this file...which it then promptly ignores and sets the
 # background to white regardless of the setting of LATEX_COLOR.
 # Anyway, this seems to work. (mjd, 15-Jan-2003)
-$LATEX_COLOR = "\\pagecolor[gray]{1}";
+#$LATEX_COLOR = "\\pagecolor[gray]{1}";
 
 # LaTeX2HTML 99.2 allows image types selection at
 # runtime. Unfortunately, the icon files are defined in the system
@@ -236,17 +262,17 @@ $LATEX_COLOR = "\\pagecolor[gray]{1}";
 # that case the following affects LaTeX generated images, but not the
 # icon files.  This discrepancy appears to be fixed in later versions of
 # LaTeX2HTML, e.g., 2002-2-1 (1.71).
-$IMAGE_TYPE = "gif";
-
-# Interlaced GIF's are generated incorrectly with LaTeX2HTML
-# 2002-2-1 (1.71) on Fedora Core 6.  We don't really need them,
-# so just disable this.
-$INTERLACE = 0;
+#
+# NB: Leave IMAGE_TYPE unset to allow LaTeX2HTML versions >2018
+#  to create equations in svg format (w/ pdflatex processing).
+#
+#$IMAGE_TYPE = "gif";
+#$IMAGE_TYPE = "png";
 
 # On Fedora Core 6 systems (others?), giving dvips the -Ppdf
 # option results in bad figure cropping when generating inline
 # images.  This hack overrides the settings in prefs.pm.
-$DVIPSOPT = ' -Pcmz -Pamz';
+#$DVIPSOPT = ' -Pcmz -Pamz';
 
 # Set contents of INFO for abbreviated \htmlinfo command
 $INFO = "This document was generated using the <A HREF=\"$TEX2HTMLADDRESS\"><STRONG>LaTeX</STRONG>2<tt>HTML</tt></A> translator Version $TEX2HTMLVERSION.";
@@ -254,5 +280,11 @@ $INFO = "This document was generated using the <A HREF=\"$TEX2HTMLADDRESS\"><STR
 # Use abbreviated index entries
 $SHORT_INDEX = 1;
 
+# LaTeX2HTML 2026-1-1 doesn't recognize \year command.
+use Time::Piece;
+sub do_cmd_myCurrentYear {
+    local($_) = @_;
+    return localtime->year . $_;
+}
 
 1;	# This must be the last line

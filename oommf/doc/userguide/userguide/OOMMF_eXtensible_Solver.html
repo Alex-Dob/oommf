@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>OOMMF eXtensible Solver</TITLE>
 <META NAME="description" CONTENT="OOMMF eXtensible Solver">
@@ -9,48 +9,50 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Micromagnetic_Problem_Edito.html">
 <LINK REL="previous" HREF="OOMMF_Launcher_Control_Inte.html">
-<LINK REL="up" HREF="userguide.html">
 <LINK REL="next" HREF="OOMMF_eXtensible_Solver_Int.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html492"
-  HREF="OOMMF_eXtensible_Solver_Int.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html488"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html482"
-  HREF="OOMMF_Launcher_Control_Inte.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html490"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Int.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Launcher_Control_Inte.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html258"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html493"
-  HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive</A>
-<B> Up:</B> <A NAME="tex2html489"
-  HREF="userguide.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html483"
-  HREF="OOMMF_Launcher_Control_Inte.html">OOMMF Launcher/Control Interface: mmLaunch</A>
+<B> Next:</B> <A
+ HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="OOMMF_Launcher_Control_Inte.html">OOMMF Launcher/Control Interface: mmLaunch</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00800000000000000000"></A><A NAME="sec:oxs"></A>
+<H1><A ID="SECTION10800000000000000000"></A><A ID="sec:oxs"></A>
 <BR>
 OOMMF eXtensible Solver
-</H1><A NAME="4072"></A><A NAME="4073"></A>The Oxs (OOMMF eXtensible Solver) is an extensible micromagnetic
+</H1><A ID="4203"></A><A ID="4204"></A>The Oxs (OOMMF eXtensible Solver) is an extensible micromagnetic
 computation engine capable of solving problems defined on
 three-dimensional grids of rectangular cells holding three-dimensional
 spins.  There are two interfaces provided to Oxs: the interactive
@@ -63,80 +65,81 @@ command line controls making it suitable for use in shell scripts.
 
 <P>
 Problem definition for Oxs is accomplished using input files in the
-<A HREF="MIF_2.1.html#sec:mif2format">MIF&nbsp;2 format</A>.
+<A HREF="MIF_2_1.html#sec:mif2format">MIF&nbsp;2 format</A>.
 This is an extensible format; the standard OOMMF modules are
 <A HREF="Standard_Oxs_Ext_Child_Clas.html#sec:oxsext">documented below</A>.
-Files in the <A HREF="MIF_1.1.html#sec:mif1format">MIF 1.1</A> and
-<A HREF="MIF_1.2.html#sec:mif12format">MIF&nbsp;1.2</A>
+Files in the <A HREF="MIF_1_1.html#sec:mif1format">MIF 1.1</A> and
+<A HREF="MIF_1_2.html#sec:mif12format">MIF&nbsp;1.2</A>
 formats are also accepted.  They are
-passed to <A HREF="mifconvert.html#sec:mifconvert"><B>mifconvert</B></A> for conversion to MIF&nbsp;2 format
-``on-the-fly.''
+passed to <A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A> for conversion to MIF&nbsp;2 format
+&ldquo;on-the-fly.&rdquo;
 
 <P>
 Note on Tk dependence: Some MIF&nbsp;2 problem descriptions rely on
-external image files<A NAME="4098"></A><A NAME="4099"></A>; examples
+external image files<A ID="4229"></A><A ID="4230"></A>; examples
 include those using the
-<A HREF="Atlases.html#HTMLoxsImageAtlas"><TT>Oxs_ImageAtlas</TT> class</A>, or those using the MIF&nbsp;2
-<A HREF="MIF_2.1_Extension_Commands.html#PTReadFile"><TT>ReadFile</TT></A> command with the <TT>image</TT>
+<A HREF="Atlases.html#HTMLoxsImageAtlas"><SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN> class</A>, or those using the MIF&nbsp;2
+<A HREF="MIF_2_1_Extension_Commands.html#PTReadFile"><SPAN  CLASS="texttt">ReadFile</SPAN></A> command with the <SPAN  CLASS="texttt">image</SPAN>
 translation specification.
 If the image file is not in the PPM P3 (text) format, then the
-<B>any2ppm</B><A NAME="4108"></A> application may be
-launched to read and convert the file.  Since <B>any2ppm</B>
-requires<A NAME="4110"></A><A NAME="4111"></A> Tk, at the
+<SPAN  CLASS="textbf">any2ppm</SPAN><A ID="4239"></A> application may be
+launched to read and convert the file.  Since <SPAN  CLASS="textbf">any2ppm</SPAN>
+requires<A ID="4241"></A><A ID="4242"></A> Tk, at the
 time the image file is read a valid display must be available.  See the
-<A HREF="Bitmap_File_Format_Conversi.html#sec:any2ppm"><B>any2ppm</B> documentation</A> for details.
+<A HREF="Bitmap_File_Format_Conversi.html#sec:any2ppm"><SPAN  CLASS="textbf">any2ppm</SPAN> documentation</A> for details.
 
 <P>
-<BR> <HR>
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html494"
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html260"
   HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive Interface:
 Oxsii</A>
-<LI><A NAME="tex2html495"
-  HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch Interface: boxsi</A>
-<LI><A NAME="tex2html496"
+<LI><A ID="tex2html261"
+  HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch Interface: Boxsi</A>
+<LI><A ID="tex2html262"
   HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
 <UL>
-<LI><A NAME="tex2html497"
+<LI><A ID="tex2html263"
   HREF="Atlases.html">Atlases</A>
-<LI><A NAME="tex2html498"
+<LI><A ID="tex2html264"
   HREF="Meshes.html">Meshes</A>
-<LI><A NAME="tex2html499"
+<LI><A ID="tex2html265"
   HREF="Energies.html">Energies</A>
-<LI><A NAME="tex2html500"
+<LI><A ID="tex2html266"
   HREF="Evolvers.html">Evolvers</A>
-<LI><A NAME="tex2html501"
+<LI><A ID="tex2html267"
   HREF="Drivers.html">Drivers</A>
-<LI><A NAME="tex2html502"
+<LI><A ID="tex2html268"
   HREF="Field_Objects.html">Field Objects</A>
-<LI><A NAME="tex2html503"
+<LI><A ID="tex2html269"
   HREF="MIF_Support_Classes.html">MIF Support Classes</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html504"
+<LI><A ID="tex2html270"
   HREF="Contributed_Oxs_Ext_Child_C.html">Contributed Oxs_Ext Child Classes</A>
 </UL>
 <!--End of Table of Child-Links-->
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html492"
-  HREF="OOMMF_eXtensible_Solver_Int.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html488"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html482"
-  HREF="OOMMF_Launcher_Control_Inte.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html490"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver_Int.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OOMMF_Launcher_Control_Inte.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html258"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

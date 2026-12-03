@@ -30,8 +30,6 @@
 #include "simstate.h"
 
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(MF_CurrentFlowEvolver);
 
@@ -107,7 +105,7 @@ else
 
   // Build up Vapp vector from vrange data
   OC_UINT4m step_count = 0;
-  OC_REAL8m v0,v1;
+  OC_REAL8m v0,v1=0;
   Nb_SplitList range_list;
 
   for(OC_UINT4m i=0;i<vrange.size();i++) {
@@ -368,35 +366,35 @@ DeleteInitValue("vrange");
   }
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","1/s",0,
+  spin_torque_output.Setup(this,InstanceName(),"Spin torque","1/s",
      &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
-  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","1/s",0,
+  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","1/s",
      &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
-conductance_output.Setup(this,InstanceName(),"channel conductance","1/Ohm",0,
+conductance_output.Setup(this,InstanceName(),"channel conductance","1/Ohm",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-current_density_output.Setup(this,InstanceName(),"current density","A/m^2",0,
+current_density_output.Setup(this,InstanceName(),"current density","A/m^2",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-oersted_field_output.Setup(this,InstanceName(),"Oersted field","A/m",0,
+oersted_field_output.Setup(this,InstanceName(),"Oersted field","A/m",
     &MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs);
-oersted_x_output.Setup(this,InstanceName(),"Oersted field x","A/m",0,
+oersted_x_output.Setup(this,InstanceName(),"Oersted field x","A/m",
     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-oersted_y_output.Setup(this,InstanceName(),"Oersted field y","A/m",0,
+oersted_y_output.Setup(this,InstanceName(),"Oersted field y","A/m",
     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-oersted_z_output.Setup(this,InstanceName(),"Oersted field z","A/m",0,
+oersted_z_output.Setup(this,InstanceName(),"Oersted field z","A/m",
     &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-mr_output.Setup(this,InstanceName(),"total resistance","Ohm",0,
+mr_output.Setup(this,InstanceName(),"total resistance","Ohm",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
-voltage_output.Setup(this,InstanceName(),"voltage","V",0,
+voltage_output.Setup(this,InstanceName(),"voltage","V",
      &MF_CurrentFlowEvolver::UpdateDerivedOutputs);
   VerifyAllInitArgsUsed();
 
@@ -2357,11 +2355,11 @@ else
 ThreeVector tmp;
 tmp.x=tmp.y=tmp.z=0.;
 
-for (OC_INDEX i1=area_x; i1 <= area_x +delta_x; i1++)
+for (OC_INDEX i1=static_cast<OC_INDEX>(area_x); i1 <= area_x +delta_x; i1++)
 {
-	for (OC_INDEX i2=area_y; i2 <= area_y + delta_y; i2++)
+	for (OC_INDEX i2=static_cast<OC_INDEX>(area_y); i2 <= area_y + delta_y; i2++)
 	{
-		for (OC_INDEX i3=area_z; i3 <= area_z +delta_z; i3++)
+		for (OC_INDEX i3=static_cast<OC_INDEX>(area_z); i3 <= area_z +delta_z; i3++)
 		{
 			tmp += oersted_field[mesh->Index(i1,i2,i3)];
 		}
@@ -2486,8 +2484,8 @@ void MF_CurrentFlowEvolver::UpdateSpinTorqueOutputs(const Oxs_SimState& state)
     = dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);
   const OC_INDEX size = mesh->Size();
   // OC_INDEX i,j;
-	ThreeVector scratch;
-	ThreeVector scratch2;
+  // ThreeVector scratch;
+  // ThreeVector scratch2;
 
   if(mesh_id != mesh->Id()) {
     // This is either the first pass through, or else mesh
@@ -2651,7 +2649,6 @@ void MF_CurrentFlowEvolver::FillLinkList
       // computational cell size is reduced, the surface
       // energy is squeezed into an ever thinner layer of
       // cells along the surface.)
-      ThreeVector vtemp;
       mesh->Center(min_index,vtemp);
       vtemp -= cell1;
       OC_REAL8m cellwgt = fabs(vtemp.x*mesh->EdgeLengthX())

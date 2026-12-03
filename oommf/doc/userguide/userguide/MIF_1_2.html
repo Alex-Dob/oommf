@@ -1,0 +1,150 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>MIF 1.2</TITLE>
+<META NAME="description" CONTENT="MIF 1.2">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="MIF_2_1.html">
+<LINK REL="previous" HREF="MIF_1_1.html">
+<LINK REL="next" HREF="MIF_2_1.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_2_1.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Miscellaneous.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html463"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="MIF_2_1.html">MIF 2.1</A>
+<B> Up:</B> <A
+ HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
+<B> Previous:</B> <A
+ HREF="Miscellaneous.html">Miscellaneous</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION101820000000000000000"></A><A ID="sec:mif12format"></A>
+<BR>
+MIF 1.2
+</H1>
+The MIF&nbsp;1.2 format is a minor modification to the MIF&nbsp;1.1 format,
+which supports limited 3D problem specification.  It can be read by the
+Oxs 3D solvers, and, with certain restrictions, by the mmSolve 2D
+solvers as well.  The <SPAN  CLASS="textbf">mmProbEd</SPAN> problem editor can read and
+write this format.  The
+<A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A> command line tool can be used to convert
+between the MIF&nbsp;1.1 and MIF&nbsp;1.2 formats, and to convert from the
+MIF&nbsp;1.x formats to the Oxs MIF&nbsp;2.1 format.  <SPAN  CLASS="textbf">mifconvert</SPAN> is also
+called automatically by Oxs solvers when a MIF&nbsp;1.x file is input to
+them, so questions about the details of Oxs interpretation of MIF&nbsp;1.x
+files can be answered by running <SPAN  CLASS="textbf">mifconvert</SPAN> separately on the
+input MIF&nbsp;1.x file.
+
+<P>
+There are four differences between the MIF&nbsp;1.1 and 1.2 formats.  In
+the MIF&nbsp;1.2 format:
+
+<OL>
+<LI>The first line reads: <code># MIF 1.2</code>
+</LI>
+<LI>The <SPAN  CLASS="texttt">CellSize</SPAN> record takes three parameters:
+      <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>-dimension, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>-dimension, and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-dimension (in meters).
+</LI>
+<LI>The <SPAN  CLASS="texttt">3dSlab</SPAN>, <SPAN  CLASS="texttt">2dSlab</SPAN>, <SPAN  CLASS="texttt">3dCharge</SPAN>, and
+      <SPAN  CLASS="texttt">FastPipe</SPAN> parameters of the <SPAN  CLASS="texttt">DemagType</SPAN> record
+      are deprecated.
+</LI>
+<LI>The new record <SPAN  CLASS="texttt">SolverType</SPAN> is introduced.  Valid values
+      are <SPAN  CLASS="texttt">Euler</SPAN>, <SPAN  CLASS="texttt">RK2</SPAN>, <SPAN  CLASS="texttt">RK4</SPAN>, <SPAN  CLASS="texttt">RKF54</SPAN>,
+      and <SPAN  CLASS="texttt">CG</SPAN>, requesting a first order Euler, second order
+      Runge-Kutta, fourth order Runge-Kutta, fifth(+fourth) order
+      Runge-Kutta-Fehlberg, and Conjugate-Gradient solvers,
+      respectively.  This record is optional, with default value of
+      <SPAN  CLASS="texttt">RKF54</SPAN>.
+</LI>
+</OL>
+If the <SPAN  CLASS="texttt">CellSize</SPAN> record has only one parameter, then it is
+interpreted in the same manner as in the MIF&nbsp;1.1 format, i.e., the
+parameter is taken as the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>- and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>-dimension of the computation
+cell, and the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-dimension is set to the part thickness.
+
+<P>
+The mmSolve 2D solvers will accept files in the MIF&nbsp;1.2 format provided
+the <SPAN  CLASS="texttt">CellSize</SPAN> record meets the restrictions of those solvers,
+namely, the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>- and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>-dimensions must be the same, and the
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-dimension must equal the part thickness.  The <SPAN  CLASS="texttt">SolverType</SPAN>
+record, if any, is ignored.
+
+<P>
+The Oxs 3D solvers will read files in the MIF&nbsp;1.2 format, but support
+only the <SPAN  CLASS="texttt">ConstMag</SPAN> and <SPAN  CLASS="texttt">None</SPAN> demagnetization kernels.
+All other <SPAN  CLASS="texttt">DemagType</SPAN> records are silently converted
+to <SPAN  CLASS="texttt">ConstMag</SPAN>.  The <SPAN  CLASS="texttt">SolverType</SPAN> record is converted into
+the appropriate solver+driver pair.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_2_1.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Miscellaneous.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html463"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

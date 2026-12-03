@@ -9,10 +9,6 @@
 #include "nb.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// For some compilers this is needed to get "long double"
-/// versions of the basic math library functions.
-
 /* End includes */
 
 
@@ -37,6 +33,17 @@ OC_REAL8m Oxs_ThreeVector::MakeUnit()
   // with enhanced accuracy.
   OC_REAL8m error = 1.0 - x*x;  error -= y*y;  error -= z*z;
   OC_REAL8m orig_magsq = 1.0 - error;
+  if(error >= 1.0) {
+    // v=(x,y,z) is close to zero. If v comes from a field or is in some
+    // way based on the simulation spatial scale (~1e-9), then it may be
+    // possible to "cure" it by rescaling.
+    OC_REAL8m mag = sqrt(x*x+y*y+z*z);
+    if(mag>0) {
+      x/=mag; y/=mag; z/=mag;
+      error = 1.0 - x*x;  error -= y*y;  error -= z*z;
+      orig_magsq = 1.0 - error;
+    }
+  }
   if(error >= 1.0) {
     Random(1.0);
     error = 1.0 - x*x;    error -= y*y;    error -= z*z;

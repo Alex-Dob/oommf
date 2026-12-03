@@ -12,11 +12,9 @@
 #include "lock.h"
 #include "oxsexcept.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-
 /* End includes */
 
-std::atomic<OC_UINT4> Oxs_Lock::id_count(0);
+std::atomic<Oxs_Lock::LOCK_DATA_TYPE> Oxs_Lock::id_count(0);
 
 Oxs_Lock::~Oxs_Lock()
 {
@@ -24,11 +22,11 @@ Oxs_Lock::~Oxs_Lock()
   const char* errmsg = 0;
   LOCK_DATA_TYPE test = lock_data.load();
   if(test & WRITE_MASK) {
-    errmsg = "Oxs_BadLock: Delete with open write lock";
+    errmsg = "Oxs_BadLock: Delete with open write lock\n";
   } else if(test & READ_MASK) {
-    errmsg = "Oxs_BadLock: Delete with open read lock(s)";
+    errmsg = "Oxs_BadLock: Delete with open read lock(s)\n";
   } else if(dep_lock.load()>0) {
-    errmsg = "Oxs_BadLock: Delete with open dep lock(s)";
+    errmsg = "Oxs_BadLock: Delete with open dep lock(s)\n";
   }
   if(errmsg != 0) {
     fputs(errmsg,stderr);

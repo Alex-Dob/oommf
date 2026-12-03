@@ -24,17 +24,14 @@
 int 
 Tcl_AppInit(Tcl_Interp *interp)
 {
-    Oc_AutoBuf ab;
-    if (Oc_Init(interp) != TCL_OK) {
-        return TCL_ERROR;
-    }
-    Tcl_StaticPackage(interp, ab("Oc"), Oc_Init, NULL);
+    if(Oc_Init(interp) != TCL_OK) { return TCL_ERROR; }
+    Tcl_StaticPackage(interp, "Oc", Oc_Init, NULL);
 
     // Eventually move to support selection of which extensions
     // to initialize on the basis of command line switches to
     // the shell.
 
-    if (Tcl_PkgPresent(interp, ab("Tk"), NULL, 0) != NULL) {
+    if (Tcl_PkgPresent(interp, "Tk", NULL, 0) != NULL) {
 	// Adding support for image formats only makes sense
 	// if Tk is initialized.
 
@@ -42,15 +39,13 @@ Tcl_AppInit(Tcl_Interp *interp)
         // case the OOMMF If package.  The If package provides
         // support for the PPM "P3" ASCII format and for the
         // Microsoft BMP format.
-        Tcl_PkgRequire(interp, ab("Img"), NULL, 0);
+        Tcl_PkgRequire(interp, "Img", NULL, 0);
 	if (If_Init(interp) != TCL_OK) return TCL_ERROR;
-	Tcl_StaticPackage(interp, ab("If"), If_Init, NULL);
+	Tcl_StaticPackage(interp, "If", If_Init, NULL);
     }
 
-    if (Nb_Init(interp) != TCL_OK) {
-        return TCL_ERROR;
-    }
-    Tcl_StaticPackage(interp, ab("Nb"), Nb_Init, NULL);
+    if (Nb_Init(interp) != TCL_OK) { return TCL_ERROR; }
+    Tcl_StaticPackage(interp, "Nb", Nb_Init, NULL);
 
     return TCL_OK;
 }

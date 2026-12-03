@@ -27,17 +27,8 @@ package require Ow 2	;# Ow_PrintDlg: -smart_menu
 package require Nb 2	;# [Nb_InputFilter]
 wm withdraw .
 
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] panic Oc_Log
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] error Oc_Log
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] warning Oc_Log
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] info Oc_Log
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] panic
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] error
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] warning
-Oc_Log SetLogHandler [list Ow_BkgdLogger Log] info
-
 Oc_Main SetAppName mmGraph
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/10/09 05:50:34 $} _ date
 Oc_Main SetDate [string trim $date]
 # regexp \\\044Author:(.*)\\\044 {$Author: donahue $} _ author
@@ -67,6 +58,18 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 set loadList [list]
 
 Oc_CommandLine Parse $argv
+
+# Note: If the "info" log handler is set prior to
+# "Oc_CommandLine Parse $argv" then the log handler
+# will gobble up the -help output message.
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] panic Oc_Log
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] error Oc_Log
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] warning Oc_Log
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] info Oc_Log
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] panic
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] error
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] warning
+Oc_Log SetLogHandler [list Ow_BkgdLogger Log] info
 
 # Death
 proc Die { win } {
@@ -943,7 +946,7 @@ proc ResetBufferSize {} {
     UpdateGraphDisplay
 }
 
-# Proc to add new labels to the x, y & y2 axis menus.  
+# Proc to add new labels to the x, y & y2 axis menus.
 # A global array menu_select stores the state of the axis menu
 # select boxes:
 #    menu_select(x)        = name of selected label, or {} if none
@@ -982,8 +985,8 @@ $graph Configure -showkey $showkey -smoothcurves $smoothcurves
 pack [$graph Cget -winpath] -side top -fill both -expand 1
 pack $graph_frame -side top -fill both -expand 1
 bind [$graph GetCanvas] <Configure> {+
-    set mywidth [%W cget -width]
-    set myheight [%W cget -height]
+    set mywidth [winfo pixels . [%W cget -width]]
+    set myheight [winfo pixels . [%W cget -height]]
     if {$myheight>0} {
        set graphprn(aspect_nocrop) \
 	       [expr double($mywidth)/double($myheight)]
@@ -1333,7 +1336,7 @@ proc ChangeCurve { yaxis ordinate redraw } {
                }
             }
          }
-      }         
+      }
       if {[llength $data_list]>0} {
          $graph AddDataPoints $ordinate $yaxis $data_list
       }
@@ -1707,7 +1710,7 @@ proc DeleteMenuEntryByName { menu label } {
 }
 
 proc RemoveColumn { label } {
-    global data_index data_use data_value data_unit
+    global data_index data_use data_value data_unit data_base_value
     global xmenu ymenu y2menu menu_select
     global graph _mmgraph
 
@@ -1728,6 +1731,9 @@ proc RemoveColumn { label } {
 
     # Remove data_unit reference
     unset data_unit($label)
+
+    # Remove data_base_value reference (if any)
+    unset -nocomplain data_base_value($label)
 
     # Remove all data associated with $label
     if {$data_index(count)<1} {
@@ -1831,7 +1837,7 @@ proc RemoveAllColumns {} {
 		all column information." error
     }
 
-    global data_index data_use data_value data_unit
+    global data_index data_use data_value data_unit data_base_value
     global xmenu ymenu y2menu menu_select
     global graph _mmgraph
 
@@ -1839,7 +1845,7 @@ proc RemoveAllColumns {} {
     set data_index(count) 0
     set data_index(all) {}
 
-    catch {unset data_unit}
+    unset -nocomplain data_unit data_base_value
 
     unset data_value
     set data_value(count,start) 0
@@ -1858,33 +1864,31 @@ proc RemoveAllColumns {} {
 }
 
 proc Reset {} {
-    # Destroy all open dialog boxes
-    global dialog
-    foreach elt [array names dialog] {
-	if {[string compare $dialog($elt) [info commands $dialog($elt)]]==0} {
-	    $dialog($elt) Delete
-	}
-	unset dialog($elt)
-    }
-    # Close any menu tearoffs
-    foreach w [winfo children .] {
-	if {![catch {$w cget -type} type]} {
-	    if {[string compare tearoff $type]==0} {
-		destroy $w
-	    }
-	}
-    }
-    CloseAutoSave
-    RemoveAllColumns
-    SetDefaultConfiguration
+   # Destroy all open dialog boxes
+   global dialog
+   foreach elt [array names dialog] {
+      if {[string compare $dialog($elt) [info commands $dialog($elt)]]==0} {
+         $dialog($elt) Delete
+      }
+      unset dialog($elt)
+   }
+   # Close any menu tearoffs
+   foreach w [winfo children .] {
+      if {![catch {$w cget -type} type]} {
+         if {[string compare tearoff $type]==0} {
+            destroy $w
+         }
+      }
+   }
+   CloseAutoSave
+   RemoveAllColumns
+   SetDefaultConfiguration
 }
 
 proc ClearData {} {
     global data_value data_base_value graph
     unset data_value
-    if {[info exists data_base_value]} {
-       unset data_base_value
-    }
+    unset -nocomplain data_base_value
     set data_value(count,start) 0
     set data_value(count,end) 0
     $graph ResetSegmentColors
@@ -1905,7 +1909,7 @@ proc ClearDataColumn { label } {
 		    [lreplace $data_value($i) $index $index {}]
 	}
     }
-    unset data_base_value($label)
+    unset -nocomplain data_base_value($label)
 }
 
 proc ClearDataInteractive {} {
@@ -1961,13 +1965,12 @@ proc RefreshGraphData {} {
    }
 
    foreach ord $data_index(all) {
-
       set offset_pair [list {} {}]
       catch {set offset_pair $data_base_value($ord)}
       foreach {linoff logoff} $offset_pair { break }
       if {[string match {} $linoff]} { set linoff 0.0 }
       if {[string match {} $logoff]} { set logoff 1.0 }
-      
+
       if {$menu_select(y,$ord)} {
          if {!$_mmgpsc(auto_offset_y)} {
             $graph AddDataPoints $ord 1 $curve_data($ord)

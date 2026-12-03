@@ -1,5 +1,6 @@
 #!/bin/sh
-# FILE: perftest.tcl
+# -*-Tcl-*-
+# FILE: perftest.tcl               -*-Mode: tcl-*-
 #
 # Harness for performance testing
 #
@@ -52,6 +53,9 @@ if {[regexp {^([0-9]+)\.([0-9]+)\.} [info patchlevel] dummy vmaj vmin] \
 # Script control parameters
 set tcl_precision 0
 
+set PID_INFO_TIMEOUT 60   ;# Max time to wait for mmArchive to start,
+                          ## in seconds.
+
 set EXEC_STAGE_TEST_TIMEOUT 6000 ;# Max time to wait for any single test
 ## stage to run, in seconds.
 
@@ -73,6 +77,9 @@ set NUMASUPPORT 0
 set boxsi_help [exec $TCLSH $OOMMF boxsi -help $ERR_REDIRECT]
 if {[regexp -- {-numanodes} $boxsi_help]} {
    set NUMASUPPORT 1
+   if {[regexp -- {-numanodes[^\n]*\(default is *\"([^\"\n)]*)\"\)\n} $boxsi_help _ sel]} {
+      set ::system_info(numanode_select_default) $sel
+   }
 }
 
 set THREADSUPPORT 0
@@ -83,7 +90,7 @@ if {[regexp -- {-threads} $boxsi_help]} {
 # Base name for output .odt files.  Decorate with machine name and pid,
 # so concurrent runs can be made off one file system.
 set BASENAME "perftest-datatable-[info hostname]-[pid]"
-set ARCHIVE_NICKNAME ":perftest-[info hostname]-[pid]"
+set ARCHIVE_NICKNAME "perftest-[info hostname]-[pid]"
 
 set ODTFILE "[file join $HOME $BASENAME].odt"
 
@@ -479,7 +486,17 @@ proc CollectSystemInfo {} {
             set system_info(turbo) disabled
          }
       }
-
+   # Check NUMA configuration
+      if {$::NUMASUPPORT} {
+         if {![catch {exec numactl --hardware} _]} {
+            set _ [split $_ "\n"]
+            set cntline [lsearch -regexp -nocase $_ {^available}]
+            if {$cntline>=0 &&
+                [regexp {([0-9]+) *nodes} [lindex $_ $cntline] mtch cnt]} {
+               set system_info(numanode_count) $cnt
+            }
+         }
+      }
    } elseif {[string match "Darwin" $tcl_platform(os)]} { ;# Mac
        if {![catch {exec sw_vers} _]} {
 	   set _ [split $_ "\n"]
@@ -569,6 +586,15 @@ proc WriteJobHeader {} {
    if {[info exists system_info(processor_count)]} {
       lappend rh "Processors" $system_info(processor_count)
    }
+   if {[info exists system_info(numanode_count)]} {
+      lappend rh "NUMA nodes" $system_info(numanode_count)
+      if {[info exists system_info(numanode_select)]} {
+         lappend rh "NUMA select" $system_info(numanode_select)
+      } elseif {[info exists system_info(numanode_select_default)]} {
+         lappend rh "NUMA select" \
+            "$system_info(numanode_select_default) (default)"
+      }
+   }
    if {[info exists system_info(core_count)]} {
       lappend rh "Cores" $system_info(core_count)
    }
@@ -588,6 +614,30 @@ proc WriteJobHeader {} {
    flush stdout
 }
 
+proc GetOid { app_name app_pid } {
+   # OID is "OOMMF ID"
+   global TCLSH OOMMF PID_INFO_TIMEOUT
+
+   if {[catch {exec $TCLSH $OOMMF pidinfo -noheader \
+                 -wait $PID_INFO_TIMEOUT -pid $app_pid 2>@1} pidinfo]} {
+      puts stderr "---\n$pidinfo\n---"
+      puts stderr "ERROR: Unable to determine OID for application\
+                      $app_name with pid $app_pid"
+      exit 1
+   }
+
+   # On success, pidinfo string should be "OID PID AppName"
+   if {[llength $pidinfo]!=3 \
+          || ![regexp {^[0-9]+$} [lindex $pidinfo 0]] \
+          || ![regexp {^[0-9]+$} [lindex $pidinfo 1]] } {
+      puts stderr "ERROR: Malformed response from OOMMF\
+                   pidinfo application: $pidinfo"
+      exit 1
+   }
+
+   return [lindex $pidinfo 0]
+}
+
 ########################################################################
 # Defaults for user options
 CollectSystemInfo
@@ -602,7 +652,7 @@ set default_cellsize(1b) [list 16 32/3. 8 32/6. 32/7. 4]
 set default_cellsize(3) [list 32 16 8 4]
 set cellsize {}
 set numa none
-set tick_digits 1
+set tick_digits 2
 
 ########################################################################
 # Usage
@@ -731,6 +781,7 @@ if {$NUMASUPPORT} {
       set argv [lreplace $argv $numa_index [expr {$index - 1}]]
       set numa_nodes [join $numa_nodes ","]  ;# Comma separate elements
       ## to match form expected by boxsi -numanodes option.
+      set ::system_info(numanode_select) $numa_nodes
    }
 }
 
@@ -1059,13 +1110,17 @@ proc TimeoutExec { cmd timeout } {
 ########################################################################
 # mmArchive
 
-# Launch an instance of mmArchive for use by tests.  (If there are other
-# instances of mmArchive running, then the tests may end up using one or
-# more of those instead.)
-#set mmArchive_command [exec_ignore_stderr $TCLSH $OOMMF +command mmArchive +bg]
-#set mmArchive_command [linsert $mmArchive_command 0 exec_ignore_stderr]
-#set mmArchive_pid [eval $mmArchive_command]
-#after 1000
+# Launch an instance of mmArchive for use by tests. We send it a
+# terminate request when we're done.
+set mmArchive_command [exec $TCLSH $OOMMF +command mmArchive \
+                            -nickname $ARCHIVE_NICKNAME +bg 2>@1]
+set mmArchive_pid [exec {*}$mmArchive_command]
+after 1000
+
+# Make sure the instance of mmArchive launched above is
+# registered with the account server, and save OID info.
+# This may take a few seconds.
+set mmArchive_oid [GetOid mmArchive $mmArchive_pid]
 
 ########################################################################
 # odtcols
@@ -1185,7 +1240,7 @@ if {!$verbose} {
 }
 
 # Kill mmArchive
-exec_ignore_stderr $TCLSH $OOMMF killoommf mmArchive$ARCHIVE_NICKNAME
+exec_ignore_stderr $TCLSH $OOMMF killoommf mmArchive:$ARCHIVE_NICKNAME
 
 ########################################################################
 # Output
@@ -1427,7 +1482,7 @@ if {$efficiency_flag && [llength $threads]>1} {
                           $cc_tail "" \
                           $cr_width $pad_ratio($cs) \
                           $cr_tail "" \
-                          $tc_lead ""]
+                          $tce_lead ""]
       set base_tc [lindex $threads 0]
       if {![info exists ave_tick([list $cs $base_tc])]} {
          foreach tc $threads {
@@ -1507,7 +1562,7 @@ if {$speedup_flag && [llength $threads]>1} {
    puts [format "%*s |\n+${left_fill}+${right_speed_fill}+" \
              [expr {$tce_tail+1}] ""]
 
-   # Write efficiency table data
+   # Write speed-up table data
    foreach cs $cellsize {
       puts -nonewline [format "| %*s%-*s%*s%*s%*s%*s |%*s" \
                           $cs_lead "" \
@@ -1516,7 +1571,7 @@ if {$speedup_flag && [llength $threads]>1} {
                           $cc_tail "" \
                           $cr_width $pad_ratio($cs) \
                           $cr_tail "" \
-                          $tc_lead ""]
+                          $tce_lead ""]
       set base_tc [lindex $threads 0]
       if {![info exists ave_tick([list $cs $base_tc])]} {
          foreach tc $threads {

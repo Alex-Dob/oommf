@@ -6,6 +6,7 @@
 
 #include <map>
 
+#include "exterror.h"
 #include "oxsexcept.h"
 #include "oxsthread.h"
 #include "oxswarn.h"
@@ -66,7 +67,7 @@ void Oxs_ThreadPrintf(FILE* fptr,const char *format, ...) {
 #if OOMMF_THREADS
 std::mutex Oxs_ThreadError::mutex;
 int Oxs_ThreadError::error(0);
-String Oxs_ThreadError::msg;
+std::string Oxs_ThreadError::msg;
 #endif
 
 // Notes on mutexes, locks, and condition variables:
@@ -151,7 +152,7 @@ OXS_THREADMAP Oxs_ThreadLocalMap::locker;
 #endif // OOMMF_THREADS
 
 void Oxs_ThreadLocalMap::DeleteLocker()
-{ // Destroy locker items, version for non-threaded builds
+{ // Destroy locker items
   OXS_THREADMAP::iterator it;
   for(it = locker.begin();it!=locker.end();++it) {
     // Delete object pointed to by Oxs_ThreadMapDataObject*
@@ -162,14 +163,14 @@ void Oxs_ThreadLocalMap::DeleteLocker()
 
 void
 Oxs_ThreadLocalMap::AddItem
-(String name,
+(std::string name,
  Oxs_ThreadMapDataObject* obj)
 { // Throws an exception if "name" is already in map
 
   OXS_THREADMAP::iterator it = locker.find(name);
   if(it != locker.end()) {
-    OXS_THROW(Oxs_ProgramLogicError, String("Map item \"") + name
-              + String("\" already in map."));
+    OXS_THROW(Oxs_ProgramLogicError, std::string("Map item \"") + name
+              + std::string("\" already in map."));
   }
   // New value
   locker[name] = obj;
@@ -177,7 +178,7 @@ Oxs_ThreadLocalMap::AddItem
 
 Oxs_ThreadMapDataObject*
 Oxs_ThreadLocalMap::GetItem
-(String name)
+(std::string name)
 { // Returns null pointer if "name" is not in map.
   OXS_THREADMAP::iterator it = locker.find(name);
   if(it == locker.end()) {
@@ -188,14 +189,14 @@ Oxs_ThreadLocalMap::GetItem
 
 Oxs_ThreadMapDataObject*
 Oxs_ThreadLocalMap::UnmapItem
-(String name)
+(std::string name)
 { // Removes item from map, and returns pointer to item.  Destructor
   // for item is not called.  Throws an exception if "name" is not in
   // map.
   OXS_THREADMAP::iterator it = locker.find(name);
   if(it == locker.end()) {
-    OXS_THROW(Oxs_ProgramLogicError, String("Map item \"") + name
-              + String("\" not in map; can't be unmapped."));
+    OXS_THROW(Oxs_ProgramLogicError, std::string("Map item \"") + name
+              + std::string("\" not in map; can't be unmapped."));
   }
   Oxs_ThreadMapDataObject* objptr = it->second;
   locker.erase(it);
@@ -204,7 +205,7 @@ Oxs_ThreadLocalMap::UnmapItem
 
 void
 Oxs_ThreadLocalMap::DeleteItem
-(String name)
+(std::string name)
 { // Removes item from map and calls item's destructor.  Throws an
   // exception if "name" is not in map.
   Oxs_ThreadMapDataObject* objptr = UnmapItem(name);
@@ -295,7 +296,7 @@ void _Oxs_Thread_threadmain(Oxs_Thread* othread)
       std::vector<int> imask;
       Oc_NumaGetRunMask(imask);
       Oc_NumaNodemaskBinaryStringRep(imask,othread->numa_run_mask);
-# ifndef NDEBUG
+# if 0 && !defined(NDEBUG)
       Oxs_ThreadPrintf(stderr,"Thread %2d nodemask: %s\n",
                        thread_number,othread->numa_run_mask.c_str());
 # endif // NDEBUG
@@ -310,11 +311,11 @@ void _Oxs_Thread_threadmain(Oxs_Thread* othread)
     msg += threadstr + ERRLOCATION;
     Oxs_ThreadError::SetError(msg.GetStr());
     throw;
-  } catch(const String& smsg) {
+  } catch(const std::string& smsg) {
     Oxs_ThreadError::SetError(smsg + threadstr + ERRLOCATION);
     throw;
   } catch(const char* cmsg) {
-    Oxs_ThreadError::SetError(String(cmsg) + threadstr + ERRLOCATION);
+    Oxs_ThreadError::SetError(std::string(cmsg) + threadstr + ERRLOCATION);
   } catch(...) {
     std::string errmsg
       = std::string("Unrecognized exception thrown in thread ")
@@ -332,7 +333,9 @@ void _Oxs_Thread_threadmain(Oxs_Thread* othread)
   while(1) {
     assert(startlck.owns_lock());
     while(start.count != 0) start.cond.wait(startlck);
-    if(nullptr==runobj) break; // Private signal to exit thread
+    if(nullptr==runobj) {
+      break; // Private signal to exit thread
+    }
 
     // At this point *stop should be a valid pointer.  We can check and
     // use this pointer as long as we hold the start mutex.
@@ -350,15 +353,19 @@ void _Oxs_Thread_threadmain(Oxs_Thread* othread)
     } catch (const Oxs_Exception& oxserr) {
       Oxs_ThreadError::SetError(oxserr.MessageText()
                                 + threadstr + ERRLOCATION);
+
+    } catch (const Oxs_ExtError& oxserr) {
+      Oxs_ThreadError::SetError(std::string(oxserr)
+                                + threadstr + ERRLOCATION);
     } catch (const Oc_Exception& ocerr) {
       Oc_AutoBuf msg;
       ocerr.ConstructMessage(msg);
       msg += threadstr + ERRLOCATION;
       Oxs_ThreadError::SetError(msg.GetStr());
-    } catch(const String& smsg) {
+    } catch(const std::string& smsg) {
       Oxs_ThreadError::SetError(smsg + threadstr + ERRLOCATION);
     } catch(const char* cmsg) {
-      Oxs_ThreadError::SetError(String(cmsg) + threadstr + ERRLOCATION);
+      Oxs_ThreadError::SetError(std::string(cmsg) + threadstr + ERRLOCATION);
     } catch(...) {
       std::string errmsg
         = std::string("Unrecognized exception thrown in thread ")
@@ -408,14 +415,14 @@ public:
   void Cmd(int threadnumber, void* /* data */) {
 
     Oxs_ThreadMapDataObject* foo
-      = local_locker.GetItem(String(OXS_THREAD_TIMER_NAME));
+      = local_locker.GetItem(std::string(OXS_THREAD_TIMER_NAME));
     if(!foo) {
-      local_locker.AddItem(String(OXS_THREAD_TIMER_NAME),
+      local_locker.AddItem(std::string(OXS_THREAD_TIMER_NAME),
                            new Oxs_ThreadTimers(OXS_THREAD_TIMER_COUNT));
     } else {
       Oxs_ThreadTimers* timers = dynamic_cast<Oxs_ThreadTimers*>(foo);
       if(!timers) {
-        Oxs_ThreadError::SetError(String("Error in"
+        Oxs_ThreadError::SetError(std::string("Error in"
            "_Oxs_ThreadTree_CreateThreadTimers::Cmd(): downcast failed."));
         return;
       }
@@ -431,17 +438,17 @@ public:
     std::vector< std::vector<Nb_WallWatch> > *foo
       = static_cast< std::vector< std::vector<Nb_WallWatch> > * >(data);
     if(static_cast<size_t>(threadnumber) >= foo->size()) {
-      Oxs_ThreadError::SetError(String("Error in"
+      Oxs_ThreadError::SetError(std::string("Error in"
            "_Oxs_ThreadTree_GetThreadTimers::Cmd(): Short timer vector."));
       return;
     }
     std::vector<Nb_WallWatch>& timercopy = (*foo)[threadnumber];
 
     Oxs_ThreadTimers* timers = dynamic_cast<Oxs_ThreadTimers*>
-      (local_locker.GetItem(String(OXS_THREAD_TIMER_NAME)));
+      (local_locker.GetItem(std::string(OXS_THREAD_TIMER_NAME)));
     if(!timers) {
       if(threadnumber>0) {
-        Oxs_ThreadError::SetError(String("Error in"
+        Oxs_ThreadError::SetError(std::string("Error in"
            "_Oxs_ThreadTree_GetThreadTimers::Cmd(): timers not found."));
       }
       // For thread 0 failure may just mean that the threads weren't
@@ -524,25 +531,25 @@ void Oxs_Thread::RunCmd
 }
 
 #if 0
-void Oxs_Thread::GetStatus(String& results)
+void Oxs_Thread::GetStatus(std::string& results)
 { // For debugging.
   char buf[1024];
   int start_locked,start_count;
   start.GetStatus(start_locked,start_count);
   Oc_Snprintf(buf,sizeof(buf),"start (%p) mutex %s/count %d",
               &start,(start_locked ? "locked" : "free"),start_count);
-  results += String(buf);
+  results += std::string(buf);
 
   if(stop) {
     int stop_locked,stop_count;
     stop->GetStatus(stop_locked,stop_count);
     Oc_Snprintf(buf,sizeof(buf),", stop (%p) mutex %s/count %d",
                 stop,(stop_locked ? "locked" : "free"),stop_count);
-    results += String(buf);
+    results += std::string(buf);
   }
 }
 #else
-void Oxs_Thread::GetStatus(String&) {}
+void Oxs_Thread::GetStatus(std::string&) {}
 #endif
 
 ////////////////////////////////////////////////////////////////////////
@@ -591,7 +598,7 @@ void Oxs_ThreadTree::Launch(Oxs_ThreadRunObj& runobj,void* data)
 
 void Oxs_ThreadTree::Join()
 { // Joins all running threads, and releases mutex_stop
-  String errmsg;
+  std::string errmsg;
 
   if(0==threads_unjoined) {
     if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
@@ -636,7 +643,7 @@ void Oxs_ThreadTree::LaunchRoot(Oxs_ThreadRunObj& runobj,void* data)
   // Wait for children to finish
   if(threads_unjoined>0) Join();
   Oxs_WarningMessage::TransmitMessageHold();
-  String errmsg;
+  std::string errmsg;
   if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
     OXS_THROW(Oxs_BadThread,errmsg);
   }
@@ -700,17 +707,17 @@ void Oxs_ThreadTree::InitThreads(int import_threadcount)
   {
     // Print thread -> numa node mapping
     std::vector<int> imask0;
-    String runmask0;
+    std::string runmask0;
     Oc_NumaGetRunMask(imask0);
     Oc_NumaNodemaskBinaryStringRep(imask0,runmask0);
-# ifndef NDEBUG
+# if 0 && !defined(NDEBUG)
     Oxs_ThreadPrintf(stderr,"Thread %2d nodemask: %s\n",
                      0,runmask0.c_str());
 # endif // NDEBUG
 
-    std::map< String, std::vector<int> > nodemap;
+    std::map< std::string, std::vector<int> > nodemap;
     nodemap[runmask0].push_back(0);
-    for(size_t i=0;i<threads.size();++i) {
+    for(int i=0;i<static_cast<int>(threads.size());++i) {
       nodemap[threads[i]->numa_run_mask].push_back(i+1);
     }
     Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
@@ -727,7 +734,7 @@ void Oxs_ThreadTree::InitThreads(int import_threadcount)
       }
       Oc_Report::Log << "\n";
     }
-    Oc_Report::Log << std::flush;
+    Oc_Report::Log.FlushFileBuffer();
   }
 #endif
   
@@ -865,7 +872,7 @@ void Oxs_ThreadTree::LaunchTree(Oxs_ThreadRunObj& runobj,void* data)
   stop.LockAndWaitForZero();
 
   Oxs_WarningMessage::TransmitMessageHold();
-  String errmsg;
+  std::string errmsg;
   if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
     OXS_THROW(Oxs_BadThread,errmsg);
   }
@@ -887,9 +894,8 @@ Oxs_ThreadTree::RunOnThreadRange
   // (including thread 0), set first_thread = 0 and last_thread = -1.
   // NOTE: If there are any threads running at entry, then this routine
   // will block until all are joined.
-
   Oxs_WarningMessage::TransmitMessageHold();
-  String errmsg;
+  std::string errmsg;
   if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
     OXS_THROW(Oxs_BadThread,errmsg);
   }
@@ -952,9 +958,9 @@ Oxs_ThreadTree::RunOnThreadRange
 // Support class for Oxs_ThreadTree::DeleteLockerItem
 class _Oxs_ThreadTree_DLI : public Oxs_ThreadRunObj {
 private:
-  String item_name;
+  std::string item_name;
 public:
-  _Oxs_ThreadTree_DLI(String name) : item_name(name) {}
+  _Oxs_ThreadTree_DLI(std::string name) : item_name(name) {}
   void Cmd(int /* threadnumber */, void* /* data */) {
     if(local_locker.GetItem(item_name)) {
       local_locker.DeleteItem(item_name);
@@ -962,7 +968,7 @@ public:
   }
 };
 
-void Oxs_ThreadTree::DeleteLockerItem(String name)
+void Oxs_ThreadTree::DeleteLockerItem(std::string name)
 { // Deletes local locker item
   _Oxs_ThreadTree_DLI foo(name);
   RunOnThreadRange(0,-1,foo,0);
@@ -970,23 +976,23 @@ void Oxs_ThreadTree::DeleteLockerItem(String name)
 
 
 void
-Oxs_ThreadTree::GetStatus(String& results)
-{ // This routine is intended fo debugging purposes only.  It returns
+Oxs_ThreadTree::GetStatus(std::string& results)
+{ // This routine is intended for debugging purposes only.  It returns
   // string detailing "probable" status for all mutexes Oxs_ThreadTree
   // knows about, in human readable format.
   results.clear();
 #if 0
-  results += String("launch_mutex ");
+  results += std::string("launch_mutex ");
   if(launch_mutex.IsLockProbablyFree()) {
-    results += String("free");
+    results += std::string("free");
   } else {
-    results += String("locked");
+    results += std::string("locked");
   }
 
   char buf[1024];
   for(size_t i=0;i<threads.size();++i) {
     Oc_Snprintf(buf,sizeof(buf),"\nThread %2d: ",i);
-    results += String(buf);
+    results += std::string(buf);
     threads[i]->GetStatus(results);
   }
 #endif
@@ -1153,7 +1159,7 @@ void _Oxs_ThreadBush_main(Oxs_ThreadBush::TwigBundle&& bundle)
 
   // Error handling
   char errbuf[256];
-  String threadstr;
+  std::string threadstr;
   Oc_Snprintf(errbuf,sizeof(errbuf),
               "\nException thrown in thread %d",
               oc_thread_id);
@@ -1173,15 +1179,15 @@ void _Oxs_ThreadBush_main(Oxs_ThreadBush::TwigBundle&& bundle)
     ocerr.ConstructMessage(msg);
     msg += threadstr;
     Oxs_ThreadError::SetError(msg.GetStr());
-  } catch(String& smsg) {
+  } catch(std::string& smsg) {
     Oxs_ThreadError::SetError(smsg + threadstr);
   } catch(const char* cmsg) {
-    Oxs_ThreadError::SetError(String(cmsg) + threadstr);
+    Oxs_ThreadError::SetError(std::string(cmsg) + threadstr);
   } catch(...) {
     Oc_Snprintf(errbuf,sizeof(errbuf),
                 "Unrecognized exception thrown in thread %d\n",
                 oc_thread_id);
-    Oxs_ThreadError::SetError(String(errbuf));
+    Oxs_ThreadError::SetError(std::string(errbuf));
   }
 
   std::lock_guard<std::mutex> ctrllck(thread_control.mutex);
@@ -1215,7 +1221,7 @@ void Oxs_ThreadBush::RunAllThreads(Oxs_ThreadTwig* twig)
   Oxs_WarningMessage::TransmitMessageHold();
 
   // Error check
-  String errmsg;
+  std::string errmsg;
   if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
     OXS_THROW(Oxs_BadThread,errmsg);
   }
@@ -1235,9 +1241,9 @@ void _Oxs_ThreadThrowaway_main(Oxs_ThreadThrowaway* obj)
   // is a declaration of this function in oxsthread.h
 
   // Save a copy of obj->name in case something bad happens.
-  String objname = obj->name;
+  std::string objname = obj->name;
 
-  String threadstr = "\nException thrown in thread "
+  std::string threadstr = "\nException thrown in thread "
     + objname;
 
   oxs_thread_number = -1; // Not root thread
@@ -1258,15 +1264,15 @@ void _Oxs_ThreadThrowaway_main(Oxs_ThreadThrowaway* obj)
     ocerr.ConstructMessage(msg);
     msg += threadstr;
     Oxs_ThreadError::SetError(msg.GetStr());
-  } catch(String& smsg) {
+  } catch(std::string& smsg) {
     smsg += threadstr;
     Oxs_ThreadError::SetError(smsg);
   } catch(const char* cmsg) {
-    String errstr = cmsg;
+    std::string errstr = cmsg;
     errstr += threadstr;
     Oxs_ThreadError::SetError(errstr);
   } catch(...) {
-    String errstr = "\nUnrecognized exception thrown in thread ";
+    std::string errstr = "\nUnrecognized exception thrown in thread ";
     errstr += obj->name;
     Oxs_ThreadError::SetError(errstr);
   }
@@ -1279,7 +1285,7 @@ void _Oxs_ThreadThrowaway_main(Oxs_ThreadThrowaway* obj)
       if(obj->active_thread_count>0) {
         --(obj->active_thread_count);
       } else {
-        String errstr = "\nActive thread count error in thread "
+        std::string errstr = "\nActive thread count error in thread "
           + objname;
         Oxs_ThreadError::SetError(errstr);
       }
@@ -1298,7 +1304,7 @@ void Oxs_ThreadThrowaway::Launch()
 {
   // Error check
   Oxs_WarningMessage::TransmitMessageHold();
-  String errmsg;
+  std::string errmsg;
   if(Oxs_ThreadError::CheckAndClearError(&errmsg)) {
     OXS_THROW(Oxs_BadThread,errmsg);
   }

@@ -22,18 +22,19 @@ proc Usage { {errcode 0} } {
    puts $chan {  [outdemagfile] is output demag field (.ohf) file (optional)}
    puts $chan {and options include:}
    puts $chan {  -cwd <directory>}
+   puts $chan {  -meshOvf <ovffile>}
    puts $chan {  -Msfile <Msfile>}
-   puts $chan {  -Msspec {scalar field Specify block}}
    puts $chan {  -Msmask {mask expr-expression}}
-   puts $chan {  -simulationbox <xmin> <ymin> <zmin> <xmax> <ymax> <zmax>}
+   puts $chan {  -Msspec {scalar field Specify block}}
    puts $chan {  -outdemagenergy <demag_energy_file>}
-   puts $chan {  -outmif <generated_MIF_file.mif>}
    puts $chan {  -outM <output_magnetization_file>}
+   puts $chan {  -outmif <generated_MIF_file.mif>}
    puts $chan {  -pbc <axes>}
-   puts $chan {  -userscriptfile <user_energies.tcl>}
-   puts $chan {  -useroutputs {outname1 outfile1 ...}}
    puts $chan {  -runboxsi <0|1> (defaults to 1 (true))}
    puts $chan {  -runopts <boxsi run options>}
+   puts $chan {  -simulationbox <xmin> <ymin> <zmin> <xmax> <ymax> <zmax>}
+   puts $chan {  -useroutputs {outname1 outfile1 ...}}
+   puts $chan {  -userscriptfile <user_energies.tcl>}
    exit $errcode
 }
 
@@ -54,6 +55,7 @@ if {[lsearch -regexp $argv {-+h(|elp)$}]>=0} {
 }
 
 set m0_infile {}
+set mesh_infile {}
 set Ms_infile {}
 set Ms_spec {}
 set Ms_mask {}
@@ -75,10 +77,11 @@ while {$i+1<[llength $argv]} {
    set eat_elt 1  ;# If true remove index $i from argv
    set eat_cnt 1  ;# Number of elts following index $i to also remove
    switch -regexp $elt {
-      {^-+cwd$}             { set work_dir  $nextelt }
-      {^-+Msfile$}          { set Ms_infile $nextelt }
-      {^-+Msspec$}          { set Ms_spec   $nextelt }
-      {^-+Msmask$}          { set Ms_mask   $nextelt }
+      {^-+cwd$}             { set work_dir    $nextelt }
+      {^-+meshOvf$}         { set mesh_infile $nextelt }
+      {^-+Msfile$}          { set Ms_infile   $nextelt }
+      {^-+Msspec$}          { set Ms_spec     $nextelt }
+      {^-+Msmask$}          { set Ms_mask     $nextelt }
       {^-+simulationbox}    {
          if {[llength $nextelt]==6} {
             # Simulation box spec entered as a list
@@ -258,12 +261,12 @@ proc CheckHeader { header } {
       set ymeshmax [expr {$ybase+($ynodes-0.5)*$ystepsize}]
       set zmeshmax [expr {$zbase+($znodes-0.5)*$zstepsize}]
       set eps 1e-14
-      if {abs($xmin-$xmeshmin)>$eps*abs($xstepsize)
-          || abs($ymin-$ymeshmin)>$eps*abs($ystepsize)
-          || abs($zmin-$zmeshmin)>$eps*abs($zstepsize)
-          || abs($xmax-$xmeshmax)>$eps*abs($xstepsize)
-          || abs($ymax-$ymeshmax)>$eps*abs($ystepsize)
-          || abs($zmax-$zmeshmax)>$eps*abs($zstepsize)} {
+      if {abs($xmin-$xmeshmin)>$eps*0.5*(abs($xmin)+abs($xmeshmin))
+          || abs($ymin-$ymeshmin)>$eps*0.5*(abs($ymin)+abs($ymeshmin))
+          || abs($zmin-$zmeshmin)>$eps*0.5*(abs($zmin)+abs($zmeshmin))
+          || abs($xmax-$xmeshmax)>$eps*0.5*(abs($xmax)+abs($xmeshmax))
+          || abs($ymax-$ymeshmax)>$eps*0.5*(abs($ymax)+abs($ymeshmax))
+          || abs($zmax-$zmeshmax)>$eps*0.5*(abs($zmax)+abs($zmeshmax))} {
          error "OVF file range mismatch with mesh"
       }
    }
@@ -278,17 +281,34 @@ if {[catch {
    exit 19
 }
 
+# Read header values from meshOvf, if offered
+if {[string length $mesh_infile]>0} {
+   if {[catch {
+      set mesh_header [ReadHeader $mesh_infile]
+      CheckHeader $mesh_header
+   } errmsg]} {
+      puts stderr $errmsg
+      exit 19
+   }
+   foreach elt [list xmin ymin zmin xmax ymax zmax \
+                   xstepsize ystepsize zstepsize] {
+      # Override setting from m0_infile
+      dict set header $elt [dict get $mesh_header $elt]
+   }
+}
+
+
 # If simulation_box specified, use those extents instead of ones from
-# m0_infile
+# m0_infile or mesh_infile
 if {[llength $simulation_box]==6} {
    set box_clipped 0
    set eps 4e-16
    foreach location $simulation_box elt [list xmin ymin zmin xmax ymax zmax] {
       set filevalue [dict get $header $elt]
       if {$location eq "-"} {
+         # Hyphen is request to use m0_infile or mesh_infile value
          set location $filevalue
       } else {
-         # Hyphen is request to use m0_infile value
          if {[string match ?min $elt]} { ;# Min side
             if {$filevalue < $location} {
                if {$location*(1-$eps) <= $filevalue} {
@@ -312,7 +332,7 @@ if {[llength $simulation_box]==6} {
    if {$box_clipped} {
       puts stderr "WARNING: Magnetization outside simulationbox is ignored"
    }
-} else { ;# Otherwise copy values from m0_infile
+} else { ;# Otherwise copy values from m0_infile/mesh_infile
    foreach elt [list xmin ymin zmin xmax ymax zmax] {
       dict set header simbox_$elt [dict get $header $elt]
    }
@@ -402,7 +422,7 @@ Specify Oxs_FileVectorField:m0 {
    norm 1.0
    spatial_scaling {1 1 1}
    spatial_offset  {0 0 0}
-   exterior {1 0 0}
+   exterior boundary
    comment {Use size and scale from file}
 }}]
 
@@ -480,11 +500,6 @@ Specify Oxs_ScriptScalarField:Ms_mask {
 }]
    set Msinit Oxs_ScriptScalarField:Ms_mask
 }
-
-# Standard outputs
-append mifscript [subst -nocommands {
-set output_file_assignment [dict create $output_file_assignment]
-}]
 
 append mifscript {
 # Energy objects
@@ -590,9 +605,35 @@ if {$run_boxsi} {
 
    if {[catch {
       puts "---"
-      set env(OOMMF_HOSTPORT) [exec $TCLSH $OOMMF launchhost 0]
-      set runoutput [exec $TCLSH $OOMMF boxsi {*}$run_boxsi_options \
-                        -- $mif_workfile 2>@1]
+      # NB: Launch host server and boxsi using open command pipelines
+      #     rather than exec because the latter hangs on Windows. AFAICT
+      #     the problem is that both launchhost and boxsi exit with a
+      #     child process still running (resp. the host server and
+      #     mmArchive), and that prevents the exec command from closing.
+      #     With command pipelines, however, we can monitor the output
+      #     stream for the output we need (one line for launchhost) or
+      #     and end-of-run marker ("Boxsi run end" for boxsi) and
+      #     terminate the command channel from this side.
+      set hostchan [open "| $TCLSH $OOMMF launchhost 0" r]
+      chan configure $hostchan -buffering line -blocking 1
+      if {[gets $hostchan hostport]<0} {
+         error "Launch host failure"
+      }
+      close $hostchan
+      set env(OOMMF_HOSTPORT) $hostport
+      set cmd [list | $TCLSH $OOMMF boxsi {*}$run_boxsi_options \
+                  -- $mif_workfile 2>@1]
+      set boxsichan [open $cmd r]
+      chan configure $boxsichan -buffering line -blocking 1
+      while {[gets $boxsichan line]>=0} {
+         append runoutput "$line\n"
+         if {[regexp {Boxsi run end$} $line]} {
+            # Boxsi run end marker
+            close $boxsichan
+            set runoutput [string trimright $runoutput "\n"]
+            break
+         }
+      }
       if {[string length $runoutput]>0} {
          puts $runoutput
       }

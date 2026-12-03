@@ -96,6 +96,9 @@ int Oxs_Init(Tcl_Interp *interp)
   // Run Ext child class initialization (including registration).
   OxsInitializeExt();
 
+  // Setup SIGUSR1 handling, used for Suspend requests on unix systems.
+  Oc_Initialize_SIGUSR1_Handling();
+
   // Add Tcl interface commands to interpreter.
   OxsRegisterInterfaceCommands(director,interp);
 
@@ -105,6 +108,7 @@ int Oxs_Init(Tcl_Interp *interp)
   if (Oc_InitScript(interp,"Oxs",OXS_VERSION) == TCL_OK) {
     return TCL_OK;
   }
+
   RETURN_TCL_ERROR;
 
 #undef RETURN_TCL_ERROR
@@ -112,46 +116,14 @@ int Oxs_Init(Tcl_Interp *interp)
 
 int Tcl_AppInit(Tcl_Interp *interp)
 {
-    Tcl_DString buf;
-
     Oc_SetDefaultTkFlag(0);
-    if (Oc_Init(interp) != TCL_OK) {
-       return TCL_ERROR;
-    }
+    if (Oc_Init(interp) != TCL_OK) { return TCL_ERROR; }
     Tcl_StaticPackage(interp, "Oc", Oc_Init, NULL);
 
-    if (Nb_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, "Oc_Log Log", -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_DStringAppendElement(&buf, "error");
-        Tcl_Eval(interp, Tcl_DStringValue(&buf));
-        Tcl_DStringFree(&buf);
-        Tcl_Exit(1);
-    }
-    Tcl_StaticPackage(interp, "Nb", Nb_Init, NULL);
+    Oc_Utils::StaticPkgInit(interp,Nb_Init,"Nb");
+    Oc_Utils::StaticPkgInit(interp,Vf_Init,"Vf");
+    Oc_Utils::StaticPkgInit(interp,Oxs_Init,"Oxs");
 
-    if (Vf_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, "Oc_Log Log", -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_DStringAppendElement(&buf, "error");
-        Tcl_Eval(interp, Tcl_DStringValue(&buf));
-        Tcl_DStringFree(&buf);
-        Tcl_Exit(1);
-    }
-    Tcl_StaticPackage(interp, "Vf", Vf_Init, NULL);
-
-    if (Oxs_Init(interp) != TCL_OK) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf,"Oc_Log Log",-1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_DStringAppendElement(&buf,"panic");
-        Tcl_Eval(interp, Tcl_DStringValue(&buf));
-        Tcl_DStringFree(&buf);
-        Tcl_Exit(1);
-    }
-    Tcl_StaticPackage(interp, "Oxs", Oxs_Init, NULL);
     return TCL_OK;
 }
 

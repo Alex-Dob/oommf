@@ -12,7 +12,7 @@ set tcl_precision 17
 set gnuplot gnuplot
 
 set tclsh tclsh
-set oommfroot ~/oommf
+set oommfroot [file join $::env(HOME) oommf]
 set oommf [file join $oommfroot oommf.tcl]
 set null "/dev/null"
 

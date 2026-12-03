@@ -17,18 +17,18 @@
 ////////////////////////////////////////////////////////////////////////
 // Couple of routines to change case of characters inside an STL string.
 // Useful for case insensitive comparisons.
-void Oxs_ToUpper(String& str)
+void Oxs_ToUpper(std::string& str)
 {
-  String::iterator p = str.begin();
+  std::string::iterator p = str.begin();
   while(p!=str.end()) {
     *p = static_cast<char>(toupper(*p));
     ++p;
   }
 }
 
-void Oxs_ToLower(String& str)
+void Oxs_ToLower(std::string& str)
 {
-  String::iterator p = str.begin();
+  std::string::iterator p = str.begin();
   while(p!=str.end()) {
     *p = static_cast<char>(tolower(*p));
     ++p;
@@ -37,13 +37,14 @@ void Oxs_ToLower(String& str)
 
 ////////////////////////////////////////////////////////////////////////
 // Wrapper for Tcl_ConvertElement().
-String Oxs_QuoteListElement(const char* import)
+std::string Oxs_QuoteListElement(const char* import)
 {
-  String result;
+  std::string result;
   if(import==NULL || import[0]=='\0') {
     return result; // Return empty string
   }
-  int flags,worksize;
+  int flags;
+  Tcl_Size worksize;
   Oc_AutoBuf inbuf,outbuf;
   inbuf.Dup(import);
   worksize = Tcl_ScanElement(inbuf,&flags);
@@ -116,9 +117,9 @@ void Oxs_Box::Set(OC_REAL8m x0p,OC_REAL8m x1p,
   else         { z0=z1p; z1=z0p; }
 }
 
-void Oxs_Box::Set(const String& sx0,const String& sx1,
-		  const String& sy0,const String& sy1,
-		  const String& sz0,const String& sz1)
+void Oxs_Box::Set(const std::string& sx0,const std::string& sx1,
+		  const std::string& sy0,const std::string& sy1,
+		  const std::string& sz0,const std::string& sz1)
 { // This Set function insures that x0<=x1, y0<=y1, z0<=z1.
   OC_REAL8m x0p,x1p,y0p,y1p,z0p,z1p;
   x0p=Nb_Atof(sx0.c_str());

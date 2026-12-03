@@ -14,8 +14,6 @@
 #include "key.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_TimeDriver);
 
@@ -86,8 +84,8 @@ OC_BOOL Oxs_TimeDriver::Init()
   if(evolver==NULL) {
     throw Oxs_ExtError(this,"PROGRAMMING ERROR: No evolver found?");
   }
-  String output_name = String(evolver->InstanceName());
-  output_name += String(":Max dm/dt");
+  std::string output_name = std::string(evolver->InstanceName());
+  output_name += std::string(":Max dm/dt");
   max_dm_dt_obj_ptr
     =  director->FindOutputObjectExact(output_name.c_str());
   if(max_dm_dt_obj_ptr==NULL) {
@@ -140,21 +138,21 @@ Oxs_TimeDriver::ChildIsStageDone(const Oxs_SimState& state) const
   Tcl_Interp* mif_interp = director->GetMifInterp();
   if(max_dm_dt_obj_ptr==NULL ||
      max_dm_dt_obj_ptr->Output(&state,mif_interp,0,NULL) != TCL_OK) {
-    String msg=String("Unable to obtain Max dm/dt output: ");
+    std::string msg=std::string("Unable to obtain Max dm/dt output: ");
     if(max_dm_dt_obj_ptr==NULL) {
-      msg += String("PROGRAMMING ERROR: max_dm_dt_obj_ptr not set."
+      msg += std::string("PROGRAMMING ERROR: max_dm_dt_obj_ptr not set."
 		    " Driver Init() probably not called.");
     } else {
-      msg += String(Tcl_GetStringResult(mif_interp));
+      msg += std::string(Tcl_GetStringResult(mif_interp));
     }
     throw Oxs_ExtError(this,msg.c_str());
   }
   OC_BOOL err;
   OC_REAL8m max_dm_dt = Nb_Atof(Tcl_GetStringResult(mif_interp),err);
   if(err) {
-    String msg=String("Error detected in StageDone method"
+    std::string msg=std::string("Error detected in StageDone method"
 		      " --- Invalid Max dm/dt output: ");
-    msg += String(Tcl_GetStringResult(mif_interp));
+    msg += std::string(Tcl_GetStringResult(mif_interp));
     throw Oxs_ExtError(this,msg.c_str());
   }
   OC_REAL8m stop_dm_dt=0.;

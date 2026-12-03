@@ -26,20 +26,6 @@ private:
   Oxs_Mesh(const Oxs_Mesh&);
   Oxs_Mesh& operator=(const Oxs_Mesh&);
 protected:
-  // Default vector field output using generic Oxs_Mesh interface
-  void WriteOvfIrregular
-  (Tcl_Channel channel,   // These have same meaning
-   OC_BOOL headers,          // as imports to WriteOvf().
-   const char* title,
-   const char* desc,
-   const char* valueunit,
-   const char* datatype,
-   const char* precision,
-   const Oxs_MeshValue<ThreeVector>* vec,
-   const Oxs_MeshValue<OC_REAL8m>* scale=NULL,
-   const ThreeVector* stephints=NULL // If non-null, then the values are
-                                   /// written as stephints to the file.
-   ) const;
 
   Oxs_Mesh(const char* name,Oxs_Director* newdtr);
   Oxs_Mesh(const char* name,Oxs_Director* newdtr,const char* argstr);
@@ -118,66 +104,26 @@ public:
   virtual OC_BOOL HasUniformCellVolumes() const =0;
   virtual OC_BOOL HasUniformCellVolumes(OC_REAL8m& vol) const =0;
 
-  // Channel output.  Throws an exception on error.
-  // Child classes may use WriteOvfIrregular() above to handle
-  // irregular grid output.
-  //   NOTE: Perhaps "valueunit" should be embedded into the
-  // Oxs_MeshValue class???
-  virtual void WriteOvf
-  (Tcl_Channel channel,   // Output channel
-   OC_BOOL headers,          // If false, then output only raw data
-   const char* title,     // Long filename or title
-   const char* desc,      // Description to embed in output file
-   const char* valueunit, // Field units, such as "A/m".
-   const char* meshtype,  // Either "rectangular" or "irregular"
-   const char* datatype,  // Either "binary" or "text"
-   const char* precision, // For binary, "4" or "8";
-                          ///  for text, a printf-style format
-   const Oxs_MeshValue<ThreeVector>* vec,   // Vector array
-   const Oxs_MeshValue<OC_REAL8m>* scale=NULL  // Optional scaling for vec
-                      /// Set scale to NULL to use vec values directly.
-   ) const =0 ;
 
-  // Version of WriteOvf that takes a filename instead of a Tcl_Channel.
-  // This is for backwards compatibility and convenience.  (Note: By
-  // giving this routine a different name than WriteOvf, as opposed to
-  // relying on the signature, we allow it to be directly visible in
-  // child classes.)
+  ///////////////////////////////////////////////////////////////////////
+  // DEPRECATED DEPRECATED DEPRECATED DEPRECATED DEPRECATED DEPRECATED //
+  // WriteOvfFile is deprecated. New code should use                   //
+  // Oxs_MeshValueOutputField() instead.                               //
   void WriteOvfFile
   (const char* filename,  // Name of output file
-   OC_BOOL headers,          // If false, then output only raw data
+   OC_BOOL headers,       // If false, then output only raw data
    const char* title,     // Long filename or title
    const char* desc,      // Description to embed in output file
    const char* valueunit, // Field units, such as "A/m".
    const char* meshtype,  // Either "rectangular" or "irregular"
    const char* datatype,  // Either "binary" or "text"
    const char* precision, // For binary, "4" or "8";
-                          ///  for text, a printf-style format
-   const Oxs_MeshValue<ThreeVector>* vec,   // Vector array
-   const Oxs_MeshValue<OC_REAL8m>* scale=NULL  // Optional scaling for vec
-                      /// Set scale to NULL to use vec values directly.
-   ) const;
-
-  // Deprecated interface to the previous routine.  This can not
-  // be called directly from a derived class; instead you must
-  // upcast to Oxs_Mesh.
-  void WriteOvf
-  (const char* filename,  // Name of output file
-   OC_BOOL headers,          // If false, then output only raw data
-   const char* title,     // Long filename or title
-   const char* desc,      // Description to embed in output file
-   const char* valueunit, // Field units, such as "A/m".
-   const char* meshtype,  // Either "rectangular" or "irregular"
-   const char* datatype,  // Either "binary" or "text"
-   const char* precision, // For binary, "4" or "8";
-                          ///  for text, a printf-style format
-   const Oxs_MeshValue<ThreeVector>* vec,   // Vector array
-   const Oxs_MeshValue<OC_REAL8m>* scale=NULL  // Optional scaling for vec
-                      /// Set scale to NULL to use vec values directly.
-   ) const {
-    WriteOvfFile(filename,headers,title,desc,valueunit,meshtype,datatype,
-                 precision,vec,scale);
-  }
+   ///  for text, a printf-style format
+   const Oxs_MeshValue<ThreeVector>* vec) const;
+  // WriteOvfFile is deprecated. New code should use                   //
+  // Oxs_MeshValueOutputField() instead.                               //
+  // DEPRECATED DEPRECATED DEPRECATED DEPRECATED DEPRECATED DEPRECATED //
+  ///////////////////////////////////////////////////////////////////////
 
   virtual const char* NaturalOutputType() const { return "irregular"; }
   /// Returns a string suitable for use as the "meshtype" field
@@ -185,7 +131,7 @@ public:
   /// or natural type, i.e., "rectangular" if supported, otherwise
   /// "irregular".
 
-  virtual String GetGeometryString() const; // Informational output for end
+  virtual std::string GetGeometryString() const; // Informational output for end
   /// user.  This routine returns a string that looks like "1000013
   /// cells" (for general meshes) or "383 x 373 x 7 = 1000013 cells"
   /// (from rectangular meshes).

@@ -18,9 +18,6 @@
 
 #include "simstate.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_Director;   // Forward declarations
@@ -31,10 +28,10 @@ private:
   Oxs_Director* director;  // Director instance this Oxs_Output
   /// instance is registered with.
 
-  String owner_name;
-  String output_name;
-  String output_type;  // "scalar", "vector field", or "scalar field"
-  String output_units;
+  std::string owner_name;
+  std::string output_name;
+  std::string output_type;  // "scalar", "vector field", or "scalar field"
+  std::string output_units;
 
   // The CacheRequestIncrement routine puts requests in (positive
   // argument) or out (negative argument) to have the cache updated with
@@ -63,11 +60,11 @@ private:
   Oxs_Output& operator=(const Oxs_Output&) = delete;
 
 protected:
-  OC_BOOL GetMifOption(const char* label,String& value) const;
+  OC_BOOL GetMifOption(const char* label,std::string& value) const;
 
   const char* GetProblemName() const;
 
-  void GetBaseNames(vector<String>& label_value_names) const {
+  void GetBaseNames(std::vector<std::string>& label_value_names) const {
     label_value_names.clear();
     label_value_names.emplace_back("owner");
     label_value_names.emplace_back(owner_name);
@@ -100,14 +97,35 @@ public:
   Oxs_Output();
   virtual ~Oxs_Output(); // Deregisters
 
-  virtual void GetNames(vector<String>& label_value_names) const =0;
-  String OwnerName()  const { return owner_name;  }
-  String OutputName() const { return output_name; }
-  String LongName() const;
-  String OutputType() const { return output_type; }
-  String OutputUnits() const { return output_units; }
-  virtual int SetOutputFormat(const String& format) =0;
-  virtual String GetOutputFormat() const =0;
+  virtual void GetNames(std::vector<std::string>& label_value_names) const =0;
+  /// Fills export label_value_names with label-value pairs for the
+  /// output object associated with output_token. These pairs can be
+  /// used to directly initialize a Tcl dictionary. All outputs
+  /// guarantee the base set:
+  ///
+  ///   "owner"   --- Name of Oxs_Ext owner, e.g. Oxs_UZeeman:Fred
+  ///   "name"    --- Name of output
+  ///   "type"    --- One of "scalar" / "scalar field" / "vector field"
+  ///   "units"   --- Output units
+  ///
+  /// Field outputs include additionally
+  ///
+  ///   "meshtype"   --- "rectangular"
+  ///   "datatype"   --- "binary" or "text"
+  ///   "precision"  ---   "4" | "8" | printf format, e.g., "%12.5e"
+  ///   "filename_script" --- Tcl script to generate output filename
+  ///   "writeheaders"    --- Not implemented, but either "0" or "1".
+  ///
+  /// Note that these are *all* string values, including "4", "8", "0"
+  /// and "1".
+
+  std::string OwnerName()  const { return owner_name;  }
+  std::string OutputName() const { return output_name; }
+  std::string LongName() const;
+  std::string OutputType() const { return output_type; }
+  std::string OutputUnits() const { return output_units; }
+  virtual int SetOutputFormat(const std::string& format) =0;
+  virtual std::string GetOutputFormat() const =0;
 
   virtual int Output(const Oxs_SimState*,Tcl_Interp*,int argc,
                      const char** argv) =0;
@@ -129,8 +147,8 @@ public:
 
   // Output unit kludge added to support "user output" initialization
   // protocol.
-  String GetUnits() const { return output_units; }
-  void ChangeUnits(const String& new_units) {
+  std::string GetUnits() const { return output_units; }
+  void ChangeUnits(const std::string& new_units) {
     // Kludge added to support user output initialization protocol.
     output_units = new_units;
   }

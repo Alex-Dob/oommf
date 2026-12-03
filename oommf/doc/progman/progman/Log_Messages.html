@@ -1,0 +1,182 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Log Messages</TITLE>
+<META NAME="description" CONTENT="Log Messages">
+<META NAME="keywords" CONTENT="progman">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="progman.css">
+
+<LINK REL="next" HREF="Understanding_pimake.html">
+<LINK REL="previous" HREF="Configuration_Files.html">
+<LINK REL="next" HREF="Understanding_pimake.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Understanding_pimake.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Configuration_Files.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html92"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Understanding_pimake.html">Understanding pimake</A>
+<B> Up:</B> <A
+ HREF="Debugging_OOMMF.html">Debugging OOMMF</A>
+<B> Previous:</B> <A
+ HREF="Configuration_Files.html">Configuration Files</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION10720000000000000000"></A><A ID="sec:debug:logmessages"></A>
+<BR>
+Log Messages
+</H1>
+OOMMF defines a Tcl-based log class, <SPAN  CLASS="texttt">Oc_Log</SPAN>, which is available
+at the Tcl script level in all OOMMF applications. Messages are
+specified using the syntax
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &nbsp;&nbsp;Oc_Log Log message_content message_level
+<BR></SPAN>
+</DIV>
+where <SPAN  CLASS="texttt">message_content</SPAN> is an arbitrary string and
+<SPAN  CLASS="texttt">message_level</SPAN> is one of the predefined log levels: <SPAN  CLASS="texttt">debug</SPAN>,
+<SPAN  CLASS="texttt">status</SPAN>, <SPAN  CLASS="texttt">info</SPAN>, <SPAN  CLASS="texttt">debug</SPAN>, <SPAN  CLASS="texttt">warning</SPAN>, <SPAN  CLASS="texttt">error</SPAN>, or
+<SPAN  CLASS="texttt">panic</SPAN>. Messages at level <SPAN  CLASS="texttt">warning</SPAN> or higher are delivered by
+default using the standard log handler, which is a pop-up window for
+Tk-based applications or <SPAN  CLASS="texttt">stderr</SPAN> for console applications.
+
+<P>
+Lower-level messages may be voluminous and are typically only useful for
+debugging, so are not reported (i.e., swallowed) in OOMMF builds
+configured for release. For development work, however, it can be useful
+to record to a file all levels of log messages. This can be done
+by including a code block similar to the following in the application
+Tcl initialization code section, following the <SPAN  CLASS="texttt">package require Oc</SPAN>
+command:
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ Oc_FileLogger SetFile fubar.log
+<BR>
+Oc_FileLogger StderrEcho 0
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] error
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] warning
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] info
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] status
+<BR>
+Oc_Log SetLogHandler [list Oc_FileLogger Log] debug
+<BR></SPAN>
+</DIV>
+Here <SPAN  CLASS="texttt">fubar.log</SPAN> is an arbitrary name for the log file. Each run
+will append to any preceding messages, so you may want to include a
+start message such as
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ Oc_Log Log "*** Application fubar start ***" status
+<BR></SPAN>
+</DIV>
+following the <SPAN  CLASS="texttt">SetLogHandler</SPAN> commands to easily distinguish between
+runs.
+
+<P>
+The <SPAN  CLASS="texttt">Oc_FileLogger StderrEcho 0</SPAN> command disables duplication of the
+log messages to <SPAN  CLASS="texttt">stderr</SPAN>. Replace <SPAN  CLASS="texttt">0</SPAN> with <SPAN  CLASS="texttt">1</SPAN> if you want log
+messages written to both the log file and <SPAN  CLASS="texttt">stderr</SPAN>.
+
+<P>
+Concerning <SPAN  CLASS="texttt">stderr</SPAN> output on Windows, Tk enabled
+OOMMF applications (e.g., <SPAN  CLASS="textbf">mmLaunch</SPAN> and applications launched by
+<SPAN  CLASS="textbf">mmLaunch</SPAN>) are by default launched using <SPAN  CLASS="texttt">WINDOWS</SPAN> subsystem
+shell executables rather than ones built with the <SPAN  CLASS="texttt">CONSOLE</SPAN>
+subsystem. Writes to <SPAN  CLASS="texttt">stdout</SPAN> and <SPAN  CLASS="texttt">stderr</SPAN> from such applications
+do not appear in the command prompt console window. To change this,
+launch the application directly using the console variant of the shell
+executable, e.g.,
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3381">oommf mmlaunch +command</SPAN>
+<BR>
+app/omfsh/windows-x86_64/omfsh.exe app/mmlaunch/mmlaunch.tcl &amp;
+<BR>&gt; <SPAN ID="hue3383">dir /w app<SPAN &nbsp;CLASS="texttt">\</SPAN>omfsh<SPAN &nbsp;CLASS="texttt">\</SPAN>windows-x86_64</SPAN>
+<BR>
+Directory of oommf<SPAN &nbsp;CLASS="texttt">\</SPAN>app<SPAN &nbsp;CLASS="texttt">\</SPAN>omfsh<SPAN &nbsp;CLASS="texttt">\</SPAN>windows-x86_64
+<BR>[.] &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[..] &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;appindex.tcl &nbsp;&nbsp;filtersh.exe &nbsp;&nbsp;omfsh.exe &nbsp;&nbsp;omfsh.obj
+<BR>&gt; <SPAN ID="hue3392">app<SPAN &nbsp;CLASS="texttt">\</SPAN>omfsh<SPAN &nbsp;CLASS="texttt">\</SPAN>windows-x86_64<SPAN &nbsp;CLASS="texttt">\</SPAN>filtersh app<SPAN &nbsp;CLASS="texttt">\</SPAN>mmlaunch<SPAN &nbsp;CLASS="texttt">\</SPAN>mmlaunch.tcl</SPAN>
+<BR></SPAN>
+</DIV>
+In this example the OOMMF application <SPAN  CLASS="texttt">mmlaunch</SPAN> uses the
+<SPAN  CLASS="texttt">omfsh</SPAN> (<SPAN  CLASS="texttt">WINDOWS</SPAN> subsystem) shell by default, so we replace this
+with <SPAN  CLASS="texttt">filtersh</SPAN>. The corresponding command to run <SPAN  CLASS="texttt">mmDisp</SPAN> would
+be
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ &gt; <SPAN ID="hue3409">app<SPAN &nbsp;CLASS="texttt">\</SPAN>mmdisp<SPAN &nbsp;CLASS="texttt">\</SPAN>windows-x86_64<SPAN &nbsp;CLASS="texttt">\</SPAN>condispsh app<SPAN &nbsp;CLASS="texttt">\</SPAN>mmdisp<SPAN &nbsp;CLASS="texttt">\</SPAN>scripts<SPAN &nbsp;CLASS="texttt">\</SPAN>mmdisp.tcl</SPAN>
+<BR></SPAN>
+</DIV>
+where <SPAN  CLASS="texttt">condispsh</SPAN> stands in for <SPAN  CLASS="texttt">mmdispsh</SPAN>.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Understanding_pimake.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Debugging_OOMMF.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Configuration_Files.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html92"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

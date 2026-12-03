@@ -18,7 +18,7 @@
 #include "kl_uniformexchange.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Klm_UniformExchange);

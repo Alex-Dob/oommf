@@ -49,6 +49,8 @@ public:
   const static Xp_DoubleDouble DD_PI;
   const static Xp_DoubleDouble DD_HALFPI;
 
+  static size_t Alignment() { return alignof(XP_DDFLOAT_TYPE); }
+
   // Public constructors
   Xp_DoubleDouble() {}
   Xp_DoubleDouble(XP_DDFLOAT_TYPE x) : a(x) {}
@@ -120,7 +122,7 @@ public:
     // in error handling code only.
     hi=a;  lo=REF_ZERO;
   }
-  
+
   // NB: Don't provide a double or float type cast, as that makes
   // operations with mixed types ambiguous.  Instead, client code
   // should make explict Hi() or DownConvert() calls.
@@ -140,7 +142,7 @@ public:
     if(dptr != nullptr) *dptr = tmp;
     return tmp;
   }
-  long double DownConvert(long double* ldptr) const { 
+  long double DownConvert(long double* ldptr) const {
     double tmp = static_cast<long double>(a);
     if(ldptr != nullptr) *ldptr = tmp;
     return tmp;
@@ -236,6 +238,10 @@ public:
   friend Xp_DoubleDouble expm1(const Xp_DoubleDouble& x); // exp(x)-1
   friend Xp_DoubleDouble log1p(const Xp_DoubleDouble& x); // log(1+x)
 
+  // Split and accumulate duet parts into two Xp_DoubleDouble objects
+  friend void Xp_DualAccum(Xp_DoubleDouble& a,Xp_DoubleDouble& b,
+                           const Oc_Duet& duet);
+
   // Friend test classes
   friend class Xp_TestHarness;
 
@@ -329,6 +335,11 @@ inline Xp_DoubleDouble cos(const Xp_DoubleDouble& x) {
   Xp_DoubleDouble y = x;
   return Xp_DoubleDouble(cos(y.Hi()));
 }
+
+inline void Xp_DualAccum
+(Xp_DoubleDouble& a,Xp_DoubleDouble& b,const Oc_Duet& duet)
+{ a += duet.GetA(); b += duet.GetB(); }
+
 int Xp_FindRatApprox
 (const Xp_DoubleDouble& x,const Xp_DoubleDouble& y,
  XP_DDFLOAT_TYPE relerr, XP_DDFLOAT_TYPE maxq,

@@ -23,7 +23,7 @@ package require Ow
 wm withdraw .
 
 Oc_Main SetAppName mmDataTable
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/10/09 05:50:34 $} _ date
 Oc_Main SetDate [string trim $date]
 # regexp \\\044Author:(.*)\\\044 {$Author: donahue $} _ author
@@ -165,6 +165,10 @@ $omenu add command -label "Select none" -underline 7 \
 $omenu add command -label "Copy" -underline 0 \
         -command { CopySelected } -accelerator "Ctrl+C"
 bind . <Control-c> CopySelected
+$omenu add command -label "copy Values" -underline 5 \
+        -command { CopySelectedValues } -accelerator "Ctrl+Shift+C"
+bind . <Control-Shift-Key-C> CopySelectedValues
+
 Ow_StdHelpMenu $hmenu
 
 set menuwidth [Ow_GuessMenuWidth $menubar]
@@ -596,8 +600,41 @@ proc CopySelected {} {
     clipboard clear
     clipboard append -- $str
 
+    # Make available as primary selection.
+    # NB: On some versions of Tk when a STRING handler is installed a
+    # copy is installed for UTF8_STRING.  But when the STRING handler
+    # is changed the UTF8_STRING handler is not. On some X11 systems
+    # the mouse middle-button click calls the registered UTF8_STRING
+    # handler.
+    selection handle -type STRING . [list dtSelectionHandler $str]
+    selection handle -type UTF8_STRING . [list dtSelectionHandler $str]
+    selection own .
+}
+
+proc CopySelectedValues {} {
+    # Copies numeric values of "selected" entries into both the
+    # PRIMARY and CLIPBOARD selections, as a single space delimited
+    # string. So, be safe and register both STRING and UTF8_STRING.
+    global fmtvalue
+
+    set dsplist [list]
+    foreach label [GetSelectList] {
+	lappend dsplist $fmtvalue($label)
+    }
+    set str [string trim $dsplist]
+
+    # Copy to clipboard
+    clipboard clear
+    clipboard append -- $str
+
     # Make available as primary selection
-    selection handle . [list dtSelectionHandler $str]
+    # NB: On some versions of Tk when a STRING handler is installed a
+    # copy is installed for UTF8_STRING.  But when the STRING handler
+    # is changed the UTF8_STRING handler is not. On some X11 systems
+    # the mouse middle-button click calls the registered UTF8_STRING
+    # handler. So, be safe and register both STRING and UTF8_STRING.
+    selection handle -type STRING . [list dtSelectionHandler $str]
+    selection handle -type UTF8_STRING . [list dtSelectionHandler $str]
     selection own .
 }
 

@@ -13,16 +13,15 @@ if {[llength [info commands MakeRule]] == 0} {
 
 MakeRule Define {
     -targets            doc
-    -dependencies       {}
-    -script             {Recursive doc}
+    -dependencies       [RecursiveDeps doc]
 }
 
 MakeRule Define {
     -targets		upgrade
+    -dependencies       [RecursiveDeps upgrade]
     -script		{eval DeleteFiles \
 			    [glob -nocomplain *.obj *.gif *.tex oommf* local*]
 			 DeleteFiles pngfiles psfiles giffiles .latex2html-init
 			 DeleteFiles userguide.pdf userguide.ps
-			 Recursive upgrade
 			}
 }

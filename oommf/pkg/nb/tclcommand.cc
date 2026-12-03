@@ -14,8 +14,6 @@
 #include "functions.h"
 #include "tclcommand.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 
@@ -27,9 +25,9 @@ OC_USE_STD_NAMESPACE;
 // interrupted by an exception.
 void Nb_SplitList::Release()
 {
-  if(argv!=NULL) {
+  if(argv!=nullptr) {
     Tcl_Free((char *)argv);
-    argv=NULL;
+    argv=nullptr;
   }
   argc=0;
 }
@@ -42,32 +40,36 @@ Nb_SplitList::~Nb_SplitList()
 int Nb_SplitList::Split(const char* argstr)
 {
   Release();
-  char *str = new char[strlen(argstr)+1];
-  strcpy(str,argstr);
-  int errcode=Tcl_SplitList(NULL,str,&argc,&argv);
-  delete[] str;
+  // The third argument to Tcl_SplitList is int* in Tcl 8.x and
+  // Tcl_Size* in Tcl 9. The oommf/pkg/oc/imports.h header typedef's
+  // Tcl_Size to int for older Tcls. (Tcl_Size is ptrdiff_t in Tcl 9).
+  // Introduce arg_count to dance around this issue; the final
+  // destination, Nb_SplitList member argc, is type OC_INDEX.
+  Tcl_Size arg_count;
+  int errcode=Tcl_SplitList(nullptr,argstr,&arg_count,&argv);
+  argc = arg_count;
   return errcode;
 }
 
-void Nb_SplitList::FillParams(vector<String>& params) const
+void Nb_SplitList::FillParams(std::vector<std::string>& params) const
 {
   params.clear();
-  for(int i=0;i<argc;i++) params.push_back(String(argv[i]));
+  for(OC_INDEX i=0;i<argc;i++) params.push_back(std::string(argv[i]));
 }
 
 
-const char* Nb_SplitList::operator[](int n) const
+const char* Nb_SplitList::operator[](OC_INDEX n) const
 {
-  if(n<0 || n>=argc || argv==NULL) return NULL;
+  if(n>=argc || argv==nullptr) return nullptr ;
   return argv[n];
 }
 
 ////////////////////////////////////////////////////////////////////////
 
 // Wrappers for Tcl_Merge().
-String Nb_MergeList(const vector<String>* args)
+std::string Nb_MergeList(const std::vector<std::string>* args)
 {
-  String result;
+  std::string result;
   if(args==NULL || args->empty()) {
     return result; // Return empty string
   }
@@ -84,33 +86,36 @@ String Nb_MergeList(const vector<String>* args)
   return result;
 }
 
-String Nb_MergeList(const vector<String>& args)
+std::string Nb_MergeList(const std::vector<std::string>& args)
 {
   return Nb_MergeList(&args);
 }
 
-String Nb_MergeList(const Nb_TclObjArray& arr)
+std::string Nb_MergeList(const Nb_TclObjArray& arr)
 {
-  String result;
+  std::string result;
   if(arr.Size()<1) {
     return result; // Return empty string
   }
   int argc = static_cast<int>(arr.Size());
   assert(argc>0 && arr.Size() == argc); // Overflow check
 
+  std::vector<std::string> tmpstr; // Temporary storage
+  for(int i=0;i<argc;i++) tmpstr.push_back(arr.GetString(i));
   const char* *argv =  new const char*[size_t(argc)];
-  for(int i=0;i<argc;i++) argv[i] = arr.GetString(i).c_str();
+  for(int i=0;i<argc;i++) argv[i] = tmpstr[i].c_str();
   char* merged_string = Tcl_Merge(argc,argv);
   result = merged_string; // Copy into result string
   Tcl_Free(merged_string); // Free memory allocated inside Tcl_Merge()
   delete[] argv;
+  /// tmpstr automatically deleted
 
   return result;
 }
 
 ////////////////////////////////////////////////////////////////////////
 
-void Nb_TclCommand::Dump(String& contents) const
+void Nb_TclCommand::Dump(std::string& contents) const
 {
   char buf[4096];
   contents = "exception_prefix: \"";
@@ -225,7 +230,7 @@ void Nb_TclCommand::ReleaseBaseCommand()
   // provided an exception is not currently being processed, and also
   // provided an earlier exception did not explicitly request no warning
   // by setting the member variable no_too_few_restores_warning true.
-  vector<Tcl_InterpState>::reverse_iterator it = result_stack.rbegin();
+  std::vector<Tcl_InterpState>::reverse_iterator it = result_stack.rbegin();
   OC_BOOL unbalanced = (it != result_stack.rend());
   while(it != result_stack.rend()) {
     Tcl_DiscardInterpState((*it));
@@ -237,9 +242,9 @@ void Nb_TclCommand::ReleaseBaseCommand()
 
   if(unbalanced &&
 #if defined(__cplusplus) && __cplusplus>201700
- !uncaught_exceptions()
+     !std::uncaught_exceptions()
 #else
- !uncaught_exception()
+     !std::uncaught_exception()
 #endif
      && !no_too_few_restores_warning) {
     char item[4000];
@@ -271,13 +276,13 @@ void Nb_TclCommand::SetBaseCommand
   // Tcl string interface.
   command_base = cmdbase;
   for(int iarg=0;iarg<extra_args_count;iarg++) {
-    command_args.push_back(String("")); // Dummy fill
+    command_args.push_back(std::string("")); // Dummy fill
   }
 #else
   // Tcl obj interface
   Nb_SplitList cmdlist;
   cmdlist.Split(cmdbase);
-  base_command_size = cmdlist.Count();
+  base_command_size = static_cast<int>(cmdlist.Count());
   objcmd.Resize(base_command_size+extra_args_count);
   for(int iarg=0;iarg<base_command_size;iarg++) {
     objcmd.WriteString(iarg,cmdlist[iarg]);
@@ -294,8 +299,8 @@ void Nb_TclCommand::SaveInterpResult() const
 void Nb_TclCommand::RestoreInterpResult() const
 { // Conceptually const
   if(result_stack.empty()) {
-    String msg = exception_prefix
-      + String(" --- Nb_ProgramLogicError: Tcl result restore call"
+    std::string msg = exception_prefix
+      + std::string(" --- Nb_ProgramLogicError: Tcl result restore call"
                " with no interp result saved.");
     OC_THROWTEXT(msg);
   }
@@ -306,8 +311,8 @@ void Nb_TclCommand::RestoreInterpResult() const
 void Nb_TclCommand::DiscardInterpResult() const
 { // Conceptually const
   if(result_stack.empty()) {
-    String msg = exception_prefix
-      + String(" --- Nb_ProgramLogicError: Tcl result discard call"
+    std::string msg = exception_prefix
+      + std::string(" --- Nb_ProgramLogicError: Tcl result discard call"
                " with no interp result saved.");
     OC_THROWTEXT(msg);
   }
@@ -350,16 +355,18 @@ void Nb_TclCommand::SetCommandArg(int index,OC_INT4m arg) const
     OC_THROWTEXT(buf);
   }
 #endif
+
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
   char buf[64];
-  Oc_Snprintf(buf,sizeof(buf),"%ld",static_cast<long>(arg));
+  Oc_Snprintf(buf,sizeof(buf),"%d",static_cast<int>(arg));
   command_args[index] = buf;
 #else
-  objcmd.WriteLong(base_command_size+index,static_cast<long>(arg));
+  objcmd.WriteInt(base_command_size+index,arg);
 #endif // Tcl version check
+
 }
 
-void Nb_TclCommand::SetCommandArg(int index,OC_UINT4m arg) const
+void Nb_TclCommand::SetCommandArg(int index,OC_INT8m arg) const
 { // Conceptually const
 #ifndef NDEBUG
   if(index>=extra_args_count || index<0) {
@@ -375,13 +382,15 @@ void Nb_TclCommand::SetCommandArg(int index,OC_UINT4m arg) const
 #endif
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
   char buf[64];
-  Oc_Snprintf(buf,sizeof(buf),"%lu",static_cast<unsigned long>(arg));
+  Oc_Snprintf(buf,sizeof(buf),"%ld",static_cast<long>(arg));
   command_args[index] = buf;
 #else
-  objcmd.WriteLong(base_command_size+index,static_cast<long>(arg));
-  /// NOTE: there is no unsigned Tcl obj.  We could overflow
-  /// check, but for now we'll just assume arg will fit into a long.
-#endif // Tcl version check
+  objcmd.WriteInt(base_command_size+index,arg);
+  /// NOTE: there is no unsigned Tcl obj, so full range support for
+  /// OC_UINT8m would need to use Tcl_SetBignumObj(). For now just
+  /// require clients to cast OC_UINT8m to OC_INT8m and call this
+  /// function, checking for overflow if necessary.
+#endif
 }
 
 void Nb_TclCommand::SetCommandArg(int index,OC_REAL8m arg) const
@@ -426,6 +435,12 @@ void Nb_TclCommand::SetCommandArg(int index,const Nb_TclObjArray& arg) const
   // Note: No version of this routine in string interface
   objcmd.WriteList(base_command_size+index,arg);
 }
+
+void Nb_TclCommand::SetCommandArg(int index,Tcl_Obj* arg) const
+{ // Note 1: This routine increments the arg ref count.
+  // Note 2: This routine in not in the string interface.
+  objcmd.ReplaceObj(base_command_size+index,arg);
+}
 #endif // !NB_TCL_COMMAND_USE_STRING_INTERFACE
 
 void Nb_TclCommand::Eval() const
@@ -436,8 +451,8 @@ void Nb_TclCommand::Eval() const
     eval_list.Release();
     eval_list_set=0;
   }
-  String script = command_base
-    + String(" ") + Nb_MergeList(command_args);
+  std::string script = command_base
+    + std::string(" ") + Nb_MergeList(command_args);
 
   int errcode = TCL_OK;
   try {
@@ -459,8 +474,8 @@ void Nb_TclCommand::Eval() const
 
   int errcode = TCL_OK;
   try {
-    errcode = Tcl_EvalObjv(interp,objcmd.Size(),objcmd.Array(),
-                           TCL_EVAL_GLOBAL);
+    errcode = Tcl_EvalObjv(interp,static_cast<Tcl_Size>(objcmd.Size()),
+                           objcmd.Array(),TCL_EVAL_GLOBAL);
   } catch(...) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// This is expected to unbalance the results stack.  There does
@@ -473,14 +488,14 @@ void Nb_TclCommand::Eval() const
 #endif // (Tcl version < 8.1)
 
   if(errcode!=TCL_OK) {
-    String msg = exception_prefix
-      + String(" --- Error evaluating Tcl script: ");
+    std::string msg = exception_prefix
+      + std::string(" --- Error evaluating Tcl script: ");
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
-    msg += script + String("\n--- Error message: ") + eval_result;
+    msg += script + std::string("\n--- Error message: ") + eval_result;
 #else
     msg += Nb_MergeList(objcmd)
-      + String("\n--- Error message: ")
-      + String(Tcl_GetString(eval_result));
+      + std::string("\n--- Error message: ")
+      + std::string(Tcl_GetString(eval_result));
 #endif
     // Extended error info
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
@@ -488,8 +503,6 @@ void Nb_TclCommand::Eval() const
     if(ei==NULL) ei = "";
     if(ec==NULL) ec = "";
 
-    // NOTE TO SELF: Change this to 0 to test Don's improved
-    // DisplayError proc in oxsii.tcl (mjd, 25-June-2002)
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// This is expected to unbalance the results stack, unless the
     /// client wrapped up the Eval call in a try block.  There does
@@ -501,7 +514,7 @@ void Nb_TclCommand::Eval() const
   }
 }
 
-String Nb_TclCommand::GetWholeResult() const
+std::string Nb_TclCommand::GetWholeResult() const
 {
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
   return eval_result;
@@ -512,7 +525,7 @@ String Nb_TclCommand::GetWholeResult() const
     OC_THROWTEXT("ProgramLogicError: No eval result;"
               " Eval() has not been called on Nb_TclCommand");
   }
-  return String(Tcl_GetString(eval_result));
+  return std::string(Tcl_GetString(eval_result));
 #endif // (Tcl version < 8.1)
 }
 
@@ -522,8 +535,8 @@ void Nb_TclCommand::FillEvalList() const
   if(eval_list.Split(eval_result.c_str())!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + eval_result;
     OC_THROWTEXT(msg);
   }
@@ -543,20 +556,20 @@ int Nb_TclCommand::GetResultListSize() const
     OC_THROWTEXT("ProgramLogicError: No eval result;"
               " Eval() has not been called on Nb_TclCommand");
   }
-  int size;
+  Tcl_Size size;
   if(Tcl_ListObjLength(NULL,eval_result,&size)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
-  return size;
-#endif // (Tcl version < 8.1)
+  return static_cast<int>(size);
+#endif // ! (Tcl version < 8.1)
 }
 
-void Nb_TclCommand::GetResultListItem(int index,String& result) const
+void Nb_TclCommand::GetResultListItem(int index,std::string& result) const
 {
 #ifndef NDEBUG
   int size = GetResultListSize();
@@ -586,8 +599,8 @@ void Nb_TclCommand::GetResultListItem(int index,String& result) const
   if(Tcl_ListObjIndex(NULL,eval_result,index,&obj)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
@@ -647,8 +660,8 @@ void Nb_TclCommand::GetResultListItem(int index,OC_INT4m& result) const
   if(Tcl_ListObjIndex(NULL,eval_result,index,&obj)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
@@ -720,8 +733,8 @@ void Nb_TclCommand::GetResultListItem(int index,OC_UINT4m& result) const
   if(Tcl_ListObjIndex(NULL,eval_result,index,&obj)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
@@ -794,8 +807,8 @@ void Nb_TclCommand::GetResultListItem(int index,OC_REAL8m& result) const
   if(Tcl_ListObjIndex(NULL,eval_result,index,&obj)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
@@ -841,7 +854,7 @@ void Nb_TclCommand::GetResultListItem(int index,double& result) const
 }
 #endif
 
-void Nb_TclCommand::GetResultList(vector<String>& result_list) const
+void Nb_TclCommand::GetResultList(std::vector<std::string>& result_list) const
 {
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
   if(!eval_list_set) FillEvalList();
@@ -853,19 +866,19 @@ void Nb_TclCommand::GetResultList(vector<String>& result_list) const
     OC_THROWTEXT("ProgramLogicError: No eval result;"
               " Eval() has not been called on Nb_TclCommand");
   }
-  int obj_count;
+  Tcl_Size obj_count;
   Tcl_Obj** obj_arr;
   if(Tcl_ListObjGetElements(NULL,eval_result,&obj_count,&obj_arr)!=TCL_OK) {
     no_too_few_restores_warning = 1; // We're throwing an exception.
     /// See notes in ::Eval() about result stack and exceptions
-    String msg = exception_prefix
-      + String(" --- TclBadReturnType: Tcl script return is not a list: ")
+    std::string msg = exception_prefix
+      + std::string(" --- TclBadReturnType: Tcl script return is not a list: ")
       + GetWholeResult();
     OC_THROWTEXT(msg);
   }
   result_list.clear();
   for(int i=0;i<obj_count;i++) {
-    result_list.push_back(String(Tcl_GetString(obj_arr[i])));
+    result_list.push_back(std::string(Tcl_GetString(obj_arr[i])));
   }
 #endif // (Tcl version < 8.1)
 }
@@ -899,11 +912,11 @@ void Nb_TclCommand::GetResultList(vector<String>& result_list) const
 //
 int Nb_ParseTclCommandLineRequest
 (const char* exception_prefix,
- vector<Nb_TclCommandLineOption>& options,
- const String& request_string)
+ std::vector<Nb_TclCommandLineOption>& options,
+ const std::string& request_string)
 {
   // Initialize options vector
-  vector<Nb_TclCommandLineOption>::iterator opit = options.begin();
+  std::vector<Nb_TclCommandLineOption>::iterator opit = options.begin();
   while(opit != options.end()) {
     opit->position = -1;
     ++opit;
@@ -922,17 +935,17 @@ int Nb_ParseTclCommandLineRequest
         // Match
         if(opit->position >= 0) {
           // Option already selected
-          String msg = String(exception_prefix)
-            + String(" --- BadParameter: Duplicate option request: \"")
-            + request[i] + String("\"");
+          std::string msg = std::string(exception_prefix)
+            + std::string(" --- BadParameter: Duplicate option request: \"")
+            + request[i] + std::string("\"");
           OC_THROWTEXT(msg);
         }
         if(opit->ParamCount()<1) {
           // Option not supported in this instance
-          String msg = String(exception_prefix)
-            + String(" --- BadParameter: Invalid option request: \"")
+          std::string msg = std::string(exception_prefix)
+            + std::string(" --- BadParameter: Invalid option request: \"")
             + request[i]
-            + String("\"; prerequisite(s) missing.");
+            + std::string("\"; prerequisite(s) missing.");
           OC_THROWTEXT(msg);
         }
         opit->position = total_param_count;
@@ -943,9 +956,9 @@ int Nb_ParseTclCommandLineRequest
     }
     if(opit == options.end()) {
       // No match
-      String msg = String(exception_prefix)
-        + String("BadParameter: Unrecognized option request: \"")
-        + request[i] + String("\"");
+      std::string msg = std::string(exception_prefix)
+        + std::string("BadParameter: Unrecognized option request: \"")
+        + request[i] + std::string("\"");
       OC_THROWTEXT(msg);
     }
   }

@@ -1,15 +1,74 @@
 # FILE: tuw_cvodeevolve.rules
 # External libraries needed by the tuw_cvodeevolve extension package
-set Oxs_external_libs [list sundials_cvode sundials_nvecserial]
+#
+# If you get build errors, check the package README via
+#
+#   tclsh oommf.tcl oxspkg readme tuw_cvodeevolve
+#
 
-# Note: If CVODE include files and libraries are not in the standard
-# compiler/linker search path, then add appropriate
-#
-#  $config SetValue program_compiler_extra_include_dirs <dirs>
-#
-# and
-#
-#  $config SetValue program_linker_extra_lib_dirs <dirs>
-#
-# commands to your oommf/config/platforms/local/<platform>.tcl
-# file.
+set sundials_fallback_version 6
+## Maximal version with minimal library link requirements
+
+# The libraries required by this package vary depending on the Sundial
+# release. The release version can be extracted from the Sundial
+# header files, if we can find them:
+set incdirs [GetIncludeDirectories]
+set include_chkpats {
+   {^# *define +SUNDIALS_VERSION_MAJOR ([0-9]+)}
+   {^# *define +SUNDIALS_PACKAGE_VERSION \"([0-9]+)[0-9.]*\"}
+   {^# *define +SUNDIALS_VERSION \"([0-9]+)[0-9.]*\"}
+}
+foreach dir $incdirs {
+   set testfile [file join $dir sundials sundials_config.h]
+   if {[file exists $testfile]} {
+      set matches [FileGrep $testfile 1 {*}$include_chkpats]
+      if {[llength $matches]>0} {
+         set sundials_version [lindex $matches 0 1]
+         puts "Building against Sundials version $sundials_version"
+    }
+      break
+   }
+}
+
+# Specify Sundial libraries needed at link time. These
+# vary by release.
+set Oxs_external_libs sundials_cvode  ;# Needed by all releases
+if {![info exists sundials_version]} {
+   puts stderr "WARNING: Sundial version not identified.\n\
+    See tuw_cvodeevolve README for additional infomation."
+} elseif { $sundials_version == 2 } {
+   lappend Oxs_external_libs sundials_nvecserial
+} elseif {$sundials_version >= 7} {
+   lappend Oxs_external_libs sundials_core
+}
+
+# If the Sundual release and library search path are known, and we have
+# a script to produce version-specific library names, then try to
+# replace the generic library names in Oxs_external_libs with
+# version-specific names.
+if {[info exists sundials_version] \
+       && [llength [set libdirs [GetLibraryDirectories]]]>0 \
+       && ![catch {GetConfigValue \
+             script_filename_shared_library_version_stem} stem_script] \
+       && [string length $stem_script]} {
+   # For Sundial releases 2 through 7, all the Sundial libraries used by
+   # OOMMF have the same release number. Adjust as necessary if this
+   # changes in the future.
+   set verlibs [list]
+   foreach stem $Oxs_external_libs {
+      set libtst [FindSharedLibrary $stem $sundials_version $libdirs]
+      if {[string length $libtst]>0} {
+         lappend verlibs [eval $stem_script $stem $sundials_version]
+      } else {
+         lappend verlibs $stem
+      }
+   }
+   set Oxs_external_libs $verlibs
+}
+
+# Platform-specific modifications to libs list; adjust as necessary.
+if {[array exists tcl_platform]} {
+   if {[string compare -nocase darwin $tcl_platform(os)]==0} {
+      lappend Oxs_external_libs klu
+   }
+}

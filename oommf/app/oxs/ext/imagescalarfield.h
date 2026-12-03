@@ -61,7 +61,7 @@ private:
 
   OC_INT4m image_width,image_height;
 
-  vector<OC_REAL8m> value_array;
+  std::vector<OC_REAL8m> value_array;
 
   OC_REAL8m column_offset,column_scale;
   OC_REAL8m row_offset,row_scale;

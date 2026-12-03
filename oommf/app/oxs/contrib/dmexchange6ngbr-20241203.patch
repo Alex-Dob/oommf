@@ -1,0 +1,54 @@
+diff -ru dmexchange6ngbr/DMexchange6ngbr.cc dmexchange6ngbr-new/DMexchange6ngbr.cc
+--- dmexchange6ngbr/DMexchange6ngbr.cc	2024-07-01 15:57:46.285133971 -0400
++++ dmexchange6ngbr-new/DMexchange6ngbr.cc	2024-12-03 01:04:12.000000000 -0500
+@@ -23,7 +23,8 @@
+ #include "DMexchange6ngbr.h"
+ #include "energy.h"		// Needed to make MSVC++ 5 happy
+ 
+-OC_USE_STRING;
++using std::vector;
++using String = std::string;
+ 
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(Oxs_DMExchange6Ngbr);
+@@ -78,9 +79,9 @@
+ 		  (unsigned int)params.size());
+       throw Oxs_Ext::Error(this,buf);
+   }
+-  for(i=0;i<params.size();i+=3) {
+-    OC_INT4m i1 = atlas->GetRegionId(params[i]);
+-    OC_INT4m i2 = atlas->GetRegionId(params[i+1]);
++  for(i=0;i<static_cast<OC_INDEX>(params.size());i+=3) {
++    OC_INDEX i1 = atlas->GetRegionId(params[i]);
++    OC_INDEX i2 = atlas->GetRegionId(params[i+1]);
+     if(i1<0 || i2<0) {
+       char buf[4096];
+       char* cptr=buf;
+@@ -187,7 +188,6 @@
+   OC_INDEX xdim = mesh->DimX();
+   OC_INDEX ydim = mesh->DimY();
+   OC_INDEX zdim = mesh->DimZ();
+-  OC_INDEX xydim = xdim*ydim;
+ 
+   OC_REAL8m wgtx = 1.0/(mesh->EdgeLengthX());
+   OC_REAL8m wgty = 1.0/(mesh->EdgeLengthY());
+diff -ru dmexchange6ngbr/DMexchange6ngbr.h dmexchange6ngbr-new/DMexchange6ngbr.h
+--- dmexchange6ngbr/DMexchange6ngbr.h	2024-07-01 15:57:46.285133971 -0400
++++ dmexchange6ngbr-new/DMexchange6ngbr.h	2024-12-02 18:09:53.000000000 -0500
+@@ -25,12 +25,12 @@
+ 
+ class Oxs_DMExchange6Ngbr:public Oxs_Energy {
+ private:
+-  OC_INT4m A_size;
++  OC_INDEX A_size;
+   OC_REAL8m** D;
+   Oxs_Key<Oxs_Atlas> atlaskey;  
+   Oxs_OwnedPointer<Oxs_Atlas> atlas;
+-  mutable OC_INT4m mesh_id;
+-  mutable Oxs_MeshValue<OC_INT4m> region_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
++  mutable Oxs_MeshValue<OC_INDEX> region_id;
+ 
+ protected:
+   virtual void GetEnergy(const Oxs_SimState& state,
+Only in dmexchange6ngbr: readme.txt

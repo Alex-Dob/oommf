@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Optimization</TITLE>
 <META NAME="description" CONTENT="Optimization">
@@ -9,64 +9,66 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Parallelization.html">
 <LINK REL="previous" HREF="Local_Customizations.html">
-<LINK REL="up" HREF="Advanced_Installation.html">
 <LINK REL="next" HREF="Parallelization.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html346"
-  HREF="Parallelization.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html342"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html336"
-  HREF="Local_Customizations.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html344"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Parallelization.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Local_Customizations.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html216"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html347"
-  HREF="Parallelization.html">Parallelization</A>
-<B> Up:</B> <A NAME="tex2html343"
-  HREF="Advanced_Installation.html">Advanced Installation</A>
-<B> Previous:</B> <A NAME="tex2html337"
-  HREF="Local_Customizations.html">Local Customizations</A>
+<B> Next:</B> <A
+ HREF="Parallelization.html">Parallelization</A>
+<B> Up:</B> <A
+ HREF="Advanced_Installation.html">Advanced Installation</A>
+<B> Previous:</B> <A
+ HREF="Local_Customizations.html">Local Customizations</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00333000000000000000"></A><A NAME="sec:install.optimize"></A><A NAME="1439"></A>
+<H2><A ID="SECTION10333000000000000000"></A><A ID="sec:install.optimize"></A><A ID="1533"></A>
 <BR>
 Optimization
 </H2>
 In the interest of successful compilation of a usable software package
-``out of the box,'' the default configuration for OOMMF does not
+&ldquo;out of the box,&rdquo; the default configuration for OOMMF does not
 stretch to maximize optimization.  However, the configuration files
-<TT><B>config/options.tcl</B></TT> and <TT><B>config/platforms/&lt;platform&gt;.tcl</B></TT> include
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/options.tcl</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/&lt;platform&gt;.tcl</SPAN></SPAN> include
 optimization controls.  In the former,
 <PRE>
 Oc_Option Add * Platform optlevel 2
 </PRE>
 selects a relatively high but robust level of optimization, equivalent
-typically to a compiler option of ``-O2'' or similar. You may
-try increasing <TT>optlevel</TT> to 3. If you are familiar with your
+typically to a compiler option of &ldquo;-O2&rdquo; or similar. You may
+try increasing <SPAN  CLASS="texttt">optlevel</SPAN> to 3. If you are familiar with your
 compiler's command line options, then for finer control you can
-experiment with the <TT><B>&lt;platform&gt;.tcl</B></TT> file options
+experiment with the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;platform&gt;.tcl</SPAN></SPAN> file options
 
-<DL COMPACT>
-<DT> 
+<DL class="COMPACT">
+ <DT> 
 <DD><code>program_compiler_c++_remove_flags</code>
 <DT>and
 <DD>
@@ -76,18 +78,18 @@ experiment with the <TT><B>&lt;platform&gt;.tcl</B></TT> file options
 </DL>The remove flags control selects options to be removed from the compiler
 command line. The setting value should be a Tcl list of regular
 expressions.  (Refer to the
-<A NAME="tex2html19"
-  HREF="https://www.tcl-lang.org/man/">Tcl documentation</A>
+<A ID="tex2html19"
+  HREF="https://www.tcl-lang.org/doc/">Tcl documentation</A>
 on the regexp command for details.) The add flags value is a list of
 values to append to the compile command (applied after the remove flags
 request, if any). An extended discussion of these controls can be found
-in the ``Configuration Files'' section of the
-<A NAME="tex2html20"
-  HREF="https://math.nist.gov/oommf/doc/"><I>OOMMF Programming
-    Manual</I></A>.
+in the &ldquo;Configuration Files&rdquo; section of the
+<A ID="tex2html20"
+  HREF="https://math.nist.gov/oommf/doc/"><SPAN  CLASS="textit">OOMMF Programming
+    Manual</SPAN></A>.
 
 <P>
-<BR> <HR>
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

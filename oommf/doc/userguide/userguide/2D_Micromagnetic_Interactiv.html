@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>The 2D Micromagnetic Interactive Solver: mmSolve2D</TITLE>
 <META NAME="description" CONTENT="The 2D Micromagnetic Interactive Solver: mmSolve2D">
@@ -9,358 +9,383 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="OOMMF_2D_Micromagnetic_Solv.html">
 <LINK REL="previous" HREF="2D_Micromagnetic_Solver.html">
-<LINK REL="up" HREF="2D_Micromagnetic_Solver.html">
 <LINK REL="next" HREF="OOMMF_2D_Micromagnetic_Solv.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html690"
-  HREF="OOMMF_2D_Micromagnetic_Solv.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html686"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html680"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html688"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html310"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html691"
-  HREF="OOMMF_2D_Micromagnetic_Solv.html">OOMMF 2D Micromagnetic Solver</A>
-<B> Up:</B> <A NAME="tex2html687"
-  HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
-<B> Previous:</B> <A NAME="tex2html681"
-  HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
+<B> Next:</B> <A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">OOMMF 2D Micromagnetic Solver</A>
+<B> Up:</B> <A
+ HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
+<B> Previous:</B> <A
+ HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001110000000000000000"></A><A NAME="sec:mmsolve2d"></A><A NAME="12652"></A><A NAME="12653"></A>
+<H1><A ID="SECTION101110000000000000000"></A><A ID="sec:mmsolve2d"></A><A ID="13297"></A><A ID="13298"></A>
 <BR>
 The 2D Micromagnetic Interactive Solver: mmSolve2D
 </H1>
 
 <P>
-<DIV ALIGN="CENTER">
-<IMG ALT="mmSolve2D Screen Shot" SRC="../giffiles/mmsolve2d-ss.gif">
+<DIV class="CENTER">
+<IMG ALT="mmSolve2D Screen Shot" SRC="images/mmsolve2d-ss.png">
 
 </DIV>
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Overview</B></FONT>
+<SPAN CLASS="LARGE"><B>Overview</B></SPAN>
 <BR>
-The application <B>mmSolve2D</B> is a micromagnetic computation engine
+The application <SPAN  CLASS="textbf">mmSolve2D</SPAN> is a micromagnetic computation engine
 capable of solving problems defined on two-dimensional square grids of
 three-dimensional spins.  Within the <A HREF="OOMMF_Architecture_Overview.html#sec:arch">OOMMF architecture</A>,
-<B>mmSolve2D</B> is both a server and a client application.
-<B>mmSolve2D</B> is a client of
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> is both a server and a client application.
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> is a client of
 problem description server applications, data table display and storage
 applications, and vector field display and storage applications.
-<B>mmSolve2D</B> is the server of a solver control service for which the
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> is the server of a solver control service for which the
 only client is <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"
- NAME="12671"><B>mmLaunch</B></A>.  It is through
-this service that <B>mmLaunch</B> provides a user interface window (shown
-above) on behalf of <B>mmSolve2D</B>.
+ ID="13316"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>.  It is through
+this service that <SPAN  CLASS="textbf">mmLaunch</SPAN> provides a user interface window (shown
+above) on behalf of <SPAN  CLASS="textbf">mmSolve2D</SPAN>.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
-<BR><B>mmSolve2D</B> may be started either by selecting the
-<FONT COLOR="#800000"><B>mmSolve2D</B></FONT> button on <A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch">mmLaunch</A>, or from the
-command line via
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
+<BR><SPAN  CLASS="textbf">mmSolve2D</SPAN> is started from the command line via
 <PRE>
 tclsh oommf.tcl mmSolve2D [standard options] [-restart &lt;0|1&gt;]
 </PRE>
 <DL>
-<DT><STRONG><TT><B>-restart <TT><B>&lt;</B></TT>0|1<TT><B>&gt;</B></TT><A NAME="13646"></A></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-restart <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN><A ID="14280"></A></SPAN></SPAN></STRONG></DT>
 <DD>Affects the behavior of the solver
   when a new problem is loaded.  Default value is 0.  When launched with
-  <TT>-restart 1</TT>, the solver will look for <TT><B><I>basename</I>.log</B></TT>
-  and <TT><B><I>basename*</I>.omf</B></TT> files to restart a previous run from
-  the last saved state (where <TT><B><I>basename</I></B></TT> is the ``Base
-  Output Filename'' specified in the input <A HREF="Output_specification.html#sec:mif1outspec">MIF&nbsp;1.1</A>
+  <SPAN  CLASS="texttt">-restart 1</SPAN>, the solver will look for <SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="textit">basename</SPAN>.log</SPAN></SPAN>
+  and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="textit">basename*</SPAN>.omf</SPAN></SPAN> files to restart a previous run from
+  the last saved state (where <SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="textit">basename</SPAN></SPAN></SPAN> is the &ldquo;Base
+  Output Filename&rdquo; specified in the input <A HREF="Output_specification.html#sec:mif1outspec">MIF&nbsp;1.1</A>
   problem specification file).  If these files cannot be found, then a
   warning is issued and the solver falls back to the default behavior
-  (<TT>-restart 0</TT>) of starting the problem from scratch.  The specified
-  <TT>-restart</TT> setting holds for <B>all</B> problems fed to the
+  (<SPAN  CLASS="texttt">-restart 0</SPAN>) of starting the problem from scratch.  The specified
+  <SPAN  CLASS="texttt">-restart</SPAN> setting holds for <SPAN  CLASS="textbf">all</SPAN> problems fed to the
   solver, not just the first.  (There is currently no interactive way to
   change the value of this switch.)
 </DD>
 </DL>
+Once launched, an instance of <SPAN  CLASS="textbf">mmSolve2D</SPAN> will appear next to a
+checkbutton on the Running Applications list in
+<A HREF="OOMMF_Launcher_Control_Inte.html#sec:mmlaunch"
+ ID="13341"><SPAN  CLASS="textbf">mmLaunch</SPAN></A>; selecting the
+checkbutton will open the <SPAN  CLASS="textbf">mmSolve2D</SPAN> GUI interface.
+(<SPAN  CLASS="textbf">mmSolve2D</SPAN> does not appear on the <SPAN  CLASS="textbf">mmLaunch</SPAN> Programs launch
+list because it has been deprecated in favor of <SPAN  CLASS="textbf">Oxsii</SPAN>. However,
+users may follow the edit instructions in the file
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmlaunch/mmLaunchPrograms.tcl</SPAN></SPAN> to reinstate
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> to the launch list.)
 
 <P>
-Since <B>mmSolve2D</B><A NAME="12695"></A> does not present
-any user interface window of its own, it depends on
-<B>mmLaunch</B><A NAME="12697"></A> to provide an interface on
-its behalf.  The entry for an instance of <B>mmSolve2D</B> in the
-<FONT COLOR="#800000"><B>Threads</B></FONT><A NAME="12700"></A> column of any running copy of
-<B>mmLaunch</B> has a checkbutton next to it.  This button toggles the
-presence of a user interface window through which the user may control
-that instance of <B>mmSolve2D</B>.  The user interface window is divided
-into panels, providing user interfaces to the
-<FONT COLOR="#800000"><B>Inputs</B></FONT>, <FONT COLOR="#800000"><B>Outputs</B></FONT>, and <FONT COLOR="#800000"><B>Controls</B></FONT> of <B>mmSolve2D</B>.
+The GUI window is divided into panels, providing user interfaces to
+the <SPAN ID="hue14315"><SPAN  CLASS="textbf">Inputs</SPAN></SPAN>, <SPAN ID="hue14319"><SPAN  CLASS="textbf">Outputs</SPAN></SPAN>, and <SPAN ID="hue14323"><SPAN  CLASS="textbf">Controls</SPAN></SPAN> of
+<SPAN  CLASS="textbf">mmSolve2D</SPAN>.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Inputs</B></FONT>
+<SPAN CLASS="LARGE"><B>Inputs</B></SPAN>
 <BR>
 The top panel of the user interface window may be opened and closed
-by toggling the <FONT COLOR="#800000"><B>Inputs</B></FONT> checkbutton.  When open, the
-<FONT COLOR="#800000"><B>Inputs</B></FONT> panel reveals two subpanels.  The left subpanel
-contains a list of the inputs required by <B>mmSolve2D</B>.  There is
-only one item in the list: <FONT COLOR="#800000"><B>ProblemDescription</B></FONT>.  When
-<FONT COLOR="#800000"><B>ProblemDescription</B></FONT> is selected, the right subpanel (labeled
-<FONT COLOR="#800000"><B>Source Threads</B></FONT><A NAME="12714"></A>) displays a list of applications
+by toggling the <SPAN ID="hue14330"><SPAN  CLASS="textbf">Inputs</SPAN></SPAN> checkbutton.  When open, the
+<SPAN ID="hue14334"><SPAN  CLASS="textbf">Inputs</SPAN></SPAN> panel reveals two subpanels.  The left subpanel
+contains a list of the inputs required by <SPAN  CLASS="textbf">mmSolve2D</SPAN>.  There is
+only one item in the list: <SPAN ID="hue14339"><SPAN  CLASS="textbf">ProblemDescription</SPAN></SPAN>.  When
+<SPAN ID="hue14343"><SPAN  CLASS="textbf">ProblemDescription</SPAN></SPAN> is selected, the right subpanel (labeled
+<SPAN ID="hue14347"><SPAN  CLASS="textbf">Source Threads</SPAN></SPAN><A ID="13359"></A>) displays a list of applications
 that can supply a problem description.  The user selects from among the
-listed applications the one from which <B>mmSolve2D</B> should request a
+listed applications the one from which <SPAN  CLASS="textbf">mmSolve2D</SPAN> should request a
 problem description.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Outputs</B></FONT>
+<SPAN CLASS="LARGE"><B>Outputs</B></SPAN>
 <BR>
-When <B>mmSolve2D</B> has outputs available to be controlled, a
-<FONT COLOR="#800000"><B>Scheduled Outputs</B></FONT> checkbutton appears in the user interface
-window.  Toggling the <FONT COLOR="#800000"><B>Scheduled Outputs</B></FONT> checkbutton causes a
+When <SPAN  CLASS="textbf">mmSolve2D</SPAN> has outputs available to be controlled, a
+<SPAN ID="hue14355"><SPAN  CLASS="textbf">Scheduled Outputs</SPAN></SPAN> checkbutton appears in the user interface
+window.  Toggling the <SPAN ID="hue14359"><SPAN  CLASS="textbf">Scheduled Outputs</SPAN></SPAN> checkbutton causes a
 bottom panel to open and close in the user interface window.  When open,
-the <FONT COLOR="#800000"><B>Scheduled Outputs</B></FONT> panel contains three subpanels.  The
-<FONT COLOR="#800000"><B>Outputs</B></FONT> subpanel is filled with a list of the types of output
-<B>mmSolve2D</B> can generate while solving the loaded problem.  The
-three elements in this list are <FONT COLOR="#800000"><B>TotalField</B></FONT>, for the output of a
-vector field<A NAME="12724"></A> representing the total effective
-field, <FONT COLOR="#800000"><B>Magnetization</B></FONT>, for the output of a vector field
+the <SPAN ID="hue14363"><SPAN  CLASS="textbf">Scheduled Outputs</SPAN></SPAN> panel contains three subpanels.  The
+<SPAN ID="hue14367"><SPAN  CLASS="textbf">Outputs</SPAN></SPAN> subpanel is filled with a list of the types of output
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> can generate while solving the loaded problem.  The
+three elements in this list are <SPAN ID="hue14372"><SPAN  CLASS="textbf">TotalField</SPAN></SPAN>, for the output of a
+vector field<A ID="13369"></A> representing the total effective
+field, <SPAN ID="hue14376"><SPAN  CLASS="textbf">Magnetization</SPAN></SPAN>, for the output of a vector field
 representing the current magnetization state of the grid of spins, and
-<FONT COLOR="#800000"><B>DataTable</B></FONT>, for the output of a table of data
-values<A NAME="12727"></A> describing other quantities of interest
-calculated by <B>mmSolve2D</B>.
+<SPAN ID="hue14380"><SPAN  CLASS="textbf">DataTable</SPAN></SPAN>, for the output of a table of data
+values<A ID="13372"></A> describing other quantities of interest
+calculated by <SPAN  CLASS="textbf">mmSolve2D</SPAN>.
 
 <P>
-Upon selecting one of the output types from the <FONT COLOR="#800000"><B>Outputs</B></FONT> subpanel,
+Upon selecting one of the output types from the <SPAN ID="hue14385"><SPAN  CLASS="textbf">Outputs</SPAN></SPAN> subpanel,
 a list of applications appears in the
-<FONT COLOR="#800000"><B>Destination Threads</B></FONT><A NAME="12731"></A> subpanel which provide a
+<SPAN ID="hue14389"><SPAN  CLASS="textbf">Destination Threads</SPAN></SPAN><A ID="13376"></A> subpanel which provide a
 display and/or storage service for the type of output selected.  The
 user may select from this list those applications to which the selected
 type of output should be sent.
 
 <P>
 For each application selected, a final interface is displayed in the
-<FONT COLOR="#800000"><B>Schedule</B></FONT><A NAME="12733"></A> subpanel.  Through this interface
+<SPAN ID="hue14393"><SPAN  CLASS="textbf">Schedule</SPAN></SPAN><A ID="13378"></A> subpanel.  Through this interface
 the user may set the schedule according to which the selected type of
 data is sent to the selected application for display or storage.  The
-schedule is described relative to events in <B>mmSolve2D</B>.  An
-<FONT COLOR="#800000"><B>Iteration</B></FONT>&nbsp;event occurs at every step in the solution of the ODE.
-A <FONT COLOR="#800000"><B>ControlPoint</B></FONT><A NAME="12737"></A> event occurs
+schedule is described relative to events in <SPAN  CLASS="textbf">mmSolve2D</SPAN>.  An
+<SPAN ID="hue14398"><SPAN  CLASS="textbf">Iteration</SPAN></SPAN>&nbsp;event occurs at every step in the solution of the ODE.
+A <SPAN ID="hue14402"><SPAN  CLASS="textbf">ControlPoint</SPAN></SPAN><A ID="13382"></A> event occurs
 whenever the solver determines that a control point specification is
 met.  (Control point specs are discussed in the <A HREF="Experiment_parameters.html#sec:expparams">Experiment
-parameters</A> paragraph in the <A HREF="MIF_1.1.html#sec:mif1format">MIF&nbsp;1.1
+parameters</A> paragraph in the <A HREF="MIF_1_1.html#sec:mif1format">MIF&nbsp;1.1
 documentation</A>, and
 are triggered by solver equilibrium, simulation time, and iteration
-count conditions.)  An <FONT COLOR="#800000"><B>Interactive</B></FONT> event occurs for a particular
-output type whenever the corresponding ``Interactive Outputs'' button is
-clicked in the <FONT COLOR="#800000"><B>Runtime Control</B></FONT> panel.  The <FONT COLOR="#800000"><B>Interactive</B></FONT>
+count conditions.)  An <SPAN ID="hue14410"><SPAN  CLASS="textbf">Interactive</SPAN></SPAN> event occurs for a particular
+output type whenever the corresponding &ldquo;Interactive Outputs&rdquo; button is
+clicked in the <SPAN ID="hue14414"><SPAN  CLASS="textbf">Runtime Control</SPAN></SPAN> panel.  The <SPAN ID="hue14418"><SPAN  CLASS="textbf">Interactive</SPAN></SPAN>
 schedule gives the user the ability to interactively force data to be
 delivered to selected display and storage applications.  For the
-<FONT COLOR="#800000"><B>Iteration</B></FONT> and <FONT COLOR="#800000"><B>ControlPoint</B></FONT> events, the granularity of the
+<SPAN ID="hue14422"><SPAN  CLASS="textbf">Iteration</SPAN></SPAN> and <SPAN ID="hue14426"><SPAN  CLASS="textbf">ControlPoint</SPAN></SPAN> events, the granularity of the
 output delivery schedule is under user control.  For example, the user
 may elect to send vector field data describing the current magnetization
 state to an <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"
- NAME="12751"><B>mmDisp</B></A>
+ ID="13396"><SPAN  CLASS="textbf">mmDisp</SPAN></A>
 instance for display every 25 iterations of the ODE, rather than every
 iteration.
 
 <P>
-The quantities included in <FONT COLOR="#800000"><B>DataTable</B></FONT> output produced by
-<B>mmSolve2D</B> include:
+The quantities included in <SPAN ID="hue14434"><SPAN  CLASS="textbf">DataTable</SPAN></SPAN> output produced by
+<SPAN  CLASS="textbf">mmSolve2D</SPAN> include:
 
 <UL>
-<LI><B>Iteration:</B><A NAME="12756"></A> The iteration count of the ODE
+<LI><B>Iteration:</B><A ID="13401"></A> The iteration count of the ODE
       solver.
 </LI>
-<LI><B>Field Updates:</B><A NAME="12758"></A> The number of times the
+<LI><B>Field Updates:</B><A ID="13403"></A> The number of times the
       ODE solver has calculated the effective field.
 </LI>
-<LI><B>Sim Time (ns):</B><A NAME="12760"></A> The elapsed simulated
+<LI><B>Sim Time (ns):</B><A ID="13405"></A> The elapsed simulated
       time.
 </LI>
-<LI><B>Time Step (ns):</B><A NAME="12762"></A> The interval of simulated
+<LI><B>Time Step (ns):</B><A ID="13407"></A> The interval of simulated
       time spanned by the last step taken in the ODE solver.
 </LI>
-<LI><B>Step Size:</B><A NAME="12764"></A> The magnitude of the last step
+<LI><B>Step Size:</B><A ID="13409"></A> The magnitude of the last step
         taken by the ODE solver as a normalized value.  (This is
         currently the time step in seconds, multiplied by the
-        gyromagnetic ratio times the damping coefficient times <B><I>M</I><SUB>s</SUB></B>.)
+        gyromagnetic ratio times the damping coefficient times <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></B></SPAN>.)
 </LI>
-<LI><B>Bx, By, Bz (mT):</B><A NAME="12766"></A> The <B><I>x</I></B>, <B><I>y</I></B>, and <B><I>z</I></B>
+<LI><B>Bx, By, Bz (mT):</B><A ID="13411"></A> The <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>, and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>
         components of the <A HREF="Experiment_parameters.html#sec:expparams">nominal applied field</A>.
 </LI>
 <LI><B>B (mT):</B> The magnitude of the nominal applied field (always non-negative).
 </LI>
-<LI><B>|m x h|:</B><A NAME="12773"></A>  The maximum of the
+<LI><B>|m x h|:</B><A ID="13418"></A>  The maximum of the
         point-wise quantity
         <!-- MATH
  $|\textbf{M}\times\textbf{H}_{eff}|/M_s^2$
  -->
-<B>|<B>M</B> <TT>x</TT> <B>H</B><SUB>eff</SUB>|/<I>M</I><SUB>s</SUB><SUP>2</SUP></B> over all the spins.  This ``torque'' value is
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.87ex; vertical-align: -0.75ex; " SRC="img222.svg"
+ ALT="$\vert\textbf{M}\times\textbf{H}_{eff}\vert/M_s^2$"></B></SPAN> over all the spins.  This &ldquo;torque&rdquo; value is
         used to test convergence to an equilibrium state (and raise
         control point -torque events).
 </LI>
-<LI><B>Mx/Ms, My/Ms, Mz/Ms:</B><A NAME="12777"></A> The <B><I>x</I></B>,
-        <B><I>y</I></B>, and <B><I>z</I></B> components of the average magnetization of the
+<LI><B>Mx/Ms, My/Ms, Mz/Ms:</B><A ID="13422"></A> The <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>,
+        <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>, and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN> components of the average magnetization of the
         magnetically active elements of the simulated part.
 </LI>
-<LI><B>Total Energy (J/m<B><SUP>3</SUP></B>):</B><A NAME="12779"></A> The total
+<LI><B>Total Energy (J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>):</B><A ID="13424"></A> The total
         average energy density for the magnetically active elements of
         the simulated part.
 </LI>
-<LI><B>Exchange Energy (J/m<B><SUP>3</SUP></B>):</B><A NAME="12781"></A> The
+<LI><B>Exchange Energy (J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>):</B><A ID="13426"></A> The
         component of the average energy density for the magnetically
         active elements of the simulated part due to exchange
         interactions.
 </LI>
-<LI><B>Anisotropy Energy (J/m<B><SUP>3</SUP></B>):</B><A NAME="12783"></A> The
+<LI><B>Anisotropy Energy (J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>):</B><A ID="13428"></A> The
         component of the average energy density for the magnetically
         active elements of the simulated part due to crystalline and
         surface anisotropies.
 </LI>
-<LI><B>Demag Energy (J/m<B><SUP>3</SUP></B>):</B><A NAME="12785"></A> The component
+<LI><B>Demag Energy (J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>):</B><A ID="13430"></A> The component
         of the average energy density for the magnetically active
         elements of the simulated part due to self-demagnetizing fields.
 </LI>
-<LI><B>Zeeman Energy (J/m<B><SUP>3</SUP></B>):</B><A NAME="12787"></A>  The
+<LI><B>Zeeman Energy (J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>):</B><A ID="13432"></A>  The
         component of average energy density for the magnetically active
         elements of the simulated part due to interaction with the
         applied field.
 </LI>
-<LI><B>Max Angle:</B><A NAME="12789"></A>  The maximum angle (in degrees)
+<LI><B>Max Angle:</B><A ID="13434"></A>  The maximum angle (in degrees)
         between the magnetization orientation of any pair of neighboring
         spins in the grid.  (The neighborhood of a spin is the same as
         that defined by the exchange energy calculation.)
 </LI>
 </UL>
-In addition, the solver automatically keeps a log file<A NAME="12791"></A>
+In addition, the solver automatically keeps a log file<A ID="13436"></A>
 that records the input problem specification and miscellaneous runtime
-information.  The name of this log file is <TT><B><I>basename</I>.log</B></TT>,
-where <TT><B><I>basename</I></B></TT> is the ``Base Output Filename'' specified
+information.  The name of this log file is <SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="textit">basename</SPAN>.log</SPAN></SPAN>,
+where <SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="textit">basename</SPAN></SPAN></SPAN> is the &ldquo;Base Output Filename&rdquo; specified
 in the input problem specification.  If this file already exists, then
 new entries are appended to the end of the file.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Controls</B></FONT>
+<SPAN CLASS="LARGE"><B>Controls</B></SPAN>
 <BR>
 The middle section of the user interface window contains a series of
 buttons providing user control over the
-solver<A NAME="12795"></A>.  After a problem
-description server application has been selected, the <FONT COLOR="#800000"><B>LoadProblem</B></FONT>
+solver<A ID="13440"></A>.  After a problem
+description server application has been selected, the <SPAN ID="hue14453"><SPAN  CLASS="textbf">LoadProblem</SPAN></SPAN>
 button triggers a fetch of a problem description from the selected
-server.  The <FONT COLOR="#800000"><B>LoadProblem</B></FONT> button may be selected at any time to
+server.  The <SPAN ID="hue14457"><SPAN  CLASS="textbf">LoadProblem</SPAN></SPAN> button may be selected at any time to
 (re-)load a problem description from the currently selected server.
 After loading a new problem the solver goes automatically into a paused
 state.  (If no problem description server is selected when the
-<FONT COLOR="#800000"><B>LoadProblem</B></FONT> button is invoked, nothing will happen.)  The
-<FONT COLOR="#800000"><B>Reset</B></FONT> button operates similarly, except that the current problem
+<SPAN ID="hue14461"><SPAN  CLASS="textbf">LoadProblem</SPAN></SPAN> button is invoked, nothing will happen.)  The
+<SPAN ID="hue14465"><SPAN  CLASS="textbf">Reset</SPAN></SPAN> button operates similarly, except that the current problem
 specifications are used.
 
 <P>
 Once a problem is loaded, the solver can be put into any of three
-states: run, relax and pause.  Selecting <FONT COLOR="#800000"><B>Relax</B></FONT> puts the solver
-into the ``relax'' state, where it runs until a control point is
-reached, after which the solver pauses.  If the <FONT COLOR="#800000"><B>Relax</B></FONT> button is
+states: run, relax and pause.  Selecting <SPAN ID="hue14469"><SPAN  CLASS="textbf">Relax</SPAN></SPAN> puts the solver
+into the &ldquo;relax&rdquo; state, where it runs until a control point is
+reached, after which the solver pauses.  If the <SPAN ID="hue14473"><SPAN  CLASS="textbf">Relax</SPAN></SPAN> button is
 reselected after reaching a control point, then the solver will simply
-re-pause immediately.  The <FONT COLOR="#800000"><B>Field+</B></FONT> or <FONT COLOR="#800000"><B>Field-</B></FONT> button must be
+re-pause immediately.  The <SPAN ID="hue14477"><SPAN  CLASS="textbf">Field+</SPAN></SPAN> or <SPAN ID="hue14481"><SPAN  CLASS="textbf">Field&ndash;</SPAN></SPAN> button must be
 invoked to change the applied field state. (Field state schedules are
-discussed below.)  The <FONT COLOR="#800000"><B>Run</B></FONT> selection differs in that when a
+discussed below.)  The <SPAN ID="hue14485"><SPAN  CLASS="textbf">Run</SPAN></SPAN> selection differs in that when a
 control point is reached, the solver automatically steps the nominal
-applied field to the next value, and continues.  In ``run'' mode the
+applied field to the next value, and continues.  In &ldquo;run&rdquo; mode the
 solver will continue to process until there are no more applied field
-states in the problem description.  At any time the <FONT COLOR="#800000"><B>Pause</B></FONT> button
+states in the problem description.  At any time the <SPAN ID="hue14489"><SPAN  CLASS="textbf">Pause</SPAN></SPAN> button
 may be selected to pause the solver.  The solver will stay in this state
-until the user reselects either <FONT COLOR="#800000"><B>Run</B></FONT> or <FONT COLOR="#800000"><B>Relax</B></FONT>.  The current
-state of the solver is indicated in the <FONT COLOR="#800000"><B>Status</B></FONT> line in the center
+until the user reselects either <SPAN ID="hue14493"><SPAN  CLASS="textbf">Run</SPAN></SPAN> or <SPAN ID="hue14497"><SPAN  CLASS="textbf">Relax</SPAN></SPAN>.  The current
+state of the solver is indicated in the <SPAN ID="hue14501"><SPAN  CLASS="textbf">Status</SPAN></SPAN> line in the center
 panel of the user interface window.
 
 <P>
-The problem description (MIF&nbsp;1.x format)<A NAME="12809"></A>
+The problem description (MIF&nbsp;1.x format)<A ID="13454"></A>
 specifies a fixed <A HREF="Experiment_parameters.html#sec:expparams">applied field schedule</A>.  This schedule defines an
-ordered list of applied fields, which the solver in ``run'' mode steps
-through in sequence.  The <FONT COLOR="#800000"><B>Field-</B></FONT> and <FONT COLOR="#800000"><B>Field+</B></FONT> buttons allow
+ordered list of applied fields, which the solver in &ldquo;run&rdquo; mode steps
+through in sequence.  The <SPAN ID="hue14507"><SPAN  CLASS="textbf">Field&ndash;</SPAN></SPAN> and <SPAN ID="hue14511"><SPAN  CLASS="textbf">Field+</SPAN></SPAN> buttons allow
 the user to interactively adjust the applied field sequence.  Each click
 on the
-<FONT COLOR="#800000"><B>Field+</B></FONT> button advances forward one step through the specified
-schedule, while <FONT COLOR="#800000"><B>Field-</B></FONT> reverses that process.  In general, the
+<SPAN ID="hue14515"><SPAN  CLASS="textbf">Field+</SPAN></SPAN> button advances forward one step through the specified
+schedule, while <SPAN ID="hue14519"><SPAN  CLASS="textbf">Field&ndash;</SPAN></SPAN> reverses that process.  In general, the
 step direction is <EM>not</EM> related to the magnitude of the applied
 field.  Also note that hitting these buttons does not generate a
-``ControlPoint'' event.  In particular, if you are manually accelerating
+&ldquo;ControlPoint&rdquo; event.  In particular, if you are manually accelerating
 the progress of the solver through a hysteresis loop, and want to send
 non-ControlPoint data to a display or archive widget before advancing
-the field, then you must use the appropriate ``Interactive Output''
+the field, then you must use the appropriate &ldquo;Interactive Output&rdquo;
 button.
 
 <P>
 The second row of buttons in the interaction control panel,
-<FONT COLOR="#800000"><B>TotalField</B></FONT>, <FONT COLOR="#800000"><B>Magnetization</B></FONT> and <FONT COLOR="#800000"><B>DataTable</B></FONT>, allow the
+<SPAN ID="hue14523"><SPAN  CLASS="textbf">TotalField</SPAN></SPAN>, <SPAN ID="hue14527"><SPAN  CLASS="textbf">Magnetization</SPAN></SPAN> and <SPAN ID="hue14531"><SPAN  CLASS="textbf">DataTable</SPAN></SPAN>, allow the
 user to view the current state of the solver at any time.  These buttons
 cause the solver to send out data of the corresponding type to all
-applications for which the ``Interactive'' schedule button for that
+applications for which the &ldquo;Interactive&rdquo; schedule button for that
 data type has been selected, as discussed in the Outputs section above.
 
 <P>
-At the far right of the solver controls is the <FONT COLOR="#800000"><B>Exit</B></FONT> button, which
-terminates<A NAME="12823"></A> <B>mmSolve2D</B>.  Simply
-closing the user interface window does not terminate <B>mmSolve2D</B>,
+At the far right of the solver controls is the <SPAN ID="hue14535"><SPAN  CLASS="textbf">Exit</SPAN></SPAN> button, which
+terminates<A ID="13468"></A> <SPAN  CLASS="textbf">mmSolve2D</SPAN>.  Simply
+closing the user interface window does not terminate <SPAN  CLASS="textbf">mmSolve2D</SPAN>,
 but only closes the user interface window.  To kill the solver the
-<FONT COLOR="#800000"><B>Exit</B></FONT> button must be pressed.
+<SPAN ID="hue14541"><SPAN  CLASS="textbf">Exit</SPAN></SPAN> button must be pressed.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Details</B></FONT>
+<SPAN CLASS="LARGE"><B>Details</B></SPAN>
 <BR>
-Given a problem description, <B>mmSolve2D</B> integrates the
-Landau-Lifshitz equation<A NAME="12829"></A>&nbsp;[<A
- HREF="bibliography.html#gilbert1955">12</A>,<A
- HREF="bibliography.html#landau1935">17</A>]
-<BR>
-<P></P>
-<DIV ALIGN="CENTER">
-<A NAME="eq:llode"></A><!-- MATH
+Given a problem description, <SPAN  CLASS="textbf">mmSolve2D</SPAN> integrates the
+Landau-Lifshitz equation<A ID="13474"></A>&nbsp;[<A
+ HREF="bibliography.html#gilbert1955">13</A>,<A
+ HREF="bibliography.html#landau1935">18</A>]
+<BR><P></P>
+<DIV CLASS="displaymath"><A ID="eq:llode"></A><!-- MATH
  \begin{equation}
-\htmlimage{antialias}
-  \frac{d\textbf{M}}{dt} = -|\bar{\gamma}|\,\textbf{M}\times\textbf{H}_{\rm eff}
+\frac{d\textbf{M}}{dt} = -|\bar{\gamma}|\,\textbf{M}\times\textbf{H}_{\rm eff}
    - \frac{|\bar{\gamma}|\alpha}{M_s}\,
      \textbf{M}\times\left(\textbf{M}\times\textbf{H}_{\rm eff}\right),
 \end{equation}
  -->
-<TABLE WIDTH="100%" ALIGN="CENTER">
-<TR VALIGN="MIDDLE"><TD ALIGN="CENTER" NOWRAP><BIG><A NAME="eq:llode"></A><IMG
- WIDTH="413" HEIGHT="53" BORDER="0"
- SRC="img22.gif"
- ALT="\begin{displaymath}
-\frac{d\textbf{M}}{dt} = -\vert\bar{\gamma}\vert\,\textbf{M...
-...tbf{M}\times\left(\textbf{M}\times\textbf{H}_{\rm eff}\right),
-\end{displaymath}"></BIG></TD>
-<TD WIDTH=10 ALIGN="RIGHT">
-(10.1)</TD></TR>
-</TABLE>
-</DIV>
+<TABLE CLASS="equation" >
+<TR>
+<TD  style="text-align:center;"><SPAN CLASS="MATH"><IMG
+ STYLE="height: 5.62ex; vertical-align: -2.04ex; " SRC="img224.svg"
+ ALT="$\displaystyle \frac{d\textbf{M}}{dt} = -\vert\bar{\gamma}\vert\,\textbf{M}\time...
+...lpha}{M_s}\,
+\textbf{M}\times\left(\textbf{M}\times\textbf{H}_{\rm eff}\right),$"></SPAN></TD>
+<TD  CLASS="eqno" style="text-align:right">
+(<SPAN CLASS="arabic">10</SPAN>.<SPAN CLASS="arabic">1</SPAN>)</TD></TR>
+</TABLE></DIV>
+<P></P>
 where
  
 <P>
@@ -368,23 +393,25 @@ where
 <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B> is the pointwise magnetization (A/m),
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN> is the pointwise magnetization (A/m),
 <BR>  <!-- MATH
  $\textbf{H}_{\mbox{eff}}$
  -->
-<B><B>H</B><SUB>eff</SUB></B> is the pointwise effective field (A/m),
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.77ex; vertical-align: -0.90ex; " SRC="img226.svg"
+ ALT="$\textbf{H}_{\mbox{eff}}$"></B></SPAN> is the pointwise effective field (A/m),
 <BR>  <!-- MATH
  $\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\bar{\gamma}\\\rule{1pt}{0pt}\end{array}$}$
  -->
-<IMG
- WIDTH="14" HEIGHT="17" ALIGN="BOTTOM" BORDER="0"
- SRC="img24.gif"
- ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\bar{\gamma}\\ \rule{1pt}{0pt}\end{array}$}$"> is the Landau-Lifshitz gyromagnetic ratio
-                        (m/(A&#183;s)),
-<BR>  <B><IMG
- WIDTH="15" HEIGHT="14" ALIGN="BOTTOM" BORDER="0"
- SRC="img25.gif"
- ALT="$\alpha$"></B> is the damping coefficient (dimensionless).
+<SPAN CLASS="MATH"><IMG
+ STYLE="height: 2.29ex; vertical-align: -0.10ex; " SRC="img113.svg"
+ ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\bar{\gamma}\\ \rule{1pt}{0pt}\end{array}$}$"></SPAN> is the Landau-Lifshitz gyromagnetic ratio
+                        (m/(A·s)),
+<BR>  <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img227.svg"
+ ALT="$\alpha$"></B></SPAN> is the damping coefficient (dimensionless).
 
 </BLOCKQUOTE>
  (See also the discussion of the
@@ -392,39 +419,37 @@ where
 Oxs documentation.)
 
 <P>
-The effective field<A NAME="12861"></A> is defined as
-<DIV ALIGN="CENTER">
-</DIV><P><!-- MATH
+The effective field<A ID="13505"></A> is defined as
+<P><!-- MATH
  \begin{displaymath}
 \textbf{H}_{\rm eff} = -\mu_0^{-1} \frac{\partial E}{\partial\textbf{M}}.
 \end{displaymath}
  -->
 </P>
-<DIV ALIGN="CENTER">
-<BIG><B><B>H</B><SUB>eff</SUB> = - <IMG
- WIDTH="35" HEIGHT="42" ALIGN="MIDDLE" BORDER="0"
- SRC="img72.gif"
- ALT="$\displaystyle \mu_{0}^{{-1}}$"><IMG
- WIDTH="41" HEIGHT="63" ALIGN="MIDDLE" BORDER="0"
- SRC="img73.gif"
- ALT="$\displaystyle {\frac{{\partial E}}{{\partial\textbf{M}}}}$">.</B></BIG>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 5.15ex; vertical-align: -1.69ex; " SRC="img228.svg"
+ ALT="$\displaystyle \textbf{H}_{\rm eff} = -\mu_0^{-1} \frac{\partial E}{\partial\textbf{M}}.
+$"></B>
 </DIV><P></P>
-<DIV ALIGN="CENTER">
-</DIV>
-The average energy density<A NAME="12870"></A> <B><I>E</I></B> is a function of
+The average energy density<A ID="13512"></A> <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img229.svg"
+ ALT="$E$"></B></SPAN> is a function of
 <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B> specified by Brown's equations [<A
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN> specified by Brown's equations [<A
  HREF="bibliography.html#brown1963">5</A>], including
-anisotropy<A NAME="12872"></A>,
-exchange<A NAME="12873"></A>, self-magnetostatic
-(demagnetization)<A NAME="12874"></A> and applied
-field<A NAME="12875"></A> (Zeeman) terms.
+anisotropy<A ID="13514"></A>,
+exchange<A ID="13515"></A>, self-magnetostatic
+(demagnetization)<A ID="13516"></A> and applied
+field<A ID="13517"></A> (Zeeman) terms.
 
 <P>
 The micromagnetic problem is impressed upon a regular 2D
-grid<A NAME="12876"></A> of squares, with 3D magnetization spins positioned at
+grid<A ID="13518"></A> of squares, with 3D magnetization spins positioned at
 the centers of the cells.  Note that the constraint that the grid be
 composed of square elements takes priority over the requested size of
 the grid.  The actual size of the grid used in the computation will be
@@ -440,138 +465,160 @@ calculated using the eight-neighbor bilinear interpolation described in
 [<A
  HREF="bibliography.html#donahue1997">6</A>], with Neumann boundary conditions.  The more common
 four-neighbor scheme is available as a compile-time option.  Details can
-be found in the source-code file <TT><B>oommf/app/mmsolve/magelt.cc</B></TT>.
+be found in the source-code file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmsolve/magelt.cc</SPAN></SPAN>.
 
 <P>
 The self-magnetostatic field is calculated as the convolution of the
 magnetization against a kernel that describes the cell to cell
 magnetostatic interaction.  The convolution is evaluated using fast
-Fourier transform (FFT)<A NAME="12879"></A> techniques.  Several kernels are
+Fourier transform (FFT)<A ID="13521"></A> techniques.  Several kernels are
 supported; these are selected as part of the problem description in
 <A HREF="Demag_specification.html#sec:mifdemagspec">MIF&nbsp;1.x format</A>.  Each kernel represents a different
 interpretation of the discrete magnetization.  The recommended model is
-<TT>ConstMag</TT>, which assumes the magnetization is constant in each cell,
+<SPAN  CLASS="texttt">ConstMag</SPAN>, which assumes the magnetization is constant in each cell,
 and computes the average demagnetization field through the cell using
 formulae from [<A
- HREF="bibliography.html#newell1993">23</A>] and [<A
- HREF="bibliography.html#aharoni1998">2</A>].
+ HREF="bibliography.html#aharoni1998">2</A>,<A
+ HREF="bibliography.html#newell1993">25</A>,<A
+ HREF="bibliography.html#fukushima1998">11</A>].
 
 <P>
-The Landau-Lifshitz ODE<A NAME="12887"></A> (<A HREF="#eq:llode">10.1</A>) is
+The Landau-Lifshitz ODE<A ID="13528"></A> (<A HREF="#eq:llode">10.1</A>) is
 integrated using a second order
-predictor-corrector<A NAME="12889"></A> technique of the
+predictor-corrector<A ID="13530"></A> technique of the
 Adams type.  The right side of (<A HREF="#eq:llode">10.1</A>) at the current and
 previous step is extrapolated forward in a linear fashion, and is
 integrated across the new time interval to obtain a quadratic prediction
 for <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B> at the next time step.  At each stage the spins are
-renormalized to <B><I>M</I><SUB>s</SUB></B> before evaluating the energy and effective
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN> at the next time step.  At each stage the spins are
+renormalized to <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></B></SPAN> before evaluating the energy and effective
 fields.  The right side of (<A HREF="#eq:llode">10.1</A>) is evaluated at the
 predicted <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B>, which is then combined with the value at the current
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN>, which is then combined with the value at the current
 step to produce a linear interpolation of <!-- MATH
  $d\textbf{M}/dt$
  -->
-<B><I>d</I><B>M</B>/<I>dt</I></B> across the new
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img230.svg"
+ ALT="$d\textbf{M}/dt$"></B></SPAN> across the new
 interval.  This is then integrated to obtain the final estimate of <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B>
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN>
 at the new step.  The local (one step) error of this procedure should be
-<B><I>O</I>(<I>dt</I><SUP>3</SUP>)</B>.
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.80ex; vertical-align: -0.68ex; " SRC="img231.svg"
+ ALT="$O(dt^3)$"></B></SPAN>.
 
 <P>
 The step is accepted if the total energy of the system decreases, and
 the maximum error between the predicted and final <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B> is smaller than
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN> is smaller than
 a nominal value.  If the step is rejected, then the step size is reduced
 and the integration procedure is repeated.  If the step is accepted,
 then the error between the predicted and final <!-- MATH
  $\textbf{M}$
  -->
-<B><B>M</B></B> is used to adjust
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img110.svg"
+ ALT="$\textbf{M}$"></B></SPAN> is used to adjust
 the size of the next step.  No fixed ratio between the previous and
 current time step is assumed.
 
 <P>
-A fourth order Runge-Kutta<A NAME="12894"></A> solver is used to
+A fourth order Runge-Kutta<A ID="13535"></A> solver is used to
 prime the predictor-corrector solver, and is used as a backup in case
 the predictor-corrector fails to find a valid step.  The Runge-Kutta
 solver is not selectable as the primary solver at runtime, but may be so
-selected at compile time by defining the <TT>RUNGE_KUTTA_ODE</TT> macro.
-See the file <TT><B>oommf/app/mmsolve/grid.cc</B></TT> for all details of the
+selected at compile time by defining the <SPAN  CLASS="texttt">RUNGE_KUTTA_ODE</SPAN> macro.
+See the file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmsolve/grid.cc</SPAN></SPAN> for all details of the
 integration procedure.
 
 <P>
 For a given applied field, the integration continues until a
 <A HREF="Experiment_parameters.html#sec:expparams">control point</A>
  is
-reached.  A control point<A NAME="12900"></A> event may
+reached.  A control point<A ID="13541"></A> event may
 be raised by the ODE iteration count, elapsed simulation time, or by the
 maximum value of <!-- MATH
  $|\textbf{M}\times\textbf{H}_{\mbox{eff}}|/M_s^2$
  -->
-<B>|<B>M</B> <TT>x</TT> <B>H</B><SUB>eff</SUB>|/<I>M</I><SUB>s</SUB><SUP>2</SUP></B>
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 3.02ex; vertical-align: -0.90ex; " SRC="img232.svg"
+ ALT="$\vert\textbf{M}\times\textbf{H}_{\mbox{eff}}\vert/M_s^2$"></B></SPAN>
  dropping below a
 specified control point -torque value (implying an equilibrium state
 has been reached).
 
 <P>
-Depending on the problem size, <B>mmSolve2D</B> can require a good deal
+Depending on the problem size, <SPAN  CLASS="textbf">mmSolve2D</SPAN> can require a good deal
 of working memory.  The exact amount depends on a number of factors, but
 a reasonable estimate is 5&nbsp;MB + 1500&nbsp;bytes per cell.  For example, a
-1&nbsp;&micro;m&nbsp;<B><TT>x</TT></B>&nbsp;1&nbsp;&micro;m part discretized with 5&nbsp;nm cells will require
+1&nbsp;&micro;m&nbsp;<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.93ex; vertical-align: -0.29ex; " SRC="img233.svg"
+ ALT="$\times$"></B></SPAN>&nbsp;1&nbsp;&micro;m part discretized with 5&nbsp;nm cells will require
 approximately 62&nbsp;MB.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Known Bugs</B></FONT>
-<BR><B>mmSolve2D</B> requires the damping coefficient to be non-zero.
-See the <A HREF="MIF_1.1.html#sec:mif1format">MIF&nbsp;1.1 documentation</A> for details on specifying the damping
+<SPAN CLASS="LARGE"><B>Known Bugs</B></SPAN>
+<BR><SPAN  CLASS="textbf">mmSolve2D</SPAN> requires the damping coefficient to be non-zero.
+See the <A HREF="MIF_1_1.html#sec:mif1format">MIF&nbsp;1.1 documentation</A> for details on specifying the damping
 coefficient.
 
 <P>
 When multiple copies of
-<B>mmLaunch</B><A NAME="12911"></A><A NAME="12912"></A>
+<SPAN  CLASS="textbf">mmLaunch</SPAN><A ID="13552"></A><A ID="13553"></A>
 are used, each can have its own interface to a running copy of
-<B>mmSolve2D</B>.  When the interface presented by one copy of
-<B>mmLaunch</B> is used to set the output schedule in <B>mmSolve2D</B>,
+<SPAN  CLASS="textbf">mmSolve2D</SPAN>.  When the interface presented by one copy of
+<SPAN  CLASS="textbf">mmLaunch</SPAN> is used to set the output schedule in <SPAN  CLASS="textbf">mmSolve2D</SPAN>,
 those settings are not reflected in the interfaces presented by other
-copies of <B>mmLaunch</B>.  For example, although the first interface
+copies of <SPAN  CLASS="textbf">mmLaunch</SPAN>.  For example, although the first interface
 sets a schedule that DataTable data is to be sent to an instance of
-<B>mmGraph</B><A NAME="12918"></A> every third Iteration, there is
+<SPAN  CLASS="textbf">mmGraph</SPAN><A ID="13559"></A> every third Iteration, there is
 no indication of that schedule presented to the user in the second
 interface window.  It is unusual to have more than one copy of
-<B>mmLaunch</B> running simultaneously. However, this bug also appears
-when one copy of <B>mmLaunch</B> is used to load a problem and start a
-solver, and later a second copy of <B>mmLaunch</B> is used to monitor the
+<SPAN  CLASS="textbf">mmLaunch</SPAN> running simultaneously. However, this bug also appears
+when one copy of <SPAN  CLASS="textbf">mmLaunch</SPAN> is used to load a problem and start a
+solver, and later a second copy of <SPAN  CLASS="textbf">mmLaunch</SPAN> is used to monitor the
 status of that running solver.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html690"
-  HREF="OOMMF_2D_Micromagnetic_Solv.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html686"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html680"
-  HREF="2D_Micromagnetic_Solver.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html688"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_2D_Micromagnetic_Solv.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="2D_Micromagnetic_Solver.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html310"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

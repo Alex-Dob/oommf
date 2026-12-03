@@ -33,7 +33,7 @@ private:
   mutable OC_INDEX pzdim;
   mutable OC_INDEX ptotalsize;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable OC_REAL8m energy_density_error_estimate; // Cached value,
   /// initialized when mesh changes.
 

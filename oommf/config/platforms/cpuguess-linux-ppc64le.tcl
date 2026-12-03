@@ -54,13 +54,7 @@ proc GuessCpu {} {
 # by version.  The second import, cputype, should match output from the
 # GuessCpu proc above.  Return value is a list of gcc flags.
 proc GetGccCpuOptFlags { gcc_version cpu_type } {
-   global tcl_platform
-
-   set cpuopts {}
-
-   if {[llength $gcc_version]<2} {
-      # Unable to determine gcc version.  Return an empty string.
-      return {}
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
    }
    set verA [lindex $gcc_version 0]
    set verB [lindex $gcc_version 1]
@@ -142,7 +136,7 @@ proc GetPgccBannerVersion { pgcc } {
 proc GetPgccGeneralOptFlags { pgcc_version } {
    # Note: If flags -mp and --exceptions are both used, the latter must
    # come later in the option sequence.
-   set opts [list -std=c++11]
+   set opts [list -std=c++14]
    if {[lindex $pgcc_version 0]<=16} {
        lappend opts --exceptions
    }

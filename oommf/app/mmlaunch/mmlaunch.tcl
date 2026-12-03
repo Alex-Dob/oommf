@@ -112,16 +112,14 @@
 # ******************************
 
 # Support libraries
-if {[catch {package require Tk 8}]} {
-    package require Tk 4.1
-}
+package require Tk 4.1 8 9
 package require Oc 2
 package require Net
 package require Ow
 wm withdraw .
 
 Oc_Main SetAppName mmLaunch
-Oc_Main SetVersion 3.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/03/25 16:43:38 $} _ date
 Oc_Main SetDate [string trim $date]
 Oc_Main SetAuthor [Oc_Person Lookup dgp]
@@ -156,13 +154,20 @@ wm iconname . $title
 Ow_SetIcon .
 wm deiconify .
 
+
 set menubar .mb
-foreach {fmenu hmenu} [Ow_MakeMenubar . $menubar File Help] {}
+foreach {fmenu omenu hmenu} [Ow_MakeMenubar . $menubar File Options Help] {}
+
 $fmenu add command -label "Exit All OOMMF" -command {ConfirmExitAll}
 $fmenu add command -label "Exit" -underline 1 -command exit
+
+set ::click_to_raise 0
+$omenu add checkbutton -label "Click to raise" -underline 0 \
+        -variable ::click_to_raise -command UpdateTabFocus
+
 proc Die { win } {
-    if {![string match . $win]} {return}
-    exit
+   if {![string match . $win]} {return}
+   exit
 }
 bind $menubar <Destroy> {+Die %W}
 wm protocol . WM_DELETE_WINDOW { exit }
@@ -217,6 +222,8 @@ grid columnconfigure $outerframe 2 -weight 10
 
 set labelopts [list -borderwidth 0 -relief flat -pady 2]
 set proglabel [label $progframe.lbl -text "Programs" {*}$labelopts]
+$proglabel configure -takefocus 1  ;# Free parking for keyboard tabbing
+focus $proglabel
 pack $proglabel -side top -fill x
 
 set applabel [label $appframe.lbl -text "Running Applications" \
@@ -226,6 +233,8 @@ set appbox [canvas $appframe.box -cursor {} -width 0 -height 0 \
                -yscrollcommand [list $appframe.yscroll set]]
 set appscroll [scrollbar $appframe.yscroll -orient vertical \
                -command [list $appframe.box yview]]
+bind . <Key-Down> "$appframe.box yview scroll 1 units" ;# Arrows anywhere in
+bind . <Key-Up>  "$appframe.box yview scroll -1 units" ;# root scroll app list
 
 grid $applabel x -sticky ew
 grid $appbox $appscroll -sticky ns
@@ -289,6 +298,59 @@ proc ExitAll {} {
    }
    Oc_Main AllowShutdown
    exit
+}
+
+proc AppClick { oid action } {
+   if {!$::click_to_raise} { return }
+   if {![dict exists $::runapps $oid]} { return }
+   set acct [lindex [dict get $::runapps $oid] 0]
+   set chkbtn [lindex [dict get $::runwidgets $oid] 2]
+   if {[string match {} $chkbtn]} {
+      # App window not controlled by mmLaunch
+      $acct Send $action $oid
+      return
+   }
+   # Else application window is controlled by mmLaunch.
+   # If application checkbutton is selected then raise
+   # the application window.
+   set chkvar [$chkbtn cget -variable]
+   if {![info exists $chkvar]} {
+      set chkvar ::$chkvar  ;# Try global namespace
+      if {![info exists $chkvar]} {
+         # This branch shouldn't happen
+         return
+      }
+   }
+   if {[set $chkvar]} {
+      # GUI is active
+      set thread [lindex [dict get $::runapps $oid] 5]
+      if {![string match {} $thread]} {
+         if {[string compare raise $action]==0} {
+            $thread RaiseGui
+         } elseif {[string compare lower $action]==0} {
+            $thread LowerGui
+         }
+      }
+   }
+}
+
+proc UpdateTabFocus {} {
+   if {[catch {
+      set proglabel .of.progframe.lbl ;# Might want to store this in a
+                                      ## global variable
+      set winfocus [focus -lastfor $proglabel]
+   }]} {
+      set winfocus {}
+   }
+   dict for {oid val} $::runwidgets {
+      set lbl [lindex $val 0]
+      $lbl configure -takefocus $::click_to_raise
+      if {!$::click_to_raise && [string compare $lbl $winfocus]==0} {
+         # If $lbl has focus but click_to_raise is disabled, then
+         # hide focus by moving it to the Free Parking spot.
+         focus $proglabel
+      }
+   }
 }
 
 proc ConfirmExitAll {} {
@@ -564,13 +626,13 @@ proc DeleteService { acct sid {safeclose 0} } {
    if {[dict exists $::runapps $oid]} {
       lassign [dict get $::runapps $oid] \
          acct appname sidx port protocol thread
-      dict unset ::runapps $oid ;# Ensure that any subsequent
-      ## DeleteService calls on this sid are ignored. This can
-      ## happen, for example, when HandleAccountTell receives both
-      ## DeleteService and DeleteOid messages on the same sid.
+      # Ensure that any subsequent DeleteService calls on this sid are
+      # ignored. This can happen, for example, when HandleAccountTell
+      # receives both DeleteService and DeleteOid msgs on the same sid.
+      dict unset ::runapps $oid
+      Oc_EventHandler DeleteGroup mmLaunchCrash-$thread
       if {!$safeclose && ![string match {} $thread]} {
          if {[catch {
-            Oc_EventHandler DeleteGroup mmLaunchCrash-$thread
             $thread Send bye ;# All threads created with -enable_cache 1
          } msg]} {
             # This branch probably means service crashed
@@ -709,6 +771,7 @@ proc CloseShop {} {
    foreach t [Net_Thread Instances] {
       if {[catch {
          $t Send bye ;# All threads are created with -enable_cache 1
+         $t SafeClose
       } msg]} {
          # This branch probably means service crashed
          Oc_Log Log \
@@ -717,7 +780,7 @@ proc CloseShop {} {
    }
 }
 
-Oc_EventHandler New _ Oc_Main Exit CloseShop
+Oc_EventHandler New _ Oc_Main Shutdown CloseShop
 
 # Options for spacing around labels and checkbuttons
 # in the "Running Applications" pane.
@@ -859,6 +922,18 @@ proc UpdateRunAppDisplay { acct {startoid 0} {force_display 0}} {
          if {![string match {} $protocol]} {
             lappend wdglist [CreateGuiCheckbutton $acct $oid]
          }
+         # Mouse raise/lower control
+         set lbl [lindex $wdglist 0]
+         bind $lbl <ButtonPress-1> "AppClick $oid raise"
+         bind $lbl <ButtonPress-3> "AppClick $oid lower"
+         bind $lbl <Shift-ButtonPress-1> "AppClick $oid lower"
+         # Keyboard raise/lower control
+         bind $lbl <FocusIn> "$lbl configure -relief groove"
+         bind $lbl <FocusOut> "$lbl configure -relief flat"
+         bind $lbl <KeyPress-space> "AppClick $oid raise"
+         bind $lbl <Shift-KeyPress-space> "AppClick $oid lower"
+         $lbl configure -takefocus $::click_to_raise
+
          dict set runwidgets $oid $wdglist
       }
    }

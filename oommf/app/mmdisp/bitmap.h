@@ -102,10 +102,10 @@ public:
   void Erase(OommfPackedRGB color); // Writes 'color' on each pixel
 
   void DrawFilledRectangle(OC_REAL8m x1,OC_REAL8m y1,OC_REAL8m x2,OC_REAL8m y2,
-			  OommfPackedRGB color,
-			  const char* transparency_stipple);
+			  OommfPackedRGB color,OC_REAL8m opaque);
   /// Opposing vertices (x1,y1) and (x2,y2) are included.
-  /// Specify transparency_stipple to NULL or "" to get no stipple.
+  /// Use opaque < 0.5 to get a 25% stipple pattern,
+  /// or opaque >= 0.5 for a solid fill (no stipple)
 
   // Draws frame outside specified rectangle.
   void DrawRectangleFrame(OC_REAL8m x1,OC_REAL8m y1,

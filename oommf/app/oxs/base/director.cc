@@ -11,6 +11,7 @@
 /// like OC_INDEX_MOD and OC_INT4m_MOD aren't handled properly.
 
 #include <limits>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "oc.h"
@@ -52,7 +53,7 @@ void Oxs_Director::ExitProc(ClientData clientData)
 // Constructor
 Oxs_Director::Oxs_Director(Tcl_Interp *i)
   : interp(i),
-    problem_count(0),problem_id(0),
+    problem_count(0),problem_id(0),log_level(-1),
     restart_flag(0),restart_crc_check_flag(1),mif_crc(0),
     error_status(0),driver(NULL),
     simulation_state_reserve_count(0)
@@ -97,8 +98,8 @@ int Oxs_Director::ProbReset()
   }
 
   const char* phase = nullptr;
-  vector<Oxs_Ext*>::iterator it;
-  String instance_name; // Note: If an error occurs inside an Oxs_Ext
+  std::vector<Oxs_Ext*>::iterator it;
+  std::string instance_name; // Note: If an error occurs inside an Oxs_Ext
   /// member routine, the instance may be destructed before returning
   /// to this level. In particular, (*it)->InstanceName() may
   /// segfault. So we keep a running copy of the active instance for
@@ -135,19 +136,19 @@ int Oxs_Director::ProbReset()
     }
 
   } catch(Oxs_ExtError& err) {
-    String head
-      = String("Oxs_ExtError in ")
-      + String(phase) + String(" function of ")
+    std::string head
+      = std::string("Oxs_ExtError in ")
+      + std::string(phase) + std::string(" function of ")
       + instance_name
-      + String(" --- ");
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch(Oxs_Exception& err) {
-    String head
-      = String("Oxs_Exception error in ")
-      + String(phase) + String(" function of ")
+    std::string head
+      = std::string("Oxs_Exception error in ")
+      + std::string(phase) + std::string(" function of ")
       + instance_name
-      + String(" --- ");
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -155,9 +156,8 @@ int Oxs_Director::ProbReset()
   return errcode;
 }
 
-void Oxs_Director::ProbRun(vector<OxsRunEvent>& results)
+void Oxs_Director::ProbRun(std::vector<OxsRunEvent>& results)
 { // Fills results with event list.  Throws exception on error.
-
   if(driver==NULL) {
     OXS_THROW(Oxs_IncompleteInitialization,"no driver identified");
   }
@@ -195,16 +195,16 @@ int Oxs_Director::GetIteration()
   try {
     iteration = static_cast<int>(driver->GetIteration());
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Oxs_Ext error inside GetIteration function of driver ")
-      + String(driver->InstanceName())
-      + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside GetIteration function of driver ")
+      + std::string(driver->InstanceName())
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error inside GetIteration function of driver ")
-      + String(driver->InstanceName()) + String(" --- ");
+    std::string head =
+      std::string("Error inside GetIteration function of driver ")
+      + std::string(driver->InstanceName()) + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -222,17 +222,17 @@ int Oxs_Director::GetStage()
   try {
     stage = static_cast<int>(driver->GetStage());
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Oxs_Ext error inside GetStage function of driver ")
-      + String(driver->InstanceName())
-      + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside GetStage function of driver ")
+      + std::string(driver->InstanceName())
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error inside GetStage function of driver ")
-      + String(driver->InstanceName()) + String(" --- ")
-      + String(err.MessageType()) + String(" --- ");
+    std::string head =
+      std::string("Error inside GetStage function of driver ")
+      + std::string(driver->InstanceName()) + std::string(" --- ")
+      + std::string(err.MessageType()) + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -250,16 +250,16 @@ int Oxs_Director::GetNumberOfStages()
   try {
     stage_count = static_cast<int>(driver->GetNumberOfStages());
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Oxs_Ext error inside GetNumberOfStages function of driver ")
-      + String(driver->InstanceName())
-      + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside GetNumberOfStages function of driver ")
+      + std::string(driver->InstanceName())
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error inside GetNumberOfStages function of driver ")
-      + String(driver->InstanceName()) + String(" --- ");
+    std::string head =
+      std::string("Error inside GetNumberOfStages function of driver ")
+      + std::string(driver->InstanceName()) + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -269,7 +269,7 @@ int Oxs_Director::GetNumberOfStages()
 
 int Oxs_Director::SetStage
 (int requestedStage,
- vector<OxsRunEvent>& events)
+ std::vector<OxsRunEvent>& events)
 {
   if(driver==NULL) {
     OXS_THROW(Oxs_IncompleteInitialization,"no driver identified");
@@ -287,16 +287,16 @@ int Oxs_Director::SetStage
   try {
     driver->SetStage(static_cast<OC_UINT4m>(requestedStage),events);
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Oxs_Ext error inside SetStage function of driver ")
-      + String(driver->InstanceName())
-      + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside SetStage function of driver ")
+      + std::string(driver->InstanceName())
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error inside SetStage function of driver ")
-      + String(driver->InstanceName()) + String(" --- ");
+    std::string head =
+      std::string("Error inside SetStage function of driver ")
+      + std::string(driver->InstanceName()) + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -330,26 +330,26 @@ int Oxs_Director::IsRunDone()
 }
 
 
-OC_UINT4m Oxs_Director::GetCurrentStateId()
+Oxs_SimState::ID_TYPE Oxs_Director::GetCurrentStateId()
 {
   if(driver==NULL) {
     OXS_THROW(Oxs_IncompleteInitialization,"no driver identified");
   }
 
-  OC_UINT4m id = 0;
+  ID_TYPE id = 0;
   try {
     id = driver->GetCurrentStateId();
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Oxs_Ext error inside GetCurrentStateId function of driver ")
-      + String(driver->InstanceName())
-      + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside GetCurrentStateId function of driver ")
+      + std::string(driver->InstanceName())
+      + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error inside GetCurrentStateId function of driver ")
-      + String(driver->InstanceName()) + String(" --- ");
+    std::string head =
+      std::string("Error inside GetCurrentStateId function of driver ")
+      + std::string(driver->InstanceName()) + std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -357,7 +357,7 @@ OC_UINT4m Oxs_Director::GetCurrentStateId()
   return id;
 }
 
-String Oxs_Director::GetMifHandle() const
+std::string Oxs_Director::GetMifHandle() const
 {
   if(problem_id == 0) {
     OXS_THROW(Oxs_IncompleteInitialization,"no problem loaded");
@@ -373,28 +373,26 @@ OC_UINT4m Oxs_Director::ComputeMifCrc()
   // Note: This code checks mif_object.empty() to determine
   // if a MIF object is available, instead of problem_id.  This
   // allows this routine to be called during ProbInit.
-
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
                 "Error reading MIF CRC: no MIF object found.");
   }
-  String cmd = mif_object + String(" GetCrc");
+  std::string cmd = mif_object + std::string(" GetCrc");
 
   Oxs_TclInterpState orig_result(interp);
   int errcode = Tcl_Eval(interp,cmd.c_str());
-  String evalresult = Tcl_GetStringResult(interp);
+  std::string evalresult = Tcl_GetStringResult(interp);
   if(errcode!=TCL_OK) {
     // Extended error info
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
     const char* ec = Tcl_GetVar(interp,"errorCode", TCL_GLOBAL_ONLY);
     if(ei==NULL) ei = "";
     if(ec==NULL) ec = "";
-    OXS_TCLTHROW(evalresult,String(ei),String(ec));
+    OXS_TCLTHROW(evalresult,std::string(ei),std::string(ec));
   }
   orig_result.Restore();
 
   OC_UINT4m crc = static_cast<OC_UINT4m>(strtoul(evalresult.c_str(),NULL,0));
-
   return crc;
 }
 
@@ -407,7 +405,48 @@ OC_UINT4m Oxs_Director::GetMifCrc() const
   return mif_crc;
 }
 
-String Oxs_Director::ReadMifParameters()
+std::string Oxs_Director::GetMifCrcStr() const
+{ // String hex representation of mif_crc
+  std::ostringstream ss;
+  ss << "0x"
+     << std::setfill ('0') << std::setw(8)
+     << std::hex << GetMifCrc();
+  return ss.str();
+}
+
+std::string Oxs_Director::CopyMifFileContents()
+{
+  if(mif_object.empty()) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error reading MIF file contents: no MIF object found.");
+  }
+  std::string cmd = mif_object + std::string(" GetFileContents");
+
+  Oxs_TclInterpState orig_result(interp);
+  int errcode = Tcl_Eval(interp,cmd.c_str());
+  std::string evalresult = Tcl_GetStringResult(interp);
+  if(errcode!=TCL_OK) {
+    // Extended error info
+    const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
+    const char* ec = Tcl_GetVar(interp,"errorCode", TCL_GLOBAL_ONLY);
+    if(ei==NULL) ei = "";
+    if(ec==NULL) ec = "";
+    OXS_TCLTHROW(evalresult,std::string(ei),std::string(ec));
+  }
+  orig_result.Restore();
+  return std::string(evalresult.c_str());
+}
+
+std::string Oxs_Director::GetMifFileContents() const
+{
+  if(mif_object.empty()) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error reading MIF file contents: no MIF object found.");
+  }
+  return mif_file_contents;
+}
+
+std::string Oxs_Director::ReadMifParameters()
 { // Returns a string representation of a the "-parameters" list
   // specified on the command line, as stored in the current MIF object.
   // When parsed, this list should have an even number of elements.
@@ -421,25 +460,25 @@ String Oxs_Director::ReadMifParameters()
       OXS_THROW(Oxs_ProgramLogicError,
                 "Error reading MIF parameters: no MIF object found.");
   }
-  String cmd = mif_object + String(" GetParameters");
+  std::string cmd = mif_object + std::string(" GetParameters");
 
   Oxs_TclInterpState orig_result(interp);
   int errcode = Tcl_Eval(interp,cmd.c_str());
-  String params = Tcl_GetStringResult(interp);
+  std::string params = Tcl_GetStringResult(interp);
   if(errcode!=TCL_OK) {
     // Extended error info
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
     const char* ec = Tcl_GetVar(interp,"errorCode", TCL_GLOBAL_ONLY);
     if(ei==NULL) ei = "";
     if(ec==NULL) ec = "";
-    OXS_TCLTHROW(params,String(ei),String(ec));
+    OXS_TCLTHROW(params,std::string(ei),std::string(ec));
   }
   orig_result.Restore();
 
   return params;
 }
 
-String Oxs_Director::GetMifParameters() const
+std::string Oxs_Director::GetMifParameters() const
 {
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
@@ -448,7 +487,7 @@ String Oxs_Director::GetMifParameters() const
   return mif_parameters;
 }
 
-int Oxs_Director::CheckMifParameters(const String& test_params) const
+int Oxs_Director::CheckMifParameters(const std::string& test_params) const
 { // Compares import test_params to the parameter list held
   // in the current MIF object.  Returns 1 if they are the same
   // 0 if different.
@@ -459,22 +498,22 @@ int Oxs_Director::CheckMifParameters(const String& test_params) const
 
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::CheckMifParameters:"
+                "Error in Oxs_Director::CheckMifParameters:"
                 " no MIF object found.");
   }
-  String cmd = mif_object + String(" CheckParameters")
-    + String(" [list ") + test_params + String(" ]");
+  std::string cmd = mif_object + std::string(" CheckParameters")
+    + std::string(" [list ") + test_params + std::string(" ]");
 
   Oxs_TclInterpState orig_result(interp);
   int errcode = Tcl_Eval(interp,cmd.c_str());
-  String evalresult = static_cast<String>(Tcl_GetStringResult(interp));
+  std::string evalresult = static_cast<std::string>(Tcl_GetStringResult(interp));
   if(errcode!=TCL_OK) {
     // Extended error info
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
     const char* ec = Tcl_GetVar(interp,"errorCode", TCL_GLOBAL_ONLY);
     if(ei==NULL) ei = "";
     if(ec==NULL) ec = "";
-    OXS_TCLTHROW(evalresult,String(ei),String(ec));
+    OXS_TCLTHROW(evalresult,std::string(ei),std::string(ec));
   }
   orig_result.Restore();
 
@@ -484,7 +523,7 @@ int Oxs_Director::CheckMifParameters(const String& test_params) const
 }
 
 
-OC_BOOL Oxs_Director::GetMifOption(const char* label,String& value) const
+OC_BOOL Oxs_Director::GetMifOption(const char* label,std::string& value) const
 { // Fills "value" with the value associated with "label".
   // Returns 1 on success, or 0 if "label" has not been set.
   // Throws an error if no problem is loaded.
@@ -494,17 +533,17 @@ OC_BOOL Oxs_Director::GetMifOption(const char* label,String& value) const
 
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::GetMifOption:"
+                "Error in Oxs_Director::GetMifOption:"
                 " no MIF object found.");
   }
 
-  String cmd = mif_object + String(" GetOption")
-    + String(" [list ") + String(label) + String(" ]");
+  std::string cmd = mif_object + std::string(" GetOption")
+    + std::string(" [list ") + std::string(label) + std::string(" ]");
   /// The "list" construct allows for labels with embedded spaces.
 
   Oxs_TclInterpState orig_result(interp);
   if(Tcl_Eval(interp,cmd.c_str()) == TCL_OK) {
-    value = static_cast<String>(Tcl_GetStringResult(interp));
+    value = static_cast<std::string>(Tcl_GetStringResult(interp));
     success = 1;
   } // Otherwise, assume failure due to option not being set.
   orig_result.Restore();
@@ -512,28 +551,66 @@ OC_BOOL Oxs_Director::GetMifOption(const char* label,String& value) const
   return success;
 }
 
-void Oxs_Director::GetAllMifOptions(std::map<String,String>& options) const
+void Oxs_Director::GetMifDefaultOptions
+(std::map<std::string,std::string>& options) const
 { // Fills options with all MIF option label->value pairs.
   // Throws an error if no problem is loaded.
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::GetAllMifOptions:"
+                "Error in Oxs_Director::GetMifDefaultOptions:"
                 " no MIF object found.");
   }
 
-  String cmd = mif_object + String(" GetAllOptions");
+  std::string cmd = mif_object + std::string(" GetAllDefaultOptions");
 
   Oxs_TclInterpState orig_result(interp);
   if(Tcl_Eval(interp,cmd.c_str()) != TCL_OK) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::GetAllMifOptions:"
-                " GetAllOptions call failure.");
+                "Error in Oxs_Director::GetMifDefaultOptions:"
+                " GetAllDefaultOptions call failure.");
   }
-  String strlist = static_cast<String>(Tcl_GetStringResult(interp));
+  std::string strlist = static_cast<std::string>(Tcl_GetStringResult(interp));
   orig_result.Restore();
 
   // Convert list result into a vector string of label + value pairs
-  std::vector<String> vecpairs;
+  std::vector<std::string> vecpairs;
+  Nb_SplitList veclist;
+  veclist.Split(strlist);
+  veclist.FillParams(vecpairs);
+  assert(vecpairs.size()%2 ==0);
+
+  // Fill options map
+  options.clear();
+  for(size_t i=0;i+1<vecpairs.size();i+=2) {
+    options[vecpairs[i]] = vecpairs[i+1];
+  }
+
+  return;
+}
+
+void Oxs_Director::GetMifCurrentOptions
+(std::map<std::string,std::string>& options) const
+{ // Fills options with all MIF option label->value pairs.
+  // Throws an error if no problem is loaded.
+  if(mif_object.empty()) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error in Oxs_Director::GetMifCurrentOptions:"
+                " no MIF object found.");
+  }
+
+  std::string cmd = mif_object + std::string(" GetAllOptions");
+
+  Oxs_TclInterpState orig_result(interp);
+  if(Tcl_Eval(interp,cmd.c_str()) != TCL_OK) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error in Oxs_Director::GetMifCurrentOptions:"
+                " GetAllOptions call failure.");
+  }
+  std::string strlist = static_cast<std::string>(Tcl_GetStringResult(interp));
+  orig_result.Restore();
+
+  // Convert list result into a vector string of label + value pairs
+  std::vector<std::string> vecpairs;
   Nb_SplitList veclist;
   veclist.Split(strlist);
   veclist.FillParams(vecpairs);
@@ -551,7 +628,7 @@ void Oxs_Director::GetAllMifOptions(std::map<String,String>& options) const
 int Oxs_Director::ExtCreateAndRegister
 (const char* key,
  const char* initstr,
- String& bad_specs)
+ std::string& bad_specs)
 { // Given a spec block, creates Oxs_Ext object and stores the pointer
   // in ext_obj, and mapping on id in ext_map.  On success, 0 is
   // returned and bad_specs is unmodified.
@@ -593,25 +670,25 @@ int Oxs_Director::ExtCreateAndRegister
 
     int store_error = StoreExtObject(spec_obj);
     if(store_error!=0) {
-      bad_specs += String("\n ") + String(key)
-        + String(" (ID name ") + spec_obj->InstanceName();
+      bad_specs += std::string("\n ") + std::string(key)
+        + std::string(" (ID name ") + spec_obj->InstanceName();
       if(store_error==2) {
-        bad_specs += String("already in use.)");
+        bad_specs += std::string("already in use.)");
       } else {
-        bad_specs += String("; programming error.)");
+        bad_specs += std::string("; programming error.)");
       }
     } else {
       errcheck = 0;
     }
   } catch (Oxs_ExtErrorUnregisteredType&) {
     // Drop exception, but append to bad_spec list for later reporting.
-    bad_specs += String("\n  ") + String(key);
+    bad_specs += std::string("\n  ") + std::string(key);
   } catch (Oxs_ExtError& err) {
-    String msg =
-      String("Oxs_Ext initialization error in construction of ")
-      + String(key) + String(" --- ") + String(err);
+    std::string msg =
+      std::string("Oxs_Ext initialization error in construction of ")
+      + std::string(key) + std::string(" --- ") + std::string(err);
     if(bad_specs.length()>0) {
-      msg += String("\nUnrecognized Specify Blocks --- ")
+      msg += std::string("\nUnrecognized Specify Blocks --- ")
         + bad_specs;
     }
     Tcl_ResetResult(interp); // All result info is stored in err
@@ -622,24 +699,24 @@ int Oxs_Director::ExtCreateAndRegister
     // Oxs_Mif cleanup.
     throw Oxs_IncompleteInitialization(msg);
   } catch (Oxs_Exception& err) {
-    String msg =
-      String("Oxs_Ext initialization error in construction of ")
-      + String(key) + String(" --- ");
+    std::string msg =
+      std::string("Oxs_Ext initialization error in construction of ")
+      + std::string(key) + std::string(" --- ");
     err.Prepend(msg);
     if(bad_specs.length()>0) {
-      msg = String("\nUnrecognized Specify Blocks --- ")
+      msg = std::string("\nUnrecognized Specify Blocks --- ")
         + bad_specs;
       err.Postpend(msg);
     }
     Tcl_ResetResult(interp); // All result info is stored in err
     throw;
   } catch (Oc_Exception& err) {
-    String msg =
-      String("Oxs_Ext initialization error in construction of ")
-      + String(key) + String(" --- ");
+    std::string msg =
+      std::string("Oxs_Ext initialization error in construction of ")
+      + std::string(key) + std::string(" --- ");
     err.PrependMessage(msg.c_str());
     if(bad_specs.length()>0) {
-      msg = String("\nUnrecognized Specify Blocks --- ")
+      msg = std::string("\nUnrecognized Specify Blocks --- ")
         + bad_specs;
       err.PostpendMessage(msg.c_str());
     }
@@ -671,38 +748,66 @@ int Oxs_Director::ProbInit(const char* filename,
   // a slave interpreter in its constructor, which it holds
   // until it deletes it in its destructor.
   int error_code;
-  String cmd;
+  std::string cmd;
 
   Release();
   Oxs_ThreadError::ClearError();
   simulation_state_reserve_count=0;  // Safety
 
-  problem_name = String(filename);
+  problem_name = std::string(filename);
   problem_id = ++problem_count;
 
+  if(RetrieveLogFilename(log_filename)) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error in Oxs_Director::ProbInit:"
+                " Log filename not initialized.");
+  }
+  if(RetrieveLogLevel(log_level)) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Error in Oxs_Director::ProbInit:"
+                " Log level not initialized.");
+  }
+
 #if OC_USE_NUMA
-  if(Oc_NumaReady()) {
-    Oc_AutoBuf ab;
-    Oc_NumaGetInterleaveMask(ab);
-    Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
-                   << "\nNUMA node count/memory interleave mask: "
-                   << Oc_NumaGetNodeCount()
-                   << "/" << ab.GetStr()
-                   << std::endl;
-  } else {
-    Oc_Report::Log <<"\n" << Oc_LogSupport::GetLogMark()
-                   << "\nNUMA not enabled."
-                   << std::endl;
+  if(GetLogLevel()>0) {
+    if(Oc_NumaReady()) {
+      Oc_AutoBuf ab;
+      Oc_NumaGetInterleaveMask(ab);
+      Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
+                     << "\nNUMA node count/memory interleave mask: "
+                     << Oc_NumaGetNodeCount()
+                     << "/" << ab.GetStr()
+                     << std::endl;
+    } else {
+      Oc_Report::Log <<"\n" << Oc_LogSupport::GetLogMark()
+                     << "\nNUMA not enabled."
+                     << std::endl;
+    }
+    Oc_Report::Log.FlushFileBuffer();
   }
 #endif
 
   // Initialize Oxs threads.  This is a NOP on non-threaded builds.
   Oxs_ThreadTree::InitThreads(Oc_GetMaxThreadCount());
 
+
+  // Log file locking control settings
+  if(GetLogLevel()>1) {
+    int wait_time, stale_time;
+    Oc_Report::Log.GetLockControls(wait_time,stale_time);
+    Oc_Report::Log << "\n" << Oc_LogSupport::GetLogMark()
+                   << "\nLog lock parameters: wait_time="
+                   << std::to_string(wait_time)
+                   << ", stale_time="
+                   << std::to_string(stale_time)
+                   << std::endl;
+    Oc_Report::Log.FlushFileBuffer();
+  }
+
   // Create mif object; side effect: creates a slave interpreter
   error_code = Tcl_Eval(interp,"Oxs_Mif New _");
   if(error_code!=TCL_OK) return error_code;
-  mif_object = String(Tcl_GetStringResult(interp));
+  mif_object = std::string(Tcl_GetStringResult(interp));
   Tcl_ResetResult(interp); // Make frequent calls to Tcl_ResetResult
   /// to insure that we have a clean slate on which to build error
   /// messages generated by C++ exceptions.
@@ -713,7 +818,7 @@ int Oxs_Director::ProbInit(const char* filename,
           "#    TIMING (seconds)               "
           "                CPU        Elapsed\n");
 #endif
-  vector<String> cmdvec;
+  std::vector<std::string> cmdvec;
   cmdvec.push_back(mif_object);
   cmdvec.push_back("ReadMif");
   cmdvec.push_back(filename);
@@ -721,7 +826,7 @@ int Oxs_Director::ProbInit(const char* filename,
   cmd = Nb_MergeList(cmdvec);
   cmdvec.clear();
   error_code = Tcl_Eval(interp,cmd.c_str());
-  String evalresult = Tcl_GetStringResult(interp);
+  std::string evalresult = Tcl_GetStringResult(interp);
   if(error_code!=TCL_OK) {
     // Extended error info
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
@@ -732,21 +837,23 @@ int Oxs_Director::ProbInit(const char* filename,
     fprintf(stderr,"ERROR Reading MIF file: %s\n"
             " See log file for additional details\n",
             evalresult.c_str());
-    OXS_TCLTHROW(evalresult,String(ei),String(ec));
+    OXS_TCLTHROW(evalresult,std::string(ei),std::string(ec));
   }
   Tcl_ResetResult(interp);
-
-  mif_parameters = ReadMifParameters();
+  mif_file_contents = CopyMifFileContents();
   mif_crc = ComputeMifCrc();
+  mif_parameters = ReadMifParameters();
 
   // Note: Once mif_object is set, the Oxs_Director functions
   // GetMifCrc(), GetMifParameters(), and CheckMifParameters()
   // become available.  For safety, the 'ReadMif' call should
   // immediately follow the 'Oxs_Mif New' call so there is no
   // opportunity for a call to one of those functions to slip
-  // in before the MIF CRC and parameter values are set.  We
-  // might want to consider moving the ReadMif functionality
-  // into the Oxs_Mif constructor.
+  // in before the MIF CRC and parameter values are set ---
+  // except Oxs_Ext constructors are called during ReadMif
+  // processing, so care needs to be taken there. We might want
+  // to consider moving the ReadMif functionality into the
+  // Oxs_Mif constructor...
 
   // Checks for invalid input
   if(driver==NULL) {
@@ -776,6 +883,8 @@ void Oxs_Director::ForceRelease()
   // in case the usual Release fails.
   problem_id=0;
   problem_name.erase();
+  log_filename.erase();
+  log_level=-1;
   driver=NULL;
   ext_obj.clear();
   ext_map.clear();
@@ -809,14 +918,16 @@ void Oxs_Director::Release()
   try {
     problem_id=0;
     problem_name.erase();
+    log_filename.erase();
+    log_level=-1;
 
-    driver=NULL;  // Make sure we don't use this pointer anymore.
+    driver=nullptr;  // Make sure we don't use this pointer anymore.
 
     // Release all Oxs_Ext's, from the back forward.  The
     // order is important so that objects at the back of the
     // list can release any dependency locks held on objects
     // at the front of the list.
-    vector<Oxs_Ext*>::reverse_iterator ext_it = ext_obj.rbegin();
+    std::vector<Oxs_Ext*>::reverse_iterator ext_it = ext_obj.rbegin();
     while(ext_it!=ext_obj.rend()) {
       delete (*ext_it);
       ++ext_it;
@@ -827,7 +938,7 @@ void Oxs_Director::Release()
     energy_obj.clear();
 
     // Release simulation states.  We don't care about the order.
-    vector<Oxs_SimState*>::iterator sim_it = simulation_state.begin();
+    std::vector<Oxs_SimState*>::iterator sim_it = simulation_state.begin();
     while(sim_it!=simulation_state.end()) {
       OC_UINT4m lock_count;
       if((lock_count=(*sim_it)->DepLockCount())!=0) {
@@ -854,7 +965,7 @@ void Oxs_Director::Release()
     // Delete MIF object
     Oxs_TclInterpState tcl_state(interp);
     if(mif_object.length()>0) {
-      String cmd = mif_object + String(" Delete");
+      std::string cmd = mif_object + std::string(" Delete");
       Tcl_ResetResult(interp);
       if(Tcl_Eval(interp,cmd.c_str())!=TCL_OK) {
         tcl_state.Discard();
@@ -869,7 +980,7 @@ void Oxs_Director::Release()
     mif_crc = 0;
 
     // Check that all output objects have deregistered
-    vector<Oxs_Output*>::const_iterator output_it
+    std::vector<Oxs_Output*>::const_iterator output_it
       = find_if(output_obj.begin(),output_obj.end(),not_null);
     if(output_it!=output_obj.end()) {
       OXS_THROW(Oxs_BadResourceDealloc,
@@ -905,26 +1016,26 @@ Oxs_Director::~Oxs_Director()
   fflush(stderr);  fflush(stdout);
 }
 
-String Oxs_Director::GetMifInterpName() const
+std::string Oxs_Director::GetMifInterpName() const
 { // Returns name for MIF child interpreter as known in the main Tcl
   // interpreter (interp). Throws an error on failure. (Note: This
   // result can also be obtained by calling GetMifOption with import
   // label set to "mif_interp".)
   if(mif_object.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::GetMifInterpName:"
+                "Error in Oxs_Director::GetMifInterpName:"
                 " no MIF object found.");
   }
-  String interp_name;
-  String cmd = mif_object + String(" Cget -mif_interp");
+  std::string interp_name;
+  std::string cmd = mif_object + std::string(" Cget -mif_interp");
   Oxs_TclInterpState orig_result(interp);
   if(Tcl_Eval(interp,cmd.c_str()) == TCL_OK) {
-    interp_name = static_cast<String>(Tcl_GetStringResult(interp));
+    interp_name = static_cast<std::string>(Tcl_GetStringResult(interp));
   }
   orig_result.Restore();
   if(interp_name.empty()) {
       OXS_THROW(Oxs_ProgramLogicError,
-                "Error in Oxs_Directory::GetMifInterpName:"
+                "Error in Oxs_Director::GetMifInterpName:"
                 " no MIF interp.");
   }
   return interp_name;
@@ -932,30 +1043,49 @@ String Oxs_Director::GetMifInterpName() const
 
 Tcl_Interp* Oxs_Director::GetMifInterp() const
 { // Returns a C-level pointer to the MIF child interpreter.
-  String mif_interp_name = GetMifInterpName();
+  std::string mif_interp_name = GetMifInterpName();
   return Tcl_GetSlave(interp,mif_interp_name.c_str());
 }
 
-int Oxs_Director::GetLogFilename(String& logname) const
-{ // Returns 0 on success, and the export "logname" is filled the
-  // name of the log file, as currently registered with FileLogger.
-  // On failure, the return value is 1, and logname is set to an
-  // empty string.
+int Oxs_Director::RetrieveLogFilename(std::string& logname) const
+{ // Returns 0 on success, and the export "logname" is filled the name
+  // of the log file, as currently registered with FileLogger.  On
+  // failure, the return value is 1, and logname is set to an empty
+  // string. Note: Oxs uses an empty string to denote stderr logging
+  // only.
   OC_BOOL err = 0;
   Oxs_TclInterpState istate(interp);
-  if(Tcl_Eval(interp,"FileLogger GetFile")!=TCL_OK) {
+  if(Tcl_Eval(interp,"Oc_FileLogger GetFile")!=TCL_OK) {
     err=1;
     logname = "";
   } else {
     logname = Tcl_GetStringResult(interp);
-    if(logname.length()<1) err=1;
+  }
+  istate.Restore();
+  return err;
+}
+
+int Oxs_Director::RetrieveLogLevel(int& loglevel) const
+{ // Returns the logging level registered in the main Tcl interpreter.
+  OC_BOOL err = 0;
+  Oxs_TclInterpState istate(interp);
+  if(Tcl_Eval(interp,"GetLogLevel")!=TCL_OK) {
+    err=1;
+  } else {
+    const char* levelstr = nullptr;
+    try {
+      levelstr = Tcl_GetStringResult(interp);
+      loglevel = std::stoi(levelstr);
+    } catch(...) {
+      err=1;
+    }
   }
   istate.Restore();
   return err;
 }
 
 
-int Oxs_Director::GetDriverInstanceName(String& name) const
+int Oxs_Director::GetDriverInstanceName(std::string& name) const
 {
   if (driver == NULL) return 1;
   name = driver->InstanceName();
@@ -990,7 +1120,7 @@ int Oxs_Director::StoreExtObject(Oxs_OwnedPointer<Oxs_Ext>& obj)
 
   if(!obj.IsOwner()) return 1;  // obj not owner
 
-  String idname=obj->InstanceName();
+  std::string idname=obj->InstanceName();
   if(ext_map.find(idname)!=ext_map.end()) {
     // Name already in use.
     return 2;
@@ -1032,7 +1162,7 @@ int Oxs_Director::StoreExtObject(Oxs_OwnedPointer<Oxs_Ext>& obj)
 
 Oxs_Ext*
 Oxs_Director::FindExtObject
-(const String& id,
+(const std::string& id,
  OC_UINT4m& match_count) const
 { // Tries to find a match of id against entries in ext_map.
   // If "id" contains a ":" at any position other than the
@@ -1047,11 +1177,11 @@ Oxs_Director::FindExtObject
 
   match_count=0;
   Oxs_Ext* extobj=NULL;
-  map<String,Oxs_Ext*>::const_iterator it;
+  std::map<std::string,Oxs_Ext*>::const_iterator it;
 
   enum MATCH_TYPES { FRONT, BACK } match_type;
   if(id[0]==':')                      match_type = BACK;
-  else if(id.find(':')==String::npos) match_type = FRONT;
+  else if(id.find(':')==std::string::npos) match_type = FRONT;
   else {
     // Full exact match required.
     // Note: We use ext_map.find(id) rather than
@@ -1066,11 +1196,11 @@ Oxs_Director::FindExtObject
   if(match_type==FRONT) {
     it = ext_map.begin();
     while(it!=ext_map.end()) {
-      const String& test_key = it->first;
+      const std::string& test_key = it->first;
       int matched=0;
       // STL defines substr versions of string.compare(), but
       // they seem to be missing from some implementations.
-      String front = test_key.substr(0,id.size());
+      std::string front = test_key.substr(0,id.size());
       if(front.compare(id)==0) {
         matched=1;
       }
@@ -1085,14 +1215,14 @@ Oxs_Director::FindExtObject
   if(match_type==BACK || (match_type==FRONT && match_count==0) ) {
     it = ext_map.begin();
     while(it!=ext_map.end()) {
-      const String& test_key = it->first;
+      const std::string& test_key = it->first;
       int matched=0;
       // STL defines substr versions of string.compare(), but
       // they seem to be missing from some implementations.
-      String::size_type index=test_key.find(':');
-      if(index!=String::npos) {
+      std::string::size_type index=test_key.find(':');
+      if(index!=std::string::npos) {
         if(match_type==FRONT) ++index; // Skip over ':'
-        String back = test_key.substr(index);
+        std::string back = test_key.substr(index);
         if(back.compare(id)==0) {
           matched=1;
         }
@@ -1109,10 +1239,10 @@ Oxs_Director::FindExtObject
   return NULL;
 }
 
-String Oxs_Director::ListExtObjects() const
+std::string Oxs_Director::ListExtObjects() const
 {
-  String result;
-  vector<Oxs_Ext*>::const_iterator it = ext_obj.begin();
+  std::string result;
+  std::vector<Oxs_Ext*>::const_iterator it = ext_obj.begin();
   if(it!=ext_obj.end()) {
     result.append((*it)->InstanceName());
     while((++it)!=ext_obj.end()) {
@@ -1123,10 +1253,10 @@ String Oxs_Director::ListExtObjects() const
   return result;
 }
 
-String Oxs_Director::ListEnergyObjects() const
+std::string Oxs_Director::ListEnergyObjects() const
 {
-  String result;
-  vector<Oxs_Energy*>::const_iterator it = energy_obj.begin();
+  std::string result;
+  std::vector<Oxs_Energy*>::const_iterator it = energy_obj.begin();
   if(it!=energy_obj.end()) {
     result.append((*it)->InstanceName());
     while((++it)!=energy_obj.end()) {
@@ -1137,10 +1267,10 @@ String Oxs_Director::ListEnergyObjects() const
   return result;
 }
 
-String Oxs_Director::ListStateInitializerObjects() const
+std::string Oxs_Director::ListStateInitializerObjects() const
 {
-  String result;
-  vector<Oxs_StateInitializer*>::const_iterator it = initstate_obj.begin();
+  std::string result;
+  std::vector<Oxs_StateInitializer*>::const_iterator it = initstate_obj.begin();
   if(it!=initstate_obj.end()) {
     result.append((*it)->InstanceName());
     while((++it)!=initstate_obj.end()) {
@@ -1226,9 +1356,9 @@ void Oxs_Director::CreateChunkOutputComputeList()
             = coverage.begin()
             + std::distance(scalar_output_obj.begin(),findit);
           if(*covit != 0) {
-            String msg = String("Output object ")
+            std::string msg = std::string("Output object ")
               + bcsptr->LongName()
-              + String(" duplicates evaluation of output ")
+              + std::string(" duplicates evaluation of output ")
               + (*findit)->LongName();
             OXS_THROW(Oxs_ProgramLogicError,msg.c_str());
           }
@@ -1252,9 +1382,9 @@ void Oxs_Director::RegisterOutput(Oxs_Output* obj)
     = std::find(output_obj.begin(),output_obj.end(),obj);
   if(it != output_obj.end()) {
     // Object already registered
-    String msg = String("Output object <")
-      + obj->OwnerName() + String(":")
-      + obj->OutputName() + String("> already registered.");
+    std::string msg = std::string("Output object <")
+      + obj->OwnerName() + std::string(":")
+      + obj->OutputName() + std::string("> already registered.");
     OXS_THROW(Oxs_BadIndex,msg.c_str());
   }
 
@@ -1265,9 +1395,9 @@ void Oxs_Director::RegisterOutput(Oxs_Output* obj)
     if( *nit == nullptr) continue;  // Deregistered object
     if(obj->OwnerName().compare((*nit)->OwnerName())==0
        && obj->OutputName().compare((*nit)->OutputName())==0) {
-      String msg = String("Multiple registrations for output <")
-        + obj->OwnerName() + String(":") + obj->OutputName()
-        + String(">.");
+      std::string msg = std::string("Multiple registrations for output <")
+        + obj->OwnerName() + std::string(":") + obj->OutputName()
+        + std::string(">.");
       OXS_THROW(Oxs_BadCode,msg.c_str());
     }
   }
@@ -1298,7 +1428,7 @@ void Oxs_Director::RegisterOutput(Oxs_Output* obj)
 
 void Oxs_Director::DeregisterOutput(const Oxs_Output* obj)
 {
-  vector<Oxs_Output*>::iterator it
+  std::vector<Oxs_Output*>::iterator it
     = std::find(output_obj.begin(),output_obj.end(),obj);
   if(it == output_obj.end()) {
     OXS_THROW(Oxs_BadIndex,"Attempted deregistration of "
@@ -1322,7 +1452,7 @@ void Oxs_Director::DeregisterOutput(const Oxs_Output* obj)
 
 OC_BOOL Oxs_Director::IsRegisteredOutput(const Oxs_Output* obj) const
 {
-  vector<Oxs_Output*>::const_iterator it
+  std::vector<Oxs_Output*>::const_iterator it
     = std::find(output_obj.begin(),output_obj.end(),obj);
   if(it == output_obj.end()) return 0;
   return 1;
@@ -1346,7 +1476,7 @@ Oxs_Director::InterpretOutputToken(const char* token) const
   // enough to fit into an unsigned long so that strtoul can handle
   // them.  Given the origin of token, this assumption should hold.
   OC_INDEX index=0;
-  OC_UINT4m probid=0;
+  ID_TYPE probid=0;
   char* endptr;
   index = static_cast<OC_INDEX>(strtoul(token,&endptr,16));
   if(endptr==NULL || endptr==token) {
@@ -1355,7 +1485,7 @@ Oxs_Director::InterpretOutputToken(const char* token) const
              " Oxs_Director::InterpretOutputToken");
   }
   if(*endptr != '\0') {
-    probid = static_cast<OC_UINT4m>(strtoul(endptr+1,&endptr,16));
+    probid = static_cast<ID_TYPE>(strtoul(endptr+1,&endptr,16));
   }
   if(*endptr != '\0') {
     OXS_THROW(Oxs_BadParameter,
@@ -1381,11 +1511,11 @@ Oxs_Director::InterpretOutputToken(const char* token) const
   return obj;
 }
 
-void Oxs_Director::ListOutputObjects(vector<String> &outputs) const
+void Oxs_Director::ListOutputObjects(std::vector<std::string> &outputs) const
 {
   // Create list of output objects sorted first by priority and
   // second by registration order.
-  vector<OxsDirectorOutputKey> keylist;
+  std::vector<OxsDirectorOutputKey> keylist;
   for(size_t i=0;i<output_obj.size();++i) {
     const Oxs_Output* obj = output_obj[i];
     if(obj!=nullptr) {
@@ -1396,7 +1526,7 @@ void Oxs_Director::ListOutputObjects(vector<String> &outputs) const
 
   // Fill export "outputs" with sorted list
   outputs.clear();
-  vector<OxsDirectorOutputKey>::const_iterator it;
+  std::vector<OxsDirectorOutputKey>::const_iterator it;
   for(it=keylist.begin();it!=keylist.end();++it) {
     outputs.push_back(MakeOutputToken(it->index,problem_id));
   }
@@ -1420,9 +1550,9 @@ Oxs_Output* Oxs_Director::FindOutputObject(const char* regexp) const
   }
   Tcl_RegExp rp = Tcl_RegExpCompile(mif_interp,regexp);
   if(rp==NULL) {
-    String msg = "Invalid regular expression in "
+    std::string msg = "Invalid regular expression in "
       "Oxs_Director::FindOutputObject(): ";
-    msg += String(Tcl_GetStringResult(interp));
+    msg += std::string(Tcl_GetStringResult(interp));
     OXS_THROW(Oxs_BadParameter,msg);
   }
   Oxs_Output* matched_obj=NULL;
@@ -1430,21 +1560,21 @@ Oxs_Output* Oxs_Director::FindOutputObject(const char* regexp) const
   for(size_t i=0;i<size;i++) {
     Oxs_Output* obj = output_obj[i];
     if(obj==nullptr) continue; // Deregistered object
-    String output_name = obj->LongName();
+    std::string output_name = obj->LongName();
     Oc_AutoBuf ab = output_name.c_str();
     int match_result
       = Tcl_RegExpExec(mif_interp,rp, output_name.c_str(), output_name.c_str());
     if(match_result==0) continue; // No match
     if(match_result<0) { // Error
-      String msg = "Regular expression match error in "
+      std::string msg = "Regular expression match error in "
         "Oxs_Director::FindOutputObject(): ";
-      msg += String(Tcl_GetStringResult(mif_interp));
+      msg += std::string(Tcl_GetStringResult(mif_interp));
       // Extended error info
       const char* ei = Tcl_GetVar(mif_interp,"errorInfo", TCL_GLOBAL_ONLY);
       const char* ec = Tcl_GetVar(mif_interp,"errorCode", TCL_GLOBAL_ONLY);
       if(ei==NULL) ei = "";
       if(ec==NULL) ec = "";
-      OXS_TCLTHROW(msg,String(ei),String(ec));
+      OXS_TCLTHROW(msg,std::string(ei),std::string(ec));
     }
     // Match found
     if(matched_obj!=NULL) { // More than one matched found
@@ -1466,7 +1596,7 @@ Oxs_Output* Oxs_Director::FindOutputObjectExact(const char* outname) const
   for(size_t i=0;i<size;i++) {
     Oxs_Output* obj = output_obj[i];
     if(obj==nullptr) continue; // Deregistered object
-    String regname = obj->LongName();
+    std::string regname = obj->LongName();
     if(regname.compare(outname)==0) {
       matched_obj = obj;
       break;
@@ -1492,50 +1622,50 @@ int Oxs_Director::Output(const char* output_token,
   Oxs_Output* obj = InterpretOutputToken(output_token);
 
   int errcode = TCL_ERROR;
-  String errmsg;
+  std::string errmsg;
   try {
     errcode = obj->Output(state,use_interp,argc,argv);
   } catch (Oxs_ExtError& err) {
-    String head =
-      String("Error evaluating output \"")
+    std::string head =
+      std::string("Error evaluating output \"")
       + obj->OutputName()
-      + String("\" of object \"")
+      + std::string("\" of object \"")
       + obj->OwnerName()
-      + String("\" --- ");
+      + std::string("\" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String head =
-      String("Error evaluating output \"")
+    std::string head =
+      std::string("Error evaluating output \"")
       + obj->OutputName()
-      + String("\" of object \"")
+      + std::string("\" of object \"")
       + obj->OwnerName()
-      + String("\" --- ");
+      + std::string("\" --- ");
     err.Prepend(head);
     throw;
   } catch (Oc_Exception& err) {
-    String head =
-      String("Error evaluating output \"")
+    std::string head =
+      std::string("Error evaluating output \"")
       + obj->OutputName()
-      + String("\" of object \"")
+      + std::string("\" of object \"")
       + obj->OwnerName()
-      + String("\" --- ");
+      + std::string("\" --- ");
     err.PrependMessage(head.c_str());
     throw;
-  } catch (EXCEPTION& err) {
-    errmsg = String("Error evaluating output \"")
+  } catch (std::exception& err) {
+    errmsg = std::string("Error evaluating output \"")
       + obj->OutputName()
-      + String("\" of object \"")
+      + std::string("\" of object \"")
       + obj->OwnerName()
-      + String("\" --- ")
-      + String(err.what());
+      + std::string("\" --- ")
+      + std::string(err.what());
     errcode = TCL_ERROR; // Safety
   } catch (...) {
-    errmsg = String("Unrecognized error evaluating output \"")
+    errmsg = std::string("Unrecognized error evaluating output \"")
       + obj->OutputName()
-      + String("\" of object \"")
+      + std::string("\" of object \"")
       + obj->OwnerName()
-      + String("\".");
+      + std::string("\".");
     errcode = TCL_ERROR; // Safety
   }
 
@@ -1556,12 +1686,10 @@ Oxs_Director::OutputCacheRequestIncrement(const char* output_token,
 }
 
 void Oxs_Director::OutputNames(const char* output_token,
-                               vector<String>& label_value_names) const
+                               std::vector<std::string>& label_value_names) const
 { // Fills export label_value_names with label-value pairs for the
   // output object associated with output_token. These pairs can be used
-  // to directly initialize a Tcl dictionary.  The labels include
-  // "owner", "name", "type", and "units".  Field outputs include an
-  // additional field, "filename_script".
+  // to directly initialize a Tcl dictionary.
   Oxs_Output* obj = InterpretOutputToken(output_token);
   obj->GetNames(label_value_names);
 }
@@ -1628,7 +1756,9 @@ OxsDirectorChunkOutputThread::Cmd
 }
 
 
-void Oxs_Director::GetAllScalarOutputs(vector<String>& triples)
+void Oxs_Director::GetAllScalarOutputs
+(const std::string& format,
+ std::vector<std::string>& triples) const
 {
   if(driver==NULL) {
     OXS_THROW(Oxs_IncompleteInitialization,"No driver specified");
@@ -1637,12 +1767,12 @@ void Oxs_Director::GetAllScalarOutputs(vector<String>& triples)
   if(state==NULL) {
     OXS_THROW(Oxs_IncompleteInitialization,"Current state not initialized");
   }
-  const OC_UINT4m state_id = state->Id();
+  const ID_TYPE state_id = state->Id();
 
   // Run chunk output compute code, as needed
   std::vector<Oxs_BaseChunkScalarOutput*> bsco_as_needed;
   std::vector<Oxs_BaseChunkScalarOutput*> buddy_list;
-  for(std::vector<Oxs_BaseChunkScalarOutput*>::iterator bscoit
+  for(std::vector<Oxs_BaseChunkScalarOutput*>::const_iterator bscoit
         = chunk_output_compute_obj.begin();
       bscoit != chunk_output_compute_obj.end(); ++ bscoit) {
     buddy_list.clear();
@@ -1688,62 +1818,61 @@ void Oxs_Director::GetAllScalarOutputs(vector<String>& triples)
 
   triples.clear();
   char numbuf[100];
-  for(std::list<Oxs_BaseScalarOutput*>::iterator it
+  for(std::list<Oxs_BaseScalarOutput*>::const_iterator it
         = scalar_output_obj.begin(); it != scalar_output_obj.end(); ++it) {
     // Loop through all outputs.  Note that scalar_output_obj is a
     // sorted list.
     Oxs_BaseScalarOutput* obj = *it;
     try {
-      vector<String> entry;
+      std::vector<std::string> entry;
       entry.push_back(obj->LongName());
       entry.push_back(obj->OutputUnits());
       OC_REAL8m value = obj->GetValue(state);
-      Oc_Snprintf(numbuf,sizeof(numbuf),
-                  (obj->GetOutputFormat()).c_str(),
+      Oc_Snprintf(numbuf,sizeof(numbuf),format.c_str(),
                   static_cast<double>(value));
-      entry.push_back(String(numbuf));
+      entry.push_back(std::string(numbuf));
       triples.push_back(Nb_MergeList(entry));
     } catch (Oxs_ExtError& err) {
-      String head =
-        String("Error evaluating output \"")
+      std::string head =
+        std::string("Error evaluating output \"")
         + obj->OutputName()
-        + String("\" of object \"")
+        + std::string("\" of object \"")
         + obj->OwnerName()
-        + String("\" --- ");
+        + std::string("\" --- ");
       err.Prepend(head);
       throw;
     } catch (Oxs_Exception& err) {
-      String head =
-        String("Error evaluating output \"")
+      std::string head =
+        std::string("Error evaluating output \"")
         + obj->OutputName()
-        + String("\" of object \"")
+        + std::string("\" of object \"")
         + obj->OwnerName()
-        + String("\" --- ");
+        + std::string("\" --- ");
       err.Prepend(head);
       throw;
     } catch (Oc_Exception& err) {
-      String head =
-        String("Error evaluating output \"")
+      std::string head =
+        std::string("Error evaluating output \"")
         + obj->OutputName()
-        + String("\" of object \"")
+        + std::string("\" of object \"")
         + obj->OwnerName()
-        + String("\" --- ");
+        + std::string("\" --- ");
       err.PrependMessage(head.c_str());
       throw;
-    } catch (EXCEPTION& err) {
-      String errmsg = String("Error evaluating output \"")
+    } catch (std::exception& err) {
+      std::string errmsg = std::string("Error evaluating output \"")
         + obj->OutputName()
-        + String("\" of object \"")
+        + std::string("\" of object \"")
         + obj->OwnerName()
-        + String("\" --- ")
-        + String(err.what());
+        + std::string("\" --- ")
+        + std::string(err.what());
       throw errmsg;
     } catch (...) {
-      String errmsg = String("Unrecognized error evaluating output \"")
+      std::string errmsg = std::string("Unrecognized error evaluating output \"")
         + obj->OutputName()
-        + String("\" of object \"")
+        + std::string("\" of object \"")
         + obj->OwnerName()
-        + String("\".");
+        + std::string("\".");
       throw errmsg;
     }
   }
@@ -1782,7 +1911,7 @@ void Oxs_Director::ExtObjStageRequestCounts
 {
   min=0;
   max=UINT_MAX;  // Defaults
-  vector<Oxs_Ext*>::const_iterator it = ext_obj.begin();
+  std::vector<Oxs_Ext*>::const_iterator it = ext_obj.begin();
   while(it != ext_obj.end()) {
     unsigned int tmin,tmax;
     (*it)->StageRequestCount(tmin,tmax);
@@ -1847,7 +1976,7 @@ void Oxs_Director::GetNewSimulationState
 
   // Otherwise, go to the simulation_state list, and try to find
   // an unlocked state, working from the back forward.
-  vector<Oxs_SimState*>::reverse_iterator it
+  std::vector<Oxs_SimState*>::reverse_iterator it
     = simulation_state.rbegin();
   while(it!=simulation_state.rend()) {
     Oxs_SimState* sptr = *it;
@@ -1877,7 +2006,7 @@ void Oxs_Director::GetNewSimulationState
 // import id.  The import id must by positive.  The return value
 // is nullptr if no matching id is found.
 const Oxs_SimState*
-Oxs_Director::FindExistingSimulationState(OC_UINT4m id) const
+Oxs_Director::FindExistingSimulationState(ID_TYPE id) const
 {
   if(id==0) {
     OXS_THROW(Oxs_ProgramLogicError,
@@ -1901,7 +2030,7 @@ Oxs_Director::FindExistingSimulationState(OC_UINT4m id) const
 // adding iterator access if a need develops for additional whole
 // simulation state list searches.
 std::vector<const Oxs_SimState*>
-Oxs_Director::FindSuccessorSimulationStates(OC_UINT4m prev_id) const
+Oxs_Director::FindSuccessorSimulationStates(ID_TYPE prev_id) const
 {
   std::vector<const Oxs_SimState*> matches;
   if(prev_id==0) {
@@ -1926,7 +2055,7 @@ Oxs_Director::FindSuccessorSimulationStates(OC_UINT4m prev_id) const
 // states.  On success returns a pointer to the DONE state, otherwise
 // a null pointer.
 const Oxs_SimState*
-Oxs_Director::FindBaseStepState(OC_UINT4m id) const
+Oxs_Director::FindBaseStepState(ID_TYPE id) const
 {
   const Oxs_SimState* base = nullptr;
   while(id!=0 && (base=FindExistingSimulationState(id))!=nullptr) {
@@ -1942,7 +2071,7 @@ Oxs_Director::FindBaseStepState(const Oxs_SimState* stateptr) const
 {
   while(stateptr!=nullptr) {
     if(stateptr->step_done == Oxs_SimState::SimStateStatus::DONE) break;
-    OC_UINT4m id = stateptr->previous_state_id;
+    ID_TYPE id = stateptr->previous_state_id;
     if(id==0) return nullptr;
     stateptr=FindExistingSimulationState(id);
   }
@@ -1978,7 +2107,7 @@ Oxs_Director::WellKnownQuantityAttachRequest
 void
 Oxs_Director::SetWellKnownQuantityLabel
 (WellKnownQuantity quantity,
- const String& label)
+ const std::string& label)
 {
   switch(quantity) {
   case WellKnownQuantity::total_energy_density:
@@ -2023,12 +2152,12 @@ Oxs_Director::SetWellKnownQuantityLabel
   }
 }
 
-String
+std::string
 Oxs_Director::GetWellKnownQuantityLabel
 (WellKnownQuantity quantity)
   const
 {
-  String label;
+  std::string label;
   switch(quantity) {
   case WellKnownQuantity::total_energy_density:
     label=well_known_quantity_store.E_density.derived_label; break;
@@ -2078,15 +2207,15 @@ Oxs_Director::WellKnownQuantityRequestStatus
 #ifndef DEVELOP_TEST
 // Default NOP (inactive) code with error return
 int Oxs_Director::DoDevelopTest
-(const String& /* subroutine */,
- String& result_str,
+(const std::string& /* subroutine */,
+ std::string& result_str,
  int /* argc */,const char** /* argv */)
 {
   result_str = "DoDevelopTest not enabled.";
   return 1;
 }
 #else // DEVELOP_TEST
-int OxsTestMeshvalue(String& result_str,
+int OxsTestMeshvalue(std::string& result_str,
                      int argc,const char** argv)
 {
   // Parameter check
@@ -2124,24 +2253,24 @@ int OxsTestMeshvalue(String& result_str,
               "Time per iteration: %12.3f microseconds (value: %g)\n",
               iterate_time*1e6,a[OC_INDEX(0)]);
 
-  result_str=String(buf);
+  result_str=std::string(buf);
   return 0;
 }
 
 // Working code; should return 0 on success, >0 on error
 int Oxs_Director::DoDevelopTest
-(const String& subroutine,
- String& result_str,
+(const std::string& subroutine,
+ std::string& result_str,
  int argc,const char** argv)
 {
   int rtncode = -1;
   if(subroutine.compare("meshvalue")==0) {
     rtncode = OxsTestMeshvalue(result_str,argc,argv);
   } else {
-    result_str = String("Unrecognized subroutine request: \"")
-      + subroutine + String("\"");
-    result_str += String("\n Supported routines:");
-    result_str += String("\n\tmeshvalue");
+    result_str = std::string("Unrecognized subroutine request: \"")
+      + subroutine + std::string("\"");
+    result_str += std::string("\n Supported routines:");
+    result_str += std::string("\n\tmeshvalue");
     rtncode=1;
   }
   return rtncode;

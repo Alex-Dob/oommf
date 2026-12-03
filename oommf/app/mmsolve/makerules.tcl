@@ -12,19 +12,20 @@ if {[llength [info commands MakeRule]] == 0} {
 ########################################################################
 
 set objects {
-	demag
-	demag2
-	fft
-	grid
-	maganis
-	magelt
-	maginit
-	mifio
-	mmsinit
-	mmsolve
-	vecio
-	threevec
-	zeeman
+        demag
+        demag2
+        fft
+        grid
+        maganis
+        magelt
+        maginit
+        messagelocker
+        mifio
+        mmsinit
+        mmsolve
+        vecio
+        threevec
+        zeeman
 }
 
 MakeRule Define {
@@ -63,7 +64,7 @@ if {[catch {[Oc_Config RunPlatform] GetValue platform_use_mpi} _] || !$_} {
                         puts $f [format {
 Oc_Application Define {
     -name               mmSolve
-    -version            2.1a0
+    -version            2.1a4
     -machine            %s
     -file               "%s"
 }
@@ -73,7 +74,7 @@ Oc_Application Define {
                         puts $f [format {
 Oc_Application Define {
     -name               mpirun
-    -version            2.1a0
+    -version            2.1a4
     -machine            %s
     -directory          {}
     -file               {%s}
@@ -86,7 +87,7 @@ Oc_Application Define {
                         puts $f [format {
 Oc_Application Define {
     -name               mmSolve
-    -version            2.1a0
+    -version            2.1a4
     -machine            mpirun
     -file               "%s"
 }
@@ -102,7 +103,7 @@ Oc_Application Define {
 MakeRule Define {
     -targets            [Platform Executables mmsolve]
     -dependencies       [concat [Platform Objects $objects] \
-			        [Platform StaticLibraries {vf nb xp oc}] \
+			        [Platform FindLibraries {vf nb xp oc}] \
 			        [list [file join .. .. pkg ow tclIndex] \
 			        [file join .. .. pkg net tclIndex] \
 			        tclIndex]]
@@ -160,4 +161,4 @@ MakeRule Define {
     } $objects $objects]
 }
 
-unset objects
+unset -nocomplain o objects

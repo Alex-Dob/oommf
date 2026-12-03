@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>MIF Support Classes</TITLE>
 <META NAME="description" CONTENT="MIF Support Classes">
@@ -9,52 +9,54 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="previous" HREF="Field_Objects.html">
-<LINK REL="up" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="next" HREF="Contributed_Oxs_Ext_Child_C.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html628"
-  HREF="Contributed_Oxs_Ext_Child_C.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html624"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html620"
-  HREF="Field_Objects.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html626"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Contributed_Oxs_Ext_Child_C.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Field_Objects.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html296"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html629"
-  HREF="Contributed_Oxs_Ext_Child_C.html">Contributed Oxs_Ext Child Classes</A>
-<B> Up:</B> <A NAME="tex2html625"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Previous:</B> <A NAME="tex2html621"
-  HREF="Field_Objects.html">Field Objects</A>
+<B> Next:</B> <A
+ HREF="Contributed_Oxs_Ext_Child_C.html">Contributed Oxs_Ext Child Classes</A>
+<B> Up:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Previous:</B> <A
+ HREF="Field_Objects.html">Field Objects</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00837000000000000000"></A><A NAME="oxsMIF"></A>
+<H2><A ID="SECTION10837000000000000000"></A><A ID="oxsMIF"></A>
 <BR>
 MIF Support Classes
 </H2>
 <DL>
 <DT><STRONG>Oxs_LabelValue:</STRONG></DT>
-<DD><A NAME="PTLV"></A><A NAME="6909"></A>A convenience object that holds label + value
-   pairs.  <TT>Oxs_LabelValue</TT> objects may be referenced via the
-   standard <TT>attributes</TT> field in other Specify blocks, as in
+<DD><A ID="PTLV"></A><A ID="7259"></A>A convenience object that holds label + value
+   pairs.  <SPAN  CLASS="texttt">Oxs_LabelValue</SPAN> objects may be referenced via the
+   standard <SPAN  CLASS="texttt">attributes</SPAN> field in other Specify blocks, as in
    this example:
 
 <BLOCKQUOTE>
@@ -70,29 +72,30 @@ Specify Oxs_EulerEvolve {
 </PRE>
 
 </BLOCKQUOTE>
-   The Specify block string for <TT>Oxs_LabelValue</TT> objects is an
+   The Specify block string for <SPAN  CLASS="texttt">Oxs_LabelValue</SPAN> objects is an
    arbitrary Tcl list with an even number of elements.  The first
    element in each pair is interpreted as a label, the second as the
-   value.  The <TT>attribute</TT> option causes this list to be dropped
+   value.  The <SPAN  CLASS="texttt">attribute</SPAN> option causes this list to be dropped
    verbatim into the surrounding object.  This technique is most useful
-   if the label + value pairs in the <TT>Oxs_LabelValue</TT> object are
+   if the label + value pairs in the <SPAN  CLASS="texttt">Oxs_LabelValue</SPAN> object are
    used in multiple Specify blocks, either inside the same MIF    file, or across several MIF files into which the
-   <TT>Oxs_LabelValue</TT> block is imported using the <TT>ReadFile</TT> MIF    extension command.
+   <SPAN  CLASS="texttt">Oxs_LabelValue</SPAN> block is imported using the <SPAN  CLASS="texttt">ReadFile</SPAN> MIF    extension command.
 
 <P>
 
-<B>Examples:</B> The MIF files <TT><B>sample-rotate.mif</B></TT> and
-     <TT><B>sample-reflect.mif</B></TT> use the <TT>Oxs_LabelValue</TT> object
-     stored in the <TT><B>sample-attributes.tcl</B></TT> file.
-   
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> The MIF files <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-rotate.mif</SPAN></SPAN> and
+     <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-reflect.mif</SPAN></SPAN> use the <SPAN  CLASS="texttt">Oxs_LabelValue</SPAN> object
+     stored in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-attributes.tcl</SPAN></SPAN> file.
+   </DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
 Refer to the MIF&nbsp;2 documentation for details on the base format
 specification.
-<BR> <HR>
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

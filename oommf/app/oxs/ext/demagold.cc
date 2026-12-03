@@ -31,8 +31,6 @@
 #include "demagcoef.h"
 #include "fft.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_DemagOld);
 
@@ -48,10 +46,10 @@ OC_INDEX Oxs_DemagOld::NextPowerOfTwo(OC_INDEX n) const
       char msgbuf[1024];
       Oc_Snprintf(msgbuf,sizeof(msgbuf),
                   ": Import n=%ld too big",static_cast<long int>(n));
-      String msg =
-        String("OC_INDEX overflow in NextPowerOfTwo member of ")
-        + String(InstanceName())
-        + String(msgbuf);
+      std::string msg =
+        std::string("OC_INDEX overflow in NextPowerOfTwo member of ")
+        + std::string(InstanceName())
+        + std::string(msgbuf);
       throw Oxs_ExtError(this,msg);
     }
   }
@@ -71,14 +69,14 @@ Oxs_DemagOld::Oxs_DemagOld(
     A00(NULL),A01(NULL),A02(NULL),A11(NULL),A12(NULL),A22(NULL),
     xcomp(NULL),ycomp(NULL),zcomp(NULL),fillcoefs(0)
 {
-  String kernel_fill_routine
+  std::string kernel_fill_routine
     = GetStringInitValue("kernel_fill_routine","fast");
   if(kernel_fill_routine.compare("standard")==0) {
     fillcoefs = &Oxs_DemagOld::FillCoefficientArraysStandard;
   } else if(kernel_fill_routine.compare("fast")==0) {
     fillcoefs = &Oxs_DemagOld::FillCoefficientArraysFast;
   } else {
-    String msg = String("Invalid kernel_fill_routine request: ");
+    std::string msg = std::string("Invalid kernel_fill_routine request: ");
     msg += kernel_fill_routine;
     throw Oxs_ExtError(this,msg);
   }
@@ -92,7 +90,7 @@ Oxs_DemagOld::Oxs_DemagOld(
     // access an array of Oxs_Complex as an array of the underlying
     // floating point type.  This punning will fail if Oxs_Complex
     // is not tight packed.
-    String msg = String("Oxs_Complex structure packing failure detected");
+    std::string msg = std::string("Oxs_Complex structure packing failure detected");
     throw Oxs_ExtError(this,msg);
   }
 }
@@ -169,9 +167,9 @@ void Oxs_DemagOld::FillCoefficientArraysFast(const Oxs_Mesh* genmesh) const
   const Oxs_RectangularMesh* mesh
     = dynamic_cast<const Oxs_RectangularMesh*>(genmesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(genmesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(genmesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -203,10 +201,10 @@ void Oxs_DemagOld::FillCoefficientArraysFast(const Oxs_Mesh* genmesh) const
                 ": Product 2*(cdimx+1)*cdimy*cdimz = "
                 "2*%d*%d*%d too big to fit in an OC_INDEX variable",
                 cdimx+1,cdimy,cdimz);
-    String msg =
-      String("OC_INDEX overflow in ")
-      + String(InstanceName())
-      + String(msgbuf);
+    std::string msg =
+      std::string("OC_INDEX overflow in ")
+      + std::string(InstanceName())
+      + std::string(msgbuf);
     throw Oxs_ExtError(this,msg);
   }
 
@@ -231,7 +229,7 @@ void Oxs_DemagOld::FillCoefficientArraysFast(const Oxs_Mesh* genmesh) const
      || A11==NULL || A12==NULL || A22==NULL) {
     // Safety check for those machines on which new[] doesn't throw
     // BadAlloc.
-    String msg = String("Insufficient memory in Demag constructor.");
+    std::string msg = std::string("Insufficient memory in Demag constructor.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -311,7 +309,7 @@ void Oxs_DemagOld::FillCoefficientArraysFast(const Oxs_Mesh* genmesh) const
 	OC_INDEX index = i+jkindex;
 #ifndef NDEBUG
 	if(index>=rtotalsize) {
-	  String msg = String("Programming error:"
+	  std::string msg = std::string("Programming error:"
                               " array index out-of-bounds.");
 	  throw Oxs_ExtError(this,msg);
 	}
@@ -944,9 +942,9 @@ void Oxs_DemagOld::FillCoefficientArraysStandard(const Oxs_Mesh* genmesh) const
   const Oxs_RectangularMesh* mesh
     = dynamic_cast<const Oxs_RectangularMesh*>(genmesh);
   if(mesh==NULL) {
-    String msg = String("Object ")
-      + String(genmesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg = std::string("Object ")
+      + std::string(genmesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -971,8 +969,8 @@ void Oxs_DemagOld::FillCoefficientArraysStandard(const Oxs_Mesh* genmesh) const
   OC_INDEX rtotalsize=2*ctotalsize;
   if(rtotalsize<2*cdimx || rtotalsize<cdimy || rtotalsize<cdimz) {
     // Partial overflow check
-    String msg = String("OC_INDEX overflow in ") + String(InstanceName())
-      + String(": Product cdimx*cdimy*cdimz too big"
+    std::string msg = std::string("OC_INDEX overflow in ") + std::string(InstanceName())
+      + std::string(": Product cdimx*cdimy*cdimz too big"
                " to fit in a OC_INDEX variable");
     throw Oxs_ExtError(this,msg);
   }
@@ -998,7 +996,7 @@ void Oxs_DemagOld::FillCoefficientArraysStandard(const Oxs_Mesh* genmesh) const
      || A11==NULL || A12==NULL || A22==NULL) {
     // Safety check for those machines on which new[] doesn't throw
     // BadAlloc.
-    String msg = String("Insufficient memory in Demag constructor.");
+    std::string msg = std::string("Insufficient memory in Demag constructor.");
     throw Oxs_ExtError(this,msg);
   }
 

@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Variable Substitution</TITLE>
 <META NAME="description" CONTENT="Variable Substitution">
@@ -9,58 +9,60 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
-<LINK REL="next" HREF="Sample_MIF_2.1_File.html">
+<LINK REL="next" HREF="Sample_MIF_2_1_File.html">
 <LINK REL="previous" HREF="Specify_Conventions.html">
-<LINK REL="up" HREF="MIF_2.1.html">
-<LINK REL="next" HREF="Sample_MIF_2.1_File.html">
+<LINK REL="next" HREF="Sample_MIF_2_1_File.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1282"
-  HREF="Sample_MIF_2.1_File.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1278"
-  HREF="MIF_2.1.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1272"
-  HREF="Specify_Conventions.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1280"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_MIF_2_1_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_1.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Specify_Conventions.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html478"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html1283"
-  HREF="Sample_MIF_2.1_File.html">Sample MIF&nbsp;2.1 File</A>
-<B> Up:</B> <A NAME="tex2html1279"
-  HREF="MIF_2.1.html">MIF 2.1</A>
-<B> Previous:</B> <A NAME="tex2html1273"
-  HREF="Specify_Conventions.html">Specify Conventions</A>
+<B> Next:</B> <A
+ HREF="Sample_MIF_2_1_File.html">Sample MIF&nbsp;2.1 File</A>
+<B> Up:</B> <A
+ HREF="MIF_2_1.html">MIF 2.1</A>
+<B> Previous:</B> <A
+ HREF="Specify_Conventions.html">Specify Conventions</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION001834000000000000000"></A><A NAME="sec:varSubst"></A><A NAME="23540"></A>
+<H2><A ID="SECTION101834000000000000000"></A><A ID="sec:varSubst"></A><A ID="24752"></A>
 <BR>
 Variable Substitution
 </H2>
 One powerful consequence of the evaluation of MIF&nbsp;2.1 input files by
 Tcl is the ability to define and use variables.  For example,
 the Oxs interfaces (<A HREF="OOMMF_eXtensible_Solver_Int.html#sec:oxsii">Oxsii</A> and <A HREF="OOMMF_eXtensible_Solver_Bat.html#sec:boxsi">Boxsi</A>)
-use the <TT>-parameter</TT> command line option in conjunction with
-the MIF <A HREF="MIF_2.1_Extension_Commands.html#PTmif2parameter">Parameter</A> command to
+use the <SPAN  CLASS="texttt">-parameter</SPAN> command line option in conjunction with
+the MIF <A HREF="MIF_2_1_Extension_Commands.html#PTmif2parameter">Parameter</A> command to
 set variables from the command line for use inside the MIF input file.
 Variables in Tcl are evaluated (i.e., value substituted)
-by prefixing the variable name with the symbol ``$''.  For example, if
-<TT>cellsize</TT> is a variable holding the value <TT>5e-9</TT>, then
-<TT>$cellsize</TT> evaluates to <TT>5e-9</TT>.
+by prefixing the variable name with the symbol &ldquo;$&rdquo;.  For example, if
+<SPAN  CLASS="texttt">cellsize</SPAN> is a variable holding the value <SPAN  CLASS="texttt">5e-9</SPAN>, then
+<SPAN  CLASS="texttt">$cellsize</SPAN> evaluates to <SPAN  CLASS="texttt">5e-9</SPAN>.
 
 <P>
 Unfortunately, there are complications in using variables inside
@@ -77,10 +79,10 @@ Specify Oxs_RectangularMesh:BadExample {
 </PRE>
 
 </BLOCKQUOTE>
-This <B>doesn't work</B>, because the curly braces used to set off the
-<TT>Specify</TT> initialization string also inhibit variable substitution.
+This <SPAN  CLASS="textbf">doesn't work</SPAN>, because the curly braces used to set off the
+<SPAN  CLASS="texttt">Specify</SPAN> initialization string also inhibit variable substitution.
 There are several ways to work around this, but the easiest is usually
-to embed the initialization string inside a <TT>subst</TT> (substitution)
+to embed the initialization string inside a <SPAN  CLASS="texttt">subst</SPAN> (substitution)
 command:
 
 <BLOCKQUOTE>
@@ -94,9 +96,9 @@ Specify Oxs_RectangularMesh:GoodExample [subst {
 </PRE>
 
 </BLOCKQUOTE>
-Here the square brackets, ``<TT>[</TT>'' and ``<TT>]</TT>'',
-cause Tcl to perform <I>command substitution</I>, i.e.,
-execute the string inside the square brackets as a Tcl command, in this case the <TT>subst</TT> command.  See the Tcl documentation for <TT>subst</TT> for details, but the default
+Here the square brackets, &ldquo;<SPAN  CLASS="texttt">[</SPAN>&rdquo; and &ldquo;<SPAN  CLASS="texttt">]</SPAN>&rdquo;,
+cause Tcl to perform <SPAN  CLASS="textit">command substitution</SPAN>, i.e.,
+execute the string inside the square brackets as a Tcl command, in this case the <SPAN  CLASS="texttt">subst</SPAN> command.  See the Tcl documentation for <SPAN  CLASS="texttt">subst</SPAN> for details, but the default
 usage illustrated above performs variable, command and
 backslash substitutions on the argument string.
 
@@ -119,27 +121,28 @@ Specify Oxs_UZeeman [subst {
 </PRE>
 
 </BLOCKQUOTE>
-Note that the <TT>subst</TT> command is evaluated at global scope, so that
-the global variable <TT>mu0</TT> is directly accessible.
+Note that the <SPAN  CLASS="texttt">subst</SPAN> command is evaluated at global scope, so that
+the global variable <SPAN  CLASS="texttt">mu0</SPAN> is directly accessible.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1282"
-  HREF="Sample_MIF_2.1_File.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1278"
-  HREF="MIF_2.1.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1272"
-  HREF="Specify_Conventions.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1280"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Sample_MIF_2_1_File.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_1.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Specify_Conventions.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html478"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

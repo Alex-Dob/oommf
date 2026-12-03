@@ -1,0 +1,244 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Tips for writing MIF 2.x files</TITLE>
+<META NAME="description" CONTENT="Tips for writing MIF 2.x files">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="PyMIF_1_0.html">
+<LINK REL="previous" HREF="MIF_2_2.html">
+<LINK REL="next" HREF="PyMIF_1_0.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Sample_MIF_2_2_File.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html493"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="PyMIF_1_0.html">PyMIF 1.0</A>
+<B> Up:</B> <A
+ HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
+<B> Previous:</B> <A
+ HREF="Sample_MIF_2_2_File.html">Sample MIF&nbsp;2.2 File</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION101850000000000000000"></A><A ID="sec:mif2tips"></A>
+<BR>
+Tips for writing MIF 2.x files
+</H1>
+MIF 2.x files are Tcl scripts, and so composing a MIF file is a
+programming exercise, with all the pitfalls that entails. In this
+section we detail some tips for authoring MIF files.
+
+<P>
+Generally a good place to start is to find an existing MIF&nbsp;2.x file,
+either one you've written earlier or one from the
+<SPAN  CLASS="texttt">oommf/app/oxs/examples/</SPAN> directory, that has some similarity to the
+one you want to write. Make a copy of that and start to edit.
+Alternatively, you can use <A HREF="Micromagnetic_Problem_Edito.html#sec:mmprobed"><SPAN  CLASS="textbf">mmProbEd</SPAN></A> set to MIF&nbsp;1.2 mode to create a draft
+problem, and create a MIF&nbsp;2.x file from the MIF&nbsp;1.2 output with
+<A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A>.  If you need any complex functionality
+then an elementary understanding of Tcl is essential. In particular,
+you should be familiar with Tcl lists, arrays, and some of the basic
+Tcl commands such as <SPAN  CLASS="texttt">set</SPAN>, <SPAN  CLASS="texttt">expr</SPAN>, <SPAN  CLASS="texttt">for</SPAN>, <SPAN  CLASS="texttt">foreach</SPAN>,
+<SPAN  CLASS="texttt">if/else</SPAN>, <SPAN  CLASS="texttt">lrange</SPAN>, and <SPAN  CLASS="texttt">subst</SPAN>. You can find a list of Tcl tutorials on the Tcler's Wiki <A ID="tex2html34"
+  HREF="https://wiki.tcl-lang.org/page/Online+Tcl+and+Tk+Tutorials">Online Tcl and Tk
+  Tutorials</A>
+page. The <SPAN  CLASS="textit">Tcl Tutorial</SPAN> by Chris verBurg and <SPAN  CLASS="textit">Learn Tcl
+  in Y Minutes</SPAN> linked on that page are good places to start. The
+<A ID="tex2html35"
+  HREF="https://wiki.tcl-lang.org/page/Dodekalogue">Tcl
+  Dodekalogue</A>
+is also a
+handy reference for figuring out confusing error messages.  Many more
+resources, including online manuals, can be found at the
+<A ID="tex2html36"
+  HREF="https://www.tcl-lang.org/">Tcl Developer
+  Xchange</A>.
+
+<P>
+Although MIF files are Tcl scripts, they also rely on a number of
+<A HREF="MIF_2_1_Extension_Commands.html#sec:mif2ExtensionCommands">MIF extension commands</A>. The most prominent of these is
+the <A HREF="MIF_2_1_Extension_Commands.html#PTspecifyCmd"><SPAN  CLASS="texttt">Specify</SPAN></A> command, used to
+initialize <SPAN  CLASS="texttt">Oxs_Ext</SPAN> (Oxs extension) objects, such as region
+definitions (atlases), mesh discretization, energy terms (exchange,
+anisotropy, dipole-dipole, applied fields), and solution method (energy
+minimization or LLG integration). The contents of each <SPAN  CLASS="texttt">Specify</SPAN>
+block, which depend upon the particular <SPAN  CLASS="texttt">Oxs_Ext</SPAN> being initialized,
+are documented
+in the <A HREF="Standard_Oxs_Ext_Child_Clas.html#sec:oxsext">Standard Oxs_Ext Child
+Classes section</A>.
+
+<P>
+Other commonly used MIF extension commands are <SPAN  CLASS="texttt">Parameter</SPAN>,
+<SPAN  CLASS="texttt">Destination</SPAN>, and <SPAN  CLASS="texttt">Schedule</SPAN>.
+<A HREF="MIF_2_1_Extension_Commands.html#PTmif2parameter"><SPAN  CLASS="texttt">Parameter</SPAN></A> operates similar to
+the Tcl <SPAN  CLASS="texttt">set</SPAN> command, but allows the user to change the default
+value at runtime, through either the <SPAN  CLASS="texttt">Params</SPAN> box in the <SPAN  CLASS="texttt">Oxsii
+  Load Problem</SPAN> dialog, or via the <SPAN  CLASS="texttt">-parameters</SPAN> command line option
+to <SPAN  CLASS="texttt">Boxsi</SPAN>. The
+<A HREF="MIF_2_1_Extension_Commands.html#PTdestinationCmd"><SPAN  CLASS="texttt">Destination</SPAN></A> and
+<A HREF="MIF_2_1_Extension_Commands.html#PTscheduleCmd"><SPAN  CLASS="texttt">Schedule</SPAN></A> commands
+are used primarily for non-interactive set up of simulation output
+for <SPAN  CLASS="texttt">Boxsi</SPAN>.
+
+<P>
+As in any programming activity, bugs happen. Here are a few tips to aid
+in debugging your MIF code:
+
+<OL>
+<LI>Check to see if your favorite programming editor (FPE) has support
+    for Tcl syntax highlighting and indenting. This can help spot a lot
+    of errors, particularly brace nesting issues, before you hand the
+    file over to the Tcl interpreter inside OOMMF.
+
+<P>
+</LI>
+<LI>For development purposes, set the problem dimensions and cell
+    sizes so the total number of cells is relatively small. This will
+    allow problems to load and run faster, making it easier to detect
+    and correct errors. Use the <SPAN  CLASS="texttt">Oxsii|Help|About</SPAN> menu to
+    see the number of cells in the simulation. For larger simulations
+    you may want to temporarily disable the <SPAN  CLASS="texttt">Oxs_Demag</SPAN> module,
+    because that module can take some time to initialize and is usually
+    the slowest module to run. If the cellsize magnetization is set
+    correctly, then <SPAN  CLASS="texttt">Oxs_Demag</SPAN> will usually be okay; you might want
+    to take a little extra care when working with periodic boundary
+    conditions, however, because demagnetization effects across PBC's
+    can be nonintuitive.
+
+<P>
+</LI>
+<LI>When the MIF file is ready, launch <SPAN  CLASS="texttt">Oxsii</SPAN> and bring up the
+    <SPAN  CLASS="texttt">File|Load</SPAN> dialog box. Select the <SPAN  CLASS="texttt">Browse</SPAN> check box, as
+    otherwise the <SPAN  CLASS="texttt">Load</SPAN> dialog box is automatically closed when you
+    select <SPAN  CLASS="texttt">OK</SPAN> to load the file. The <SPAN  CLASS="texttt">Browse</SPAN> option allows you
+    to correct syntax errors in your MIF file without having to
+    repeatedly open the <SPAN  CLASS="texttt">File|Load</SPAN> dialog box and reselect your
+    MIF file and parameters.
+
+<P>
+</LI>
+<LI>If the load fails, open the MIF file in your FPE and use the
+    error message to help locate the point of failure in the
+    file. Correct, save to disk, and try loading again.
+
+<P>
+</LI>
+<LI>If you can't figure out an error message, or to just
+    double-check that your file is being interpreted as you intend, add
+    MIF <SPAN  CLASS="texttt">Report</SPAN> commands to the file to print the contents of
+    variables or other state information to the <SPAN  CLASS="texttt">Oxsii</SPAN> console. (The
+    <SPAN  CLASS="texttt">Oxsii</SPAN> console is launched via the <SPAN  CLASS="texttt">File|Show Console</SPAN>
+    menu item on the main <SPAN  CLASS="texttt">Oxsii</SPAN> window. If you are running
+    <SPAN  CLASS="texttt">Boxsi</SPAN>, <SPAN  CLASS="texttt">Report</SPAN> output goes to the <SPAN  CLASS="texttt">Boxsi</SPAN> log file,
+    <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/boxsi.log</SPAN></SPAN>.)
+
+<P>
+</LI>
+<LI>Once the file loads without errors, send <SPAN  CLASS="texttt">Magnetization</SPAN>
+    output from <SPAN  CLASS="texttt">Oxsii</SPAN> to <SPAN  CLASS="texttt">mmDisp</SPAN> for a visual check of the
+    simulation structure. Use <SPAN  CLASS="texttt">Ctrl-</SPAN> or <SPAN  CLASS="texttt">Shift-Ctrl-<SPAN  CLASS="texttt">&lt;</SPAN>left
+    mouse click<SPAN  CLASS="texttt">&gt;</SPAN></SPAN> in <SPAN  CLASS="texttt">mmDisp</SPAN> to view magnetization component
+    values at various locations. Bring up the <SPAN  CLASS="texttt">mmDisp
+    Options|Configure</SPAN> dialog box to adjust the coloring, pixel and
+    arrow selection, etc. The <SPAN  CLASS="texttt"># of Colors</SPAN> and <SPAN  CLASS="texttt">Data Scale</SPAN>
+    settings in particular can make it easier to see small differences
+    in the selected <SPAN  CLASS="texttt">Color Quantity</SPAN>. The <SPAN  CLASS="texttt">Arrow span</SPAN> setting can
+    be used to control the number of levels of arrows that get displayed
+    in the slice view. For example, if the cell dimension in the
+    out-of-view-plane direction is 4&nbsp;nm, then setting <SPAN  CLASS="texttt">Arrow span</SPAN> to
+    <SPAN  CLASS="texttt">4e-9</SPAN> will cause a single slice of the magnetization to be
+    displayed as you adjust the slice control slider in the main
+    <SPAN  CLASS="texttt">mmDisp</SPAN> window. If you set <SPAN  CLASS="texttt">Arrow span</SPAN> to <SPAN  CLASS="texttt">8e-9</SPAN> you'll
+    see two layers of overlapping arrows, which can be helpful for
+    checking interface conditions.
+
+<P>
+</LI>
+<LI>By default <SPAN  CLASS="texttt">mmDisp</SPAN> opens with a top-down view along the
+    <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-axis. For multilayer structures it is helpful to see
+    cross-sectional views along other axes too; these are available from
+    the <SPAN  CLASS="texttt">View|Viewpoint</SPAN> submenu in the main <SPAN  CLASS="texttt">mmDisp</SPAN> window.
+    Also, the <SPAN  CLASS="texttt">mmDisp</SPAN> rendering of high aspect ratio cells can be
+    rather poor. In this situation you may want to enable pixel display
+    in the <SPAN  CLASS="texttt">mmDisp</SPAN> configuration dialog with pixel size set smaller
+    than 1, and adjust the background color to make the individual cells
+    visible.
+
+<P>
+</LI>
+<LI>The <SPAN  CLASS="texttt">Magnetization</SPAN> output viewed in <SPAN  CLASS="texttt">mmDisp</SPAN> allows you
+    to check that you have set <SPAN  CLASS="texttt">Ms</SPAN> and <SPAN  CLASS="texttt">m0</SPAN> properly in the
+    driver <SPAN  CLASS="texttt">Specify</SPAN> block. You can send other fields such as
+    anisotropy and exchange to <SPAN  CLASS="texttt">mmDisp</SPAN> to check parameter settings
+    for those energy terms as well. In this context it can be helpful to
+    adjust <SPAN  CLASS="texttt">m0</SPAN> to align in specific directions for testing. You may
+    want to open two instances of <SPAN  CLASS="texttt">mmDisp</SPAN>, with <SPAN  CLASS="texttt">Magnetization</SPAN>
+    displayed in one and an energy field in the other, to help
+    correspond energy field values with magnetization structure.
+
+<P>
+</LI>
+<LI>If you are having problems implementing some functionality, do a
+    search through the MIF files in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/examples</SPAN></SPAN> for
+    something similar. For example, a text search for &ldquo;pulse&rdquo; will
+    turn up matches in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pillar.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pingpillar.mif</SPAN></SPAN>, and
+    <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pulse.mif</SPAN></SPAN>, each illustrating how to implement an applied field
+    pulse with various temporal profiles.
+
+<P>
+</LI>
+</OL>
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Sample_MIF_2_2_File.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html493"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

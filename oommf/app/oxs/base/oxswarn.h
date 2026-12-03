@@ -16,8 +16,6 @@
 #include "nb.h"
 #include "oxsthread.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 /**********************************************************************
@@ -60,13 +58,13 @@ public:
                                  const char* date_,
                                  const char* revision_author_,
                                  const char* primary_author_);
-  String file;
-  String revision;
-  String date;
-  String revision_author;
-  String primary_author;
+  std::string file;
+  std::string revision;
+  std::string date;
+  std::string revision_author;
+  std::string primary_author;
 private:
-  static String StripRevmarks(const char* revinfo);
+  static std::string StripRevmarks(const char* revinfo);
 };
 
 class Oxs_Director; // Forward reference
@@ -127,19 +125,19 @@ private:
   const Nb_MessageType message_type;
   static Oc_Mutex mutex;
   static int ids_in_use;
-  static map<int,int> message_counts;    // Maps id -> message count
+  static std::map<int,int> message_counts;    // Maps id -> message count
 
   struct MessageData {
     Nb_MessageType msgtype;
-    String text;
-    String errCode;
+    std::string text;
+    std::string errCode;
     MessageData() : msgtype(NB_MSG_WARNING) {}
     MessageData(const Nb_MessageType& in_type,
-                const String& in_text,
-                const String& in_errCode)
+                const std::string& in_text,
+                const std::string& in_errCode)
       : msgtype(in_type), text(in_text), errCode(in_errCode) {}
   };
-  static deque<MessageData> message_hold;
+  static std::deque<MessageData> message_hold;
   // NOTE 1: Store message counts and hold centrally to provide easy
   //         support for the ClearHoldAndCounts() facility.
   // NOTE 2: In the future, we might want to add support for ganging
@@ -163,8 +161,8 @@ private:
    const char* msg,
    const char* src,
    const char* id,
-   String& formatted_message, // Export
-   String& errCode);          // Export
+   std::string& formatted_message, // Export
+   std::string& errCode);          // Export
 
   friend class Oxs_Director;  // So Oxs_Director can call ClearCounts().
   Oxs_WarningMessage& operator=(const Oxs_WarningMessage&); // Declare

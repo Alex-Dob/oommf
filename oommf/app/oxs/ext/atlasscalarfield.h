@@ -14,8 +14,6 @@
 #include "atlas.h"
 #include "scalarfield.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 // Struct for use inside Oxs_AtlasScalarField class only.

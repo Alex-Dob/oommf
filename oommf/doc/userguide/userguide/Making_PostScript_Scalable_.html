@@ -1,0 +1,350 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Making PostScript and Scalable Vector Graphics from Vector Fields: avf2ps</TITLE>
+<META NAME="description" CONTENT="Making PostScript and Scalable Vector Graphics from Vector Fields: avf2ps">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="Making_Scalable_Vector_Grap.html">
+<LINK REL="previous" HREF="Making_Bitmaps_from_Vector_.html">
+<LINK REL="next" HREF="Making_Scalable_Vector_Grap.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_Scalable_Vector_Grap.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Making_Bitmaps_from_Vector_.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html373"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Making_Scalable_Vector_Grap.html">Making Scalable Vector Graphics</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Making_Bitmaps_from_Vector_.html">Making Bitmaps from Vector</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION101750000000000000000"></A><A ID="sec:avf2ps"></A>
+<BR>
+Making PostScript and Scalable Vector Graphics from Vector Fields:
+            avf2ps
+</H1><A ID="19403"></A><A ID="19404"></A><A ID="19405"></A>
+
+<P>
+The <SPAN  CLASS="textbf">avf2ps</SPAN><A ID="19407"></A> utility creates a collection
+of color Encapsulated PostScript (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.eps</SPAN></SPAN>) or Scalable Vector Graphics (<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.svg</SPAN></SPAN>) files from a collection
+of vector field files (e.g., <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.omf</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ovf</SPAN></SPAN>). Third party tools
+can be used to convert <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.eps</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.svg</SPAN></SPAN> files into other formats
+such as the Portable Document Format that can be embedded into larger documents. An
+advantage of <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.eps</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.svg</SPAN></SPAN> files over bitmap images such as
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.png</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.tiff</SPAN></SPAN> is that arrows in the former scale
+without pixelization to any magnification.  Operation of the
+<SPAN  CLASS="textbf">avf2ps</SPAN> command is modeled after the <A HREF="Making_Bitmaps_from_Vector_.html#sec:avf2ppm"
+ ID="19423"><SPAN  CLASS="textbf">avf2ppm</SPAN>
+    command</A> and the print
+dialog box in <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"
+ ID="19428"><SPAN  CLASS="textbf">mmDisp</SPAN></A>.
+
+<P>
+
+<P>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
+<BR>
+The <SPAN  CLASS="textbf">avf2ps</SPAN> launch command is:
+<PRE>
+tclsh oommf.tcl avf2ps [standard options] [-config file] [-f] \
+   [-filter program] [-format fmt] [-ipat pattern] [-opatexp regexp] \
+   [-opatsub sub] [-v level] [infile ...]
+</PRE>
+where
+<DL>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-config file</SPAN></SPAN></STRONG></DT>
+<DD>User configuration file that specifies image display parameters.  This
+  file is discussed in <A HREF="#sec:avf2psconfig">detail below</A>.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-f</SPAN></SPAN></STRONG></DT>
+<DD>Force overwriting of existing (output) files.  By default, if
+  <SPAN  CLASS="textbf">avf2ps</SPAN> tries to create a file, say <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ps</SPAN></SPAN>, that already
+  exists, it generates instead a new name of the form <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ps-000</SPAN></SPAN>,
+  or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ps-001</SPAN></SPAN>, ..., or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ps-999</SPAN></SPAN>, that doesn't exist
+  and writes to that instead.  The <SPAN style="font-family:monospace">-f</SPAN> flag disallows alternate
+  filename generation, and overwrites <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ps</SPAN></SPAN> instead.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-filter program</SPAN></SPAN></STRONG></DT>
+<DD>Post-processing application to run on each <SPAN  CLASS="textbf">avf2ps</SPAN> output
+  file.  May be a pipeline of several programs.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-format fmt</SPAN></SPAN></STRONG></DT>
+<DD>Select output format, either <SPAN  CLASS="texttt">EPS</SPAN> for Encapsulated PostScript (default) or <SPAN  CLASS="texttt">SVG</SPAN>
+  for Scalable Vector Graphics.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-ipat pattern</SPAN></SPAN></STRONG></DT>
+<DD>Specify input files using a pattern with &ldquo;glob-style&rdquo; wildcards.
+  Mostly useful in DOS.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-opatexp regexp</SPAN></SPAN></STRONG></DT>
+<DD>Specify the &ldquo;regular expression&rdquo; applied to input filenames to
+  determine portion to be replaced in generation of output filenames.
+  The default regular expression is: <code>(\.[^.]?[^.]?[^.]?$|$)</code>
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-opatsub sub</SPAN></SPAN></STRONG></DT>
+<DD>The string with which to replace the portion of input filenames
+  matched by the <SPAN style="font-family:monospace">-opatexp regexp</SPAN> during output filename
+  generation.  The default is <SPAN  CLASS="texttt">.eps</SPAN> for Encapsulated PostScript output and <SPAN  CLASS="texttt">.svg</SPAN>
+  for Scalable Vector Graphics.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-v level</SPAN></SPAN></STRONG></DT>
+<DD>Verbosity (informational message) level, with 0 generating only
+  error messages, and larger numbers generating additional information.
+  The <SPAN style="font-family:monospace">level</SPAN> value is an integer, defaulting to 1.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">infile ...</SPAN></SPAN></STRONG></DT>
+<DD>List of input files to process.
+</DD>
+</DL>
+
+<P>
+The file specification options, <SPAN  CLASS="texttt">-ipat</SPAN>, <SPAN  CLASS="texttt">-opatexp</SPAN>, and
+<SPAN  CLASS="texttt">-opatsub</SPAN>, are interpreted in the same manner as for the
+<A HREF="Making_Bitmaps_from_Vector_.html#sec:avf2ppm"><SPAN  CLASS="textbf">avf2ppm</SPAN> application</A>.
+
+<P>
+If you have command line PostScript processing &ldquo;filter&rdquo; programs,
+e.g., <SPAN  CLASS="textbf">ghostscript</SPAN><A ID="19467"></A>, then you can
+use the <SPAN  CLASS="texttt">-filter</SPAN> option to pipe the output of <SPAN  CLASS="textbf">avf2ps</SPAN> through
+that filter before it is written to the output file specified by the
+<SPAN  CLASS="texttt">-opat*</SPAN> expressions.  If the processing changes the format of the
+file, (e.g., from PostScript to PDF<A ID="19471"></A>), then you will
+likely want to specify a <SPAN  CLASS="texttt">-opatsub</SPAN> different from the default.
+
+<P>
+Here is an example that processes all files with the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ovf</SPAN></SPAN>
+extension, sending the output through <SPAN  CLASS="textbf">ps2pdf</SPAN> (part of the
+ghostscript package) before saving the results in files with the
+extension <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.pdf</SPAN></SPAN>:
+<PRE>
+tclsh oommf.tcl avf2ps -ipat *.ovf -opatsub .pdf -filter "ps2pdf - -"
+</PRE>
+On Unix, either drop the <SPAN  CLASS="texttt">-ipat</SPAN> flag, or use quotes to protect
+the input file specification string from expansion by the shell, as in
+<code>-ipat '*.ovf'</code>.
+
+<P>
+
+<P>
+<SPAN CLASS="LARGE"><B>Configuration files<A ID="sec:avf2psconfig"></A></B></SPAN>
+<BR><A ID="19480"></A>
+The details of the conversion process are specified by plain-text
+configuration files, in the same format as the
+<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><SPAN  CLASS="textbf">mmDisp</SPAN> configuration file</A>.
+
+<P>
+The arrays <SPAN  CLASS="texttt">plot_config</SPAN> and <SPAN  CLASS="texttt">print_config</SPAN> hold the
+configurable parameters.  The default values for these arrays are read
+first from the main configuration file
+<BLOCKQUOTE>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/scripts/avf2ps.config</SPAN></SPAN>
+
+</BLOCKQUOTE>
+followed by the local customization file
+<BLOCKQUOTE>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/scripts/local/avf2ps.config</SPAN></SPAN>
+
+</BLOCKQUOTE>
+if it exists.  Lastly, any files passed as <SPAN  CLASS="texttt">-config</SPAN> options on the
+command line are input.  Each of these parameters is interpreted as
+explained in the <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><SPAN  CLASS="textbf">mmDisp</SPAN></A>
+documentation, except that <SPAN  CLASS="textbf">avf2ps</SPAN> ignores the
+<SPAN  CLASS="texttt">misc,defaultwindowwidth</SPAN> and <SPAN  CLASS="texttt">misc,defaultwindowheight</SPAN>
+parameters, and the following additional parameters are available:
+<DL>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,length</SPAN></SPAN></STRONG></DT>
+<DD>Full length of arrow, from tail to tip. All of the arrow dimensions,
+  including this one, are measured relative to the sample cell size. The
+  default value for <SPAN  CLASS="texttt">arrow,length</SPAN> is 0.9, which being less than 1.0
+  ensures that arrows in neighboring cells don't overlap.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,width</SPAN></SPAN></STRONG></DT>
+<DD>Width of the arrow shaft.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,tipwidth</SPAN></SPAN></STRONG></DT>
+<DD>Width of the arrow at its tip
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,headwidth</SPAN></SPAN></STRONG></DT>
+<DD>Width of the arrowhead at its widest point.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,headilength</SPAN></SPAN></STRONG></DT>
+<DD>Distance from the tip of the arrow back to the point where the
+  arrowhead detaches from the shaft.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,headolength</SPAN></SPAN></STRONG></DT>
+<DD>Distance along the shaft from the tip of the arrow back to the widest
+  point of the arrowhead.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,outlinewidth</SPAN></SPAN></STRONG></DT>
+<DD>Width of a colored outline around each arrow; this can improve
+ visibility of an arrow when it is overlayed against a background with
+ color similar to that of the arrow.  Default value is zero, meaning no
+ outline. Reasonable non-zero values are generally some fraction of the
+ arrow shaft width.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,outlinecolor</SPAN></SPAN></STRONG></DT>
+<DD>If <SPAN  CLASS="texttt">arrow,outlinewidth</SPAN> is positive, then this is the color of the
+ arrow outline.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,boundarypos</SPAN></SPAN></STRONG></DT>
+<DD>Placement of the bounding polygon, either <SPAN  CLASS="texttt">back</SPAN> or <SPAN  CLASS="texttt">front</SPAN>,
+ i.e., either behind or in front of the rendered arrows and pixel
+ elements.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,matwidth</SPAN></SPAN></STRONG></DT>
+<DD>Specifies the width, in pixels, of a mat (frame) around the outer edge
+ of the image.  The mat is drawn inwards from the margin, in front of
+ all other objects.  To disable, set matwidth to 0.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,matcolor</SPAN></SPAN></STRONG></DT>
+<DD>Color of the mat.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,width</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,height</SPAN></SPAN></STRONG></DT>
+<DD>Maximum width and height of the output, in pixels.
+  One or both of these dimensions may be shortened if
+  <SPAN  CLASS="texttt">misc,croptomargin</SPAN> is enabled.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,croptomargin</SPAN></SPAN></STRONG></DT>
+<DD>If disabled (0), then any leftover space in the output (of dimensions
+ <SPAN  CLASS="texttt">misc,width</SPAN> by <SPAN  CLASS="texttt">misc,height</SPAN>) after packing the image are filled
+ with the background color.  If enabled (1), then the output is cropped
+ at the margins specified by <SPAN  CLASS="texttt">misc,margin</SPAN>. <SPAN  CLASS="textbf">NOTES:</SPAN> If the
+ arrow or pixel glyphs are oversized (<SPAN  CLASS="texttt">size</SPAN> bigger than 1), then
+ they may extend beyond the margin. In this case the glyphs will be
+ clipped by <SPAN  CLASS="texttt">misc,croptomargin</SPAN>. If this is not desired, then either
+ increase the margin size to compensate, or else disable
+ <SPAN  CLASS="texttt">misc,croptomargin</SPAN> and use third party tools such as <SPAN  CLASS="textbf">epstool</SPAN>,
+<PRE>
+epstool --copy --bbox input.eps output.eps
+</PRE>
+ or <SPAN  CLASS="textbf">epstopdf</SPAN> + <SPAN  CLASS="textbf">pdfcrop</SPAN> to obtain tight cropping.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,crop</SPAN></SPAN></STRONG></DT>
+<DD>Deprecated option replaced by <SPAN  CLASS="texttt">misc,croptomargin</SPAN>.
+</DD>
+</DL>
+
+<P>
+The <A HREF="#fig:avf2psconfig">default configuration file</A> can be used as a starting point for
+user configuration<A ID="PTavf2psconfig"></A> files.  You may also use
+configuration files produced by the <SPAN ID="hue21625"><SPAN  CLASS="textbf">File|Write config...</SPAN></SPAN>
+command in <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"><SPAN  CLASS="textbf">mmDisp</SPAN></A>, although any of the
+above <SPAN  CLASS="textbf">avf2ps</SPAN>-specific parameters that you wish to use will have to
+be added manually, using a plain text editor.  You may omit any entries
+that you do not want to change from the default.  You may &ldquo;layer&rdquo;
+configuration files by specifying multiple user configuration files on
+the command line.  These are processed from left to right, with the last
+value set for each entry taking precedence.
+
+<P>
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,datascale</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,coloroffset</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pixel,coloroffset</SPAN></SPAN>
+configuration options can be used to control the mapping of values to
+the selected colormap. See the
+<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"><SPAN  CLASS="textbf">mmDisp</SPAN> documentation</A> for <A HREF="Vector_Field_Display_mmDisp.html#PTcoloroffset">details</A>.
+
+<P>
+<A ID="fig:avf2psconfig"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+array set plot_config {
+  arrow,status       1                  misc,background     #FFFFFF
+  arrow,colormap     Red-Black-Blue     misc,drawboundary   1
+  arrow,colorcount   100                misc,boundarywidth  1
+  arrow,quantity     z                  misc,boundarycolor  #000000
+  arrow,coloroffset  0                  misc,boundarypos    front
+  arrow,colorreverse 0                  misc,matwidth       0
+  arrow,autosample   1                  misc,matcolor       #FFFFFF
+  arrow,subsample    10                 misc,margin         10
+  arrow,size         1                  misc,width          640
+  arrow,length       0.9                misc,height         480
+  arrow,width        0.075              misc,croptomargin   1
+  arrow,tipwidth     0.01875            misc,zoom           0
+  arrow,headwidth    0.4                misc,rotation       0
+  arrow,headilength  0.4                misc,datascale      0
+  arrow,headolength  0.5                misc,relcenterpt {0.5 0.5 0.5}
+  arrow,outlinewidth 0.0
+  arrow,outlinecolor #000000            viewaxis            +z
+                                        viewaxis,xarrowspan {}
+  pixel,status       1                  viewaxis,xpixelspan {}
+  pixel,colormap     Teal-White-Red     viewaxis,yarrowspan {}
+  pixel,colorcount   225                viewaxis,ypixelspan {}
+  pixel,opaque       1                  viewaxis,zarrowspan {}
+  pixel,quantity     x                  viewaxis,zpixelspan {}
+  pixel,coloroffset  0.
+  pixel,colorreverse 0
+  pixel,colorinvert  0
+  pixel,autosample   1
+  pixel,subsample    0
+  pixel,size         1
+}
+array set print_config {
+  orient   landscape                    tmargin   1.0
+  paper    letter                       lmargin   1.0
+  hpos     center                       pwidth    6.0
+  vpos     center                       pheight   6.0
+  units    in                           croptoview 1
+}
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">16</SPAN>.<SPAN CLASS="arabic">2</SPAN>:
+    Contents of default configuration
+  file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">avf2ps.config</SPAN></SPAN>.
+    <A HREF="#PTavf2psconfig">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_Scalable_Vector_Grap.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Making_Bitmaps_from_Vector_.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html373"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

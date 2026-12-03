@@ -483,7 +483,11 @@ typedef OC_REAL8m OXS_DEMAG_REAL_ASYMP;
 # endif
 #endif
 
-// Maybe these routines should be wrapped up in a class?
+class Oxs_DemagAsymptotic; // Forward declaration
+
+////////////////////////////////////////////////////////////////////////
+////////// vvv NAMESPACE Oxs_DemagSupplemental NAMESPACE vvv ///////////
+namespace Oxs_DemagSupplemental {
 
 OXS_DEMAG_REAL_ANALYTIC
 Oxs_Newell_f(OXS_DEMAG_REAL_ANALYTIC x,
@@ -618,21 +622,6 @@ Oxs_SelfDemagNz(OXS_DEMAG_REAL_ANALYTIC xsize,
 // [0,xdim-1] x [0,ydim-1] x [0,zdim-1].  The results are stored in arr.
 // The outer planes j=ydim,ydim+1 and k=zdim,zdim+1 are used as
 // workspace.
-void ComputeD6f
-(OXS_DEMAG_REAL_ANALYTIC (*f)(OXS_DEMAG_REAL_ANALYTIC,
-                              OXS_DEMAG_REAL_ANALYTIC,
-                              OXS_DEMAG_REAL_ANALYTIC),
- Oxs_3DArray<OXS_DEMAG_REAL_ANALYTIC>& arr,
- OXS_DEMAG_REAL_ANALYTIC dx,
- OXS_DEMAG_REAL_ANALYTIC dy,
- OXS_DEMAG_REAL_ANALYTIC dz,
- OXS_DEMAG_REAL_ANALYTIC Wx,OC_INDEX Wxcount,
- OXS_DEMAG_REAL_ANALYTIC Wy,OC_INDEX Wycount,
- OXS_DEMAG_REAL_ANALYTIC Wz,OC_INDEX Wzcount
- );
-
-class Oxs_DemagAsymptotic; // Forward declaration
-
 void ComputeD6f
 (OXS_DEMAG_REAL_ANALYTIC (*f)(OXS_DEMAG_REAL_ANALYTIC,
                               OXS_DEMAG_REAL_ANALYTIC,
@@ -911,6 +900,13 @@ inline void OxsDemagNabData::SetPair
 }
 #endif // !OXS_DEMAG_ASYMP_USE_SSE
 
+} // Close namespace Oxs_DemagSupplemental
+
+using namespace Oxs_DemagSupplemental;
+
+////////// ^^^ NAMESPACE Oxs_DemagSupplemental NAMESPACE ^^^ ///////////
+////////////////////////////////////////////////////////////////////////
+
 
 ////////////////////////////////////////////////////////////////////////
 // High-order asymptotic approximations
@@ -1066,8 +1062,9 @@ public:
             OC_INDEX in_zcount)
   {
     xcount = in_xcount;  ycount = in_ycount;  zcount = in_zcount;
-    rdx = dx/in_xcount;  rdy = dy/in_ycount;
-    rdz = dz/in_zcount;
+    rdx = dx/OXS_DEMAG_REAL_ASYMP(in_xcount);
+    rdy = dy/OXS_DEMAG_REAL_ASYMP(in_ycount);
+    rdz = dz/OXS_DEMAG_REAL_ASYMP(in_zcount);
     result_scale = 1.0/(OXS_DEMAG_REAL_ASYMP(in_xcount)
                        *OXS_DEMAG_REAL_ASYMP(in_ycount)
                        *OXS_DEMAG_REAL_ASYMP(in_zcount));
@@ -1091,7 +1088,9 @@ public:
     Oxs_DemagAsymptotic::FindNeededRefinement(dx,dy,dz,R,
                                               allowed_error,method_order,
                                               xcount,ycount,zcount);
-    rdx = dx/xcount;  rdy = dy/ycount;  rdz = dz/zcount;
+    rdx = dx/OXS_DEMAG_REAL_ASYMP(xcount);
+    rdy = dy/OXS_DEMAG_REAL_ASYMP(ycount);
+    rdz = dz/OXS_DEMAG_REAL_ASYMP(zcount);
     result_scale = 1.0/(OXS_DEMAG_REAL_ASYMP(xcount)
                        *OXS_DEMAG_REAL_ASYMP(ycount)
                        *OXS_DEMAG_REAL_ASYMP(zcount));
@@ -1425,6 +1424,10 @@ private:
 };
 
 ////////////////////////////////////////////////////////////////////////
+////////// vvv NAMESPACE Oxs_DemagSupplemental NAMESPACE vvv ///////////
+namespace Oxs_DemagSupplemental {
+
+////////////////////////////////////////////////////////////////////////
 // Support classes for periodic boundaries
 
 // Code to compute tails for periodic boundaries:
@@ -1519,34 +1522,37 @@ OxsDemagNttIntegralX<T>::Compute(const OxsDemagNabPairData& ptdata) const
   work.ubase = ptdata.ubase;
   OXS_DEMAG_REAL_ASYMP zsum = 0.0;
   for(OC_INDEX k=1-zcount;k<zcount;++k) {
-    OXS_DEMAG_REAL_ASYMP zoff = ptdata.ptp.z+k*rdz; // .ptm.z == .ptp.z
+    OXS_DEMAG_REAL_ASYMP zoff = ptdata.ptp.z
+      + static_cast<OXS_DEMAG_REAL_ASYMP>(k)*rdz; // .ptm.z == .ptp.z
     OXS_DEMAG_REAL_ASYMP ysum = 0.0;
     for(OC_INDEX j=1-ycount;j<ycount;++j) {
       // Compute interactions for x-strip
-      OXS_DEMAG_REAL_ASYMP yoff = ptdata.ptp.y+j*rdy; // .ptm.y == .ptp.y
+      OXS_DEMAG_REAL_ASYMP yoff = ptdata.ptp.y
+        + static_cast<OXS_DEMAG_REAL_ASYMP>(j)*rdy; // .ptm.y == .ptp.y
       work.uoff = ptdata.uoff;
       OxsDemagNabData::SetPair(work.ubase + work.uoff,yoff,zoff,
                                work.ubase - work.uoff,yoff,zoff,
                                work.ptp, work.ptm);
-      OXS_DEMAG_REAL_ASYMP xsum = xcount * Ntt.Compute(work);
+      OXS_DEMAG_REAL_ASYMP xsum
+        = static_cast<OXS_DEMAG_REAL_ASYMP>(xcount) * Ntt.Compute(work);
       for(OC_INDEX i=1;i<xcount;++i) {
-        work.uoff = ptdata.uoff + i*rdx;
+        work.uoff = ptdata.uoff + static_cast<OXS_DEMAG_REAL_ASYMP>(i)*rdx;
         OxsDemagNabData::SetPair(work.ubase + work.uoff,yoff,zoff,
                                  work.ubase - work.uoff,yoff,zoff,
                                  work.ptp, work.ptm);
         OXS_DEMAG_REAL_ASYMP tmpsum = Ntt.Compute(work);
-        work.uoff = ptdata.uoff - i*rdx;
+        work.uoff = ptdata.uoff - static_cast<OXS_DEMAG_REAL_ASYMP>(i)*rdx;
         OxsDemagNabData::SetPair(work.ubase + work.uoff,yoff,zoff,
                                  work.ubase - work.uoff,yoff,zoff,
                                  work.ptp, work.ptm);
         tmpsum += Ntt.Compute(work);
-        xsum += (xcount-i) * tmpsum;
+        xsum += static_cast<OXS_DEMAG_REAL_ASYMP>(xcount-i) * tmpsum;
       }
       // Weight x-strip interactions into xy-plate
-      ysum += (ycount - abs(j))*xsum;
+      ysum += static_cast<OXS_DEMAG_REAL_ASYMP>(ycount - std::abs(j))*xsum;
     }
     // Weight xy-plate interactions into total sum
-    zsum += (zcount - abs(k))*ysum;
+    zsum += static_cast<OXS_DEMAG_REAL_ASYMP>(zcount - std::abs(k))*ysum;
   }
   return zsum*result_scale;
 }
@@ -1633,35 +1639,39 @@ OxsDemagNttIntegralZ<T>::Compute(const OxsDemagNabPairData& ptdata) const
   work.uoff = ptdata.uoff;
   OXS_DEMAG_REAL_ASYMP zsum = 0.0;
   for(OC_INDEX k=1-zcount;k<zcount;++k) {
-    work.ubase = ptdata.ubase + k*rdz;
+    work.ubase = ptdata.ubase + static_cast<OXS_DEMAG_REAL_ASYMP>(k)*rdz;
     OXS_DEMAG_REAL_ASYMP za = work.ubase + work.uoff;
     OXS_DEMAG_REAL_ASYMP zs = work.ubase - work.uoff;
     OXS_DEMAG_REAL_ASYMP ysum = 0.0;
     for(OC_INDEX j=1-ycount;j<ycount;++j) {
       // Compute interactions for x-strip
-      OXS_DEMAG_REAL_ASYMP yoff = ptdata.ptp.y+j*rdy; // .ptm.y == .ptp.y
+      OXS_DEMAG_REAL_ASYMP yoff = ptdata.ptp.y
+        + static_cast<OXS_DEMAG_REAL_ASYMP>(j)*rdy; // .ptm.y == .ptp.y
       OxsDemagNabData::SetPair(ptdata.ptp.x,yoff,za,
                                ptdata.ptp.x,yoff,zs,
                                work.ptp, work.ptm);  // .ptm.x == .ptp.x
-      OXS_DEMAG_REAL_ASYMP xsum = xcount * Ntt.Compute(work);
+      OXS_DEMAG_REAL_ASYMP xsum
+        = static_cast<OXS_DEMAG_REAL_ASYMP>(xcount) * Ntt.Compute(work);
       for(OC_INDEX i=1;i<xcount;++i) {
-        OXS_DEMAG_REAL_ASYMP xoffa = ptdata.ptp.x+i*rdx; // .ptm.x == .ptp.x
+        OXS_DEMAG_REAL_ASYMP xoffa = ptdata.ptp.x
+          + static_cast<OXS_DEMAG_REAL_ASYMP>(i)*rdx; // .ptm.x == .ptp.x
         OxsDemagNabData::SetPair(xoffa,yoff,za,
                                  xoffa,yoff,zs,
                                  work.ptp, work.ptm);
         OXS_DEMAG_REAL_ASYMP tmpsum = Ntt.Compute(work);
-        OXS_DEMAG_REAL_ASYMP xoffs = ptdata.ptp.x-i*rdx; // .ptm.x == .ptp.x
+        OXS_DEMAG_REAL_ASYMP xoffs = ptdata.ptp.x
+          - static_cast<OXS_DEMAG_REAL_ASYMP>(i)*rdx; // .ptm.x == .ptp.x
         OxsDemagNabData::SetPair(xoffs,yoff,za,
                                  xoffs,yoff,zs,
                                  work.ptp, work.ptm);
         tmpsum += Ntt.Compute(work);
-        xsum += (xcount-i) * tmpsum;
+        xsum += static_cast<OXS_DEMAG_REAL_ASYMP>(xcount-i) * tmpsum;
       }
       // Weight x-strip interactions into xy-plate
-      ysum += (ycount - abs(j))*xsum;
+      ysum += static_cast<OXS_DEMAG_REAL_ASYMP>(ycount - std::abs(j))*xsum;
     }
     // Weight xy-plate interactions into total sum
-    zsum += (zcount - abs(k))*ysum;
+    zsum += static_cast<OXS_DEMAG_REAL_ASYMP>(zcount - std::abs(k))*ysum;
   }
   return zsum*result_scale;
 }
@@ -1737,8 +1747,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(idx,idy,idz),
       ANxx(idx,idy,idz,maxerror,asymptotic_order),
-      NxxIx(OxsDemagAsymptoticRefineInfo(idx,idy,idz,Wx*ktail,
-                                         maxerror,asymptotic_order),Wx)
+      NxxIx(OxsDemagAsymptoticRefineInfo(idx,idy,idz,
+         Wx*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wx)
   {}
   OxsDemagNxxPeriodicX(const OxsDemagAdapter& ad,
                        OXS_DEMAG_REAL_ASYMP maxerror,
@@ -1747,8 +1758,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(ad),
       ANxx(ad.x,ad.y,ad.z,maxerror,asymptotic_order),
-      NxxIx(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,Wx*ktail,
-                                         maxerror,asymptotic_order),Wx)
+      NxxIx(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,
+         Wx*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wx)
   {}
 
   virtual ~OxsDemagNxxPeriodicX() {}
@@ -1798,8 +1810,9 @@ public:
                        OC_INDEX ktail)
   : OxsDemagNabPeriodic(idx,idy,idz),
     ANxy(idx,idy,idz,maxerror,asymptotic_order),
-    NxyIx(OxsDemagAsymptoticRefineInfo(idx,idy,idz,Wx*ktail,
-                                       maxerror,asymptotic_order),Wx)
+    NxyIx(OxsDemagAsymptoticRefineInfo(idx,idy,idz,
+       Wx*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+       maxerror,asymptotic_order),Wx)
   {}
   OxsDemagNxyPeriodicX(const OxsDemagAdapter& ad,
                        OXS_DEMAG_REAL_ASYMP maxerror,
@@ -1808,8 +1821,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(ad),
       ANxy(ad.x,ad.y,ad.z,maxerror,asymptotic_order),
-      NxyIx(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,Wx*ktail,
-                                         maxerror,asymptotic_order),Wx)
+      NxyIx(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,
+         Wx*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wx)
   {}
 
   virtual ~OxsDemagNxyPeriodicX() {}
@@ -1859,8 +1873,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(idx,idy,idz),
       ANxx(idx,idy,idz,maxerror,asymptotic_order),
-      NxxIz(OxsDemagAsymptoticRefineInfo(idx,idy,idz,Wz*ktail,
-                                         maxerror,asymptotic_order),Wz)
+      NxxIz(OxsDemagAsymptoticRefineInfo(idx,idy,idz,
+         Wz*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wz)
   {}
   OxsDemagNxxPeriodicZ(const OxsDemagAdapter& ad,
                        OXS_DEMAG_REAL_ASYMP maxerror,
@@ -1869,8 +1884,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(ad),
       ANxx(ad.x,ad.y,ad.z,maxerror,asymptotic_order),
-      NxxIz(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,Wz*ktail,
-                                         maxerror,asymptotic_order),Wz)
+      NxxIz(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,
+         Wz*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wz)
   {}
 
   virtual ~OxsDemagNxxPeriodicZ() {}
@@ -1921,8 +1937,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(idx,idy,idz),
       ANxy(idx,idy,idz,maxerror,asymptotic_order),
-      NxyIz(OxsDemagAsymptoticRefineInfo(idx,idy,idz,Wz*ktail,
-                                         maxerror,asymptotic_order),Wz)
+      NxyIz(OxsDemagAsymptoticRefineInfo(idx,idy,idz,
+         Wz*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wz)
   {}
   OxsDemagNxyPeriodicZ(const OxsDemagAdapter& ad,
                        OXS_DEMAG_REAL_ASYMP maxerror,
@@ -1931,8 +1948,9 @@ public:
                        OC_INDEX ktail)
     : OxsDemagNabPeriodic(ad),
       ANxy(ad.x,ad.y,ad.z,maxerror,asymptotic_order),
-      NxyIz(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,Wz*ktail,
-                                         maxerror,asymptotic_order),Wz)
+      NxyIz(OxsDemagAsymptoticRefineInfo(ad.x,ad.y,ad.z,
+         Wz*static_cast<OXS_DEMAG_REAL_ASYMP>(ktail),
+         maxerror,asymptotic_order),Wz)
   {}
 
   virtual ~OxsDemagNxyPeriodicZ() {}
@@ -2019,6 +2037,11 @@ public:
 private:
   const NabPeriodicC Nab;
 };
+
+} // Close namespace Oxs_DemagSupplemental
+
+////////// ^^^ NAMESPACE Oxs_DemagSupplemental NAMESPACE ^^^ ///////////
+////////////////////////////////////////////////////////////////////////
 
 
 ////////////////////////////////////////////////////////////////////////

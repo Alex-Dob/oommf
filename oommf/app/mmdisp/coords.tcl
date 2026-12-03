@@ -47,16 +47,19 @@
 # identifiers xp, xm, yp, ym, zp, zm, for "plus x-axis," "minus x-axis",
 # etc.  Theses tags are used to color the coordinates inside the
 # coloring proc SetCoordColors.
+
+package require Oc
+
 proc InitCoords { canvas } {
     $canvas delete all  ;# In case this isn't the first call
 
     # Check for square canvas viewport
-    set size [$canvas cget -height]
-    set width [$canvas cget -width]
+    set size [winfo pixels . [$canvas cget -height]]
+    set width [winfo pixels . [$canvas cget -width]]
     if { $size<1 } {
         set size $width
         $canvas configure -height $size
-    } elseif {$width != $size} { 
+    } elseif {$width != $size} {
         $canvas configure -width $size
     }
 

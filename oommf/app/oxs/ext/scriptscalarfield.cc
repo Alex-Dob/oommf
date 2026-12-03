@@ -18,8 +18,6 @@
 #include "scriptscalarfield.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ScriptScalarField);
 
@@ -37,13 +35,13 @@ Oxs_ScriptScalarField::Oxs_ScriptScalarField(
 
   // Scalar and vector field lists
   if(HasInitValue("scalar_fields")) {
-    vector<String> speclist;
+    std::vector<std::string> speclist;
     GetGroupedStringListInitValue("scalar_fields",speclist);
     OC_INDEX field_count = static_cast<OC_INDEX>(speclist.size());
     if(field_count>0) {
       scalarfields.SetSize(field_count);
       Nb_SplitList paramlist;
-      vector<String> params;
+      std::vector<std::string> params;
       for(OC_INDEX i=0;i<field_count;i++) {
 	paramlist.Split(speclist[i]);
 	paramlist.FillParams(params);
@@ -52,13 +50,13 @@ Oxs_ScriptScalarField::Oxs_ScriptScalarField(
     }
   }
   if(HasInitValue("vector_fields")) {
-    vector<String> speclist;
+    std::vector<std::string> speclist;
     GetGroupedStringListInitValue("vector_fields",speclist);
     OC_INDEX field_count = static_cast<OC_INDEX>(speclist.size());
     if(field_count>0) {
       vectorfields.SetSize(field_count);
       Nb_SplitList paramlist;
-      vector<String> params;
+      std::vector<std::string> params;
       for(OC_INDEX i=0;i<field_count;i++) {
 	paramlist.Split(speclist[i]);
 	paramlist.FillParams(params);
@@ -88,7 +86,7 @@ Oxs_ScriptScalarField::Oxs_ScriptScalarField(
     // Atlas not specified, so check for and use x/y/zrange data.
     if(HasInitValue("xrange") && HasInitValue("yrange")
        && HasInitValue("zrange")) {
-      vector<OC_REAL8m> xrange,yrange,zrange;
+      std::vector<OC_REAL8m> xrange,yrange,zrange;
       GetRealVectorInitValue("xrange",2,xrange);
       GetRealVectorInitValue("yrange",2,yrange);
       GetRealVectorInitValue("zrange",2,zrange);
@@ -114,7 +112,7 @@ Oxs_ScriptScalarField::Oxs_ScriptScalarField(
     else          scale.z = 1.0/span.z;
   }
 
-  String cmdoptreq = GetStringInitValue("script_args","relpt");
+  std::string cmdoptreq = GetStringInitValue("script_args","relpt");
   if(bbox_set) {
     command_options.push_back(Nb_TclCommandLineOption("minpt",3));
     command_options.push_back(Nb_TclCommandLineOption("maxpt",3));
@@ -133,7 +131,7 @@ Oxs_ScriptScalarField::Oxs_ScriptScalarField(
   command_options.push_back(Nb_TclCommandLineOption("vectors",
                              static_cast<int>(3*vectorfields.GetSize())));
 
-  String runscript = GetStringInitValue("script");
+  std::string runscript = GetStringInitValue("script");
 
   VerifyAllInitArgsUsed();
 
@@ -211,8 +209,8 @@ Oxs_ScriptScalarField::Value
   cmd.Eval();
 
   if(cmd.GetResultListSize()!=1) {
-    String msg
-      = String("Return script value is not a single scalar: ")
+    std::string msg
+      = std::string("Return script value is not a single scalar: ")
       + cmd.GetWholeResult();
     cmd.RestoreInterpResult();
     throw Oxs_ExtError(this,msg.c_str());

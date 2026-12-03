@@ -55,6 +55,8 @@ Tcl_PackageInitProc	Vf_Init;
 
 /* End includes */     
 
+extern void Vf_ColorQuantityInit();
+
 int 
 Vf_Init(Tcl_Interp *interp)
 {
@@ -62,6 +64,8 @@ Vf_Init(Tcl_Interp *interp)
 #define RETURN_TCL_ERROR                               \
     Tcl_AddErrorInfo(interp, "\n    (in Vf_Init())");  \
     return TCL_ERROR
+
+    Vf_ColorQuantityInit();
 
     if (Tcl_PkgPresent(interp, "Oc", "2", 0) == NULL) {
         Tcl_AppendResult(interp, "\n\t(Vf " VF_VERSION " needs Oc 2)", NULL);

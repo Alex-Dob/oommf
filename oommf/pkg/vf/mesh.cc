@@ -11,15 +11,18 @@
 #include <cstdio>
 #include <cstring>
 
+#include <iterator>
+#include <limits>
+#include <string>
+#include <vector>
+
 #include "oc.h"
 #include "nb.h"
 
+#include "colorquantity.h"
 #include "fileio.h"
 #include "mesh.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// For some compilers this is needed to get "long double"
-/// versions of the basic math library functions.
 
 /* End includes */     // This is an optional directive to build.tcl,
                        // that excludes the remainder of the file from
@@ -28,92 +31,197 @@ OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
 
 #define VF_MESH_ERRBUFSIZE 1024
 
+namespace Vf {
+  // Utility function for formatting a vector of character strings, such
+  // as from mesh->GetValueUnits() or mesh->GetValueLabels().
+  std::string TidyValues(std::vector<std::string> vals) {
+    std::string result;
+    if(vals.size() == 0) { return result; }
+    // Remove any trailing empty strings
+
+    // NB: std::vector::erase() takes an iterator as import, not a
+    //     reverse_iterator. reverse_iterators have an iterator member,
+    //     .base(), but it points not to *rit but rather one behind
+    //     i.e., if rit -> element N, then rit.base() -> element N+1.
+    //     (This is because pointers are allowed to point "one past the
+    //     end" of a collection (i.e., rend()), but not "one before the
+    //     beginning".) The standard idiom to convert a reverse iterator
+    //     to an iterator is
+    //
+    //        std::next(rit).base()
+    //
+    //     However, in the case below rit points at the last element
+    //     that we want to keep, so that rit.base() is actually already
+    //     pointing to the first element we want to erase. Thus we don't
+    //     need std::next(). (Moreover, std::next() will segfault if rit
+    //     is pointing at begin(), since you can't iterate to before
+    //     begin().)
+    auto rit = std::find_if_not(vals.rbegin(), vals.rend(),
+                       [](std::string str){return str.compare("")==0;});
+    vals.erase(rit.base(),vals.end());
+    if(vals.size() == 0) { return result; }
+
+    // Are all entries identical?
+    std::string first = vals[0];
+    bool all_same = true;
+    for(auto it = std::cbegin(vals)+1; it != std::cend(vals); ++it) {
+      if(first.compare(*it)!=0) { // Differ
+        all_same = false;  break;
+      }
+    }
+    if(all_same) {
+      return first;
+    }
+    // If not identical, create a comma separated string as the result
+    result = first;
+    for(auto it = std::cbegin(vals)+1; it != std::cend(vals); ++it) {
+      result += ", " + *it;
+    }
+    return result;
+  }
+} // End namespace Vf
+
+
 //////////////////////////////////////////////////////////////////////////
 // Abstract Mesh class
-void Vf_Mesh::SetFilename(const char* _Filename) {
-  Filename.Dup(_Filename);
+template <typename T>
+void Vf_Mesh<T>::SetFilename(const char* _Filename) {
+  Filename = _Filename;
 }
-void Vf_Mesh::SetTitle(const char* _Title) {
-  Title.Dup(_Title);
+template <typename T>
+void Vf_Mesh<T>::SetTitle(const char* _Title) {
+  Title = _Title;
 }
-void Vf_Mesh::SetDescription(const char* _Description) {
-  Description.Dup(_Description);
+template <typename T>
+void Vf_Mesh<T>::SetDescription(const char* _Description) {
+  Description = _Description;
 }
-void Vf_Mesh::SetMeshUnit(const char* _MeshUnit) {
-  MeshUnit.Dup(_MeshUnit);
+template <typename T>
+void Vf_Mesh<T>::SetMeshUnit(const char* _MeshUnit) {
+  MeshUnit = _MeshUnit;
 }
-void Vf_Mesh::SetValueUnit(const char* _ValueUnit) {
-  ValueUnit.Dup(_ValueUnit);
+template <typename T>
+const char* Vf_Mesh<T>::GetName() const {
+  return Filename.c_str();
 }
-const char* Vf_Mesh::GetName() const {
-  return Filename.GetStr();
+template <typename T>
+const char* Vf_Mesh<T>::GetTitle() const {
+  return Title.c_str();
 }
-const char* Vf_Mesh::GetTitle() const {
-  return Title.GetStr();
+template <typename T>
+const char* Vf_Mesh<T>::GetDescription() const {
+  return Description.c_str();
 }
-const char* Vf_Mesh::GetDescription() const {
-  return Description.GetStr();
-}
-const char* Vf_Mesh::GetMeshUnit() const {
-  return MeshUnit.GetStr();
-}
-const char* Vf_Mesh::GetValueUnit() const {
-  return ValueUnit.GetStr();
-}
-
-void Vf_Mesh::GetRange(Nb_BoundingBox<OC_REAL4> &range) const
-{
-  Nb_BoundingBox<OC_REAL8> wrange;
-  GetPreciseRange(wrange);
-  Convert(wrange,range);
+template <typename T>
+const char* Vf_Mesh<T>::GetMeshUnit() const {
+  return MeshUnit.c_str();
 }
 
-void Vf_Mesh::GetDataRange(Nb_BoundingBox<OC_REAL4> &range) const
-{
-  Nb_BoundingBox<OC_REAL8> wrange;
-  GetPreciseDataRange(wrange);
-  Convert(wrange,range);
-}
-
-void
-Vf_Mesh::GetBoundaryList(Nb_List< Nb_Vec3<OC_REAL4> > &boundary_list) const
-{
-  Nb_List< Nb_Vec3<OC_REAL8> > precise_boundary;
-  GetPreciseBoundaryList(precise_boundary);
-  Nb_Vec3<OC_REAL4> newpt;
-  const Nb_Vec3<OC_REAL8> *vptr;
-  Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
-  boundary_list.Clear();
-  for(vptr=precise_boundary.GetFirst(key);
-      vptr!=NULL;
-      vptr=precise_boundary.GetNext(key)) {
-    newpt.Set(static_cast<OC_REAL4>(vptr->x),
-              static_cast<OC_REAL4>(vptr->y),
-              static_cast<OC_REAL4>(vptr->z));
-    boundary_list.Append(newpt);
-  }
-}
-
-void
-Vf_Mesh::FillDataBoundaryList
-(Nb_List< Nb_Vec3<OC_REAL8> > &bdry) const
-{ // Uses GetPreciseRange to produce a rectangular boundary
+template <typename T>
+void Vf_Mesh<T>::FillDataBoundaryList
+(Nb_List< Nb_Vec3<T> > &bdry) const
+{ // Uses GetRange to produce a rectangular boundary
   // about the data.
-  Nb_BoundingBox<OC_REAL8> range;
-  GetPreciseRange(range);
-  Nb_Vec3<OC_REAL8> minpt,maxpt;
+  Nb_BoundingBox<T> range;
+  GetRange(range);
+  Nb_Vec3<T> minpt,maxpt;
   range.GetExtremes(minpt,maxpt);
-  OC_REAL8 zave=(minpt.z+maxpt.z)/2.0;
+  T zave=(minpt.z+maxpt.z)/2.0;
   minpt.z=maxpt.z=zave;
   bdry.SetFirst(minpt);
-  bdry.Append(Nb_Vec3<OC_REAL8>(minpt.x,maxpt.y,zave));
+  bdry.Append(Nb_Vec3<T>(minpt.x,maxpt.y,zave));
   bdry.Append(maxpt);
-  bdry.Append(Nb_Vec3<OC_REAL8>(maxpt.x,minpt.y,zave));
+  bdry.Append(Nb_Vec3<T>(maxpt.x,minpt.y,zave));
   bdry.Append(minpt);
 }
 
-void Vf_Mesh::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
-                        OC_REAL4m& zslicelow,OC_REAL4m& zslicehigh)
+template <typename T>
+Vf::ShadeVec
+Vf_Mesh<T>::GenericGetVecShade(const char* colorquantity,
+                            OC_REAL8 coloroffset,OC_BOOL invert,
+                            const Nb_Vec3<T>& v) const
+{// NOTE: The input vector v is assumed to be pre-scaled, i.e., no
+ //  DisplayValueScale or ValueMultiplier is applied inside this
+ //  routine.  MagHints are used, however.
+
+  Vf::ShadeVec shade; // Initializes to {0.5,0.5}
+
+  T minsize=0.0,maxsize=1.0;
+  if(MaxMagHint<1.0
+     || GetDisplayValueScale()<std::numeric_limits<T>::max()/MaxMagHint) {
+    maxsize = GetDisplayValueScale()*MaxMagHint;
+  }
+  if(MaxMagHint>MinMagHint) {
+    minsize = maxsize*MinMagHint/MaxMagHint;
+  }
+
+  if(minsize>0.0 && fabs(v.x)<minsize
+     && fabs(v.y)<minsize && fabs(v.z)<minsize) {
+    // Overflow-protected min size check
+    OC_REAL8m tmp,sum=0.0;
+    tmp = v.x/minsize; sum += tmp*tmp;
+    tmp = v.y/minsize; sum += tmp*tmp;
+    tmp = v.z/minsize; sum += tmp*tmp;
+    if(sum < 1.0 - 4 * OC_REAL4_EPSILON) {
+      // OC_REAL4 is presumably already more precision
+      // than is meaningful for shade.
+      shade[0] = -1.0;
+      return shade;
+    }
+  }
+  Nb_Vec3<T> wv(static_cast<T>(v.x/maxsize),
+                static_cast<T>(v.y/maxsize),
+                static_cast<T>(v.z/maxsize));
+
+  typename Vf_ColorQuantity<T>::ColorQuantityAttributes cqattrib
+    = Vf_ColorQuantity<T>::GetAttributes(colorquantity);
+
+  if(cqattrib.fcn) {
+    (*(cqattrib.fcn))(wv,shade);
+  } else if(strcmp("slice",colorquantity)==0) {
+    // Slice color doesn't depend on vector components,
+    // but rather position.  Technically, we should
+    // probably return 0.5 or -1 here, but as a convenience
+    // to calls from the coords display, we'll treat v here
+    // as referring to the position, and furthermore expand
+    // to maximum range
+    if(v.z<0)      shade[0]=0.0;
+    else if(v.z>0) shade[0]=1.0;
+    else           shade[0]=0.5;
+  } else if(strcmp("none",colorquantity)==0) {
+    // For efficiency, "none" is handled by the mesh rather than the
+    // generic interface, but it's suppose to return shade = 0.5, so
+    // we can handle it here.
+    shade[0]=0.5;
+  } else {
+    shade[0] = -1.0;
+    return shade;  // Unsupported color quantity
+  }
+
+  // Make coloroffset and invert adjustments
+  if(cqattrib.edge == Vf_ColorQuantity<T>::EdgeType::Periodic) {
+    // Assume at this point that 0.0 <= shade[0] <= 1.0.
+    if(coloroffset != 0.0) {
+      // NB: If no coloroffset shift is requested, then don't change
+      // shade[0] == 1.0 to 0.0.
+      shade[0] += coloroffset;
+      shade[0] -= floor(shade[0]);
+    }
+  } else { // Hard limit
+    shade[0] += coloroffset;
+    if(shade[0] > 1.0)      shade[0] = 1.0;
+    else if(shade[0] < 0.0) shade[0] = 0.0;
+  }
+  if(invert) {
+    shade[0] = 1.0f - shade[0];
+    shade[1] = 1.0f - shade[1];
+  }
+
+  return shade;
+}
+
+template <typename T>
+void Vf_Mesh<T>::GetZslice(T zlow,T zhigh,T& zslicelow,T& zslicehigh)
 { // Calls (virtual) islice-version of GetZslice, but converts
   // from integer back to mesh coordinates.  Useful for emulating
   // slice-based display in non-slice-based code.
@@ -122,415 +230,361 @@ void Vf_Mesh::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
   GetZslice(zlow,zhigh,islicelow,islicehigh);
   islicecount=GetZsliceCount();
 
-  OC_REAL8m zstart,zstep;
+  T zstart,zstep;
   GetZsliceParameters(zstart,zstep);  // NB: zstep may be negative
 
-  OC_REAL8m zend = zstart + zstep*islicecount;
+  T zend = zstart + zstep*islicecount;
 
   if(islicecount<=1) {
-    OC_REAL8m slop = (fabs(zstart)+fabs(zend))*OC_REAL4_EPSILON;
-    if(slop==0.0) slop=OC_REAL4_EPSILON;
+    T slop = (fabs(zstart)+fabs(zend)) * std::numeric_limits<T>::epsilon();
+    if(slop==0.0) slop =  std::numeric_limits<T>::epsilon();
     if(zstep>0.0) {
-      zslicelow  = static_cast<OC_REAL4m>(zstart - slop);
-      zslicehigh = static_cast<OC_REAL4m>(zend + slop);
+      zslicelow  = static_cast<T>(zstart - slop);
+      zslicehigh = static_cast<T>(zend + slop);
     } else {
-      zslicelow  = static_cast<OC_REAL4m>(zend - slop);
-      zslicehigh = static_cast<OC_REAL4m>(zstart + slop);
+      zslicelow  = static_cast<T>(zend - slop);
+      zslicehigh = static_cast<T>(zstart + slop);
     }
     return;
   }
 
   // Compute limits, shifted "down" by one half step
-  OC_REAL8m za = zstart + (islicelow-0.5)*zstep;
-  OC_REAL8m zb = zstart + (islicehigh-0.5)*zstep;
+  T za = zstart + (islicelow-0.5)*zstep;
+  T zb = zstart + (islicehigh-0.5)*zstep;
 
   // Shift range a little to guarantee inclusion of lower limit and
   // exclude upper limit (the islice interface return includes islicelow
-  // but excludes islicehigh), and cast to OC_REAL4m.  Strictly speaking,
-  // the shifting shouldn't really be necessary because the preceding
-  // slice limit code sets the edges midway between the actual cell
-  // sample levels.
+  // but excludes islicehigh).  Strictly speaking, the shifting
+  // shouldn't really be necessary because the preceding slice limit
+  // code sets the edges midway between the actual cell sample levels.
   if(zstep>0.0) {
-    zslicelow  = static_cast<OC_REAL4m>(za - 1*OC_REAL4_EPSILON*zstep);
-    zslicehigh = static_cast<OC_REAL4m>(zb - 1*OC_REAL4_EPSILON*zstep);
+    zslicelow  = za - 1*std::numeric_limits<T>::epsilon()*zstep;
+    zslicehigh = zb - 1*std::numeric_limits<T>::epsilon()*zstep;
   } else {
-    zslicelow  = static_cast<OC_REAL4m>(zb - 1*OC_REAL4_EPSILON*zstep);
-    zslicehigh = static_cast<OC_REAL4m>(za - 1*OC_REAL4_EPSILON*zstep);
+    zslicelow  = zb - 1*std::numeric_limits<T>::epsilon()*zstep;
+    zslicehigh = za - 1*std::numeric_limits<T>::epsilon()*zstep;
   }
-}
-
-
-OC_BOOL Vf_Mesh::FindClosest(const Nb_Vec3<OC_REAL4> &pos,
-                             Nb_LocatedVector<OC_REAL4> &lv)
-{ // Low-precision version.
-  Nb_Vec3<OC_REAL8> spos;
-  Nb_LocatedVector<OC_REAL8> slv;
-  Convert(pos,spos);
-  OC_BOOL code=FindPreciseClosest(spos,slv);
-  Convert(slv.location,lv.location);
-  Convert(slv.value,lv.value);
-  return code;
 }
 
 // Determine smallest and largest magnitude across all vectors in mesh.
 // This does *not* include DisplayValueScale scaling, but does include
 // ValueMultiplier.
-void
-Vf_Mesh::GetValueMagSpan(Nb_LocatedVector<OC_REAL8>& min_export,
-                         Nb_LocatedVector<OC_REAL8>& max_export) const
+template <typename T>
+void Vf_Mesh<T>::GetValueMagSpan
+(Nb_Vec3<T>& min_pos_export,
+ std::vector<T>& min_val_export,
+ T& min_mag_export,
+ Nb_Vec3<T>& max_pos_export,
+ std::vector<T>& max_val_export,
+ T& max_mag_export) const
 {
-  Vf_Mesh_Index *key=NULL;
-  Nb_LocatedVector<OC_REAL8> vec,min_vec,max_vec;
-  const OC_REAL8m sqrt3 = sqrt(OC_REAL8m(3.0));
-  const OC_REAL8m sqrt1_3 = 1.0/sqrt3;
-  OC_REAL8m max_a = 0.0, max_b = 0.0;  // Scaling to protect against
-  OC_REAL8m min_a = 0.0, min_b = 0.0;  // over- and underflow
-  // A min or max value is represented by two values, a scale value "a"
-  // and an adjustment "b", computed as follows:
-  //
-  //    Given (x,y,z) != 0.0, let a = max(|x|,|y|,|z|).  Then set
-  //    b = ((x/a)^2 + (y/a)^2 + (z/a)^2).  Note that
-  //
-  //    1 <= b <= 3
-  //    |(x,y,z)| = a*sqrt(b)
-  //    a <= |(x,y,z)| <= a*sqrt(3)
-  //
-  // Now, to test if say |(u,v,w)| is larger than |(x,y,z)| we compute
-  // ta = max(|u|,|v|,|w|) and tb = ((u/ta)^2 + (v/ta)^2 + (w/ta)^2),
-  // and compare:
-  //
-  //    if sqrt(3)*ta < a  then |(u,v,w)| is smaller than |(x,y,z)|
-  //    if sqrt(3)*a  < ta then |(u,v,w)| is bigger than |(x,y,z)|
-  //    else compare (a/ta)^2*b < tb iff |(u,v,w)| is bigger than |(x,y,z)|
-  //
-  // To find minimums, just run the tests the other way around.
-
-  if(GetFirstPt(key,vec)) {
-    OC_REAL8m tx=abs(vec.value.x);
-    OC_REAL8m ty=abs(vec.value.y);
-    OC_REAL8m tz=abs(vec.value.z);
-    if(tx<ty) { OC_REAL8m tmp=tx; tx=ty; ty=tmp; }
-    if(tx<tz) { OC_REAL8m tmp=tx; tx=tz; tz=tmp; }
-    max_a = min_a = tx;
-    if(tx>0.0) {
-      ty /= tx;  tz /= tx;
-      max_b = min_b = 1 + ty*ty + tz*tz;
-    }
-    min_vec = max_vec = vec;
-    while(GetNextPt(key,vec)) {
-      tx=abs(vec.value.x); ty=abs(vec.value.y); tz=abs(vec.value.z);
-      if(tx<ty) { OC_REAL8m tmp=tx; tx=ty; ty=tmp; }
-      if(tx<tz) { OC_REAL8m tmp=tx; tx=tz; tz=tmp; }
-      if(tx > sqrt1_3 * max_a) { // vec may be new max
-        ty /= tx;  tz /= tx;
-        OC_REAL8m tb = 1 + ty*ty + tz*tz;
-        if(tx*sqrt1_3 >= max_a) {
-          max_a = tx;  max_b = tb;
-          max_vec = vec;
-        } else {
-          OC_REAL8m tr = max_a/tx;
-          if(tr*tr*max_b < tb) {
-            max_a = tx;  max_b = tb;
-            max_vec = vec;
-          }
-        }
-      }
-      if(tx*sqrt1_3 < max_a) { // vec may be new min
-        if(tx == 0.0) {
-          min_a = min_b = 0.0;
-        } else {
-          ty /= tx;  tz /= tx;
-          OC_REAL8m tb = 1 + ty*ty + tz*tz;
-          if(tx <= sqrt1_3*min_a) {
-            min_a = tx;  min_b = tb;
-            min_vec = vec;
-          } else {
-            OC_REAL8m tr = min_a/tx;
-            if(tr*tr*min_b > tb) {
-              min_a = tx;  min_b = tb;
-              min_vec = vec;
-            }
-          }
-        }
-      }
-    }
-  }
-  delete key;
-
-  // If min and max values are very nearly equal, then rounding error
-  // can result in |min_vec| being ever so slightly larger than
-  // |max_vec|.  This can cause problems in downstream code which
-  // assumes |max_vec| >= |min_vec|.  So check and swap if necessary.
-  // (Of course, rounding error also means that there may be vecs with
-  // |vec| outside of the min/max range, i.e. |vec|<|min_vec| or
-  // |max_vec|<|vec|, but this is less easily discoverable and so less
-  // likely to cause problems.
-
-  // Scaling hack, assumes IEEE 8-byte double.  Should work in
-  // practice.  We want powers of two to avoid rounding errors.
-  // Note that 3*(testsize*testsize) < OC_REAL8m_MAX, and
-  // 3*(OC_REAL8_MAX*testscale)^2 < OC_REAL8m_MAX.
-  const OC_REAL8 testsize  = 6.703903964971299e+153; // 2^511
-  const OC_REAL8 testscale = 3.729170365600103e-155; // 1/2^513
-
-  OC_REAL8m scale = ( max_a>testsize ? testscale : 1.0 );
-
-  OC_REAL8m sx = min_vec.value.x*scale;
-  OC_REAL8m sy = min_vec.value.y*scale;
-  OC_REAL8m sz = min_vec.value.z*scale;
-  OC_REAL8m smagsq = sx*sx + sy*sy + sz*sz;
-
-  OC_REAL8m tx = max_vec.value.x*scale;
-  OC_REAL8m ty = max_vec.value.y*scale;
-  OC_REAL8m tz = max_vec.value.z*scale;
-  OC_REAL8m tmagsq = tx*tx + ty*ty + tz*tz;
-
-  if(smagsq > tmagsq) { // Swap
-    vec = min_vec;  min_vec = max_vec;  max_vec = vec;
+  if(ValDim<1) { return; }
+  if(GetSize() == 0) {
+    min_pos_export = max_pos_export = Nb_Vec3<T>(0.,0.,0.);
+    min_val_export = max_val_export = std::vector<T>(ValDim,0.);
+    return;
   }
 
-  min_vec.value *= ValueMultiplier;  min_export = min_vec;
-  max_vec.value *= ValueMultiplier;  max_export = max_vec;
+  // To protect against under- and over-flow, a non-zero vector v
+  // magnitude is represented by two values, a and b, where
+  //
+  //    a = max_i(abs(v_i)),  b = \sum_i (v_i/a)^2
+  //
+  // so |v| = a.sqrt(b). Note that 1 <= b <= ValDim, thus
+  //
+  //     a <= |v| <= sqrt(ValDim).a,
+  //
+  // which may be used to avoid computing b in some cases.
+
+  const T sqrt_N = sqrt(ValDim);
+
+  std::unique_ptr<Vf_Mesh_Index> key;
+  Nb_Vec3<T>     pos, min_pos, max_pos;
+  std::vector<T> val, min_val, max_val;
+
+  T min_mag = std::numeric_limits<T>::max();
+  T max_mag = -1;
+
+  for(bool keychk = GetFirstPt(key,pos,val) ;
+      keychk ;
+      keychk = GetNextPt(key,pos,val)) {
+    // Find max |val[i]|
+    T a = 0;
+    for(auto elt : val) {
+      elt = std::abs(elt);
+      if(elt>a) { a = elt; }
+    }
+    if(min_mag <= a && a*sqrt_N <= max_mag) {
+      continue; // |val| is not new extremal
+    }
+    // Compute b
+    T mag = 0;
+    if(a>0) {
+      T b = 0;
+      for(auto elt : val) {
+        elt /= a;
+        b += elt*elt;
+      }
+      mag = a*sqrt(b);
+    }
+    if(mag < min_mag) { // New minimum
+      min_mag = mag;  min_pos = pos;  min_val = val;
+    }
+    if(mag > max_mag) { // New maximum
+      max_mag = mag;  max_pos = pos;  max_val = val;
+    }
+  }
+
+  min_pos_export = min_pos;
+  max_pos_export = max_pos;
+
+  for(auto& elt : min_val) { elt *= ValueMultiplier; }
+  min_val_export = min_val;
+  min_mag_export = min_mag *= ValueMultiplier;
+
+  for(auto& elt : max_val) { elt *= ValueMultiplier; }
+  max_val_export = max_val;
+  max_mag_export = max_mag *= ValueMultiplier;
 }
 
-void
-Vf_Mesh::GetValueMagSpan(OC_REAL8m& min_export,OC_REAL8m& max_export) const
+template <typename T>
+void Vf_Mesh<T>::GetValueMagSpan
+(T& min_export,T& max_export) const
 {
-  Nb_LocatedVector<OC_REAL8> min_vec,max_vec;
-  GetValueMagSpan(min_vec,max_vec);
-  min_export = min_vec.value.Mag();
-  max_export = max_vec.value.Mag();
+  Nb_Vec3<T> min_pos, max_pos;
+  std::vector<T> min_val, max_val;
+  GetValueMagSpan(min_pos,min_val,min_export,
+                  max_pos,max_val,max_export);
 }
+
 
 // Determine smallest and largest magnitude across all vectors in mesh,
-// *excluding* zero vectors. This does *not* include DisplayValueScale
-// scaling, but does include ValueMultiplier.
-void
-Vf_Mesh::GetNonZeroValueMagSpan(Nb_LocatedVector<OC_REAL8>& min_export,
-                                Nb_LocatedVector<OC_REAL8>& max_export) const
+// excluding zero vectors. Otherwise, the same as GetValueMagSpan.
+template <typename T>
+void Vf_Mesh<T>::GetNonZeroValueMagSpan
+(Nb_Vec3<T>& min_pos_export,
+ std::vector<T>& min_val_export,
+ T& min_mag_export,
+ Nb_Vec3<T>& max_pos_export,
+ std::vector<T>& max_val_export,
+ T& max_mag_export) const
 {
-  Vf_Mesh_Index *key=NULL;
-  Nb_LocatedVector<OC_REAL8> vec,min_vec,max_vec;
-  const OC_REAL8m sqrt3 = sqrt(3.0);
-  const OC_REAL8m sqrt1_3 = 1.0/sqrt(3.0);
-  OC_REAL8m max_a = -1.0, max_b = 0.0;  // Scaling to protect against
-  OC_REAL8m min_a = -1.0, min_b = 0.0;  // over- and underflow
-  // A min or max value is represented by two values, a scale value "a"
-  // and an adjustment "b", computed as follows:
-  //
-  //    Given (x,y,z) != 0.0, let a = max(|x|,|y|,|z|).  Then set
-  //    b = ((x/a)^2 + (y/a)^2 + (z/a)^2).  Note that
-  //
-  //    1 <= b <= 3
-  //    |(x,y,z)| = a*sqrt(b)
-  //    a <= |(x,y,z) <= a*sqrt(3)
-  //
-  // Now, to test if say |(u,v,w)| is larger than |(x,y,z)| we compute
-  // ta = max(|u|,|v|,|w|) and tb = ((u/ta)^2 + (v/ta)^2 + (w/ta)^2),
-  // and compare:
-  //
-  //    if sqrt(3)*ta < a  then |(u,v,w)| is smaller than |(x,y,z)|
-  //    if sqrt(3)*a  < ta then |(u,v,w)| is bigger than |(x,y,z)|
-  //    else compare (a/ta)^2*b < tb iff |(u,v,w)| is bigger than |(x,y,z)|
-  //
-  // To find minimums, just run the tests the other way around.
+  if(ValDim<1) { return; }
+  if(GetSize() == 0) {
+    min_pos_export = max_pos_export = Nb_Vec3<T>(0.,0.,0.);
+    min_val_export = max_val_export = std::vector<T>(ValDim,0.);
+    return;
+  }
+  const T sqrt_N = sqrt(ValDim);
 
-  if(GetFirstPt(key,vec)) {
-    OC_REAL8m tx=abs(vec.value.x);
-    OC_REAL8m ty=abs(vec.value.y);
-    OC_REAL8m tz=abs(vec.value.z);
-    if(tx<ty) { OC_REAL8m tmp=tx; tx=ty; ty=tmp; }
-    if(tx<tz) { OC_REAL8m tmp=tx; tx=tz; tz=tmp; }
-    if(tx>0.0) {
-      max_a = min_a = tx;
-      ty /= tx;  tz /= tx;
-      max_b = min_b = 1 + ty*ty + tz*tz;
+  std::unique_ptr<Vf_Mesh_Index> key;
+  Nb_Vec3<T>     pos, min_pos, max_pos;
+  std::vector<T> val, min_val, max_val;
+
+  T min_mag = std::numeric_limits<T>::max();
+  T max_mag = -1;
+
+  for(bool keychk = GetFirstPt(key,pos,val);
+      keychk;
+      keychk = GetNextPt(key,pos,val)) {
+    // Find max |val[i]|
+    T a = 0;
+    for(auto elt : val) {
+      elt = std::abs(elt);
+      if(elt>a) { a = elt; }
     }
-    min_vec = max_vec = vec;
-    while(max_a<0.0 && GetNextPt(key,vec)) {
-      tx=abs(vec.value.x); ty=abs(vec.value.y); tz=abs(vec.value.z);
-      if(tx<ty) { OC_REAL8m tmp=tx; tx=ty; ty=tmp; }
-      if(tx<tz) { OC_REAL8m tmp=tx; tx=tz; tz=tmp; }
-      if(tx>0.0) {
-        max_a = min_a = tx;
-        ty /= tx;  tz /= tx;
-        max_b = min_b = 1 + ty*ty + tz*tz;
-        min_vec = max_vec = vec;
-      }
+    if(a == 0.0) {
+      continue; // Zero vector
     }
-    while(GetNextPt(key,vec)) {
-      tx=abs(vec.value.x); ty=abs(vec.value.y); tz=abs(vec.value.z);
-      if(tx<ty) { OC_REAL8m tmp=tx; tx=ty; ty=tmp; }
-      if(tx<tz) { OC_REAL8m tmp=tx; tx=tz; tz=tmp; }
-      if(tx == 0.0) continue;
-      if(tx > sqrt1_3 * max_a) { // vec may be new max
-        ty /= tx;  tz /= tx;
-        OC_REAL8m tb = 1 + ty*ty + tz*tz;
-        if(tx >= sqrt3*max_a) {
-          max_a = tx;  max_b = tb;
-          max_vec = vec;
-        } else {
-          OC_REAL8m tr = max_a/tx;
-          if(tr*tr*max_b < tb) {
-            max_a = tx;  max_b = tb;
-            max_vec = vec;
-          }
-        }
-      }
-      if(tx < sqrt3 * max_a) { // vec may be new min
-        ty /= tx;  tz /= tx;
-        OC_REAL8m tb = 1 + ty*ty + tz*tz;
-        if(tx <= sqrt1_3*min_a) {
-          min_a = tx;  min_b = tb;
-          min_vec = vec;
-        } else {
-          OC_REAL8m tr = min_a/tx;
-          if(tr*tr*min_b > tb) {
-            min_a = tx;  min_b = tb;
-            min_vec = vec;
-          }
-        }
-      }
+    if(min_mag <= a && a*sqrt_N <= max_mag) {
+      continue; // |val| is not new extremal
+    }
+    // Compute b
+    T b = 0;
+    for(auto elt : val) {
+      elt /= a;
+      b += elt*elt;
+    }
+    T mag = a*sqrt(b);
+    if(mag < min_mag) { // New minimum
+      min_mag = mag;  min_pos = pos;  min_val = val;
+    }
+    if(mag > max_mag) { // New maximum
+      max_mag = mag;  max_pos = pos;  max_val = val;
     }
   }
-  delete key;
-  min_vec.value *= ValueMultiplier;  min_export = min_vec;
-  max_vec.value *= ValueMultiplier;  max_export = max_vec;
+
+  if(max_mag <= 0.0) {
+    // All values are zero
+    min_pos_export = max_pos_export = pos;
+    min_val_export = max_val_export = val;
+    min_mag_export = max_mag_export = 0.0;
+    return;
+  }
+
+  min_pos_export = min_pos;
+  max_pos_export = max_pos;
+
+  for(auto& elt : min_val) { elt *= ValueMultiplier; }
+  min_val_export = min_val;
+  min_mag_export = min_mag *= ValueMultiplier;
+
+  for(auto& elt : max_val) { elt *= ValueMultiplier; }
+  max_val_export = max_val;
+  max_mag_export = max_mag *= ValueMultiplier;
 }
 
-void
-Vf_Mesh::GetNonZeroValueMagSpan(OC_REAL8m& min_export,OC_REAL8m& max_export) const
+template <typename T>
+void Vf_Mesh<T>::GetNonZeroValueMagSpan
+(T& min_export,T& max_export) const
 {
-  Nb_LocatedVector<OC_REAL8> min_vec,max_vec;
-  GetNonZeroValueMagSpan(min_vec,max_vec);
-  min_export = min_vec.value.Mag();
-  max_export = max_vec.value.Mag();
+  Nb_Vec3<T> min_pos, max_pos;
+  std::vector<T> min_val, max_val;
+  GetNonZeroValueMagSpan(min_pos,min_val,min_export,
+                         max_pos,max_val,max_export);
 }
 
 // Compute vector mean value.  Each node is weighted equally.  The
 // value does *not* include DisplayValueScale scaling, but does
 // include ValueMultiplier.
-void
-Vf_Mesh::GetValueMean(Nb_Vec3<OC_REAL8>& meanvalue) const
+template <typename T>
+void Vf_Mesh<T>::GetValueMean(std::vector<T>& meanvalue) const
 {
-  meanvalue.Set(0,0,0);
-  OC_REAL8m count = static_cast<OC_REAL8m>(GetSize());
-  if(count>0) {
-    Vf_Mesh_Index *key=NULL;
-    Nb_LocatedVector<OC_REAL8> vec;
-    if(GetFirstPt(key,vec)) {
-      meanvalue += vec.value;
-      while(GetNextPt(key,vec)) {
-        meanvalue += vec.value;
-      }
+  std::vector<T> sum(ValDim,0.0);
+  if(GetSize()>0) {
+    std::unique_ptr<Vf_Mesh_Index> key;
+    Nb_Vec3<T> pos;  // Not used
+    std::vector<T> val;
+    for(bool keychk = GetFirstPt(key,pos,val);
+        keychk; keychk = GetNextPt(key,pos,val)) {
+      for(size_t i=0;i<ValDim;++i) { sum[i] += val[i]; }
     }
-    delete key;
-    OC_REAL8m mult = ValueMultiplier/count;
-    meanvalue.x *= mult;
-    meanvalue.y *= mult;
-    meanvalue.z *= mult;
+    const T mult = ValueMultiplier/GetSize();
+    for(size_t i=0;i<ValDim;++i) { sum[i] *= mult; }
   }
+  meanvalue = sum;
 }
 
 // Compute the Root mean square (RMS) of the norm of the node vectors.
 // Each node is weighted equally.  The value does *not* include
 // DisplayValueScale scaling, but does include ValueMultiplier.
-OC_REAL8m
-Vf_Mesh::GetValueRMS() const
+// NOTE: This code includes NO over/underflow protection.
+template <typename T>
+T Vf_Mesh<T>::GetValueRMS() const
 {
-  OC_REAL8m result = 0.0;
-  OC_REAL8m count = static_cast<OC_REAL8m>(GetSize());
-  if(count>0) {
-    Vf_Mesh_Index *key=NULL;
-    Nb_LocatedVector<OC_REAL8> vec;
-    OC_REAL8m sumsq=0.0;
-    if(GetFirstPt(key,vec)) {
-      sumsq += vec.value.MagSq();
-      while(GetNextPt(key,vec)) {
-        sumsq += vec.value.MagSq();
-      }
+  if(ValDim<1 || GetSize()<1) return 0.0;
+  T sumsq = 0.0;
+  std::unique_ptr<Vf_Mesh_Index> key;
+  Nb_Vec3<T> pos;  // Not used
+  std::vector<T> val;
+  for(bool keychk = GetFirstPt(key,pos,val);
+      keychk; keychk = GetNextPt(key,pos,val)) {
+    T vsq = val[0]*val[0];
+    for(size_t j=1;j<ValDim;++j) {
+      vsq += val[j]*val[j];
     }
-    delete key;
-    result = fabs(ValueMultiplier)*sqrt(sumsq/count);
+    sumsq += vsq;
   }
-  return result;
+  return std::abs(ValueMultiplier) * sqrt(sumsq/GetSize());
 }
 
-// Computes \sum_i (|x_i| + |y_i| + |z_i|)/N, where i=1..N.
-// Each node is weighted equally.  The value does *not* include
-// DisplayValueScale scaling, but does include ValueMultiplier.
-OC_REAL8m
-Vf_Mesh::GetValueL1() const
+// Computes \sum_i (\sum_j |v_i_j|) / N, where 0 <= i < N=GetSize(),
+// 0 <= j < ValDim.  Each node is weighted equally.  The value does
+// *not* include DisplayValueScale scaling, but does include
+// ValueMultiplier.
+template <typename T>
+T Vf_Mesh<T>::GetValueL1() const
 {
-  OC_REAL8m result = 0.0;
-  OC_REAL8m count = static_cast<OC_REAL8m>(GetSize());
-  if(count>0) {
-    Vf_Mesh_Index *key=NULL;
-    Nb_LocatedVector<OC_REAL8> vec;
-    OC_REAL8m sum=0.0;
-    if(GetFirstPt(key,vec)) {
-      sum += fabs(vec.value.x) + fabs(vec.value.y) + fabs(vec.value.z);
-      while(GetNextPt(key,vec)) {
-        sum += fabs(vec.value.x) + fabs(vec.value.y) + fabs(vec.value.z);
-      }
+  if(ValDim<1 || GetSize()<1) return 0.0;
+  T sum = 0.0;
+  std::unique_ptr<Vf_Mesh_Index> key;
+  Nb_Vec3<T> pos;  // Not used
+  std::vector<T> val;
+  for(bool keychk = GetFirstPt(key,pos,val);
+      keychk; keychk = GetNextPt(key,pos,val)) {
+    T v = std::abs(val[0]);
+    for(size_t j=1;j<ValDim;++j) {
+      v += std::abs(val[j]);
     }
-    delete key;
-    sum /= count;
-    result = fabs(ValueMultiplier)*sum;
+    sum += v;
   }
-  return result;
+  return std::abs(ValueMultiplier) * (sum/GetSize());
 }
-
 
 
 // Subtract values of one mesh from the other.
-OC_BOOL Vf_Mesh::SubtractMesh(const Vf_Mesh& other)
+template <typename T>
+OC_BOOL Vf_Mesh<T>::SubtractMesh(const Vf_Mesh& other)
 {
-  if(GetSize() != other.GetSize()) {
-    return 1; // Meshes aren't the same size
+  if(GetSize() != other.GetSize() ||
+     GetValueDimension() != other.GetValueDimension()) {
+    return 1; // Meshes aren't compatible
   }
-
-  const OC_REAL8 scale = other.GetValueMultiplier()/GetValueMultiplier();
-
-  Vf_Mesh_Index *key1=NULL,*key2=NULL;
-  Nb_LocatedVector<OC_REAL8> vec1,vec2;
-
-  if( GetFirstPt(key1,vec1) && other.GetFirstPt(key2,vec2) ) {
+  const size_t valdim = GetValueDimension();
+  const T scale = other.GetValueMultiplier()/GetValueMultiplier();
+  std::unique_ptr<Vf_Mesh_Index> key1;
+  std::unique_ptr<Vf_Mesh_Index> key2;
+  Nb_Vec3<T> loc1, loc2;
+  std::vector<T> val1, val2;
+  if(GetFirstPt(key1,loc1,val1) && other.GetFirstPt(key2,loc2,val2)) {
     do {
-      vec1.value -= (scale*vec2.value);
-      SetNodeValue(key1,vec1.value);
-    } while( GetNextPt(key1,vec1) && other.GetNextPt(key2,vec2) );
+      for(size_t i=0; i<valdim; ++i) {
+        val1[i] -= scale*val2[i];
+      }
+      SetNodeValue(key1.get(),val1);
+    } while(GetNextPt(key1,loc1,val1) && other.GetNextPt(key2,loc2,val2));
   }
-
-  delete key1;
-  delete key2;
 
   return 0;
 }
 
-// Compute pointwise vector (cross) product of two meshes,
-// storing the results in the first mesh, i.e.,
-//  *this ^= other
-OC_BOOL Vf_Mesh::CrossProductMesh(const Vf_Mesh& other)
+// Compute pointwise vector (cross) product of two meshes, storing the
+// results in the first mesh, i.e., *this ^= other.  If the value
+// dimension != 3 for either *this or other, then truncates or zero pads
+// as necessary to create 3-vectors, computes the cross product, and
+// stores the smaller of 3 or *this value dimension in *this.
+// NB: The meshes must have the same length, but the node locations are
+//     otherwise ignored.
+template <typename T>
+OC_BOOL Vf_Mesh<T>::CrossProductMesh(const Vf_Mesh& other)
 {
   if(GetSize() != other.GetSize()) {
     return 1; // Meshes aren't the same size
   }
+  std::unique_ptr<Vf_Mesh_Index> key1;
+  std::unique_ptr<Vf_Mesh_Index> key2;
+  const T scale = other.GetValueMultiplier()/GetValueMultiplier();
 
-  const OC_REAL8 scale = other.GetValueMultiplier()/GetValueMultiplier();
-
-  Vf_Mesh_Index *key1=NULL,*key2=NULL;
-  Nb_LocatedVector<OC_REAL8> vec1,vec2;
-
-  if( GetFirstPt(key1,vec1) && other.GetFirstPt(key2,vec2) ) {
-    do {
-      vec1.value ^= (scale*vec2.value);
-      SetNodeValue(key1,vec1.value);
-    } while( GetNextPt(key1,vec1) && other.GetNextPt(key2,vec2) );
+  if(ValDim == 3 && other.ValDim == 3) {
+    // Usual case
+    Nb_LocatedVector<T> lv1,lv2;
+    if(GetFirstPt(key1,lv1) && other.GetFirstPt(key2,lv2)) {
+      do {
+        lv1.value ^= (scale*lv2.value);
+        SetNodeValue(key1.get(),lv1.value);
+      } while(GetNextPt(key1,lv1) && other.GetNextPt(key2,lv2));
+    }
+  } else {
+    // Wonky value dim != 3 case
+    std::vector<T> val1, val2;
+    Nb_Vec3<T> loc1, loc2;
+    Nb_Vec3<T> t1, t2;
+    if(GetFirstPt(key1,loc1,val1) && other.GetFirstPt(key2,loc2,val2)) {
+      do {
+        t1.x = (ValDim>0 ? val1[0] : 0.0); // Copy up to
+        t1.y = (ValDim>1 ? val1[1] : 0.0); // three value
+        t1.z = (ValDim>2 ? val1[2] : 0.0); // components.
+        t2.x = (other.ValDim>0 ? val2[0] : 0.0);
+        t2.y = (other.ValDim>1 ? val2[1] : 0.0);
+        t2.z = (other.ValDim>2 ? val2[2] : 0.0);
+        t1 ^= (scale*t2);
+        if(ValDim>0) val1[0] = t1.x;
+        if(ValDim>1) val1[1] = t1.y;
+        if(ValDim>2) val1[2] = t1.z;
+        SetNodeValue(key1.get(),val1);
+      } while(GetNextPt(key1,loc1,val1) && other.GetNextPt(key2,loc2,val2));
+    }
   }
-
-  delete key1;
-  delete key2;
 
   return 0;
 }
@@ -540,21 +594,21 @@ OC_BOOL Vf_Mesh::CrossProductMesh(const Vf_Mesh& other)
 // meets the needs for the standard color quantities.
 static OC_BOOL ColorQuantityTransformHelper
 (const Nb_DString flipstr,
- const Nb_DString& quantity_in,OC_REAL8m phase_in,OC_BOOL invert_in,
- Nb_DString& quantity_out,OC_REAL8m& phase_out,OC_BOOL& invert_out)
+ const Nb_DString& quantity_in,OC_REAL8 coloroffset_in,OC_BOOL invert_in,
+ Nb_DString& quantity_out,OC_REAL8& coloroffset_out,OC_BOOL& invert_out)
 {
-  // Break flipstr into components
+  // Break flipstr into components. (Note: std::string.data() member
+  // returns a const char*, so use std::vector<char> instead.)
   const char* parsestr=" \t\n:";
-  char* flipbuf = new char[size_t(flipstr.Length())+1];
-  strcpy(flipbuf,flipstr.GetStr());
-  char* nexttoken=flipbuf;
+  std::vector<char> flipbuf(flipstr.GetStr(),
+                            flipstr.GetStr() + flipstr.Length() + 1);
+  char* nexttoken=flipbuf.data(); // Writeable, exception-safe buffer
   char *token1 = Nb_StrSep(&nexttoken,parsestr);
   char *token2 = Nb_StrSep(&nexttoken,parsestr);
   char *token3 = Nb_StrSep(&nexttoken,parsestr);
   if(token1[0]=='\0' || strlen(token1)>2 ||
      token2[0]=='\0' || strlen(token2)>2 ||
      token3[0]=='\0' || strlen(token3)>2) { // Partial check
-    delete[] flipbuf;
     OC_THROW(Oc_Exception(__FILE__,__LINE__,NULL,
                           "ColorQuantityTransformHelper",
                           VF_MESH_ERRBUFSIZE+200,
@@ -564,9 +618,8 @@ static OC_BOOL ColorQuantityTransformHelper
 
   // Transform
   quantity_out = quantity_in;
-  phase_out = phase_in;
+  coloroffset_out = coloroffset_in;
   invert_out = invert_in;
-  OC_BOOL change = 1;
   if(strcmp(quantity_in.GetStr(),"x")==0) {
     quantity_out[0]=token1[strlen(token1)-1];
     if(token1[0]=='-') invert_out = !invert_out;
@@ -581,12 +634,12 @@ static OC_BOOL ColorQuantityTransformHelper
     char a2=token2[strlen(token2)-1];
     if(a2=='x' || a1=='z') {
       char t=a1; a1=a2; a2=t;
-      phase_out-=0.25;
+      coloroffset_out-=0.25;
       invert_out = !invert_out;
     }
     quantity_out[0]=a1;  // Make sure coords are in
     quantity_out[1]=a2;  // canonical order.
-    if(token1[0]=='-') phase_out += 0.5;
+    if(token1[0]=='-') coloroffset_out += 0.5;
     if(token2[0]=='-') invert_out = !invert_out;
     if(token3[0]=='-') invert_out = !invert_out;
   } else if(strcmp(quantity_in.GetStr(),"xz-angle")==0) {
@@ -594,12 +647,12 @@ static OC_BOOL ColorQuantityTransformHelper
     char a2=token3[strlen(token3)-1];
     if(a2=='x' || a1=='z') {
       char t=a1; a1=a2; a2=t;
-      phase_out-=0.25;
+      coloroffset_out-=0.25;
       invert_out = !invert_out;
     }
     quantity_out[0]=a1;  // Make sure coords are in
     quantity_out[1]=a2;  // canonical order.
-    if(token1[0]=='-') phase_out += 0.5;
+    if(token1[0]=='-') coloroffset_out += 0.5;
     if(token3[0]=='-') invert_out = !invert_out;
     if(token2[0]=='-') invert_out = !invert_out;
   } else if(strcmp(quantity_in.GetStr(),"yz-angle")==0) {
@@ -607,42 +660,59 @@ static OC_BOOL ColorQuantityTransformHelper
     char a2=token3[strlen(token3)-1];
     if(a2=='x' || a1=='z') {
       char t=a1; a1=a2; a2=t;
-      phase_out-=0.25;
+      coloroffset_out-=0.25;
       invert_out = !invert_out;
     }
     quantity_out[0]=a1;  // Make sure coords are in
     quantity_out[1]=a2;  // canonical order.
-    if(token2[0]=='-') phase_out += 0.5;
+    if(token2[0]=='-') coloroffset_out += 0.5;
     if(token3[0]=='-') invert_out = !invert_out;
     if(token1[0]=='-') invert_out = !invert_out;
   } else {
     // Otherwise, no change
+  }
+
+  OC_BOOL change = 1;
+  if(strcmp(quantity_in.GetStr(),quantity_out.GetStr())==0
+     && coloroffset_in == coloroffset_out
+     && invert_in == invert_out) {
     change = 0;
   }
-  delete[] flipbuf;
+
   return change;
 }
 
 //////////////////////////////////////////////////////////////////////////
-// Regular 3D grid of Nb_Vec3<OC_REAL8>'s
-const ClassDoc Vf_GridVec3f::class_doc("Vf_GridVec3f",
-                    "Michael J. Donahue (michael.donahue@nist.gov)",
-                    "1.0.0","11-Dec-1996");
+// Regular 3D grid of T ValDim-vectors
 
 // The following constructor should be called from file input functions.
-Vf_GridVec3f::Vf_GridVec3f(const char* filename,
-                           const char* title,const char* desc,
-                           const char* meshunit,
-                           const char* valueunit,OC_REAL8 valuemultiplier,
-                           OC_INDEX newi,OC_INDEX newj,OC_INDEX newk,
-                           const Nb_Vec3<OC_REAL8> &basept,
-                           const Nb_Vec3<OC_REAL8> &gridstep,
-                           const Nb_BoundingBox<OC_REAL8> &newdatarange,
-                           const Nb_BoundingBox<OC_REAL8> &newrange,
-                           const Nb_List< Nb_Vec3<OC_REAL8> > *newboundary)
-  :Vf_Mesh(filename,title,desc,meshunit,valueunit,valuemultiplier)
+template <typename T>
+Vf_GridVec<T>::Vf_GridVec(size_t ValDim_,
+                          const char* filename,
+                          const char* title,const char* desc,
+                          const char* meshunit,
+                          const std::vector<std::string>& valueunits,
+                          const std::vector<std::string>& valuelabels,
+                          T valuemultiplier,
+                          OC_INDEX newi,OC_INDEX newj,OC_INDEX newk,
+                          const Nb_Vec3<T> &basept,
+                          const Nb_Vec3<T> &gridstep,
+                          const Nb_BoundingBox<T> &newdatarange,
+                          const Nb_BoundingBox<T> &newrange,
+                          const Nb_List< Nb_Vec3<T> > *newboundary)
+: Vf_Mesh<T>(ValDim_,filename,title,desc,meshunit,
+             valueunits,valuelabels,valuemultiplier)
 {
-  SetSize(newi,newj,newk);
+  if(valueunits.size() != ValDim_ || valuelabels.size() != ValDim_) {
+    std::string errmsg = "ValueUnits and/or ValueLabels length ("
+      + std::to_string(valueunits.size()) + ", "
+      + std::to_string(valuelabels.size())
+      + ") not equal to value dimension ("
+      + std::to_string(ValDim_) + ")";
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>","Vf_GridVec<T>",
+                          errmsg));
+  }
+  SetDimens(newi,newj,newk);
   coords_base=basept;
   coords_step=gridstep;
   if(coords_step.x==0.) coords_step.x=1.;
@@ -650,7 +720,7 @@ Vf_GridVec3f::Vf_GridVec3f(const char* filename,
   if(coords_step.z==0.) coords_step.z=1.;
   data_range=newdatarange;
   range=newrange;
-  if(newboundary!=NULL) {
+  if(newboundary!=nullptr) {
     boundary_from_data=0;
     boundary = *newboundary;
   } else {
@@ -673,11 +743,12 @@ Vf_GridVec3f::Vf_GridVec3f(const char* filename,
 //   going in, but step.x is negative.  Then after conversion,
 //   min.y~ will still be < max.y~, but now min.x~>max.x~.
 
-Nb_Vec3<OC_REAL8>
-Vf_GridVec3f::NodalToProblemCoords(Nb_Vec3<OC_REAL8> const &w_nodal)
+template <typename T>
+Nb_Vec3<T>
+Vf_GridVec<T>::NodalToProblemCoords(Nb_Vec3<T> const &w_nodal)
   const
 {
-  Nb_Vec3<OC_REAL8> v(w_nodal);
+  Nb_Vec3<T> v(w_nodal);
   v.x*=coords_step.x;
   v.y*=coords_step.y;
   v.z*=coords_step.z;
@@ -685,11 +756,12 @@ Vf_GridVec3f::NodalToProblemCoords(Nb_Vec3<OC_REAL8> const &w_nodal)
   return v;
 }
 
-Nb_Vec3<OC_REAL8>
-Vf_GridVec3f::ProblemToNodalCoords(Nb_Vec3<OC_REAL8> const &v_problem)
-  const
+template <typename T>
+Nb_Vec3<T>
+Vf_GridVec<T>::ProblemToNodalCoords
+(Nb_Vec3<T> const &v_problem) const
 {
-  Nb_Vec3<OC_REAL8> w(v_problem);
+  Nb_Vec3<T> w(v_problem);
   w-=coords_base;
   w.x/=coords_step.x;
   w.y/=coords_step.y;
@@ -697,24 +769,29 @@ Vf_GridVec3f::ProblemToNodalCoords(Nb_Vec3<OC_REAL8> const &v_problem)
   return w;
 }
 
+template <typename T>
 void
-Vf_GridVec3f::GetPreciseRange(Nb_BoundingBox<OC_REAL8> &myrange) const
+Vf_GridVec<T>::GetRange
+(Nb_BoundingBox<T> &myrange) const
 {
   myrange=range;
 }
 
+template <typename T>
 void
-Vf_GridVec3f::GetPreciseDataRange(Nb_BoundingBox<OC_REAL8> &myrange) const
+Vf_GridVec<T>::GetDataRange
+(Nb_BoundingBox<T> &myrange) const
 {
   myrange=data_range;
 }
 
-OC_REAL8m Vf_GridVec3f::GetStdStep() const
+template <typename T>
+T Vf_GridVec<T>::GetStdStep() const
 { // Returns smallest step among those coordinate directions
   // with dimensions of at least 2.
   OC_INDEX isize,jsize,ksize;
-  GetDimens(isize,jsize,ksize);
-  OC_REAL8 minstep = DBL_MAX;
+  GetSpatialDimensions(isize,jsize,ksize);
+  T minstep = std::numeric_limits<T>::max();
   if(isize>1) minstep = fabs(coords_step.x);
   if(jsize>1 && minstep>fabs(coords_step.y)) {
     minstep=fabs(coords_step.y);
@@ -727,132 +804,136 @@ OC_REAL8m Vf_GridVec3f::GetStdStep() const
     minstep = OC_MIN(fabs(coords_step.x),
                      OC_MIN(fabs(coords_step.y),fabs(coords_step.z)));
   }
-  // Although this routine returns a OC_REAL8m, the result is frequently
-  // cast to a OC_REAL4m, so protect in that case
-  if(minstep<=8*FLT_MIN || minstep>=FLT_MAX/8) {
-    minstep = 1.0; // Safety
-  }
-  return static_cast<OC_REAL8m>(minstep);
+  return minstep;
 }
 
-OC_INDEX Vf_GridVec3f::ColorQuantityTypes(Nb_List<Nb_DString> &types) const
+template <typename T>
+OC_INDEX Vf_GridVec<T>::ColorQuantityTypes
+(Nb_List<Nb_DString> &types) const
 {
   types.Clear();
-  types.Append(Nb_DString("x"));
-  types.Append(Nb_DString("y"));
-  types.Append(Nb_DString("z"));
+  for(const std::string& str : Vf_ColorQuantity<T>::GetNames()) {
+    types.Append(str.c_str());
+  }
+  // Additional, nonbase mesh-supplied types.
+  // NB: The strings here must exactly match the if/else block in
+  // Vf_GridVec<T>::::GetDisplayList().
+
   types.Append(Nb_DString("slice")); // Note: For historical reasons
   /// this is quantity is called ZSLICE in the code, but the name
   /// exported to the user interface is now just "slice", to more
   /// accurately describe the quantity in the case were the user has
   /// applied an axis transformation.
-  types.Append(Nb_DString("mag"));
-  types.Append(Nb_DString("xy-angle"));
-  types.Append(Nb_DString("xz-angle"));
-  types.Append(Nb_DString("yz-angle"));
+
+  // Commit 61717ff7db03f96298dbd6b0e586a097ab0f16c8 (4-Apr-2024) used
+  // unicode characters to represent and select |curl| and curl_z, namely
+  //
+  //                                     nabla : unicode U+2207
+  //                              times symbol : unicode U+00D7
+  //    mathematical left/right angle brackets : unicode U+27E8/U+27E9
+  //               combining circumflex symbol : U+0302
+  //
+  // The U+27E8/U+27E9 brackets were selected because they use less
+  // horizontal space than U+3008/U+3009 left/right angle brackets or the
+  // ASCII </>. But this points to one problem with the unicode
+  // transcriptions: There are multiple unicode codepoints that display
+  // rather similarly, which could make hand editing of mmdisp .config
+  // configurations tricky. Another issue is the presently dodgy unicode
+  // support on Windows.
+  //   Apparently in some quarters the text notation "rot" is used in
+  // place of "curl", which argues in favor of using the "nabla x"
+  // notation, but even so, everything considered, it is probably best to
+  // use ASCII characters for color quantity labels.
+
   types.Append(Nb_DString("div"));
+  types.Append(Nb_DString("|curl|"));
+  types.Append(Nb_DString("curl_x"));
+  types.Append(Nb_DString("curl_y"));
+  types.Append(Nb_DString("curl_z"));
   types.Append(Nb_DString("none"));
   return types.GetSize();
 }
 
-OC_BOOL Vf_GridVec3f::ColorQuantityTransform
+template <typename T>
+OC_BOOL Vf_GridVec<T>::ColorQuantityTransform
 (const Nb_DString flipstr,
- const Nb_DString& quantity_in,OC_REAL8m phase_in,OC_BOOL invert_in,
- Nb_DString& quantity_out,OC_REAL8m& phase_out,OC_BOOL& invert_out) const
+ const Nb_DString& quantity_in,OC_REAL8 coloroffset_in,OC_BOOL invert_in,
+ Nb_DString& quantity_out,OC_REAL8& coloroffset_out,OC_BOOL& invert_out) const
 {
-  return ColorQuantityTransformHelper(flipstr,
-                                      quantity_in,phase_in,invert_in,
-                                      quantity_out,phase_out,invert_out);
-}
+  if(strcmp(quantity_in.GetStr(),"curl_x")!=0 &&
+     strcmp(quantity_in.GetStr(),"curl_y")!=0 &&
+     strcmp(quantity_in.GetStr(),"curl_z")!=0) {
+    // Base transforms suffice
+    return ColorQuantityTransformHelper(flipstr,quantity_in,coloroffset_in,
+                                        invert_in,quantity_out,
+                                        coloroffset_out,invert_out);
+  }
+  // Else process curl component quantities
 
-
-OC_REAL4m Vf_GridVec3f::GetVecShade(const char* colorquantity,
-                                 OC_REAL8m phase,OC_BOOL invert,
-                                 const Nb_Vec3<OC_REAL4>& v) const
-{// NOTE: The input vector v is assumed to be pre-scaled, i.e., no
- //  DisplayValueScale or ValueMultiplier is applied inside this routine.
- //  MagHints are used, however.
-  OC_REAL8m shade = 0.5;
-  if(strcmp("xy-angle",colorquantity)==0) {
-    if(v.x==0. && v.y==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.y,(double)v.x)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("xz-angle",colorquantity)==0) {
-    if(v.x==0. && v.z==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.z,(double)v.x)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("yz-angle",colorquantity)==0) {
-    if(v.y==0. && v.z==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.z,(double)v.y)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("slice",colorquantity)==0) {
-    // Slice color doesn't depend on vector components,
-    // but rather position.  Technically, we should
-    // probably return 0.5 or -1 here, but as a convenience
-    // to calls from the coords display, we'll treat v here
-    // as referring to the position, and furthermore expand
-    // to maximum range
-    if(v.z<0)      shade=0.0;
-    else if(v.z>0) shade=1.0;
-    else           shade=0.5;
-  } else {
-    OC_REAL8m val=0.0;
-    if(strcmp("x",colorquantity)==0)        val = v.x;
-    else if(strcmp("y",colorquantity)==0)   val = v.y;
-    else if(strcmp("z",colorquantity)==0)   val = v.z;
-    else                                    return -1;
-
-    OC_REAL8m minsize=0.0,maxsize=1.0;
-    if(MaxMagHint<1.0 || GetDisplayValueScale()<DBL_MAX/MaxMagHint) {
-      maxsize = GetDisplayValueScale()*MaxMagHint;
-    }
-    if(MaxMagHint>MinMagHint) {
-      minsize = maxsize*MinMagHint/MaxMagHint;
-    }
-
-    if(minsize>0.0 && fabs(v.x)<minsize
-       && fabs(v.y)<minsize && fabs(v.z)<minsize) {
-      // Overflow-protected min size check
-      OC_REAL8m tmp,sum=0.0;
-      tmp = v.x/minsize; sum += tmp*tmp;
-      tmp = v.y/minsize; sum += tmp*tmp;
-      tmp = v.z/minsize; sum += tmp*tmp;
-      if(sum<1.0) return -1;
-    }
-
-    if(fabs(val)<maxsize) shade = (1.+val/maxsize)/2.;
-    else if(val>0.)   shade = 1.0;
-    else              shade = 0.0;
+  // Break flipstr into components (this code based off
+  // ColorQuantityTransformHelper())
+  const char* parsestr=" \t\n:";
+  std::vector<char> flipbuf(flipstr.GetStr(),
+                       flipstr.GetStr() + flipstr.Length() + 1);
+  char* nexttoken=flipbuf.data();
+  char* token1 = Nb_StrSep(&nexttoken,parsestr);
+  char* token2 = Nb_StrSep(&nexttoken,parsestr);
+  char* token3 = Nb_StrSep(&nexttoken,parsestr);
+  if(token1[0]=='\0' || strlen(token1)>2 ||
+     token2[0]=='\0' || strlen(token2)>2 ||
+     token3[0]=='\0' || strlen(token3)>2) { // Partial check
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,NULL,
+                          "Vf_GridVec<T>::ColorQuantityTransform",
+                          VF_MESH_ERRBUFSIZE+200,
+                          "Bad flipstr parameter: %.200s",
+                          flipstr.GetStr()));
   }
 
-  shade+=phase;
-  if(shade>1.0)      shade=1.0;
-  else if(shade<0.0) shade=0.0;
-  if(invert) shade = 1.0 - shade;
-
-  return static_cast<OC_REAL4m>(shade);
+  // Transform. Note that the component curl quantities depend
+  // only on the mapping of the specified component. Transforms
+  // on the other two components have no effect.
+  quantity_out = quantity_in;
+  coloroffset_out = coloroffset_in;
+  invert_out = invert_in;
+  OC_BOOL change = 1;
+  if(strcmp(quantity_in.GetStr(),"curl_x")==0) {
+    // Replace curl_x with curl_<token1>
+    quantity_out[5]=token1[strlen(token1)-1];
+    if(token1[0]=='-') invert_out = !invert_out;
+  } else if(strcmp(quantity_in.GetStr(),"curl_y")==0) {
+    // Replace curl_y with curl_<token2>
+    quantity_out[5]=token2[strlen(token2)-1];
+    if(token2[0]=='-') invert_out = !invert_out;
+  } else if(strcmp(quantity_in.GetStr(),"curl_z")==0) {
+    // Replace curl_z with curl_<token3>
+    quantity_out[5]=token3[strlen(token3)-1];
+    if(token3[0]=='-') invert_out = !invert_out;
+  } else {
+    // Safety: this should be unreachable code
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,NULL,
+                          "Vf_GridVec<T>::ColorQuantityTransform",
+                          VF_MESH_ERRBUFSIZE+200,
+                          "Bad color quantity: %.200s",
+                          quantity_in.GetStr()));
+  }
+#if 0
+  if(strcmp(quantity_in.GetStr(),quantity_out.GetStr())==0
+     && invert_in == invert_out) {
+    change = 0;
+  }
+#endif // 0
+  return change;
 }
 
-
-OC_BOOL Vf_GridVec3f::FindPreciseClosest(const Nb_Vec3<OC_REAL8> &pos,
-                                         Nb_LocatedVector<OC_REAL8> &lv)
-{
+template <typename T>
+OC_BOOL Vf_GridVec<T>::FindClosest
+(const Nb_Vec3<T> &pos,
+ Nb_LocatedVector<T> &lv)
+{ // TODO: Multidimension replacement for Nb_LocatedVector
   OC_BOOL inmesh = 1;
-  Nb_Vec3<OC_REAL8> npos=ProblemToNodalCoords(pos);
+  Nb_Vec3<T> npos=ProblemToNodalCoords(pos);
   OC_INDEX i,isize,j,jsize,k,ksize;
-  GetDimens(isize,jsize,ksize);
+  GetSpatialDimensions(isize,jsize,ksize);
   i=OC_INDEX(OC_ROUND(npos.x));
   if(i<0) {
     i=0;       inmesh=0;
@@ -872,36 +953,41 @@ OC_BOOL Vf_GridVec3f::FindPreciseClosest(const Nb_Vec3<OC_REAL8> &pos,
     k=ksize-1; inmesh=0;
   }
 
-  lv.value=GridVec(i,j,k);
-  lv.location=NodalToProblemCoords(Nb_Vec3<OC_REAL8>(OC_REAL8(i),
-                                                  OC_REAL8(j),OC_REAL8(k)));
+  lv.value.x = (ValDim>0 ? ((*this)(i,j,k))[0] : 0.0); // Copy over first
+  lv.value.y = (ValDim>1 ? ((*this)(i,j,k))[1] : 0.0); // three value
+  lv.value.z = (ValDim>2 ? ((*this)(i,j,k))[2] : 0.0); // components
+
+  lv.location=NodalToProblemCoords(Nb_Vec3<T>(T(i),T(j),T(k)));
   return inmesh;
 }
 
-void Vf_GridVec3f::GetZsliceParameters(OC_REAL8m& zslicebase,
-                                       OC_REAL8m& zstep)
+template <typename T>
+void Vf_GridVec<T>::GetZsliceParameters(T& zslicebase,T& zstep)
 {
   zslicebase = coords_base.z;
   zstep = coords_step.z;
 }
 
-void Vf_GridVec3f::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
+template <typename T>
+void Vf_GridVec<T>::GetZslice(T zlow,T zhigh,
                              OC_INDEX& islicelow,OC_INDEX& islicehigh)
 { // Coordinate this with the method used in GetDisplayList()
   // The exports should be interpreted as including islicelow,
   // and everything above up to but not including islicehigh.
 
-  OC_INDEX maxslice = grid.GetDim1(); // NB: grid dim1 is z-axis
-  OC_REAL8m zstepsize = fabs(coords_step.z);
+  OC_INDEX isize,jsize,ksize;
+  GetSpatialDimensions(isize,jsize,ksize);
+  OC_INDEX maxslice = ksize; // NB: [2] is z-axis
+  T zstepsize = fabs(coords_step.z);
 
   // The mmDisp interface displays 4 decimal digits; so, if
   // |zhigh-zlow| is within 0.00051 of zstepsize, then assume
   // the requester really wants exactly one slice.
-  const OC_REAL8m interface_error = 0.00051;
+  const T interface_error = 0.00051;
   if(fabs(fabs(zhigh-zlow)-zstepsize) < interface_error * zstepsize) {
     // First handle some special rounding cases
-    OC_REAL8m zbottom = coords_base.z;
-    OC_REAL8m ztop = coords_base.z + (maxslice-1)*coords_step.z;
+    T zbottom = coords_base.z;
+    T ztop = coords_base.z + (maxslice-1)*coords_step.z;
     if(coords_step.z<0) {
       if(fabs(zlow-zbottom) < interface_error * zstepsize){
         islicelow=0; islicehigh=1; return;
@@ -951,14 +1037,16 @@ void Vf_GridVec3f::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
   if(islicehigh>maxslice)  islicehigh=maxslice;
 }
 
-OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
-                                   OC_REAL4m &ystep_request,
-                                   OC_REAL4m &zstep_request,
-                                   const Nb_BoundingBox<OC_REAL4> &dsprange,
-                                   const char *colorquantity,
-                                   OC_REAL8m phase,
-                                   OC_BOOL invert, OC_BOOL trimtiny,
-                                   Nb_List<Vf_DisplayVector> &display_list)
+template <typename T>
+OC_INDEX Vf_GridVec<T>::GetDisplayList
+(T &xstep_request,
+ T &ystep_request,
+ T &zstep_request,
+ const Nb_BoundingBox<T> &dsprange,
+ const char *colorquantity,
+ OC_REAL8 coloroffset,
+ OC_BOOL invert, OC_BOOL trimtiny,
+ Nb_List<Vf_DisplayVector<T>> &display_list)
 { // Fills display_list with points from mesh inside "dsprange", with
   // step size close to ?step_request, which is reset to value actually
   // used.
@@ -968,35 +1056,47 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   //   NOTE: Non-integral values for step_request lead to unattractive
   // banding in the output display list, and so are currently
   // overridden.
+  //
+  // TODO: Multidimension replacement for Nb_LocatedVector?
 #define MEMBERNAME "GetDisplayList"
   if(xstep_request<0 || ystep_request<0 || zstep_request<0)
-    FatalError(-1,STDDOC,"%s: xstep=%f, ystep=%f, zstep=%f",
-               ErrBadParam,xstep_request,ystep_request,zstep_request);
+    throw(Oc_Exception(-1,STDDOC,"%s: xstep=%f, ystep=%f, zstep=%f",
+          ErrBadParam,xstep_request,ystep_request,zstep_request));
 
-  enum Gv3Color { GV3_NONE, GV3_X, GV3_Y, GV3_Z, GV3_ZSLICE,GV3_MAG,
-                  GV3_XYANGLE, GV3_XZANGLE, GV3_YZANGLE,
-                  GV3_DIV};
+  typename Vf_ColorQuantity<T>::ColorQuantityAttributes cqattrib
+    = Vf_ColorQuantity<T>::GetAttributes(colorquantity);
+
+  enum Gv3Color { GV3_NONE, GV3_STD, GV3_ZSLICE, GV3_DIV,
+                  GV3_CURLMAG, GV3_CURLX, GV3_CURLY, GV3_CURLZ};
   Gv3Color cq=GV3_NONE;
-  if(colorquantity!=NULL) {
-    if(strcmp("x",colorquantity)==0)             cq=GV3_X;
-    else if(strcmp("y",colorquantity)==0)        cq=GV3_Y;
-    else if(strcmp("z",colorquantity)==0)        cq=GV3_Z;
-    else if(strcmp("slice",colorquantity)==0)    cq=GV3_ZSLICE;
-    else if(strcmp("mag",colorquantity)==0)      cq=GV3_MAG;
-    else if(strcmp("xy-angle",colorquantity)==0) cq=GV3_XYANGLE;
-    else if(strcmp("xz-angle",colorquantity)==0) cq=GV3_XZANGLE;
-    else if(strcmp("yz-angle",colorquantity)==0) cq=GV3_YZANGLE;
-    else if(strcmp("div",colorquantity)==0)      cq=GV3_DIV;
+
+  // Note: The string comparisons in the if/else block below must exactly
+  // the declarations in Vf_GridVec<T>::ColorQuantityTypes().
+
+  if(cqattrib.fcn) {
+    cq=GV3_STD;
+  } else if(strcmp("slice",colorquantity)==0) {
+    cq=GV3_ZSLICE;
+  } else if(strcmp("div",colorquantity)==0) {
+    cq=GV3_DIV;
+  } else if(strcmp("|curl|",colorquantity)==0) {
+    cq=GV3_CURLMAG;
+  } else if(strcmp("curl_x",colorquantity)==0) {
+    cq=GV3_CURLX;
+  } else if(strcmp("curl_y",colorquantity)==0) {
+    cq=GV3_CURLY;
+  } else if(strcmp("curl_z",colorquantity)==0) {
+    cq=GV3_CURLZ;
   }
 
   display_list.Clear();
   OC_INDEX isize,jsize,ksize;
-  GetDimens(isize,jsize,ksize);
+  GetSpatialDimensions(isize,jsize,ksize);
   if(isize<1 || jsize<1 || ksize<1) {
     return display_list.GetSize(); // Empty grid
   }
-  Nb_Vec3<OC_REAL4> srangemin,srangemax;
-  Nb_Vec3<OC_REAL8> rangemin,rangemax;
+  Nb_Vec3<T> srangemin,srangemax;
+  Nb_Vec3<T> rangemin,rangemax;
   dsprange.GetExtremes(srangemin,srangemax);
   Convert(srangemin,rangemin);
   Convert(srangemax,rangemax);
@@ -1008,9 +1108,9 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   if(coords_step.y<0) Nb_Swap(rangemin.y,rangemax.y); // across coord.
   if(coords_step.z<0) Nb_Swap(rangemin.z,rangemax.z); // transform.
 
-  OC_REAL8m nxstep=xstep_request/fabs(coords_step.x);
-  OC_REAL8m nystep=ystep_request/fabs(coords_step.y);
-  OC_REAL8m nzstep=zstep_request/fabs(coords_step.z);
+  T nxstep=xstep_request/fabs(coords_step.x);
+  T nystep=ystep_request/fabs(coords_step.y);
+  T nzstep=zstep_request/fabs(coords_step.z);
 
   OC_INDEX ifirst,ilast,jfirst,jlast,kfirst,klast;
   ifirst=OC_INDEX(ceil(rangemin.x)); ilast=OC_INDEX(floor(rangemax.x))+1;
@@ -1042,7 +1142,7 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   nystep=OC_ROUND(nystep);
   nzstep=OC_ROUND(nzstep);
 
-  OC_REAL8m max_step=OC_REAL4m(OC_MAX(OC_MAX(isize,jsize),ksize));
+  T max_step=T(OC_MAX(OC_MAX(isize,jsize),ksize));
   if(nxstep>max_step) nxstep=max_step;
   if(nystep>max_step) nystep=max_step;
   if(nzstep>max_step) nzstep=max_step;
@@ -1062,26 +1162,26 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
 
   OC_INDEX i,j,k;
   OC_INDEX istart,jstart,kstart;
-  Nb_Vec3<OC_REAL8m> position;  // Position, in "Problem" coords
-  Nb_Vec3<OC_REAL4m> nposition;  // "Narrow" position
-  OC_REAL8m xstart,ystart,zstart,xstep,ystep,zstep;
+  Nb_Vec3<T> position;  // Position, in "Problem" coords
+  T xstart,ystart,zstart,xstep,ystep,zstep;
 
   istart=ifirst+ioff;
-  xstart=coords_base.x+coords_step.x*OC_REAL8m(istart);
-  xstep=coords_step.x*OC_REAL8m(istep);
+  xstart=coords_base.x+coords_step.x*T(istart);
+  xstep=coords_step.x*T(istep);
 
   jstart=jfirst+joff;
-  ystart=coords_base.y+coords_step.y*OC_REAL8m(jstart);
-  ystep=coords_step.y*OC_REAL8m(jstep);
+  ystart=coords_base.y+coords_step.y*T(jstart);
+  ystep=coords_step.y*T(jstep);
 
   kstart=kfirst+koff;
-  zstart=coords_base.z+coords_step.z*OC_REAL8m(kstart);
-  zstep=coords_step.z*OC_REAL8m(kstep);
+  zstart=coords_base.z+coords_step.z*T(kstart);
+  zstep=coords_step.z*T(kstep);
 
 
-  OC_REAL8m magsq,minmagsq; // NOTE: Properties are scaled so
-  /// that effective "maxmagsq" is 1.0.
-  if(MinMagHint>MaxMagHint) {
+  T magsq,minmagsq; // NOTE: Properties are scaled so
+  // that effective "maxmagsq" is 1.0.
+  //
+  if(MinMagHint > MaxMagHint) {
     NonFatalError(STDDOC,"MinMagHint (%g) > MaxMagHintValue (%g)",
                   static_cast<double>(MinMagHint),
                   static_cast<double>(MaxMagHint));
@@ -1104,11 +1204,10 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
     minmagsq=1e-16;  // Pretend MaxMagHint=1.0, and MinMagHint=1e-8
   }
 
-  Nb_Vec3<OC_REAL8> wv;
-  Nb_Vec3<OC_REAL4> v;
+  Nb_Vec3<T> wv;
 
-  const OC_REAL8m datascale = GetDisplayValueScale();
-  OC_REAL8m wvscale=MaxMagHint;
+  const T datascale = GetDisplayValueScale();
+  T wvscale=MaxMagHint;
 
   if(fabs(ValueMultiplier)<1.0 && wvscale>FLT_MAX*ValueMultiplier) {
     NonFatalError(STDDOC,"Value scale range error (too big): %g",
@@ -1132,53 +1231,57 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   wvscale*=datascale;
 
   if(wvscale==0.0) wvscale=1.0; // Safety
-  OC_REAL8m wvmult=1.0/wvscale;
+  T wvmult=1.0/wvscale;
 
-  // Determine scaling for divergence calculation
-  OC_REAL8m xdivscale=0., ydivscale=0.,  zdivscale=0.;
-  if(cq==GV3_DIV) {
-    if(isize>1 && xstep!=0.) { xdivscale=1.0/xstep; }
-    if(jsize>1 && ystep!=0.) { ydivscale=1.0/ystep; }
-    if(ksize>1 && zstep!=0.) { zdivscale=1.0/zstep; }
-    OC_REAL8m maxdiv=fabs(xdivscale)+fabs(ydivscale)+fabs(zdivscale);
-    // We don't include in the scaling any dimension with only
-    // 1 cell, because that dimension will not contribute to
-    // the (discrete) divergence.  One could argue that if ?size
-    // is only 2, then the max scaling factor should be divided by
-    // 2, but in some sense such a change just highlights the
-    // inadequacies of the discrete divergence.  So we leave it out
-    // for now.
-    if(maxdiv>0.0) {
-      OC_REAL8m wvtest= ( fabs(wvscale)<1.0 ? 1.0 : wvscale );
+  // Determine scaling for discrete derivatives. This is used in the
+  // divergence and curl calculations.
+  T xddscale=0., yddscale=0.,  zddscale=0.;
+  if(cq==GV3_DIV || cq==GV3_CURLMAG
+     || cq==GV3_CURLX || cq==GV3_CURLY || cq==GV3_CURLZ) {
+    if(isize>1 && xstep!=0.) { xddscale=1.0/xstep; }
+    if(jsize>1 && ystep!=0.) { yddscale=1.0/ystep; }
+    if(ksize>1 && zstep!=0.) { zddscale=1.0/zstep; }
+    T maxdd=fabs(xddscale)+fabs(yddscale)+fabs(zddscale);
+    // We don't include in the scaling any dimension with only 1 cell,
+    // because that dimension cannot contribute to any discrete
+    // derivative.  One could argue that if ?size is only 2, then the
+    // max scaling factor should be divided by 2, but in some sense
+    // such a change just highlights the inadequacies of the discrete
+    // divergence.  So we leave it out for now.
+    if(maxdd>0.0) {
+      T wvtest= ( fabs(wvscale)<1.0 ? 1.0 : wvscale );
       wvtest=1.0/wvtest;
-      if(maxdiv>(FLT_MAX*wvtest/2.0)) {
+      if(maxdd>(FLT_MAX*wvtest/2.0)) {
         NonFatalError(STDDOC,
-                      "Divergence scaling range error (too big): %g",
-                      static_cast<double>(maxdiv));
+                      "Derivative scaling range error (too big): %g",
+                      static_cast<double>(maxdd));
         return display_list.GetSize(); // Empty grid
       } else {
-        maxdiv*=wvscale; // Nominal max divergence
-        OC_REAL8m temp=0.5/maxdiv;
-        xdivscale*=temp;
-        ydivscale*=temp;
-        zdivscale*=temp;
+        maxdd*=wvscale; // Nominal max divergence
+        T temp=0.5/maxdd; // Derivatives taken across two steps.
+        xddscale*=temp;
+        yddscale*=temp;
+        zddscale*=temp;
       }
     }
   }
 
-  OC_REAL8m shade;
-  OC_REAL8m tempshade,xtempshade,ytempshade,ztempshade; // Used in div calc
+  Vf::ShadeVec shade;
+  /// ShadeVec initializes to {0.5,0.5}. We only need to fully
+  /// initialize shade once, provided the colorquantity is fixed
+  /// throughout the mesh iteration and it fills all the relevant bits
+  /// of shade.
 
   // Extract z-range for use by zslice coloring
-  OC_REAL8m zrangemid=0.,zrangemult=1.0;
+  T zrangemid=0.,zrangemult=1.0;
   if(cq==GV3_ZSLICE) {
-    Nb_Vec3<OC_REAL8> tempmin,tempmax;
+    Nb_Vec3<T> tempmin,tempmax;
     data_range.GetExtremes(tempmin,tempmax);
     zrangemid = (tempmin.z + tempmax.z)/2.0;
-    OC_REAL8m zrangespan = tempmax.z-tempmin.z;
+    T zrangespan = tempmax.z-tempmin.z;
     if(zrangespan==0.0) zrangemult=1.0;
     else                zrangemult=1.0/zrangespan;
-    OC_REAL8m tempgrvs=GetDisplayValueScale();
+    T tempgrvs= GetDisplayValueScale();
     if(tempgrvs>1.0 && zrangemult > FLT_MAX / tempgrvs) {
       NonFatalError(STDDOC,"Value scale range error (too big): %g",
                     static_cast<double>(tempgrvs));
@@ -1192,7 +1295,7 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   for(k=kstart,position.z=zstart;k<klast;k+=kstep,position.z+=zstep) {
     for(j=jstart,position.y=ystart;j<jlast;j+=jstep,position.y+=ystep) {
       for(i=istart,position.x=xstart;i<ilast;i+=istep,position.x+=xstep) {
-        wv=GridVec(i,j,k);
+        wv = FetchThree(i,j,k);
         magsq=wv.MagSq();
         if(magsq<=minmagsq) continue; // Skip tiny vectors
         /// Note that minmagsq is at raw data scale, unless trimtiny is
@@ -1212,83 +1315,195 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
           magsq*=wvmult; //  but (magsq*wvmult)*wvmult shouldn't.
           wv*=wvmult; // User specified data value scaling
         }
-        shade=0.5;
         switch(cq) {
-        case GV3_X:
-          shade=(1.+wv.x)/2.;
-          break;
-        case GV3_Y:
-          shade=(1.+wv.y)/2.;
-          break;
-        case GV3_Z:
-          shade=(1.+wv.z)/2.;
+        case GV3_STD:
+          (*(cqattrib.fcn))(wv,shade);
           break;
         case GV3_ZSLICE:
-          shade = (position.z-zrangemid)*zrangemult + 0.5;
-          break;
-        case GV3_MAG:
-          shade=sqrt(magsq);
-          break;
-        case GV3_XYANGLE:
-          if(wv.x==0. && wv.y==0.) {
-            if(invert) shade = 1.-phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wv.y,wv.x)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
-          break;
-        case GV3_XZANGLE:
-          if(wv.z==0. && wv.x==0.) {
-            if(invert) shade = 1.-phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wv.z,wv.x)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
-          break;
-        case GV3_YZANGLE:
-          if(wv.z==0. && wv.y==0.) {
-            if(invert) shade = 1.-phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wv.z,wv.y)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
+          shade[0] = (position.z-zrangemid)*zrangemult + 0.5;
           break;
         case GV3_DIV:
-          xtempshade=ytempshade=ztempshade=0.0;
-          if(i+istep<isize) xtempshade+=GridVec(i+istep,j,k).x;
-          if(i-istep>=0)    xtempshade-=GridVec(i-istep,j,k).x;
-          if(j+jstep<jsize) ytempshade+=GridVec(i,j+jstep,k).y;
-          if(j-jstep>=0)    ytempshade-=GridVec(i,j-jstep,k).y;
-          if(k+kstep<ksize) ztempshade+=GridVec(i,j,k+kstep).z;
-          if(k-kstep>=0)    ztempshade-=GridVec(i,j,k-kstep).z;
-          tempshade = xdivscale*xtempshade
-            + ydivscale*ytempshade
-            + zdivscale*ztempshade;
-          shade=(1.+tempshade)/2.;
+          { // The following code assumes non-periodic boundaries
+            // with v==0 outside the simulation box.
+            T xtempshade=0, ytempshade=0, ztempshade=0.0;
+            if(ValDim>0) {
+              if(i+istep<isize) xtempshade += ((*this)(i+istep,j,k))[0];
+              if(i-istep>=0)    xtempshade -= ((*this)(i-istep,j,k))[0];
+            }
+            if(ValDim>1) {
+              if(j+jstep<jsize) ytempshade += ((*this)(i,j+jstep,k))[1];
+              if(j-jstep>=0)    ytempshade -= ((*this)(i,j-jstep,k))[1];
+            }
+            if(ValDim>2) {
+              if(k+kstep<ksize) ztempshade += ((*this)(i,j,k+kstep))[2];
+              if(k-kstep>=0)    ztempshade -= ((*this)(i,j,k-kstep))[2];
+            }
+            T tempshade = xddscale*xtempshade
+              + yddscale*ytempshade
+              + zddscale*ztempshade;
+            shade[0]= (1.+tempshade)/2.;
+          }
+          break;
+        case GV3_CURLMAG:
+          { // The following code assumes non-periodic boundaries
+            // with v==0 outside the simulation box.
+            OC_REAL8 xtempshade=0, ytempshade=0, ztempshade=0.0;
+            OC_REAL8 xwrkshade, ywrkshade, zwrkshade;
+            ywrkshade = zwrkshade = 0.0;
+            if(i+istep<isize) {
+              Nb_Vec3<T> val = FetchThree(i+istep,j,k);
+              ywrkshade-=val.z;  zwrkshade+=val.y;
+            }
+            if(i-istep>=0) {
+              Nb_Vec3<T> val = FetchThree(i-istep,j,k);
+              ywrkshade+=val.z;  zwrkshade-=val.y;
+            }
+            ytempshade += ywrkshade*xddscale;
+            ztempshade += zwrkshade*xddscale;
+
+            xwrkshade = zwrkshade = 0.0;
+            if(j+jstep<jsize) {
+              Nb_Vec3<T> val = FetchThree(i,j+jstep,k);
+              xwrkshade+=val.z;  zwrkshade-=val.x;
+            }
+            if(j-jstep>=0) {
+              Nb_Vec3<T> val = FetchThree(i,j-jstep,k);
+              xwrkshade-=val.z;  zwrkshade+=val.x;
+            }
+            xtempshade += xwrkshade*yddscale;
+            ztempshade += zwrkshade*yddscale;
+
+            xwrkshade = ywrkshade = 0.0;
+            if(k+kstep<ksize) {
+              Nb_Vec3<T> val = FetchThree(i,j,k+kstep);
+              xwrkshade-=val.y;  ywrkshade+=val.x;
+            }
+            if(k-kstep>=0) {
+              Nb_Vec3<T> val = FetchThree(i,j,k-kstep);
+              xwrkshade+=val.y;  ywrkshade-=val.x;
+            }
+            xtempshade += xwrkshade*zddscale;
+            ytempshade += ywrkshade*zddscale;
+
+            OC_REAL8 tempshade
+              = sqrt(xtempshade*xtempshade
+                     +ytempshade*ytempshade
+                     +ztempshade*ztempshade);
+            shade[0] = tempshade;
+            /// NB: 0 maps to leftmost edge of colormap (|curl|>=0;
+            /// compare to |v|="mag");
+          }
+          break;
+        case GV3_CURLX:
+          { // The following code assumes non-periodic boundaries
+            // with v==0 outside the simulation box.
+            OC_REAL8 xtempshade=0.0;
+            if(ValDim>2) {
+              OC_REAL8 xwrkshade=0.0;
+              if(j+jstep<jsize) {
+                xwrkshade += ((*this)(i,j+jstep,k))[2];
+              }
+              if(j-jstep>=0) {
+                xwrkshade -= ((*this)(i,j-jstep,k))[2];
+              }
+              xtempshade += xwrkshade*yddscale;
+            }
+            if(ValDim>1) {
+              OC_REAL8 xwrkshade=0.0;
+              if(k+kstep<ksize) {
+                xwrkshade -= ((*this)(i,j,k+kstep))[1];
+              }
+              if(k-kstep>=0) {
+                xwrkshade += ((*this)(i,j,k-kstep))[1];
+              }
+              xtempshade += xwrkshade*zddscale;
+            }
+            shade[0] = (1.+xtempshade)/2;
+          }
+          break;
+        case GV3_CURLY:
+          { // The following code assumes non-periodic boundaries
+            // with v==0 outside the simulation box.
+            OC_REAL8 ytempshade=0.0;
+            if(ValDim>0) {
+              OC_REAL8 ywrkshade=0.0;
+              if(k+kstep<ksize) {
+                ywrkshade += ((*this)(i,j,k+kstep))[0];
+              }
+              if(k-kstep>=0) {
+                ywrkshade -= ((*this)(i,j,k-kstep))[0];
+              }
+              ytempshade += ywrkshade*zddscale;
+            }
+            if(ValDim>2) {
+              OC_REAL8 ywrkshade=0.0;
+              if(i+istep<isize) {
+                ywrkshade -= ((*this)(i+istep,j,k))[2];
+              }
+              if(i-istep>=0) {
+                ywrkshade += ((*this)(i-istep,j,k))[2];
+              }
+              ytempshade += ywrkshade*xddscale;
+            }
+            shade[0] = (1.+ytempshade)/2;
+          }
+          break;
+        case GV3_CURLZ:
+          { // The following code assumes non-periodic boundaries
+            // with v==0 outside the simulation box.
+            OC_REAL8 ztempshade=0.0;
+            if(ValDim>1) {
+              OC_REAL8 zwrkshade=0.0;
+              if(i+istep<isize) {
+                zwrkshade += ((*this)(i+istep,j,k))[1];
+              }
+              if(i-istep>=0) {
+                zwrkshade -= ((*this)(i-istep,j,k))[1];
+              }
+              ztempshade += zwrkshade*xddscale;
+            }
+            if(ValDim>0) {
+              OC_REAL8 zwrkshade=0.0;
+              if(j+jstep<jsize) {
+                zwrkshade -= ((*this)(i,j+jstep,k))[0];
+              }
+              if(j-jstep>=0) {
+                zwrkshade += ((*this)(i,j-jstep,k))[0];
+              }
+              ztempshade += zwrkshade*yddscale;
+            }
+            shade[0] = (1.+ztempshade)/2;
+          }
           break;
         default:
           break;
         }
 
-        // Make phase and invert adjustments
-        shade+=phase;
-        if(shade>1.0)      shade=1.0;
-        else if(shade<0.0) shade=0.0;
-        if(invert) shade = 1.0 - shade;
+        // Make coloroffset and invert adjustments.
+        if(cqattrib.edge == Vf_ColorQuantity<T>::EdgeType::Periodic) {
+          // Assume at this point that 0.0 <= shade[0] <= 1.0.
+          if(coloroffset != 0.0) {
+            // NB: If no coloroffset shift is requested, then don't change
+            // shade[0] == 1.0 to 0.0.
+            shade[0] += coloroffset;
+            shade[0] -= floor(shade[0]);
+          }
+        } else { // Hard limit
+          shade[0] += coloroffset;
+          if(shade[0] > 1.0)      shade[0] = 1.0;
+          else if(shade[0] < 0.0) shade[0] = 0.0;
+        }
+        if(invert) {
+          shade[0] = 1.0f - shade[0];
+          shade[1] = 1.0f - shade[1];
+        }
 
         if(magsq>1.0) {
           // Cut back (trim) overly large vectors
           wv*=1.0/sqrt(magsq);
           magsq=1.0;  // Safety
         }
-        Convert(wv,v);  // Narrow from OC_REAL8 to OC_REAL4
-        Convert(position,nposition);
-        display_list.Append(Vf_DisplayVector(nposition,v,
-                                             static_cast<OC_REAL4m>(shade),
-                                             k));
+        display_list.Append(Vf_DisplayVector<T>(position,wv,shade,k));
         /// Note: Nominal "full length" value vectors v should
         ///       have magnitude 1.
       }
@@ -1296,99 +1511,186 @@ OC_INDEX Vf_GridVec3f::GetDisplayList(OC_REAL4m &xstep_request,
   }
 
   // Export actual step sizes, in problem units
-  xstep_request=static_cast<OC_REAL4m>(nxstep*fabs(coords_step.x));
-  ystep_request=static_cast<OC_REAL4m>(nystep*fabs(coords_step.y));
-  zstep_request=static_cast<OC_REAL4m>(nzstep*fabs(coords_step.z));
+  xstep_request = nxstep*fabs(coords_step.x);
+  ystep_request = nystep*fabs(coords_step.y);
+  zstep_request = nzstep*fabs(coords_step.z);
 
   return display_list.GetSize();
 #undef MEMBERNAME
 }
 
-OC_BOOL Vf_GridVec3f::GetFirstPt(Vf_Mesh_Index* &key_export,
-                                 Nb_LocatedVector<OC_REAL8> &lv) const
-{
-  key_export=(Vf_Mesh_Index*)(new Vf_GridVec3f_Index);
-  if(GetSize()<=0) return 0;
 
+template <typename T>
+bool Vf_GridVec<T>::GetFirstPt
+(std::unique_ptr<Vf_Mesh_Index>& key_export,
+ Nb_LocatedVector<T> &lv) const
+{
+  key_export = std::make_unique<Vf_GridVec_Index>();
+  if(GetSize()<=0) return false;
   lv.location=GetBasePoint();
-  lv.value=GridVec(0,0,0);
-  return 1;
+  lv.value=FetchThree(0,0,0);
+  return true;
 }
 
-OC_BOOL Vf_GridVec3f::GetNextPt(Vf_Mesh_Index* &key_import,
-                                Nb_LocatedVector<OC_REAL8> &lv) const
+template <typename T>
+bool Vf_GridVec<T>::GetNextPt
+(std::unique_ptr<Vf_Mesh_Index>& key_import,
+ Nb_LocatedVector<T> &lv) const
 {
-  Vf_GridVec3f_Index *key = (Vf_GridVec3f_Index *)key_import;
+  Vf_GridVec_Index* key = dynamic_cast<Vf_GridVec_Index *>(key_import.get());
   OC_INDEX isize,jsize,ksize;
-  GetDimens(isize,jsize,ksize);
+  GetSpatialDimensions(isize,jsize,ksize);
   OC_INDEX i=key->i,j=key->j,k=key->k;
   ++i;
   if(i>=isize) { i=0; ++j; }
   if(j>=jsize) { j=0; ++k; }
-  if(k>=ksize) return 0;
+  if(k>=ksize) return false;
   lv.location=GetBasePoint();
-  Nb_Vec3<OC_REAL8> step=GetGridStep();
+  Nb_Vec3<T> step=GetGridStep();
   step.x*=i;
   step.y*=j;
   step.z*=k;
   lv.location+=step;
-  lv.value=GridVec(i,j,k);
+  lv.value=FetchThree(i,j,k);
   key->i=i; key->j=j; key->k=k;
-  return 1;
+  return true;
 }
 
-OC_BOOL Vf_GridVec3f::SetNodeValue(const Vf_Mesh_Index* key_import,
-                                   const Nb_Vec3<OC_REAL8>& value)
+template <typename T>
+bool Vf_GridVec<T>::GetFirstPt
+(std::unique_ptr<Vf_Mesh_Index>& key_export,
+ Nb_Vec3<T> &location,
+ std::vector<T> &value) const
+{
+  key_export = std::make_unique<Vf_GridVec_Index>();
+  if(GetSize()<=0) return false;
+
+  location = GetBasePoint();
+  value = std::vector<T>(grid.begin(),grid.begin()+ValDim);
+  return true;
+}
+
+template <typename T>
+bool Vf_GridVec<T>::GetNextPt
+(std::unique_ptr<Vf_Mesh_Index>& key_import,
+ Nb_Vec3<T> &location,
+ std::vector<T> &value) const
+{
+  Vf_GridVec_Index* key = dynamic_cast<Vf_GridVec_Index *>(key_import.get());
+  OC_INDEX isize,jsize,ksize;
+  GetSpatialDimensions(isize,jsize,ksize);
+  OC_INDEX i=key->i,j=key->j,k=key->k;
+  ++i;
+  if(i>=isize) { i=0; ++j; }
+  if(j>=jsize) { j=0; ++k; }
+  if(k>=ksize) return false;
+
+  location=GetBasePoint();
+  Nb_Vec3<T> step=GetGridStep();
+  step.x*=i;
+  step.y*=j;
+  step.z*=k;
+  location+=step;
+
+  OC_INDEX offset = Offset(i,j,k);
+  value=std::vector<T>(grid.begin()+offset,grid.begin()+offset+ValDim);
+
+  key->i=i; key->j=j; key->k=k;
+  return true;
+}
+
+template <typename T>
+void Vf_GridVec<T>::SetNodeValue
+(OC_INDEX i,OC_INDEX j,OC_INDEX k,
+ const Nb_Vec3<T>& value)
+{
+  std::array<T,3> avals = value.CopyArray();
+  T* bvals = &(grid[Offset(i,j,k)]);
+  const size_t nlimit = (3<ValDim ? 3 : ValDim);
+  size_t n = 0;
+  while(n<nlimit) {
+    bvals[n] = avals[n];
+    ++n;
+  }
+  while(n<ValDim) {
+    bvals[n++] = 0.0;
+  }
+}
+
+template <typename T>
+OC_BOOL Vf_GridVec<T>::SetNodeValue(const Vf_Mesh_Index* key_import,
+                                    const Nb_Vec3<T>& value)
 { // For use by generic Vf_Mesh code for manipulation of
   // mesh node values (as opposed to node locations).
   // Returns 0 on success, 1 if the index is invalid
   // or out-of-bounds.
-
-  Vf_GridVec3f_Index *key = (Vf_GridVec3f_Index *)key_import;
-  /// This should be a dynamic cast, but we don't want to
-  /// require RTTI in this code.  So we leave it up to the
-  /// programmer to insure that keys imported here were created
-  /// by the corresponding GetFirstPt or GetNextPt functions.
+  const Vf_GridVec_Index *key
+    = dynamic_cast<const Vf_GridVec_Index *>(key_import);
+  assert(key != nullptr);
 
   // Check key validity
   OC_INDEX isize,jsize,ksize;
-  GetDimens(isize,jsize,ksize);
+  GetSpatialDimensions(isize,jsize,ksize);
   OC_INDEX i=key->i,j=key->j,k=key->k;
   if(i<0 || i>=isize || j<0 || j>=jsize || k<0 || k>=ksize)
     return 1; // Invalid or out-of-bounds key
 
   // Set value
-  GridVec(i,j,k) = value;
+  SetNodeValue(i,j,k,value);
+
+  return 0;
+}
+template <typename T>
+OC_BOOL Vf_GridVec<T>::SetNodeValue(const Vf_Mesh_Index* key_import,
+                                    const std::vector<T>& value)
+{ // For use by generic Vf_Mesh code for manipulation of
+  // mesh node values (as opposed to node locations).
+  // Returns 0 on success, 1 if the index is invalid
+  // or out-of-bounds.
+  const Vf_GridVec_Index *key
+    = dynamic_cast<const Vf_GridVec_Index *>(key_import);
+  assert(key != nullptr);
+
+  // Check key validity
+  OC_INDEX isize,jsize,ksize;
+  GetSpatialDimensions(isize,jsize,ksize);
+  OC_INDEX i=key->i,j=key->j,k=key->k;
+  if(i<0 || i>=isize || j<0 || j>=jsize || k<0 || k>=ksize)
+    return 1; // Invalid or out-of-bounds key
+
+  // Set value
+  SetNodeValue(i,j,k,value);
 
   return 0;
 }
 
 
-
-Vf_GridVec3f::Vf_GridVec3f
-(const Vf_GridVec3f& import_mesh,
- OC_REAL8m subsample,
+// ################ WIP : NB: GeneralMesh version of Copy constructor with transform is also WIP
+template <typename T>
+Vf_GridVec<T>::Vf_GridVec
+(const Vf_GridVec<T>& import_mesh,
+ T subsample,
  const char* flipstr,
- Nb_BoundingBox<OC_REAL8>& clipbox,
+ Nb_BoundingBox<T>& clipbox,
  OC_BOOL cliprange)
-  : Vf_Mesh(import_mesh)
+  : Vf_Mesh<T>(import_mesh)
 { // Copy constructor with transform
 #define MEMBERNAME "Constructor_copy_with_transform"
   const char* parsestr=" \t\n:";
-  Nb_Vec3<OC_REAL8> vtemp;
+  Nb_Vec3<T> vtemp;
   int xsign=0,ysign=0,zsign=0;
   OC_INDEX new_xdim=-1,new_ydim=-1,new_zdim=-1;
   OC_INDEX xstep=0,ystep=0,zstep=0;
   OC_INDEX xindex=0,yindex=0,zindex=0;
   OC_INDEX *ix=NULL,*iy=NULL,*iz=NULL;
   OC_INDEX *ixstart=NULL,*iystart=NULL,*izstart=NULL;
-  OC_REAL8 *vx=NULL,*vy=NULL,*vz=NULL;
-  Nb_Vec3<OC_REAL8> minpt,maxpt;
+  T *vx=NULL,*vy=NULL,*vz=NULL;
+  Nb_Vec3<T> minpt,maxpt;
 
   // Parameter value check
   if(subsample<0.0 || floor(subsample) != subsample) {
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec3f","Vf_GridVec3f",
-                          VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>",
+                          "Vf_GridVec<T>",VF_MESH_ERRBUFSIZE+200,
                           "Requested subsample value (%g) not supported; "
                           "subsample must be a positive integer.",
                           subsample));
@@ -1399,19 +1701,19 @@ Vf_GridVec3f::Vf_GridVec3f
   // Determine new base point and dimensions, modified as necessary
   // by clipbox request.
   OC_INDEX import_xdim,import_ydim,import_zdim;
-  import_mesh.GetDimens(import_xdim,import_ydim,import_zdim);
+  import_mesh.GetSpatialDimensions(import_xdim,import_ydim,import_zdim);
   OC_INDEX clipped_import_xdim=import_xdim;
   OC_INDEX clipped_import_ydim=import_ydim;
   OC_INDEX clipped_import_zdim=import_zdim;
   OC_INDEX clipped_import_xstart=0;
   OC_INDEX clipped_import_ystart=0;
   OC_INDEX clipped_import_zstart=0;
-  Nb_Vec3<OC_REAL8> clipped_import_base = import_mesh.coords_base;
+  Nb_Vec3<T> clipped_import_base = import_mesh.coords_base;
 
   clipbox.GetExtremes(minpt,maxpt);
-  OC_REAL8m stepx = import_mesh.coords_step.x;
+  T stepx = import_mesh.coords_step.x;
   if(stepx>0.) { // Safety
-    OC_REAL8m xmin = import_mesh.coords_base.x;
+    T xmin = import_mesh.coords_base.x;
     // Determine start offset
     if(minpt.x>xmin) {
       clipped_import_xstart = OC_INDEX(ceil((minpt.x - xmin)/stepx));
@@ -1428,9 +1730,9 @@ Vf_GridVec3f::Vf_GridVec3f
     clipped_import_xdim = (clipped_import_xdim+isubsample-1)/isubsample;
     if(clipped_import_xdim<0) clipped_import_xdim=0;
   }
-  OC_REAL8m stepy = import_mesh.coords_step.y;
+  T stepy = import_mesh.coords_step.y;
   if(stepy>0.) { // Safety
-    OC_REAL8m ymin = import_mesh.coords_base.y;
+    T ymin = import_mesh.coords_base.y;
     // Determine start offset
     if(minpt.y>ymin) {
       clipped_import_ystart = OC_INDEX(ceil((minpt.y - ymin)/stepy));
@@ -1447,9 +1749,9 @@ Vf_GridVec3f::Vf_GridVec3f
     clipped_import_ydim = (clipped_import_ydim+isubsample-1)/isubsample;
     if(clipped_import_ydim<0) clipped_import_ydim=0;
   }
-  OC_REAL8m stepz = import_mesh.coords_step.z;
+  T stepz = import_mesh.coords_step.z;
   if(stepz>0.) { // Safety
-    OC_REAL8m zmin = import_mesh.coords_base.z;
+    T zmin = import_mesh.coords_base.z;
     // Determine start offset
     if(minpt.z>zmin) {
       clipped_import_zstart = OC_INDEX(ceil((minpt.z - zmin)/stepz));
@@ -1477,7 +1779,7 @@ Vf_GridVec3f::Vf_GridVec3f
 
 
   // Interpret flipstr.  The transform procedure is to read data one
-  // point at a time from import_mesh, coping into vtemp
+  // point at a time from import_mesh, copy it into vtemp
   // through pointers vx, vy, vz with sign multipliers xsign, ysign,
   // zsign on the first, second and third components from the source
   // point, respectively.  For example, if the flipstr is -z:y:x, then
@@ -1490,9 +1792,9 @@ Vf_GridVec3f::Vf_GridVec3f
   // order, and hop through the import grid with probably bad strides.
   // But we get bad strides on import_mesh if subsampling is enabled,
   // so this is apparently the preferred order.
-  char* flipbuf = new char[strlen(flipstr)+1];
-  strcpy(flipbuf,flipstr);
-  char* nexttoken=flipbuf;
+
+  std::vector<char> flipbuf(flipstr,flipstr + strlen(flipstr) + 1);
+  char* nexttoken=flipbuf.data();
   // Component 1
   char *token = Nb_StrSep(&nexttoken,parsestr);
   OC_INDEX len=0;
@@ -1500,8 +1802,8 @@ Vf_GridVec3f::Vf_GridVec3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec3f","Vf_GridVec3f",
-                          VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>",
+                          "Vf_GridVec<T>",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   xsign=1; if(len==2 && token[0]=='-') xsign=-1;
@@ -1530,8 +1832,8 @@ Vf_GridVec3f::Vf_GridVec3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec3f","Vf_GridVec3f",
-                          VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>",
+                          "Vf_GridVec<T>",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   ysign=1; if(len==2 && token[0]=='-') ysign=-1;
@@ -1560,8 +1862,8 @@ Vf_GridVec3f::Vf_GridVec3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec3f","Vf_GridVec3f",
-                          VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>",
+                          "Vf_GridVec<T>",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   zsign=1; if(len==2 && token[0]=='-') zsign=-1;
@@ -1588,16 +1890,18 @@ Vf_GridVec3f::Vf_GridVec3f
      vx==vy || vx==vz || vy==vz ||
      new_xdim<0 || new_ydim<0 || new_zdim<0) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec3f","Vf_GridVec3f",
-                          VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_GridVec<T>",
+                          "Vf_GridVec<T>",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
-  delete[] flipbuf;
 
   // Copy/setup supplementary data members
   data_range = import_mesh.data_range;
   data_range.IntersectWith(clipbox);
   if(!data_range.IsEmpty()) {
+    // NB: A box is empty iff bbmax is strictly smaller than bbmin for
+    // at least one component. In particular, a box can have zero volume
+    // (bbmin.x == bbmin.x, for example) and is nonetheless not empty.
     data_range.GetExtremes(minpt,maxpt);
     *vx = xsign*minpt.x; *vy = ysign*minpt.y; *vz = zsign*minpt.z;
     minpt = vtemp;
@@ -1638,12 +1942,12 @@ Vf_GridVec3f::Vf_GridVec3f
   boundary.Clear(); // Safety
   if(!boundary_from_data) {
     // Copy and transform boundary from import_mesh
-    const Nb_Vec3<OC_REAL8> *vptr;
-    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
+    const Nb_Vec3<T> *vptr;
+    Nb_List_Index< Nb_Vec3<T> > key;
     for(vptr=import_mesh.boundary.GetFirst(key);
         vptr!=NULL;
         vptr=import_mesh.boundary.GetNext(key)) {
-      Nb_Vec3<OC_REAL8> tmpvec = *vptr;
+      Nb_Vec3<T> tmpvec = *vptr;
       if(cliprange) clipbox.MoveInto(tmpvec);
       *vx = xsign * tmpvec.x;
       *vy = ysign * tmpvec.y;
@@ -1654,15 +1958,15 @@ Vf_GridVec3f::Vf_GridVec3f
     // This is the more usual case.  Construct the boundary
     // from the data.
     FillDataBoundaryList(boundary); // NB: This routine requires
-    /// initialization complete enough so that GetPreciseRange
+    /// initialization complete enough so that GetRange
     /// returns the correct values.
   }
 
-  // Allocate new grid.  Note that Vf_GridVec3f stores
+  // Allocate new grid.  Note that Vf_GridVec<T> stores
   // data in grid with zdim as first (slowest) index,
   // xdim as last (fastest) index.
   if(new_xdim>0 && new_ydim>0 && new_zdim>0) {
-    grid.Allocate(new_zdim,new_ydim,new_xdim);
+    SetDimens(new_xdim,new_ydim,new_zdim);
     // Fill new grid from import_mesh, stepping in the natural order
     // through the new grid, flipped order through import_mesh
     OC_INDEX i,j,k;
@@ -1672,12 +1976,12 @@ Vf_GridVec3f::Vf_GridVec3f
     for(k=0,*iz=*izstart;k<new_zdim;k++,*iz+=abs_zstep) {
       for(j=0,*iy=*iystart;j<new_ydim;j++,*iy+=abs_ystep) {
         for(i=0,*ix=*ixstart;i<new_xdim;i++,*ix+=abs_xstep) {
-          const Nb_Vec3<OC_REAL8>& pt
-            = import_mesh.GridVec(xindex,yindex,zindex);
+          Nb_Vec3<T> pt      // TODO: Generalize to arbitrary dimension
+            = import_mesh.FetchThree(xindex,yindex,zindex);
           *vx = xsign*pt.x;
           *vy = ysign*pt.y;
           *vz = zsign*pt.z;
-          GridVec(i,j,k) = vtemp;
+          SetNodeValue(i,j,k,vtemp);
         }
       }
     }
@@ -1687,10 +1991,11 @@ Vf_GridVec3f::Vf_GridVec3f
 
 
 // Copy constructor with periodic translation.
-Vf_GridVec3f::Vf_GridVec3f
-(const Vf_GridVec3f& import_mesh,
+template <typename T>
+Vf_GridVec<T>::Vf_GridVec
+(const Vf_GridVec<T>& import_mesh,
  OC_INDEX ioff,OC_INDEX joff,OC_INDEX koff)
-  : Vf_Mesh(import_mesh)
+  : Vf_Mesh<T>(import_mesh)
 {
 #define MEMBERNAME "Constructor_copy_with_periodic_translation"
   data_range=import_mesh.data_range;
@@ -1700,9 +2005,10 @@ Vf_GridVec3f::Vf_GridVec3f
   coords_step=import_mesh.coords_step;
 
   // Make translated copy of import_mesh
+  // NOTE: Both objects have same ValDim
   OC_INDEX idim,jdim,kdim;
-  import_mesh.grid.GetSize(kdim,jdim,idim);
-  grid.Allocate(kdim,jdim,idim);
+  import_mesh.GetSpatialDimensions(idim,jdim,kdim);
+  SetDimens(idim,jdim,kdim);
   ioff %= idim; if(ioff<0) ioff += idim;
   joff %= jdim; if(joff<0) joff += jdim;
   koff %= kdim; if(koff<0) koff += kdim;
@@ -1714,11 +2020,47 @@ Vf_GridVec3f::Vf_GridVec3f
       OC_INDEX j2 = j + joff; if(j2>=jdim) j2 -= jdim;
       OC_INDEX i;
       for(i=0;i<imid;++i) {
-        grid(k2,j2,i+ioff) = import_mesh.grid(k,j,i);
+        Set(i+ioff,j2,k2,import_mesh(i,j,k));
       }
       for(i=imid;i<idim;++i) {
-        grid(k2,j2,i-imid) = import_mesh.grid(k,j,i);
+        Set(i-imid,j2,k2,import_mesh(i,j,k));
       }
+    }
+  }
+#undef MEMBERNAME
+}
+
+// Copy-ish constructor with column selection/reorder.
+template <typename T>
+Vf_GridVec<T>::Vf_GridVec
+(const std::vector<int>& pick_columns,
+ const Vf_GridVec<T>& import_mesh)
+  : Vf_Mesh<T>(pick_columns, // Sets ValDim, labels, and units
+               import_mesh)
+{
+#define MEMBERNAME "Constructor_copy_with_column_selection"
+  // Note: The parent constructor checks the validity of pick_columns
+  //       and sets up ValueLabels and ValueUnits.
+
+  // Copy Vf_GridVec specific structural data
+  OC_INDEX idim,jdim,kdim;
+  import_mesh.GetSpatialDimensions(idim,jdim,kdim);
+  SetDimens(idim,jdim,kdim);
+  data_range = import_mesh.data_range;
+  range = import_mesh.range;
+  boundary = import_mesh.boundary;
+  coords_base = import_mesh.coords_base;
+  coords_step = import_mesh.coords_step;
+
+  // Copy selected data
+  grid.clear();
+  const size_t ptcount = import_mesh.grid.size()/import_mesh.ValDim;
+  grid.reserve(ptcount*ValDim);
+  for(auto import_it = import_mesh.grid.begin();
+      import_it != import_mesh.grid.end();
+      import_it += import_mesh.ValDim) {
+    for(auto col : pick_columns) {
+      grid.push_back(*(import_it + col));
     }
   }
 #undef MEMBERNAME
@@ -1727,22 +2069,23 @@ Vf_GridVec3f::Vf_GridVec3f
 // Copy with resampling from another mesh.  The new mesh has extent
 // described by import newrange.  The number of cells along the x, y,
 // and z axes are icount, jcount, and kcount, respectively.
-void
-Vf_GridVec3f::ResampleCopy
-(const Vf_GridVec3f& import_mesh,
- const Nb_BoundingBox<OC_REAL8> &newrange,
+template <typename T>
+void Vf_GridVec<T>::ResampleCopy
+(const Vf_GridVec<T>& import_mesh,
+ const Nb_BoundingBox<T> &newrange,
  OC_INDEX icount,OC_INDEX jcount,OC_INDEX kcount,
  int method_order)
-{
+{ // Note: This routine supports import_mesh == *this
 #define MEMBERNAME "ResampleCopy"
   if(icount<1 || jcount<1 || kcount<1) {
-    FatalError(-1,STDDOC,"%s: icount=%ld, jcount=%ld, kcount=%ld",
-               ErrBadParam,long(icount),long(jcount),long(kcount));
+    throw(Oc_Exception(-1,STDDOC,"%s: icount=%ld, jcount=%ld, kcount=%ld",
+                       ErrBadParam,long(icount),long(jcount),long(kcount)));
   }
   if(method_order != 0 && method_order != 1 && method_order != 3) {
-    FatalError(-1,STDDOC,"%s: method_order=%d (should be 0, 1 or 3)",
-               ErrBadParam,method_order);
+    throw(Oc_Exception(-1,STDDOC,"%s: method_order=%d (should be 0, 1 or 3)",
+                       ErrBadParam,method_order));
   }
+  assert(ValDim == import_mesh.ValDim);
   assert(import_mesh.coords_step.x>0
          && import_mesh.coords_step.y>0
          && import_mesh.coords_step.z>0);
@@ -1750,19 +2093,21 @@ Vf_GridVec3f::ResampleCopy
   // Collect grid data from import mesh.  This allows import_mesh
   // and *this to be the same mesh.
   OC_INDEX i2max,j2max,k2max;
-  import_mesh.GetDimens(i2max,j2max,k2max); --i2max; --j2max; --k2max;
-  Nb_Vec3<OC_REAL8> import_coords_base = import_mesh.coords_base;
-  Nb_Vec3<OC_REAL8> import_coords_step = import_mesh.coords_step;
+  import_mesh.GetSpatialDimensions(i2max,j2max,k2max); --i2max; --j2max; --k2max;
+  Nb_Vec3<T> import_coords_base = import_mesh.coords_base;
+  Nb_Vec3<T> import_coords_step = import_mesh.coords_step;
 
   // Copy Vf_Mesh base from import_mesh
-  SetFilename(import_mesh.GetName());
-  SetTitle(import_mesh.GetTitle());
-  SetDescription(import_mesh.GetDescription());
-  SetMeshUnit(import_mesh.GetMeshUnit());
-  SetValueUnit(import_mesh.GetValueUnit());
-  SetDisplayValueScale(import_mesh.GetDisplayValueScale());
-  ValueMultiplier = import_mesh.GetValueMultiplier();
-  import_mesh.GetMagHints(MinMagHint,MaxMagHint);
+  if(this != &import_mesh) {
+    SetFilename(import_mesh.GetName());
+    SetTitle(import_mesh.GetTitle());
+    SetDescription(import_mesh.GetDescription());
+    SetValueUnits(import_mesh.GetValueUnits());
+    SetValueLabels(import_mesh.GetValueLabels());
+    SetDisplayValueScale(import_mesh.GetDisplayValueScale());
+    ValueMultiplier = import_mesh.GetValueMultiplier();
+    import_mesh.GetMagHints(MinMagHint,MaxMagHint);
+  }
 
   // Initialize non-data portions of new grid
   range = newrange;
@@ -1772,27 +2117,27 @@ Vf_GridVec3f::ResampleCopy
   range.GetMinPt(coords_base);
   coords_base += 0.5*coords_step;
 
-  Nb_Vec3<OC_REAL8> maxpt;
+  Nb_Vec3<T> maxpt;
   range.GetMaxPt(maxpt);
   maxpt -= 0.5*coords_step;
   data_range.Set(coords_base,maxpt);
 
   boundary_from_data = 1;
   FillDataBoundaryList(boundary); // NB: This routine requires
-  /// that range be already set so that GetPreciseRange returns the
+  /// that range be already set so that GetRange returns the
   /// correct values.
 
   // Fill new grid by sampling other grid, using 0th-order (closest
   // point) fit.
-  OC_REAL8 offx
+  T offx
     = (coords_base.x-import_coords_base.x)/import_coords_step.x;
-  OC_REAL8 offy
+  T offy
     = (coords_base.y-import_coords_base.y)/import_coords_step.y;
-  OC_REAL8 offz
+  T offz
     = (coords_base.z-import_coords_base.z)/import_coords_step.z;
-  OC_REAL8 sx = coords_step.x/import_coords_step.x;
-  OC_REAL8 sy = coords_step.y/import_coords_step.y;
-  OC_REAL8 sz = coords_step.z/import_coords_step.z;
+  T sx = coords_step.x/import_coords_step.x;
+  T sy = coords_step.y/import_coords_step.y;
+  T sz = coords_step.z/import_coords_step.z;
 
   // i<icount on the new mesh maps to a point x2(i) on the import mesh
   // such that 0 <= x2(i) <=i2max iff ilow <= i < ihigh; in other words,
@@ -1800,15 +2145,27 @@ Vf_GridVec3f::ResampleCopy
   const OC_INDEX ilow  = OC_MIN(OC_INDEX(ceil((-offx)/sx)),icount);
   const OC_INDEX ihigh = OC_MIN(OC_INDEX(floor((i2max - offx)/sx))+1,icount);
 
-  Nb_Array3D< Nb_Vec3<OC_REAL8> > dummy_grid;
-  const Nb_Array3D< Nb_Vec3<OC_REAL8> >* import_grid = &(import_mesh.grid);
-  if(grid.IsSameArray(import_mesh.grid)) {
-    // Resampling on same grid; create holding space
-    grid.Swap(dummy_grid);
-    import_grid = &dummy_grid;
+  std::vector<T> dummy_grid;
+  const GridSpatialDims import_dims = import_mesh.GetSpatialDimensions();
+  const std::vector<T>* import_grid_ptr = &(import_mesh.grid);
+  if(grid.data() == import_mesh.grid.data()) {
+    // Resample request onto same grid. Swap the original grid with
+    // dummy_grid, so dummy grid will now hold the original data, and
+    // grid will be empty. The original data will then be deleted when
+    // dummy_grid goes out of scope.
+    //    Thus, in the usual case where *this and import_mesh are
+    // different objects, import_grid references import_mesh.grid, grid
+    // will be resized to the i/j/kcount, and dummy_grid remains empty.
+    // but if *this and import_mesh are the same object, then
+    // import_grid references dummy_grid which holds the import_mesh
+    // grid data, and *this == import_grid is resized. Either way,
+    // use import_dims to reference items in import_grid.
+    grid.swap(dummy_grid);
+    import_grid_ptr = &dummy_grid;
   }
-  // NB: Coordinates are reversed when accessing grid directly!
-  grid.Allocate(kcount,jcount,icount);
+  const std::vector<T>& import_grid = *import_grid_ptr;
+  SetDimens(icount,jcount,kcount);
+
   if(method_order==0) {
     // Nearest neighbor "interpolation"
     for(OC_INDEX k=0;k<kcount;++k) {
@@ -1819,108 +2176,102 @@ Vf_GridVec3f::ResampleCopy
         j2 = (j2<0 ? 0 : (j2>j2max ? j2max : j2));
         OC_INDEX i = 0;
         for(;i<ilow;++i) {
-          grid(k,j,i) = (*import_grid)(k2,j2,0);
+          Set(i,j,k,GetVal(import_grid,import_dims,0,j2,k2));
         }
         for(;i<ihigh;++i) {
-          OC_INDEX i2 = OC_INDEX(OC_ROUND(offx + i*sx));
-          grid(k,j,i) = (*import_grid)(k2,j2,i2);
+          Set(i,j,k,GetVal(import_grid,import_dims,
+                           OC_INDEX(OC_ROUND(offx + i*sx)),j2,k2));
         }
         for(;i<icount;++i) {
-          grid(k,j,i) = (*import_grid)(k2,j2,i2max);
+          Set(i,j,k,GetVal(import_grid,import_dims,i2max,j2,k2));
         }
       }
     }
   } else if(method_order==1) {
     // Trilinear interpolation
-    Nb_Vec3<OC_REAL8> w000,w100,w001,w101,w010,w110,w011,w111;
-    Nb_Vec3<OC_REAL8> v00,v01,v10,v11;
-    Nb_Vec3<OC_REAL8> u0,u1;
+    GridVal w000(ValDim), w100(ValDim), w001(ValDim),
+            w101(ValDim), w010(ValDim), w110(ValDim),
+            w011(ValDim), w111(ValDim);
+    GridVal v00(ValDim),  v01(ValDim),  v10(ValDim),
+            v11(ValDim);
+    GridVal u0(ValDim),u1(ValDim);
 
     for(OC_INDEX k=0;k<kcount;++k) {
-      OC_REAL8 z = offz + k*sz;
+      T z = offz + k*sz;
       OC_INDEX k2a = OC_INDEX(floor(z));
       OC_INDEX k2b = k2a + 1;
       if(k2a<0)          { k2a = 0;     k2b = OC_MIN(1,k2max); }
       else if(k2b>k2max) { k2b = k2max; k2a = OC_MAX(0,k2max-1); }
-      OC_REAL8 tz = z - k2a;
+      T tz = z - k2a;
       tz = (tz<-0.5 ? -0.5 : (tz>1.5 ? 1.5 : tz)); // Limit extrapolation
 
       for(OC_INDEX j=0;j<jcount;++j) {
-        OC_REAL8 y = offy + j*sy;
+        T y = offy + j*sy;
         OC_INDEX j2a = OC_INDEX(floor(y));
         OC_INDEX j2b = j2a + 1;
         if(j2a<0)          { j2a = 0;     j2b = OC_MIN(1,j2max); }
         else if(j2b>j2max) { j2b = j2max; j2a = OC_MAX(0,j2max-1); }
-        OC_REAL8 ty = y - j2a;
+        T ty = y - j2a;
         ty = (ty<-0.5 ? -0.5 : (ty>1.5 ? 1.5 : ty));
         OC_INDEX i2a = 0;
         OC_INDEX i2b = OC_MIN(1,i2max);
         OC_INDEX i=0;
         if(i<ilow) {
           // Off left edge of import mesh; x-interpolation uses i2 = 0 and 1
-          w000 = (*import_grid)(k2a,j2a,i2a);
-          w100 = (*import_grid)(k2b,j2a,i2a);
-          v00 = (1.-tz)*w000 + tz*w100;
-          w001 = (*import_grid)(k2a,j2a,i2b);
-          w101 = (*import_grid)(k2b,j2a,i2b);
-          v01 = (1.-tz)*w001 + tz*w101;
-          w010 = (*import_grid)(k2a,j2b,i2a);
-          w110 = (*import_grid)(k2b,j2b,i2a);
-          v10 = (1.-tz)*w010 + tz*w110;
-          w011 = (*import_grid)(k2a,j2b,i2b);
-          w111 = (*import_grid)(k2b,j2b,i2b);
+          w000 = GetVal(import_grid,import_dims,i2a,j2a,k2a);
+          w100 = GetVal(import_grid,import_dims,i2a,j2a,k2b);  v00 = (1.-tz)*w000 + tz*w100;
+          w001 = GetVal(import_grid,import_dims,i2b,j2a,k2a);
+          w101 = GetVal(import_grid,import_dims,i2b,j2a,k2b);  v01 = (1.-tz)*w001 + tz*w101;
+          w010 = GetVal(import_grid,import_dims,i2a,j2b,k2a);
+          w110 = GetVal(import_grid,import_dims,i2a,j2b,k2b);  v10 = (1.-tz)*w010 + tz*w110;
+          w011 = GetVal(import_grid,import_dims,i2b,j2b,k2a);
+          w111 = GetVal(import_grid,import_dims,i2b,j2b,k2b);
           v11 = (1.-tz)*w011 + tz*w111;
           u0 = (1.-ty)*v00 + ty*v10;
           u1 = (1.-ty)*v01 + ty*v11;
           for(;i<ilow;++i) {
-            OC_REAL8 tx = OC_MAX(offx + i*sx,-0.5); // Limit extrapolation
-            grid(k,j,i) = (1.-tx)*u0 + tx*u1;
+            T tx = OC_MAX(offx + i*sx,-0.5); // Limit extrapolation
+            Set(i,j,k,static_cast<ConstGridValRef>((1.-tx)*u0 + tx*u1));
           }
         }
         for(;i<ihigh-1;++i) { // x coord overlaps import mesh
-          OC_REAL8 x = offx + i*sx;
+          T x = offx + i*sx;
           i2a = OC_INDEX(floor(x));
           i2b = i2a + 1;
-          OC_REAL8 tx = x - i2a;
-          w000 = (*import_grid)(k2a,j2a,i2a);
-          w100 = (*import_grid)(k2b,j2a,i2a);
-          v00 = (1.-tz)*w000 + tz*w100;
-          w001 = (*import_grid)(k2a,j2a,i2b);
-          w101 = (*import_grid)(k2b,j2a,i2b);
-          v01 = (1.-tz)*w001 + tz*w101;
-          w010 = (*import_grid)(k2a,j2b,i2a);
-          w110 = (*import_grid)(k2b,j2b,i2a);
-          v10 = (1.-tz)*w010 + tz*w110;
-          w011 = (*import_grid)(k2a,j2b,i2b);
-          w111 = (*import_grid)(k2b,j2b,i2b);
+          T tx = x - i2a;
+          w000 = GetVal(import_grid,import_dims,i2a,j2a,k2a);
+          w100 = GetVal(import_grid,import_dims,i2a,j2a,k2b);  v00 = (1.-tz)*w000 + tz*w100;
+          w001 = GetVal(import_grid,import_dims,i2b,j2a,k2a);
+          w101 = GetVal(import_grid,import_dims,i2b,j2a,k2b);  v01 = (1.-tz)*w001 + tz*w101;
+          w010 = GetVal(import_grid,import_dims,i2a,j2b,k2a);
+          w110 = GetVal(import_grid,import_dims,i2a,j2b,k2b);  v10 = (1.-tz)*w010 + tz*w110;
+          w011 = GetVal(import_grid,import_dims,i2b,j2b,k2a);
+          w111 = GetVal(import_grid,import_dims,i2b,j2b,k2b);
           v11 = (1.-tz)*w011 + tz*w111;
           u0 = (1.-ty)*v00 + ty*v10;
           u1 = (1.-ty)*v01 + ty*v11;
-          grid(k,j,i) = (1.-tx)*u0 + tx*u1;
+          Set(i,j,k,static_cast<ConstGridValRef>((1.-tx)*u0 + tx*u1));
         }
         if(i<icount) {
           // Off right edge of import mesh; x-interpolation uses
           // i2 = i2max-1 and i2max
           i2a = OC_MAX(0,i2max - 1);
           i2b = i2max;
-          w000 = (*import_grid)(k2a,j2a,i2a);
-          w100 = (*import_grid)(k2b,j2a,i2a);
-          v00 = (1.-tz)*w000 + tz*w100;
-          w001 = (*import_grid)(k2a,j2a,i2b);
-          w101 = (*import_grid)(k2b,j2a,i2b);
-          v01 = (1.-tz)*w001 + tz*w101;
-          w010 = (*import_grid)(k2a,j2b,i2a);
-          w110 = (*import_grid)(k2b,j2b,i2a);
-          v10 = (1.-tz)*w010 + tz*w110;
-          w011 = (*import_grid)(k2a,j2b,i2b);
-          w111 = (*import_grid)(k2b,j2b,i2b);
+          w000 = GetVal(import_grid,import_dims,i2a,j2a,k2a);
+          w100 = GetVal(import_grid,import_dims,i2a,j2a,k2b);  v00 = (1.-tz)*w000 + tz*w100;
+          w001 = GetVal(import_grid,import_dims,i2b,j2a,k2a);
+          w101 = GetVal(import_grid,import_dims,i2b,j2a,k2b);  v01 = (1.-tz)*w001 + tz*w101;
+          w010 = GetVal(import_grid,import_dims,i2a,j2b,k2a);
+          w110 = GetVal(import_grid,import_dims,i2a,j2b,k2b);  v10 = (1.-tz)*w010 + tz*w110;
+          w011 = GetVal(import_grid,import_dims,i2b,j2b,k2a);
+          w111 = GetVal(import_grid,import_dims,i2b,j2b,k2b);
           v11 = (1.-tz)*w011 + tz*w111;
           u0 = (1.-ty)*v00 + ty*v10;
           u1 = (1.-ty)*v01 + ty*v11;
           for(;i<icount;++i) {
-            OC_REAL8 tx = OC_MIN(offx - i2a + i*sx,1.5);
+            T tx = OC_MIN(offx - i2a + i*sx,1.5);
             /// Limit extrapolation
-            grid(k,j,i) = (1.-tx)*u0 + tx*u1;
+            Set(i,j,k,static_cast<ConstGridValRef>((1.-tx)*u0 + tx*u1));
           }
         }
       }
@@ -1933,19 +2284,20 @@ Vf_GridVec3f::ResampleCopy
     // interpolating quadratic at the boundaries.  The former provides
     // a continuous interpolation but the first derivative is in
     // general discontinuous across nodes.  The latter is C^1.
-    Nb_Vec3<OC_REAL8> q[4];
-    Nb_Vec3<OC_REAL8> qq[4][4];
+    constexpr int SPLINEPTS = 4;
+    std::vector<GridVal> q(SPLINEPTS,ValDim);
+    std::vector<GridVal> qq(SPLINEPTS*SPLINEPTS,ValDim);
     for(OC_INDEX k=0;k<kcount;++k) {
       OC_INDEX k2[4];
-      OC_REAL8 zwa,zwb,zwc,zwd;
-      OC_REAL8 z = offz + k*sz;
+      T zwa,zwb,zwc,zwd;
+      T z = offz + k*sz;
       k2[0] = OC_INDEX(floor(z))-1;
       if(k2max>=3) { // Cubic interpolation
         k2[3] = k2[0] + 3;
         if(k2[0]<0)          { k2[0] = 0;     k2[3] = 3; }
         else if(k2[3]>k2max) { k2[3] = k2max; k2[0] = k2max-3; }
         k2[1] = k2[0]+1;  k2[2] = k2[0]+2;
-        OC_REAL8 tz = z - k2[1];
+        T tz = z - k2[1];
         tz = (tz<-1.5 ? -1.5 : (tz>2.5 ? 2.5 : tz)); // Limit extrapolation
 #if 0 // Cubic interpolation
         zwa = (-1./6.)*tz*(tz-1)*(tz-2);
@@ -1981,7 +2333,7 @@ Vf_GridVec3f::ResampleCopy
         if(k2[0]<0)          { k2[0] = 0;     k2[3] = OC_MIN(1,k2max); }
         else if(k2[3]>k2max) { k2[3] = k2max; k2[0] = OC_MAX(0,k2max-1); }
         k2[1] = k2[0];    k2[2] = k2[3];
-        OC_REAL8 tz = z - k2[1];
+        T tz = z - k2[1];
         tz = (tz<-0.5 ? -0.5 : (tz>1.5 ? 1.5 : tz)); // Limit extrapolation
         zwb = 1.0-tz;
         zwc = tz;
@@ -1994,15 +2346,15 @@ Vf_GridVec3f::ResampleCopy
 
       for(OC_INDEX j=0;j<jcount;++j) {
         OC_INDEX j2[4];
-        OC_REAL8 ywa,ywb,ywc,ywd;
-        OC_REAL8 y = offy + j*sy;
+        T ywa,ywb,ywc,ywd;
+        T y = offy + j*sy;
         j2[0] = OC_INDEX(floor(y))-1;
         if(j2max>=3) { // Cubic interpolation
           j2[3] = j2[0] + 3;
           if(j2[0]<0)          { j2[0] = 0;     j2[3] = OC_MIN(3,j2max); }
           else if(j2[3]>j2max) { j2[3] = j2max; j2[0] = OC_MAX(0,j2max-3); }
           j2[1] = j2[0]+1;  j2[2] = j2[0]+2;
-          OC_REAL8 ty = y - j2[1];
+          T ty = y - j2[1];
           ty = (ty<-1.5 ? -1.5 : (ty>2.5 ? 2.5 : ty)); // Limit extrapolation
 #if 0 // Cubic interpolation
           ywa = (-1./6.)*ty*(ty-1)*(ty-2);
@@ -2032,7 +2384,7 @@ Vf_GridVec3f::ResampleCopy
           if(j2[0]<0)          { j2[0] = 0;     j2[3] = OC_MIN(1,j2max); }
           else if(j2[3]>j2max) { j2[3] = j2max; j2[0] = OC_MAX(0,j2max-1); }
           j2[1] = j2[0];    j2[2] = j2[3];
-          OC_REAL8 ty = y - j2[1];
+          T ty = y - j2[1];
           ty = (ty<-0.5 ? -0.5 : (ty>1.5 ? 1.5 : ty)); // Limit extrapolation
           ywb = 1.0-ty;
           ywc = ty;
@@ -2045,15 +2397,15 @@ Vf_GridVec3f::ResampleCopy
 
         for(OC_INDEX i=0;i<icount;++i) {
           OC_INDEX i2[4];
-          OC_REAL8 xwa,xwb,xwc,xwd;
-          OC_REAL8 x = offx + i*sx;
+          T xwa,xwb,xwc,xwd;
+          T x = offx + i*sx;
           i2[0] = OC_INDEX(floor(x))-1;
           if(i2max>=3) { // Cubic interpolation
             i2[3] = i2[0] + 3;
             if(i2[0]<0)          { i2[0] = 0;     i2[3] = OC_MIN(3,i2max); }
             else if(i2[3]>i2max) { i2[3] = i2max; i2[0] = OC_MAX(0,i2max-3); }
             i2[1] = i2[0]+1;  i2[2] = i2[0]+2;
-            OC_REAL8 tx = x - i2[1];
+            T tx = x - i2[1];
             tx = (tx<-1.5 ? -1.5 : (tx>2.5 ? 2.5 : tx)); // Limit extrapolation
 #if 0 // Cubic interpolation
             xwa = (-1./6.)*tx*(tx-1)*(tx-2);
@@ -2083,7 +2435,7 @@ Vf_GridVec3f::ResampleCopy
             if(i2[0]<0)          { i2[0] = 0;     i2[3] = OC_MIN(1,i2max); }
             else if(i2[3]>i2max) { i2[3] = i2max; i2[0] = OC_MAX(0,i2max-1); }
             i2[1] = i2[0];    i2[2] = i2[3];
-            OC_REAL8 tx = x - i2[1];
+            T tx = x - i2[1];
             tx = (tx<-0.5 ? -0.5 : (tx>1.5 ? 1.5 : tx)); // Limit extrapolation
             xwb = 1.0 - tx;
             xwc = tx;
@@ -2096,24 +2448,25 @@ Vf_GridVec3f::ResampleCopy
 
           // First do cubic interpolations along z
           OC_INDEX ii,jj;
-          for(jj=0;jj<4;++jj) {
-            for(ii=0;ii<4;++ii) {
-              qq[ii][jj]
-                = zwa*(*import_grid)(k2[0],j2[jj],i2[ii])
-                + zwb*(*import_grid)(k2[1],j2[jj],i2[ii])
-                + zwc*(*import_grid)(k2[2],j2[jj],i2[ii])
-                + zwd*(*import_grid)(k2[3],j2[jj],i2[ii]);
+          for(jj=0;jj<SPLINEPTS;++jj) {
+            for(ii=0;ii<SPLINEPTS;++ii) {
+              GridVal gva = GetVal(import_grid,import_dims,i2[ii],j2[jj],k2[0]);
+              GridVal gvb = GetVal(import_grid,import_dims,i2[ii],j2[jj],k2[1]);
+              GridVal gvc = GetVal(import_grid,import_dims,i2[ii],j2[jj],k2[2]);
+              GridVal gvd = GetVal(import_grid,import_dims,i2[ii],j2[jj],k2[3]);
+              qq[ii+jj*SPLINEPTS] = zwa*gva + zwb*gvb + zwc*gvc + zwd*gvd;
             }
           }
 
-          // Next cubic interpolations along y
-          for(ii=0;ii<4;++ii) {
-            q[ii] = ywa*qq[ii][0] + ywb*qq[ii][1]
-                  + ywc*qq[ii][2] + ywd*qq[ii][3];
+          // Next cubic interpolations along y (SPLINEPTS == 4)
+          for(ii=0;ii<SPLINEPTS;++ii) {
+            q[ii] = ywa*qq[ii+0*SPLINEPTS] + ywb*qq[ii+1*SPLINEPTS]
+                  + ywc*qq[ii+2*SPLINEPTS] + ywd*qq[ii+3*SPLINEPTS];
           }
 
-          // Finally, cubic interpolation along x
-          grid(k,j,i) = xwa*q[0] + xwb*q[1] + xwc*q[2] + xwd*q[3];
+          // Finally, cubic interpolation along x (SPLINEPTS == 4)
+          Set(i,j,k,static_cast<ConstGridValRef>
+              (xwa*q[0]+xwb*q[1]+xwc*q[2]+xwd*q[3]));
         }
       }
     }
@@ -2128,37 +2481,43 @@ Vf_GridVec3f::ResampleCopy
 // resampling through samples on a fit curve, instead each resampled
 // value is the average value from the cells in source mesh lying in
 // the footprint of the resample cell.
-void
-Vf_GridVec3f::ResampleCopyAverage
-(const Vf_GridVec3f& import_mesh,
- const Nb_BoundingBox<OC_REAL8> &newrange,
+template <typename T>
+void Vf_GridVec<T>::ResampleCopyAverage
+(const Vf_GridVec<T>& import_mesh,
+ const Nb_BoundingBox<T> &newrange,
  OC_INDEX icount,OC_INDEX jcount,OC_INDEX kcount)
-{
+{ // Note: This routine supports import_mesh == *this
 #define MEMBERNAME "ResampleCopyAverage"
   if(icount<1 || jcount<1 || kcount<1) {
-    FatalError(-1,STDDOC,"%s: icount=%ld, jcount=%ld, kcount=%ld",
-               ErrBadParam,long(icount),long(jcount),long(kcount));
+    throw(Oc_Exception(-1,STDDOC,"%s: icount=%ld, jcount=%ld, kcount=%ld",
+                       ErrBadParam,long(icount),long(jcount),long(kcount)));
   }
+  assert(ValDim == import_mesh.ValDim);
   assert(import_mesh.coords_step.x>0
          && import_mesh.coords_step.y>0
          && import_mesh.coords_step.z>0);
 
+
   // Collect grid data from import mesh.  This allows import_mesh
   // and *this to be the same mesh.
   OC_INDEX i2max,j2max,k2max;
-  import_mesh.GetDimens(i2max,j2max,k2max); --i2max; --j2max; --k2max;
-  Nb_Vec3<OC_REAL8> import_coords_base = import_mesh.coords_base;
-  Nb_Vec3<OC_REAL8> import_coords_step = import_mesh.coords_step;
+  import_mesh.GetSpatialDimensions(i2max,j2max,k2max); --i2max; --j2max; --k2max;
+  Nb_Vec3<T> import_coords_base = import_mesh.coords_base;
+  Nb_Vec3<T> import_coords_step = import_mesh.coords_step;
 
   // Copy Vf_Mesh base from import_mesh
-  SetFilename(import_mesh.GetName());
-  SetTitle(import_mesh.GetTitle());
-  SetDescription(import_mesh.GetDescription());
-  SetMeshUnit(import_mesh.GetMeshUnit());
-  SetValueUnit(import_mesh.GetValueUnit());
-  SetDisplayValueScale(import_mesh.GetDisplayValueScale());
-  ValueMultiplier = import_mesh.GetValueMultiplier();
-  import_mesh.GetMagHints(MinMagHint,MaxMagHint);
+  if(this != &import_mesh) {
+    SetFilename(import_mesh.GetName());
+    SetTitle(import_mesh.GetTitle());
+    SetDescription(import_mesh.GetDescription());
+    SetMeshUnit(import_mesh.GetMeshUnit());
+    SetValueUnits(import_mesh.GetValueUnits());
+    SetValueLabels(import_mesh.GetValueLabels());
+    SetDisplayValueScale(import_mesh.GetDisplayValueScale());
+    ValueMultiplier = import_mesh.GetValueMultiplier();
+    import_mesh.GetMagHints(MinMagHint,MaxMagHint);
+  }
+
 
   // Initialize non-data portions of new grid
   range = newrange;
@@ -2168,68 +2527,70 @@ Vf_GridVec3f::ResampleCopyAverage
   range.GetMinPt(coords_base);
   coords_base += 0.5*coords_step;
 
-  Nb_Vec3<OC_REAL8> maxpt;
+  Nb_Vec3<T> maxpt;
   range.GetMaxPt(maxpt);
   maxpt -= 0.5*coords_step;
   data_range.Set(coords_base,maxpt);
 
   boundary_from_data = 1;
   FillDataBoundaryList(boundary); // NB: This routine requires
-  /// that range be already set so that GetPreciseRange returns the
+  /// that range be already set so that GetRange returns the
   /// correct values.
 
-  OC_REAL8 offx
+  T offx
     = (coords_base.x-import_coords_base.x)/import_coords_step.x;
-  OC_REAL8 offy
+  T offy
     = (coords_base.y-import_coords_base.y)/import_coords_step.y;
-  OC_REAL8 offz
+  T offz
     = (coords_base.z-import_coords_base.z)/import_coords_step.z;
-  OC_REAL8 sx = coords_step.x/import_coords_step.x;
-  OC_REAL8 sy = coords_step.y/import_coords_step.y;
-  OC_REAL8 sz = coords_step.z/import_coords_step.z;
+  T sx = coords_step.x/import_coords_step.x;
+  T sy = coords_step.y/import_coords_step.y;
+  T sz = coords_step.z/import_coords_step.z;
 
-  Nb_Array3D< Nb_Vec3<OC_REAL8> > dummy_grid;
-  const Nb_Array3D< Nb_Vec3<OC_REAL8> >* import_grid = &(import_mesh.grid);
-  if(grid.IsSameArray(import_mesh.grid)) {
-    // Resampling on same grid; create holding space
-    grid.Swap(dummy_grid);
-    import_grid = &dummy_grid;
+  std::vector<T> dummy_grid;
+  const GridSpatialDims import_dims = import_mesh.GetSpatialDimensions();
+  const std::vector<T>* import_grid_ptr = &(import_mesh.grid);
+  if(grid.data() == import_mesh.grid.data()) {
+    // Resample onto same grid; create holding space.
+    // See notes in ::ResampleCopy
+    grid.swap(dummy_grid);
+    import_grid_ptr = &dummy_grid;
   }
-  // NB: Coordinates are reversed when accessing grid directly!
-  grid.Allocate(kcount,jcount,icount);
+  const std::vector<T>& import_grid = *import_grid_ptr;
+  SetDimens(icount,jcount,kcount);
 
   for(OC_INDEX k=0;k<kcount;++k) {
-    OC_REAL8 k2a = OC_MAX(-0.5,offz + (k-0.5)*sz);
+    T k2a = OC_MAX(-0.5,offz + (k-0.5)*sz);
     OC_INDEX k2start = OC_MAX(0,OC_INDEX(OC_ROUND(k2a)));
-    OC_REAL8 kawgt = (k2start+0.5)-k2a;
+    T kawgt = (k2start+0.5)-k2a;
 
-    OC_REAL8 k2b = OC_MIN(offz + (k+0.5)*sz,k2max+0.5);
+    T k2b = OC_MIN(offz + (k+0.5)*sz,k2max+0.5);
     OC_INDEX k2stop = OC_MIN(OC_INDEX(OC_ROUND(k2b)),k2max);
-    OC_REAL8 kbwgt = k2b-(k2stop-0.5);
+    T kbwgt = k2b-(k2stop-0.5);
     if(k2start == k2stop) { kawgt = kbwgt = k2b-k2a; } // 1 cell
 
     for(OC_INDEX j=0;j<jcount;++j) {
-      OC_REAL8 j2a = OC_MAX(-0.5,offy + (j-0.5)*sy);
+      T j2a = OC_MAX(-0.5,offy + (j-0.5)*sy);
       OC_INDEX j2start = OC_MAX(0,OC_INDEX(OC_ROUND(j2a)));
-      OC_REAL8 jawgt = (j2start+0.5)-j2a;
+      T jawgt = (j2start+0.5)-j2a;
 
-      OC_REAL8 j2b = OC_MIN(offy + (j+0.5)*sy,j2max+0.5);
+      T j2b = OC_MIN(offy + (j+0.5)*sy,j2max+0.5);
       OC_INDEX j2stop = OC_MIN(OC_INDEX(OC_ROUND(j2b)),j2max);
-      OC_REAL8 jbwgt = j2b-(j2stop-0.5);
+      T jbwgt = j2b-(j2stop-0.5);
       if(j2start == j2stop) { jawgt = jbwgt = j2b-j2a; } // 1 cell
 
       for(OC_INDEX i=0;i<icount;++i) {
-        OC_REAL8 i2a = OC_MAX(-0.5,offx + (i-0.5)*sx);
+        T i2a = OC_MAX(-0.5,offx + (i-0.5)*sx);
         OC_INDEX i2start = OC_MAX(0,OC_INDEX(OC_ROUND(i2a)));
-        OC_REAL8 iawgt = (i2start+0.5)-i2a;
+        T iawgt = (i2start+0.5)-i2a;
 
-        OC_REAL8 i2b = OC_MIN(offx + (i+0.5)*sx,i2max+0.5);
+        T i2b = OC_MIN(offx + (i+0.5)*sx,i2max+0.5);
         OC_INDEX i2stop = OC_MIN(OC_INDEX(OC_ROUND(i2b)),i2max);
-        OC_REAL8 ibwgt = i2b-(i2stop-0.5);
+        T ibwgt = i2b-(i2stop-0.5);
         if(i2start == i2stop) { iawgt = ibwgt = i2b-i2a; } // 1 cell
 
-        Nb_Vec3<OC_REAL8> sum(0.0,0.0,0.0);
-        OC_REAL8 zwgt,yzwgt,xyzwgt;
+        GridVal sum(ValDim,0.0);
+        T zwgt,yzwgt,xyzwgt;
         for(OC_INDEX k2=k2start;k2<=k2stop;++k2) {
           if(k2==k2start)     zwgt = kawgt;
           else if(k2==k2stop) zwgt = kbwgt;
@@ -2242,12 +2603,13 @@ Vf_GridVec3f::ResampleCopyAverage
               if(i2==i2start)     xyzwgt = iawgt*yzwgt;
               else if(i2==i2stop) xyzwgt = ibwgt*yzwgt;
               else                xyzwgt = yzwgt;
-              sum += xyzwgt * ((*import_grid)(k2,j2,i2));
+              GridVal tmp = GetVal(import_grid,import_dims,i2,j2,k2);
+              sum += xyzwgt * tmp;
             }
           }
         }
         sum *= 1.0/((k2b-k2a)*(j2b-j2a)*(i2b-i2a));
-        grid(k,j,i) = sum;
+        Set(i,j,k,static_cast<ConstGridValRef>(sum));
       }
     }
   }
@@ -2256,27 +2618,109 @@ Vf_GridVec3f::ResampleCopyAverage
 #undef MEMBERNAME
 }
 
-//////////////////////////////////////////////////////////////////////////
-// General (non-regular) 3D mesh of Nb_Vec3<OC_REAL4>'s
-const ClassDoc Vf_GeneralMesh3f::class_doc("Vf_GeneralMesh3f",
-                    "Michael J. Donahue (michael.donahue@nist.gov)",
-                    "1.0.0","1-Sep-1997");
+template <typename T>
+void
+Vf_GridVec<T>::ResetBasePoint()
+{ // Resets basepoint and reorders data so all steps are >= 0
+#define MEMBERNAME "ResetBasePoint"
+  OC_INDEX idim, jdim, kdim;
+  GetSpatialDimensions(idim,jdim,kdim);
 
-const OC_INDEX Vf_GeneralMesh3f::zslice_count=100;  // Number of zslices.
+  if(coords_step.x<0) {
+    // Flip x coordinates
+    coords_base.x += coords_step.x * (idim-1);
+    coords_step.x *= -1;
+    for(OC_INDEX k=0;k<kdim;++k) {
+      for(OC_INDEX j=0;j<jdim;++j) {
+        for(OC_INDEX i=0;i<idim/2;++i) {
+          GridVal tmp = (*this)(i,j,k); // Reorder values about x
+          Set(i,j,k,(*this)(idim-1-i,j,k));
+          Set(idim-1-i,j,k,static_cast<ConstGridValRef>(tmp));
+        }
+      }
+    }
+  }
+
+  if(coords_step.y<0) {
+    // Flip y coordinates
+    coords_base.y += coords_step.y * (jdim-1);
+    coords_step.y *= -1;
+    for(OC_INDEX k=0;k<kdim;++k) {
+      for(OC_INDEX j=0;j<jdim/2;++j) {
+        OC_INDEX j2 = jdim - 1 - j; // Reorder values about y
+        for(OC_INDEX i=0;i<idim;++i) {
+          GridVal tmp = (*this)(i,j,k);
+          Set(i,j,k,(*this)(i,j2,k));
+          Set(i,j2,k,static_cast<ConstGridValRef>(tmp));
+        }
+      }
+    }
+  }
+
+  if(coords_step.z<0) {
+    // Flip z coordinates
+    coords_base.z += coords_step.z * (kdim-1);
+    coords_step.z *= -1;
+    for(OC_INDEX k=0;k<kdim/2;++k) {
+      OC_INDEX k2 = kdim - 1 - k; // Reorder values about z
+      for(OC_INDEX j=0;j<jdim;++j) {
+        for(OC_INDEX i=0;i<idim;++i) {
+          GridVal tmp = (*this)(i,j,k);
+          Set(i,j,k,(*this)(i,j,k2));
+          Set(i,j,k2,static_cast<ConstGridValRef>(tmp));
+        }
+      }
+    }
+  }
+
+#undef MEMBERNAME
+}
+
+template <typename T>
+void
+Vf_GridVec<T>::ShiftBasePoint(Nb_Vec3<T> newbase)
+{ // Shifts basepoint (and full mesh) to newbase
+#define MEMBERNAME "ShiftBasePoint"
+  Nb_Vec3<T> offset = newbase - coords_base;
+  coords_base = newbase;
+  Nb_Vec3<T> minpt;  Nb_Vec3<T> maxpt;
+  range.GetExtremes(minpt,maxpt);
+  minpt += offset;          maxpt += offset;
+  range.Set(minpt,maxpt);
+  if(boundary_from_data) {
+    // Reset boundary from mesh range
+    FillDataBoundaryList(boundary);
+  } else {
+    // Offset boundary
+    Nb_Vec3<T> *vptr;
+    Nb_List_Index< Nb_Vec3<T> > key;
+    for(vptr=boundary.GetFirst(key);
+      vptr!=NULL;
+      vptr=boundary.GetNext(key)) {
+      (*vptr) += offset;
+    }
+  }
+#undef MEMBERNAME
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+// General (non-regular) 3D mesh of Nb_Vec3<T>'s
 
 // Generic Mesh functions /////////////////////
-void
-Vf_GeneralMesh3f::GetPreciseRange(Nb_BoundingBox<OC_REAL8> &myrange) const
+template <typename T>
+void Vf_GeneralMesh<T>::GetRange(Nb_BoundingBox<T> &myrange) const
 {
   myrange = range;
 }
 
-void Vf_GeneralMesh3f::UpdateRange()
+template <typename T>
+void Vf_GeneralMesh<T>::UpdateRange()
 {
   if(boundary_from_data && !boundary_range.Contains(data_range)) {
-    Nb_Vec3<OC_REAL8> minpt,maxpt;
+    Nb_Vec3<T> minpt,maxpt;
     data_range.GetExtremes(minpt,maxpt);
-    Nb_Vec3<OC_REAL8> margin=step_hints;
+    Nb_Vec3<T> margin=step_hints;
     margin*=0.5;
     minpt -= margin;
     maxpt += margin;
@@ -2287,165 +2731,91 @@ void Vf_GeneralMesh3f::UpdateRange()
   }
 }
 
-void
-Vf_GeneralMesh3f::GetPreciseDataRange(Nb_BoundingBox<OC_REAL8> &myrange) const
+template <typename T>
+void Vf_GeneralMesh<T>::GetDataRange(Nb_BoundingBox<T> &myrange) const
 {
   myrange=data_range;
 }
 
-void
-Vf_GeneralMesh3f::GetPreciseBoundaryList
-(Nb_List< Nb_Vec3<OC_REAL8> > &boundary_list) const {
+template <typename T>
+void Vf_GeneralMesh<T>::GetBoundaryList
+(Nb_List< Nb_Vec3<T> > &boundary_list) const {
   if(boundary_from_data) {
     FillDataBoundaryList(boundary_list); // NB: FillDataBoundaryList is
     /// a routine in the parent class, which will turn around and call
-    /// GetPreciseRange in this child class to get the information
+    /// GetRange in this child class to get the information
     /// needed to construct the boundary.
   } else {
     boundary_list=boundary;
   }
 }
 
-OC_INDEX Vf_GeneralMesh3f::ColorQuantityTypes(Nb_List<Nb_DString> &types) const
+template <typename T>
+OC_INDEX Vf_GeneralMesh<T>::ColorQuantityTypes
+(Nb_List<Nb_DString> &types) const
 {
   types.Clear();
-  types.Append(Nb_DString("x"));
-  types.Append(Nb_DString("y"));
-  types.Append(Nb_DString("z"));
-  types.Append(Nb_DString("slice"));
-  types.Append(Nb_DString("mag"));
-  types.Append(Nb_DString("xy-angle"));
-  types.Append(Nb_DString("xz-angle"));
-  types.Append(Nb_DString("yz-angle"));
+  for(const std::string& str : Vf_ColorQuantity<T>::GetNames()) {
+    types.Append(str.c_str());
+  }
+  // Additional, nonbase mesh-supplied types:
+  types.Append(Nb_DString("slice")); // Note: For historical reasons
+  /// this is quantity is called ZSLICE in the code, but the name
+  /// exported to the user interface is now just "slice", to more
+  /// accurately describe the quantity in the case were the user has
+  /// applied an axis transformation.
   types.Append(Nb_DString("none"));
   return types.GetSize();
 }
 
-OC_BOOL Vf_GeneralMesh3f::ColorQuantityTransform
+template <typename T>
+OC_BOOL Vf_GeneralMesh<T>::ColorQuantityTransform
 (const Nb_DString flipstr,
- const Nb_DString& quantity_in,OC_REAL8m phase_in,OC_BOOL invert_in,
- Nb_DString& quantity_out,OC_REAL8m& phase_out,OC_BOOL& invert_out) const
+ const Nb_DString& quantity_in,OC_REAL8 coloroffset_in,OC_BOOL invert_in,
+ Nb_DString& quantity_out,OC_REAL8& coloroffset_out,OC_BOOL& invert_out) const
 {
   return ColorQuantityTransformHelper(flipstr,
-                                      quantity_in,phase_in,invert_in,
-                                      quantity_out,phase_out,invert_out);
+                                      quantity_in,coloroffset_in,invert_in,
+                                      quantity_out,coloroffset_out,invert_out);
 }
 
-OC_REAL4m Vf_GeneralMesh3f::GetVecShade(const char* colorquantity,
-                                     OC_REAL8m phase,OC_BOOL invert,
-                                     const Nb_Vec3<OC_REAL4>& v) const
-{// NOTE: The input vector v is assumed to be pre-scaled, i.e., no
- //  DisplayValueScale or ValueMultiplier is applied inside this routine.
- //  MagHints are used, however.
-  OC_REAL8m shade = 0.5;
-
-  if(strcmp("xy-angle",colorquantity)==0) {
-    if(v.x==0. && v.y==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.y,(double)v.x)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("xz-angle",colorquantity)==0) {
-    if(v.x==0. && v.z==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.z,(double)v.x)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("yz-angle",colorquantity)==0) {
-    if(v.y==0. && v.z==0.) {
-      if(invert) shade = 1. - phase;
-      else       shade = -phase;
-    } else {
-      shade = Oc_Atan2((double)v.z,(double)v.y)*(1./(2*PI));
-      shade = shade - floor(shade+phase);  // Force into [0,1)
-    }
-  } else if(strcmp("slice",colorquantity)==0) {
-    // Slice color doesn't depend on vector components,
-    // but rather position.  Technically, we should
-    // probably return 0.5 or -1 here, but as a convenience
-    // to calls from the coords display, we'll treat v here
-    // as referring to the position, and furthermore expand
-    // to maximum range
-    if(v.z<0)      shade=0.0;
-    else if(v.z>0) shade=1.0;
-    else           shade=0.5;
-  } else {
-    OC_REAL8m val=0.0;
-    if(strcmp("x",colorquantity)==0)        val = v.x;
-    else if(strcmp("y",colorquantity)==0)   val = v.y;
-    else if(strcmp("z",colorquantity)==0)   val = v.z;
-    else                                    return -1;
-
-    OC_REAL8m minsize=0.0,maxsize=1.0;
-    if(MaxMagHint<1.0 || GetDisplayValueScale()<DBL_MAX/MaxMagHint) {
-      maxsize = GetDisplayValueScale()*MaxMagHint;
-    }
-    if(MaxMagHint>MinMagHint) {
-      minsize = maxsize*MinMagHint/MaxMagHint;
-    }
-
-    if(minsize>0.0 && fabs(v.x)<minsize
-       && fabs(v.y)<minsize && fabs(v.z)<minsize) {
-      // Overflow-protected min size check
-      OC_REAL8m tmp,sum=0.0;
-      tmp = v.x/minsize; sum += tmp*tmp;
-      tmp = v.y/minsize; sum += tmp*tmp;
-      tmp = v.z/minsize; sum += tmp*tmp;
-      if(sum<1.0) return -1;
-    }
-
-    if(fabs(val)<maxsize) shade = (1.+val/maxsize)/2.;
-    else if(val>0.)   shade = 1.0;
-    else              shade = 0.0;
-  }
-
-  shade+=phase;
-  if(shade>1.0)      shade=1.0;
-  else if(shade<0.0) shade=0.0;
-  if(invert) shade = 1.0 - shade;
-
-  return static_cast<OC_REAL4m>(shade);
-}
-
-
-OC_BOOL Vf_GeneralMesh3f::FindPreciseClosest(const Nb_Vec3<OC_REAL8> &pos,
-                                             Nb_LocatedVector<OC_REAL8> &lv)
+template <typename T>
+OC_BOOL Vf_GeneralMesh<T>::FindClosest(const Nb_Vec3<T> &pos,
+                                       Nb_LocatedVector<T> &lv)
 {
-  if(GetSize()<1) return 1; // Empty mesh
+  if(GetSize()<1) return 1; // No boxes
   OC_INT4m dummy;
-  Nb_Vec3<OC_REAL8> work_pos=pos;
-  Nb_LocatedVector<OC_REAL8> *lvp;
+  Nb_Vec3<T> work_pos=pos;
+  std::vector<T> locval;
   data_range.MoveInto(work_pos);
-  OC_BOOL errorcode=mesh.GetClosest2D(work_pos,lvp,dummy);
+  OC_BOOL errorcode=boxes.GetClosest3D_via_2D(work_pos,locval,dummy);
   if(errorcode==0) {
-    lv=*lvp;
+    lv=locval;
     if(!range.IsIn(pos)) errorcode = 1;
   }
   return errorcode;
 }
 
-void Vf_GeneralMesh3f::GetZsliceParameters(OC_REAL8m& zslicebase,
-                                           OC_REAL8m& zstep)
+template <typename T>
+void Vf_GeneralMesh<T>::GetZsliceParameters(T& zslicebase,
+                                            T& zstep)
 {
-  Nb_Vec3<OC_REAL8> tempmin,tempmax;
+  Nb_Vec3<T> tempmin,tempmax;
   data_range.GetExtremes(tempmin,tempmax);
-  OC_REAL8m zrangespan = tempmax.z-tempmin.z;
+  T zrangespan = tempmax.z-tempmin.z;
   zslicebase = tempmin.z;
   zstep = zrangespan/zslice_count;
 }
 
-void Vf_GeneralMesh3f::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
-                                 OC_INDEX& islicelow,OC_INDEX& islicehigh)
+template <typename T>
+void Vf_GeneralMesh<T>::GetZslice(T zlow,T zhigh,
+                                  OC_INDEX& islicelow,OC_INDEX& islicehigh)
 { // Coordinate this with the method used in GetDisplayList()
   // The exports should be interpreted as including islicelow,
   // and everything above up to but not including islicehigh.
-  Nb_Vec3<OC_REAL8> tempmin,tempmax;
+  Nb_Vec3<T> tempmin,tempmax;
   data_range.GetExtremes(tempmin,tempmax);
-  OC_REAL8m zrangespan = tempmax.z-tempmin.z;
+  T zrangespan = tempmax.z-tempmin.z;
 
   if(zrangespan==0.0) {
     // Special case; all data vectors are in the same slice,
@@ -2478,46 +2848,43 @@ void Vf_GeneralMesh3f::GetZslice(OC_REAL8m zlow,OC_REAL8m zhigh,
   if(islicehigh<islicelow)    islicehigh=islicelow;
 }
 
-OC_INDEX
-Vf_GeneralMesh3f::GetDisplayList(OC_REAL4m &xstep_request,
-                                 OC_REAL4m &ystep_request,
-                                 OC_REAL4m & /* zstep_request */,
-                                 const Nb_BoundingBox<OC_REAL4> & range_request,
-                                 const char *colorquantity,
-                                 OC_REAL8m phase,
-                                 OC_BOOL invert, OC_BOOL trimtiny,
-                                 Nb_List<Vf_DisplayVector> &display_list)
+template <typename T>
+OC_INDEX Vf_GeneralMesh<T>::GetDisplayList
+(T& xstep_request,
+ T& ystep_request,
+ T& zstep_request,
+ const Nb_BoundingBox<T>& range_request,
+ const char *colorquantity,
+ OC_REAL8 coloroffset,
+ OC_BOOL invert, OC_BOOL trimtiny,
+ Nb_List< Vf_DisplayVector<T> >& display_list)
 {
 #define MEMBERNAME "GetDisplayList"
 
   display_list.Clear();
   if(GetSize()<1) {
-    return 0; // Empty mesh, empty display list.  Incidentally,
-    /// this check ensures that we don't call mesh.GetClosest2D
-    /// below on an empty mesh (which is something Vf_BoxList's
-    /// don't like).
+    return 0; // No boxes, empty display list.  Incidentally,
+    /// this check ensures that we don't call boxes.GetClosest2D
+    /// below with no boxes (which is something Vf_BoxList
+    /// doesn't like).
   }
 
-  enum Gm3Color { GM3_NONE, GM3_X, GM3_Y, GM3_Z, GM3_ZSLICE, GM3_MAG,
-                  GM3_XYANGLE, GM3_XZANGLE, GM3_YZANGLE };
+  typename Vf_ColorQuantity<T>::ColorQuantityAttributes cqattrib
+    = Vf_ColorQuantity<T>::GetAttributes(colorquantity);
+
+  enum Gm3Color { GM3_NONE, GM3_STD, GM3_ZSLICE };
   Gm3Color cq=GM3_NONE;
-  if(colorquantity!=NULL) {
-    if(strcmp("x",colorquantity)==0)             cq=GM3_X;
-    else if(strcmp("y",colorquantity)==0)        cq=GM3_Y;
-    else if(strcmp("z",colorquantity)==0)        cq=GM3_Z;
-    else if(strcmp("slice",colorquantity)==0)    cq=GM3_ZSLICE;
-    else if(strcmp("mag",colorquantity)==0)      cq=GM3_MAG;
-    else if(strcmp("xy-angle",colorquantity)==0) cq=GM3_XYANGLE;
-    else if(strcmp("xz-angle",colorquantity)==0) cq=GM3_XZANGLE;
-    else if(strcmp("yz-angle",colorquantity)==0) cq=GM3_YZANGLE;
+
+  if(cqattrib.fcn) {
+    cq=GM3_STD;
+  } else if(strcmp("slice",colorquantity)==0) {
+    cq=GM3_ZSLICE;  // Mesh-defined quantity
   }
-  OC_REAL8m shade;
 
-  Nb_BoundingBox<OC_REAL8> work_range(data_range);
+  Nb_BoundingBox<T> work_range(data_range);
 
-
-  Nb_Vec3<OC_REAL4> sminpt,smaxpt;
-  Nb_Vec3<OC_REAL8> minpt,maxpt;
+  Nb_Vec3<T> sminpt,smaxpt;
+  Nb_Vec3<T> minpt,maxpt;
   range_request.GetExtremes(sminpt,smaxpt);
   Convert(sminpt,minpt);
   Convert(smaxpt,maxpt);
@@ -2527,15 +2894,15 @@ Vf_GeneralMesh3f::GetDisplayList(OC_REAL4m &xstep_request,
 
   // Vf_BoxList gets very upset if you call GetClosest2D with a
   // point outside its refinement boundary.
-  OC_REAL8 xmin,ymin,xmax,ymax;
-  mesh.GetBoxRegion(xmin,ymin,xmax,ymax);
+  T xmin,ymin,xmax,ymax;
+  boxes.GetBoxRegion(xmin,ymin,xmax,ymax);
   if(minpt.x<xmin) minpt.x=xmin;
   if(minpt.y<ymin) minpt.y=ymin;
   if(maxpt.x>xmax) maxpt.x=xmax;
   if(maxpt.y>ymax) maxpt.y=ymax;
 
-  OC_REAL8m magsq,minmagsq; // NOTE: Properties are scaled so
-  /// that effective "maxmagsq" is 1.0.
+  T magsq,minmagsq; // NOTE: Properties are scaled so
+  // that effective "maxmagsq" is 1.0.
   if(MinMagHint>MaxMagHint) {
     NonFatalError(STDDOC,"MinMagHint (%g) > MaxMagHintValue (%g)",
                   static_cast<double>(MinMagHint),
@@ -2560,8 +2927,8 @@ Vf_GeneralMesh3f::GetDisplayList(OC_REAL4m &xstep_request,
     minmagsq=1e-16;  // Pretend MaxMagHint=1.0, and MinMagHint=1e-8
   }
 
-  const OC_REAL8m datascale = GetDisplayValueScale();
-  OC_REAL8m wvscale=MaxMagHint;
+  const T datascale = GetDisplayValueScale();
+  T wvscale=MaxMagHint;
 
   if(fabs(ValueMultiplier)<1.0 && wvscale>FLT_MAX*ValueMultiplier) {
     NonFatalError(STDDOC,"Value scale range error (too big): %g",
@@ -2585,21 +2952,23 @@ Vf_GeneralMesh3f::GetDisplayList(OC_REAL4m &xstep_request,
   wvscale*=datascale;
 
   if(wvscale==0.0) wvscale=1.0; // Safety
-  OC_REAL8m wvmult=1.0/wvscale;
+  T wvmult=1.0/wvscale;
 
   // Extract z-range for use by zslice coloring
   OC_INDEX zslice;
-  OC_REAL8m zrangemid=0.,zrangemult=1.0,zrangemin=0.,zrangespanrecip=1.0;
-  Nb_Vec3<OC_REAL8> tempmin,tempmax;
-  data_range.GetExtremes(tempmin,tempmax);
-  zrangemin = tempmin.z;
-  zrangemid = (tempmin.z + tempmax.z)/2.0;
-  OC_REAL8m zrangespan = tempmax.z-tempmin.z;
+  T zrangemid=0.,zrangemult=1.0,zrangemin=0.,zrangespanrecip=1.0;
+  Nb_Vec3<T> datamin_,datamax_;
+  data_range.GetExtremes(datamin_,datamax_);
+  const Nb_Vec3<T> datamin(datamin_);
+  const Nb_Vec3<T> datamax(datamax_);
+  zrangemin = datamin.z;
+  zrangemid = (datamin.z + datamax.z)/2.0;
+  T zrangespan = datamax.z-datamin.z;
   if(zrangespan==0.0) zrangespanrecip=1.0;  // Safety
   else                zrangespanrecip=1.0/zrangespan;
   if(cq==GM3_ZSLICE) {
     zrangemult=zrangespanrecip;
-    OC_REAL8m tempgrvs=GetDisplayValueScale();
+    T tempgrvs = GetDisplayValueScale();
     if(tempgrvs>1.0 && zrangemult > FLT_MAX / tempgrvs) {
       NonFatalError(STDDOC,"Value scale range error (too big): %g",
                     static_cast<double>(tempgrvs));
@@ -2610,277 +2979,237 @@ Vf_GeneralMesh3f::GetDisplayList(OC_REAL4m &xstep_request,
     if(zrangemult==0.0) zrangemult=1.0; // Safety
   }
 
-  mesh.ClearSelectCounts();
+  Vf::ShadeVec shade;
+  /// ShadeVec initializes to {0.5,0.5}. We only need to fully
+  /// initialize shade once, provided the colorquantity is fixed
+  /// throughout the boxes iteration and it fills all the relevant
+  /// bits of shade.
+
+  boxes.ClearSelectCounts();
   if((minpt.x+xstep_request)==minpt.x ||
      (maxpt.x+xstep_request)==maxpt.x ||
      (minpt.y+ystep_request)==minpt.y ||
-     (maxpt.y+ystep_request)==maxpt.y   ) {
+     (maxpt.y+ystep_request)==maxpt.y ||
+     (minpt.z+zstep_request)==minpt.z ||
+     (maxpt.z+zstep_request)==maxpt.z   ) {
     // Step request is 0 or too small; return whole list
-    Nb_LocatedVector<OC_REAL8> wlv;
-    Nb_LocatedVector<OC_REAL4> lv;
-    mesh.ResetWholeAccess();
-    while(mesh.GetWholeNext(wlv)==0) {
+    const OC_INDEX boxes_size = boxes.GetSize();
+    for(OC_INDEX pt_index=0; pt_index<boxes_size; ++pt_index) {
+      // NB: There is a parallel branch below corresponding to the
+      //     sub-sampled case
+      Nb_LocatedVector<T> lv;
+      boxes.GetPoint(pt_index,lv); // Note: Increments pt_index select_count
+      magsq=lv.value.MagSq();
+      if(magsq<=minmagsq) continue; // Skip tiny vectors
+      /// Note that minmagsq is at raw data scale, unless trimtiny is
+      /// false, in which case minmagsq=0.0. Note: There are cases,
+      /// particularly for scalar fields, where one would like magsq==0
+      /// pixels displayed. But it is not obvious how to discriminate
+      /// between those situations and the far more common case where
+      /// magsq==0 indicates an Ms==0 empty space that is more usefully
+      /// left unpainted.
 
-        // NB: There is a parallel branch below corresponding to the
-        //     sub-sampled case
-
-        shade=0.5;
-        magsq=wlv.value.MagSq();
-        if(magsq<=minmagsq) continue; // Skip tiny vectors
-        /// Note that minmagsq is at raw data scale, unless trimtiny is
-        /// false, in which case minmagsq=0.0. Note: There are cases,
-        /// particularly for scalar fields, where one would like
-        /// magsq==0 pixels displayed. But it is not obvious how to
-        /// discriminate between those situations and the far more
-        /// common case where magsq==0 indicates an Ms==0 empty space
-        /// that is more usefully left unpainted.
-
-        if(fabs(wvscale)<1.0 && magsq>(FLT_MAX*wvscale)*wvscale) {
-          // Vector will overflow floating point range; resize
-          wlv.value*=sqrt(FLT_MAX/magsq);
-          magsq=FLT_MAX;
-        } else {
-          magsq*=wvmult; // NB: (wvmult*wvmult) might overflow,
-          magsq*=wvmult; //  but (magsq*wvmult)*wvmult shouldn't.
-          wlv.value*=wvmult; // User specified data value scaling
-        }
-
-        double val;
-        switch(cq) {
-        case GM3_X:
-          val=wlv.value.x;
-          shade=(1.+val)/2.;
-          break;
-        case GM3_Y:
-          val=wlv.value.y;
-          shade=(1.+val)/2.;
-          break;
-        case GM3_Z:
-          val=wlv.value.z;
-          shade=(1.+val)/2.;
-          break;
-        case GM3_ZSLICE:
-          shade = (wlv.location.z-zrangemid)*zrangemult + 0.5;
-          break;
-        case GM3_MAG:
-          shade=sqrt(magsq);
-          break;
-        case GM3_XYANGLE:
-          if(wlv.value.y==0. && wlv.value.x==0.) {
-            if(invert) shade = 1. - phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wlv.value.y,wlv.value.x)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
-          break;
-        case GM3_XZANGLE:
-          if(wlv.value.z==0. && wlv.value.x==0.) {
-            if(invert) shade = 1. - phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wlv.value.z,wlv.value.x)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
-          break;
-        case GM3_YZANGLE:
-          if(wlv.value.z==0. && wlv.value.y==0.) {
-            if(invert) shade = 1. - phase;
-            else       shade = -phase;
-          } else {
-            shade = Oc_Atan2(wlv.value.z,wlv.value.y)*(1./(2*PI));
-            shade = shade - floor(shade+phase);  // Force into [0,1)
-          }
-          break;
-        default:
-          break;
-        }
-
-        // Make phase and invert adjustments
-        shade+=phase;
-        if(shade>1.0)      shade=1.0;
-        else if(shade<0.0) shade=0.0;
-        if(invert) shade = 1.0 - shade;
-
-        if(magsq>1.0) {
-          // Cut back (trim) overly large vectors
-          wlv.value*=1.0/sqrt(magsq);
-          magsq=1.0;
-        }
-        Convert(wlv.location,lv.location);
-        Convert(wlv.value,lv.value);
-        // zslice calculation.  Coordinate this with the method used in
-        // GetZslice()
-        zslice =
-          static_cast<OC_INDEX>(floor(zslice_count*(wlv.location.z-zrangemin)
-                                   *zrangespanrecip));
-        if(zslice<0)                  zslice=0;
-        else if(zslice>=zslice_count) zslice=zslice_count-1;
-        display_list.Append(Vf_DisplayVector(lv.location,lv.value,
-                                             static_cast<OC_REAL4m>(shade),
-                                             zslice));
-    }
-  }
-  else {
-    // Otherwise, center a maximal regular grid, with lattice
-    // steps xstep_request, ystep_request, inside working mesh box
-    // region "work_range", and then use mesh.GetClosest2D to collect
-    // samples from the mesh closest to the overlaid regular grid.
-    const OC_REAL8m fudge=1.001;  // Fudge factor, used to help
-    /// against display "banding" caused by rounding.
-
-    OC_REAL8m xextent=maxpt.x-minpt.x;
-    OC_REAL8m xstep=fabs(xstep_request);
-    OC_INDEX  ixcount=static_cast<OC_INDEX>(floor((xextent*fudge)/xstep))+1;
-    OC_REAL8m xmargin=(xextent-xstep*(ixcount-1))/(2.*fudge);
-
-    OC_REAL8m yextent=maxpt.y-minpt.y;
-    OC_REAL8m ystep=fabs(ystep_request);
-    OC_INDEX  iycount=static_cast<OC_INDEX>(floor((yextent*fudge)/ystep))+1;
-    OC_REAL8m ymargin=(yextent-ystep*(iycount-1))/(2.*fudge);
-
-    // If margin is close to an integral multiple of step_hints,
-    // then round it to the multiple.  This should help remove
-    // some display "banding" when sampling from grids that are
-    // in actual fact regular.
-    if(step_hints.x>0) {
-      OC_REAL8m frac=fmod(xmargin,static_cast<OC_REAL8m>(step_hints.x));
-      if(fabs(frac)<0.1) xmargin-=frac;
-    }
-    if(step_hints.y>0) {
-      OC_REAL8m frac=fmod(ymargin,static_cast<OC_REAL8m>(step_hints.y));
-      if(fabs(frac)<0.1) ymargin-=frac;
-    }
-    OC_INDEX ix,iy; OC_REAL8m x,y;
-    OC_INT4m select_count;
-    Nb_LocatedVector<OC_REAL4> lv;
-    Nb_LocatedVector<OC_REAL8> wlv;
-    Nb_LocatedVector<OC_REAL8> *wlvp;
-    Nb_Vec3<OC_REAL8> pos(0.,0.,0.);
-    for(ix=0, x=minpt.x+xmargin; ix<ixcount; ix++, x+=xstep) {
-      pos.x=x;
-      for(iy=0, y=minpt.y+ymargin; iy<iycount; iy++, y+=ystep) {
-        // NB: There is a parallel branch above corresponding to the
-        //     whole list (not sub-sampled) case
-        pos.y=y;
-        mesh.GetClosest2D(pos,wlvp,select_count);
-        if(select_count==1) {
-          shade=0.5;
-          wlv = (*wlvp);
-          magsq=wlv.value.MagSq();
-
-          if(magsq<=minmagsq) continue; // Skip tiny vectors
-          /// Note that minmagsq is at raw data scale, unless trimtiny
-          /// is false, in which case minmagsq=0.0. Note: There are
-          /// cases, particularly for scalar fields, where one would
-          /// like magsq==0 pixels displayed. But it is not obvious how
-          /// to discriminate between those situations and the far more
-          /// common case where magsq==0 indicates an Ms==0 empty space
-          /// that is more usefully left unpainted.
-
-          if(fabs(wvscale)<1.0 && magsq>(FLT_MAX*wvscale)*wvscale) {
-            // Vector will overflow floating point range; resize
-            wlv.value*=sqrt(FLT_MAX/magsq);
-            magsq=FLT_MAX;
-          } else {
-            magsq*=wvmult; // NB: (wvmult*wvmult) might overflow,
-            magsq*=wvmult; //  but (magsq*wvmult)*wvmult shouldn't.
-            wlv.value*=wvmult; // User specified data value scaling
-          }
-
-          double val;
-          switch(cq) {
-          case GM3_X:
-            val=wlv.value.x;
-            shade=(1.+val)/2.;
-            break;
-          case GM3_Y:
-            val=wlv.value.y;
-            shade=(1.+val)/2.;
-            break;
-          case GM3_Z:
-            val=wlv.value.z;
-            shade=(1.+val)/2.;
-            break;
-          case GM3_ZSLICE:
-            shade = (wlv.location.z-zrangemid)*zrangemult + 0.5;
-            break;
-          case GM3_MAG:
-            shade=sqrt(magsq);
-            break;
-          case GM3_XYANGLE:
-            if(wlv.value.y==0. && wlv.value.x==0.) {
-              if(invert) shade = 1. - phase;
-              else       shade = -phase;
-            } else {
-              shade = Oc_Atan2(wlv.value.y,wlv.value.x)*(1./(2*PI));
-              shade = shade - floor(shade+phase);  // Force into [0,1)
-            }
-            break;
-          case GM3_XZANGLE:
-            if(wlv.value.z==0. && wlv.value.x==0.) {
-              if(invert) shade = 1. - phase;
-              else       shade = -phase;
-            } else {
-              shade = Oc_Atan2(wlv.value.z,wlv.value.x)*(1./(2*PI));
-              shade = shade - floor(shade+phase);  // Force into [0,1)
-            }
-            break;
-          case GM3_YZANGLE:
-            if(wlv.value.z==0. && wlv.value.y==0.) {
-              if(invert) shade = 1. - phase;
-              else       shade = -phase;
-            } else {
-              shade = Oc_Atan2(wlv.value.z,wlv.value.y)*(1./(2*PI));
-              shade = shade - floor(shade+phase);  // Force into [0,1)
-            }
-          default:
-            break;
-          }
-
-          // Make phase and invert adjustments
-          shade+=phase;
-          if(shade>1.0)      shade=1.0;
-          else if(shade<0.0) shade=0.0;
-          if(invert) shade = 1.0 - shade;
-
-          if(magsq>1.0) { // Cut back (trim) overly large vectors
-            wlv.value*=1.0/sqrt(magsq);
-            magsq=1.0;
-          }
-          Convert(wlv.location,lv.location);
-          Convert(wlv.value,lv.value);
-          zslice =
-            static_cast<OC_INDEX>(floor(zslice_count*(wlv.location.z-zrangemin)
-                                     *zrangespanrecip));
-          if(zslice<0)                  zslice=0;
-          else if(zslice>=zslice_count) zslice=zslice_count-1;
-          display_list.Append(Vf_DisplayVector(lv.location,lv.value,
-                                               static_cast<OC_REAL4m>(shade),
-                                               zslice));
-        }
+      if(fabs(wvscale)<1.0 && magsq>(FLT_MAX*wvscale)*wvscale) {
+        // Vector will overflow floating point range; resize
+        lv.value*=sqrt(FLT_MAX/magsq);
+        magsq=FLT_MAX;
+      } else {
+        magsq*=wvmult; // NB: (wvmult*wvmult) might overflow,
+        magsq*=wvmult; //  but (magsq*wvmult)*wvmult shouldn't.
+        lv.value*=wvmult; // User specified data value scaling
       }
+
+      switch(cq) {
+      case GM3_STD:
+        (*(cqattrib.fcn))(lv.value,shade);
+        break;
+      case GM3_ZSLICE:
+        shade[0] = (lv.location.z-zrangemid)*zrangemult + 0.5;
+        break;
+      default:
+        break;
+      }
+
+      // Make coloroffset and invert adjustments
+      if(cqattrib.edge == Vf_ColorQuantity<T>::EdgeType::Periodic) {
+        // Assume at this point that 0.0 <= shade[0] <= 1.0.
+        if(coloroffset != 0.0) {
+          // NB: If no coloroffset shift is requested, then don't change
+          // shade[0] == 1.0 to 0.0.
+          shade[0] += coloroffset;
+          shade[0] -= floor(shade[0]);
+        }
+      } else { // Hard limit
+        shade[0] += coloroffset;
+        if(shade[0] > 1.0)      shade[0] = 1.0;
+        else if(shade[0] < 0.0) shade[0] = 0.0;
+      }
+      if(invert) {
+        shade[0] = 1.0f - shade[0];
+        shade[1] = 1.0f - shade[1];
+      }
+
+      // Cut back (trim) overly large vectors
+      if(magsq>1.0) {
+        lv.value*=1.0/sqrt(magsq);
+        magsq=1.0;
+      }
+      // zslice calculation.  Coordinate this with the method used in
+      // GetZslice()
+      zslice =
+        static_cast<OC_INDEX>(floor(zslice_count*(lv.location.z-zrangemin)
+                                    *zrangespanrecip));
+      if(zslice<0)                  zslice=0;
+      else if(zslice>=zslice_count) zslice=zslice_count-1;
+      display_list.Append(Vf_DisplayVector<T>(lv.location,lv.value,
+                                              shade,zslice));
     }
+  } else {
+    // Otherwise, center a maximal regular grid, with lattice steps
+    // xstep_request, ystep_request, zstep_request, inside working box
+    // region "work_range", and then use boxes.GetClosest3D to collect
+    // samples from the box closest to the overlaid regular grid.
+    const T fudge = 1 + 8* std::numeric_limits<T>::epsilon();
+    /// Fudge factor, may help reduce display "banding" caused by rounding.
+
+    T xstep   = fabs(xstep_request);
+    T xextent = maxpt.x-minpt.x;
+    /// An alternative is to use the datamin/max values for the
+    /// framing, but be careful to keep the sample point requests
+    /// inside min/maxpt as otherwise boxes.GetClosest3D_via_2D()
+    /// will throw a conniption.
+    if(xstep >= xextent) { // Special handling for big step requests
+      xstep_request = xstep = xextent;
+    }
+    OC_INDEX ixcount = static_cast<OC_INDEX>(std::round(xextent/xstep));
+    // NB: std::round() always rounds *.5 away from zero. To round *.5
+    //     to even, use either std::rint() or std::nearbyint() with the
+    //     default rounding mode FE_TONEAREST. Rounding away from 0 is
+    //     probably more intuitive for users in this setting, as
+    //     otherwise behavior differs between even and odd cases.
+    T xmargin = (xextent-xstep*ixcount)/2.; // NB: May be negative
+    xmargin += (xstep*fudge)/2; // Center first sample in cell center,
+    // and scootch a bit to break ties that land at the exact midpoint
+    // of regular samples.
+
+    T ystep   = fabs(ystep_request);
+    T yextent = maxpt.y-minpt.y;
+    if(ystep >= yextent) { ystep_request = ystep = yextent; }
+    OC_INDEX iycount = static_cast<OC_INDEX>(std::round(yextent/ystep));
+    T ymargin = (yextent-ystep*iycount)/2.;
+    ymargin += (ystep*fudge)/2;
+
+    T zstep   = fabs(zstep_request);
+    T zextent = maxpt.z-minpt.z;
+    if(zstep >= zextent) { zstep_request = zstep = zextent; }
+    OC_INDEX izcount = static_cast<OC_INDEX>(std::round(zextent/zstep));
+    T zmargin = (zextent-zstep*izcount)/2.;
+    zmargin += (zstep*fudge)/2;
+
+    // NB: There is a parallel branch above corresponding to the
+    //     whole list (not sub-sampled) case
+    OC_INDEX ix,iy,iz; T x,y,z;
+    OC_INT4m select_count;
+    Nb_LocatedVector<T> lv;
+    std::vector<T> locval;
+    Nb_Vec3<T> pos(0.,0.,0.);
+    for(iz=0, z=minpt.z+zmargin; iz<izcount; iz++, z+=zstep) {
+      pos.z=z;
+      for(iy=0, y=minpt.y+ymargin; iy<iycount; iy++, y+=ystep) {
+        pos.y=y;
+        for(ix=0, x=minpt.x+xmargin; ix<ixcount; ix++, x+=xstep) {
+          pos.x=x;
+          boxes.GetClosest3D_via_2D(pos,locval,select_count);
+          if(select_count==1) {
+            lv = locval;
+            magsq=lv.value.MagSq();
+
+            if(magsq<=minmagsq) continue; // Skip tiny vectors
+            /// Note that minmagsq is at raw data scale, unless trimtiny
+            /// is false, in which case minmagsq=0.0. Note: There are
+            /// cases, particularly for scalar fields, where one would
+            /// like magsq==0 pixels displayed. But it is not obvious how
+            /// to discriminate between those situations and the far more
+            /// common case where magsq==0 indicates an Ms==0 empty space
+            /// that is more usefully left unpainted.
+
+            if(fabs(wvscale)<1.0 && magsq>(FLT_MAX*wvscale)*wvscale) {
+              // Vector will overflow floating point range; resize
+              lv.value*=sqrt(FLT_MAX/magsq);
+              magsq=FLT_MAX;
+            } else {
+              magsq*=wvmult; // NB: (wvmult*wvmult) might overflow,
+              magsq*=wvmult; //  but (magsq*wvmult)*wvmult shouldn't.
+              lv.value*=wvmult; // User specified data value scaling
+            }
+
+            switch(cq) {
+            case GM3_STD:
+              (*(cqattrib.fcn))(lv.value,shade);
+              break;
+            case GM3_ZSLICE:
+              shade[0] = (lv.location.z-zrangemid)*zrangemult + 0.5;
+              break;
+            default:
+              break;
+            }
+
+            // Make coloroffset and invert adjustments
+            if(cqattrib.edge == Vf_ColorQuantity<T>::EdgeType::Periodic) {
+              // Assume at this point that 0.0 <= shade[0] <= 1.0.
+              if(coloroffset != 0.0) {
+                // NB: If no coloroffset shift is requested, then don't change
+                // shade[0] == 1.0 to 0.0.
+                shade[0] += coloroffset;
+                shade[0] -= floor(shade[0]);
+              }
+            } else { // Hard limit
+              shade[0] += coloroffset;
+              if(shade[0] > 1.0)      shade[0] = 1.0;
+              else if(shade[0] < 0.0) shade[0] = 0.0;
+            }
+            if(invert) {
+              shade[0] = 1.0f - shade[0];
+              shade[1] = 1.0f - shade[1];
+            }
+
+            // Cut back (trim) overly large vectors
+            if(magsq>1.0) {
+              lv.value*=1.0/sqrt(magsq);
+              magsq=1.0;
+            }
+            zslice =
+              static_cast<OC_INDEX>(floor(zslice_count*(lv.location.z-zrangemin)
+                                          *zrangespanrecip));
+            if(zslice<0)                  zslice=0;
+            else if(zslice>=zslice_count) zslice=zslice_count-1;
+            display_list.Append(Vf_DisplayVector<T>(lv.location,lv.value,
+                                                    shade,zslice));
+          }  // for-select_count
+        }  // for-ix
+      }  // for-iy
+    }  // for-iz
   }
   return display_list.GetSize();
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::SetStepHints(const Nb_Vec3<OC_REAL8> &_step)
+template <typename T>
+void Vf_GeneralMesh<T>::SetStepHints(const Nb_Vec3<T>& _step)
 {
-  Nb_Vec3<OC_REAL8> test;
+  Nb_Vec3<T> test;
   test=_step;
 
   // Some parts of the code behave poorly if some component of
   // step_hints is negative.  So protect against that.
-  OC_REAL8m a,b,c,t;
+  T a,b,c,t;
   a=test.x; b=test.y; c=test.z;
   if(a<b) { t=a; a=b; b=t; } // Sort, a biggest to c smallest
   if(b<c) { t=b; b=c; c=t; }
   if(a<b) { t=a; a=b; b=t; }
   if(a<=0.) return; // Reject step request
   if(c<=0.) {
-    OC_REAL8m minval=a;
+    T minval=a;
     if(b>0.) minval=b;
     if(test.x<=0.) test.x=minval;
     if(test.y<=0.) test.y=minval;
@@ -2891,10 +3220,13 @@ void Vf_GeneralMesh3f::SetStepHints(const Nb_Vec3<OC_REAL8> &_step)
   UpdateRange();
 }
 
-void Vf_GeneralMesh3f::SetApproximateStepHints()
+template <typename T>
+void Vf_GeneralMesh<T>::SetApproximateStepHints()
 { // We should have a sophisticated algorithm here that computes
   // and returns the average nearest neighbor distance, but for
   // now we'll just calculate some "average" cell dimensions.
+  // (Side note: There might be a way to do this by sorting e.g.
+  // all the x-coords and look for steps in the histogram.)
   // NOTE: This functions overwrites any pre-existing value in
   //       member variable step_hints, which may override a file
   //       specified value.  A client may want to check to see
@@ -2904,10 +3236,9 @@ void Vf_GeneralMesh3f::SetApproximateStepHints()
   OC_INDEX point_count=GetSize();
   if(point_count<2) return;  // Meaningless case
 
-  OC_REAL8m dx=data_range.GetWidth();
-  OC_REAL8m dy=data_range.GetHeight();
-  OC_REAL8m dz=data_range.GetDepth();
-
+  T dx=data_range.GetWidth();
+  T dy=data_range.GetHeight();
+  T dz=data_range.GetDepth();
 
   int dim_count=0;
   if(dx>0) dim_count++;
@@ -2921,16 +3252,16 @@ void Vf_GeneralMesh3f::SetApproximateStepHints()
   //     dx.dy.dz + (dx.dy+dx.dz+dy.dz)*e + (dx+dy+dz)*e^2 - (n-1)*e^3
   // where n is the number of cells (i.e., point_count).
 
-  OC_REAL8m e = 1.0;
+  T e = 1.0;
   if(dim_count==1) {
     // In this case the cubic above reduces to linear
     e = (dx+dy+dz)/(point_count-1);
   }
   else if(dim_count==2) {
     // In this case the cubic reduces to quadratic
-    OC_REAL8m a = static_cast<OC_REAL8m>(point_count-1);
-    OC_REAL8m b = dx+dy+dz;
-    OC_REAL8m c = dx*dy+dx*dz+dy*dz;
+    T a = static_cast<T>(point_count-1);
+    T b = dx+dy+dz;
+    T c = dx*dy+dx*dz+dy*dz;
     e = (b + sqrt(b*b+4*a*c))/(2*a);
   } else {
     // General cubic case.  Rather than solving exactly what is after
@@ -2938,17 +3269,17 @@ void Vf_GeneralMesh3f::SetApproximateStepHints()
     // aren't cubes), just take a decent first guess,
     //            (dx.dy.dz/(n-1))^(1/3)
     // which is an underestimate, and apply a couple Newton steps.
-    OC_REAL8m d = dx*dy*dz;
-    OC_REAL8m c = dx*dy+dx*dz+dy*dz;
-    OC_REAL8m b = dx+dy+dz;
-    OC_REAL8m a = static_cast<OC_REAL8m>(1 - point_count);
+    T d = dx*dy*dz;
+    T c = dx*dy+dx*dz+dy*dz;
+    T b = dx+dy+dz;
+    T a = static_cast<T>(1 - point_count);
 
-    OC_REAL8m emin = pow(fabs(d/a),
-                      static_cast<OC_REAL8m>(1.)/static_cast<OC_REAL8m>(3.));
-    OC_REAL8m emax = 2*emin; // Don't increase estimate by more than 100%
+    T emin = pow(fabs(d/a),
+                      static_cast<T>(1.)/static_cast<T>(3.));
+    T emax = 2*emin; // Don't increase estimate by more than 100%
     e=emin;
-    OC_REAL8m y = ((a*e+b)*e+c)*e+d;
-    OC_REAL8m slope = (3*a*e+2*b)*e+c;  // Slope should e negative
+    T y = ((a*e+b)*e+c)*e+d;
+    T slope = (3*a*e+2*b)*e+c;  // Slope should e negative
     if(e*slope-y<=emax*slope) e  = emax;
     else                      e += -y/slope;
     y = ((a*e+b)*e+c)*e+d;
@@ -2976,14 +3307,16 @@ void Vf_GeneralMesh3f::SetApproximateStepHints()
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::SetBoundaryList(const Nb_List< Nb_Vec3<OC_REAL8> >
-                                       &boundary_list)
+template <typename T>
+void Vf_GeneralMesh<T>::SetBoundaryList
+(const Nb_List< Nb_Vec3<T> >
+ &boundary_list)
 {
 #define MEMBERNAME "SetBoundaryList"
   boundary_from_data=0;
   boundary=boundary_list;
   boundary_range.Reset();
-  for(Nb_Vec3<OC_REAL8> *vp=boundary.GetFirst();vp!=NULL;
+  for(Nb_Vec3<T> *vp=boundary.GetFirst();vp!=NULL;
       vp=boundary.GetNext()) {
     boundary_range.ExpandWith(*vp);
   }
@@ -2991,7 +3324,8 @@ void Vf_GeneralMesh3f::SetBoundaryList(const Nb_List< Nb_Vec3<OC_REAL8> >
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::SetBoundaryList() {
+template <typename T>
+void Vf_GeneralMesh<T>::SetBoundaryList() {
   boundary_from_data=1;   // When boundary is generated from data,
   boundary.Clear();       // both boundary and boundary_range are
   boundary_range.Reset(); // generated as needed so that they will
@@ -2999,7 +3333,8 @@ void Vf_GeneralMesh3f::SetBoundaryList() {
   UpdateRange();
 }
 
-Nb_Vec3<OC_REAL4> Vf_GeneralMesh3f::GetApproximateCellDimensions() const
+template <typename T>
+Nb_Vec3<T> Vf_GeneralMesh<T>::GetApproximateCellDimensions() const
 { // NOTE: This function is "conceptually const" as opposed to
   //  "bitwise const"; cf. p76-78 of Meyer's book, "Effective C++."
   //  As a result, we need to do some ugly un-const casting.
@@ -3007,20 +3342,21 @@ Nb_Vec3<OC_REAL4> Vf_GeneralMesh3f::GetApproximateCellDimensions() const
   //  changes to ::SetApproximateStepHints that may destroy
   //  conceptual const-ness of this function.
 #define MEMBERNAME "GetApproximateCellDimensions"
-  Vf_GeneralMesh3f * const localThis = const_cast<Vf_GeneralMesh3f *>(this);
+  Vf_GeneralMesh * const localThis = const_cast<Vf_GeneralMesh *>(this);
   if(step_hints.x==0) localThis->SetApproximateStepHints();
-  if(step_hints.x==0) return Nb_Vec3<OC_REAL4>(1.,1.,1.);  // Nonsense case
-  Nb_Vec3<OC_REAL4> temp;
+  if(step_hints.x==0) return Nb_Vec3<T>(1.,1.,1.);  // Nonsense case
+  Nb_Vec3<T> temp;
   Convert(step_hints,temp);
   return temp;
 #undef MEMBERNAME
 }
 
-// Vf_GeneralMesh3f specific functions
-void Vf_GeneralMesh3f::ResetMesh()
+// Vf_GeneralMesh specific functions
+template <typename T>
+void Vf_GeneralMesh<T>::ResetMesh()
 {
 #define MEMBERNAME "ResetMesh"
-  mesh.ClearList();
+  boxes.ClearList();
   data_range.Reset();
   boundary.Clear();
   boundary_range.Reset();
@@ -3029,7 +3365,8 @@ void Vf_GeneralMesh3f::ResetMesh()
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::ResetMesh(const char* newFilename)
+template <typename T>
+void Vf_GeneralMesh<T>::ResetMesh(const char* newFilename)
 {
 #define MEMBERNAME "ResetMesh(const char*)"
   SetFilename(newFilename);
@@ -3037,9 +3374,10 @@ void Vf_GeneralMesh3f::ResetMesh(const char* newFilename)
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::ResetMesh(const char* newFilename,
-                                 const char* newTitle,
-                                 const char* newDescription)
+template <typename T>
+void Vf_GeneralMesh<T>::ResetMesh(const char* newFilename,
+                                  const char* newTitle,
+                                  const char* newDescription)
 {
 #define MEMBERNAME "ResetMesh(const char*,const char*)"
   SetTitle(newTitle);
@@ -3048,105 +3386,143 @@ void Vf_GeneralMesh3f::ResetMesh(const char* newFilename,
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::AddPoint(const Nb_LocatedVector<OC_REAL8>& lv)
+template <typename T>
+void Vf_GeneralMesh<T>::AddPoint(const std::vector<T>& locval)
 {
 #define MEMBERNAME "AddPoint"
-  mesh.AddPoint(lv);
-  data_range.ExpandWith(lv.location);
-  range.ExpandWith(lv.location);
+  assert(locval.size()>3);
+  boxes.AddPoint(locval);
+  Nb_Vec3<T> loc{locval[0],locval[1],locval[2]};
+  data_range.ExpandWith(loc);
+  range.ExpandWith(loc);
 #undef MEMBERNAME
 }
 
-void Vf_GeneralMesh3f::SortPoints()
+
+template <typename T>
+void Vf_GeneralMesh<T>::SortPoints()
 {
 #define MEMBERNAME "SortPoints"
   // Guess at cell dimensions, if necessary
   if(step_hints.x==0) SetApproximateStepHints();
 
-  // Make BoxList mesh bounding box big enough so that
+  // Make BoxList boxes bounding box big enough so that
   // refinement boxes will include all sampling points
   // we may ask of it.
   UpdateRange(); // Safety
-  Nb_BoundingBox<OC_REAL8> tmp_range;
-  GetPreciseRange(tmp_range);
+  Nb_BoundingBox<T> tmp_range;
+  GetRange(tmp_range);
   if(!tmp_range.IsEmpty()) {
-    Nb_Vec3<OC_REAL8> min,max;
+    // NB: A box is empty iff bbmax is strictly smaller than bbmin for
+    // at least one component. In particular, a box can have zero volume
+    // (bbmin.x == bbmin.x, for example) and is nonetheless not empty.
+    Nb_Vec3<T> min,max;
     tmp_range.GetExtremes(min,max);
-    mesh.ExpandBoxRegion(min.x,min.y,max.x,max.y);
+    boxes.ExpandBoxRegion(min.x,min.y,max.x,max.y);
   }
-  mesh.InflateBoxRegion(1.2,1.2);   // Add a 10% margin on all sides
+  boxes.InflateBoxRegion(1.2,1.2);   // Add a 10% margin on all sides
 
   // OK, now do refinement
-  // mesh.Refine(6);
-  mesh.Refine(1024,2.,15.);
+  // boxes.Refine(6);
+  boxes.Refine(1024,2.,15.);
 
 #ifndef NDEBUG
   ClassDebugMessage(STDDOC,"Mesh refinement stats:\n"
           "  Number of subboxes: %" OC_INDEX_MOD "d\n"
           "  Average number of points per box: %.2f\n"
-          "  Average box list length:  %.2f\n"
-          "  Memory waste: %" OC_INDEX_MOD "d\n",
-          mesh.GetBoxCount(),mesh.GetAveInCount(),mesh.GetAveListCount(),
-          mesh.GetSpaceWaste());
+          "  Average box list length:  %.2f\n",
+          boxes.GetBoxCount(),boxes.GetAveInCount(),boxes.GetAveListCount());
 #endif
-
 #undef MEMBERNAME
 }
 
-
-OC_BOOL Vf_GeneralMesh3f::GetFirstPt(Vf_Mesh_Index* &key_export,
-                                     Nb_LocatedVector<OC_REAL8> &lv) const
+template <typename T>
+bool Vf_GeneralMesh<T>::GetFirstPt
+(std::unique_ptr<Vf_Mesh_Index>& key_export,
+ Nb_LocatedVector<T> &lv) const
 {
-  Vf_GeneralMesh3f_Index *index=new Vf_GeneralMesh3f_Index;
-  key_export=(Vf_Mesh_Index*)index;
-  const Nb_LocatedVector<OC_REAL8> *lvp=mesh.GetFirst(index->key);
-  if(lvp==NULL) return 0;
-  lv= *lvp;
-  return 1;
+  key_export = std::make_unique<Vf_GeneralMesh_Index>();
+  return boxes.GetPoint(0,lv);
 }
 
-OC_BOOL Vf_GeneralMesh3f::GetNextPt(Vf_Mesh_Index* &key_import,
-                                    Nb_LocatedVector<OC_REAL8> &lv) const
+template <typename T>
+bool Vf_GeneralMesh<T>::GetNextPt
+(std::unique_ptr<Vf_Mesh_Index>& key_import,
+ Nb_LocatedVector<T> &lv) const
 {
-  Vf_GeneralMesh3f_Index *index=(Vf_GeneralMesh3f_Index *)key_import;
-  const Nb_LocatedVector<OC_REAL8> *lvp=mesh.GetNext(index->key);
-  if(lvp==NULL) return 0;
-  lv= *lvp;
-  return 1;
+  Vf_GeneralMesh_Index *key
+    = dynamic_cast<Vf_GeneralMesh_Index *>(key_import.get());
+  assert(key != nullptr);
+  return boxes.GetPoint(++(key->index),lv);
 }
 
+template <typename T>
+bool Vf_GeneralMesh<T>::GetFirstPt
+(std::unique_ptr<Vf_Mesh_Index>& key_export,
+ Nb_Vec3<T>& location,
+ std::vector<T> &value) const
+{
+  key_export = std::make_unique<Vf_GeneralMesh_Index>();
+  return boxes.GetPoint(0,location,value);
+}
 
-OC_BOOL Vf_GeneralMesh3f::SetNodeValue(const Vf_Mesh_Index* key_import,
-                                       const Nb_Vec3<OC_REAL8>& value)
+template <typename T>
+bool Vf_GeneralMesh<T>::GetNextPt
+(std::unique_ptr<Vf_Mesh_Index>& key_import,
+ Nb_Vec3<T> &location,
+ std::vector<T> &value) const
+{
+  Vf_GeneralMesh_Index *key
+    = dynamic_cast<Vf_GeneralMesh_Index *>(key_import.get());
+  assert(key != nullptr);
+  return boxes.GetPoint(++(key->index),location,value);
+}
+
+template <typename T>
+OC_BOOL Vf_GeneralMesh<T>::SetNodeValue
+(const Vf_Mesh_Index* key_import,
+ const Nb_Vec3<T>& value)
 { // For use by generic Vf_Mesh code for manipulation of
   // mesh node values (as opposed to node locations).
   // Returns 0 on success, 1 if the index is invalid
   // or out-of-bounds.
-
-  Vf_GeneralMesh3f_Index *index = (Vf_GeneralMesh3f_Index *)key_import;
-  /// This should be a dynamic cast, but we don't want to
-  /// require RTTI in this code.  So we leave it up to the
-  /// programmer to insure that keys imported here were created
-  /// by the corresponding GetFirstPt or GetNextPt functions.
-
-  return mesh.SetValue(index->key,value);
+  const Vf_GeneralMesh_Index *key
+    = dynamic_cast<const Vf_GeneralMesh_Index *>(key_import);
+  assert(key != nullptr);
+  return boxes.SetPointValue(key->index,value);
 }
 
+template <typename T>
+OC_BOOL Vf_GeneralMesh<T>::SetNodeValue(const Vf_Mesh_Index* key_import,
+                                          const std::vector<T>& value)
+{ // For use by generic Vf_Mesh code for manipulation of
+  // mesh node values (as opposed to node locations).
+  // Returns 0 on success, 1 if the index is invalid
+  // or out-of-bounds.
+  const Vf_GeneralMesh_Index *key
+    = dynamic_cast<const Vf_GeneralMesh_Index *>(key_import);
+  assert(key != nullptr);
+  return boxes.SetPointValue(key->index,value);
+}
+
+// ################ WIP : NB: THE GridVec version of Copy constructor with transform is also WIP
+
 // Copy constructor with transform
-Vf_GeneralMesh3f::Vf_GeneralMesh3f
-(const Vf_Mesh& import_mesh,
- OC_REAL8m subsample,
+template <typename T>
+Vf_GeneralMesh<T>::Vf_GeneralMesh
+(const Vf_Mesh<T>& import_mesh,
+ T subsample,
  const char* flipstr,
- Nb_BoundingBox<OC_REAL8>& clipbox,
+ Nb_BoundingBox<T>& clipbox,
  OC_BOOL cliprange)
-  : Vf_Mesh(import_mesh)
+  : Vf_Mesh<T>(import_mesh), boxes(ValDim)
 {
 #define MEMBERNAME "Constructor_copy_with_transform"
 
   // Parameter value check
   if(subsample!=0.0 && subsample != 1.0) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
-                          "Vf_GeneralMesh3f","Vf_GeneralMesh3f",
+                          "Vf_GeneralMesh","Vf_GeneralMesh",
                           VF_MESH_ERRBUFSIZE+200,
                           "Requested subsample value (%g) not supported; "
                           "subsampling not supported for this mesh type. "
@@ -3163,12 +3539,11 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
   //        target_pt.location.z = -1 * source_pt.location.x
   // as desired.
   const char* parsestr=" \t\n:";
-  Nb_LocatedVector<OC_REAL8> source_pt, target_pt;
+  Nb_LocatedVector<T> source_pt, target_pt;
   int xsign=0,ysign=0,zsign=0;
-  OC_REAL8 *lx=NULL,*ly=NULL,*lz=NULL,*vx=NULL,*vy=NULL,*vz=NULL;
-  char* flipbuf = new char[strlen(flipstr)+1];
-  strcpy(flipbuf,flipstr);
-  char* nexttoken=flipbuf;
+  T *lx=NULL,*ly=NULL,*lz=NULL,*vx=NULL,*vy=NULL,*vz=NULL;
+  std::vector<char> flipbuf(flipstr,flipstr + strlen(flipstr) + 1);
+  char* nexttoken=flipbuf.data();
   // Component 1
   char *token = Nb_StrSep(&nexttoken,parsestr);
   OC_INDEX len=0;
@@ -3176,8 +3551,8 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh3f",
-                          "Vf_GeneralMesh3f",VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh",
+                          "Vf_GeneralMesh",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   xsign=1; if(len==2 && token[0]=='-') xsign=-1;
@@ -3197,8 +3572,8 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh3f",
-                          "Vf_GeneralMesh3f",VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh",
+                          "Vf_GeneralMesh",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   ysign=1; if(len==2 && token[0]=='-') ysign=-1;
@@ -3218,8 +3593,8 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
      || (token[len-1]!='x' && token[len-1]!='y' && token[len-1]!='z')
      || (len==2 && token[0]!='-' && token[0]!='+')) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh3f",
-                          "Vf_GeneralMesh3f",VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh",
+                          "Vf_GeneralMesh",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
   zsign=1; if(len==2 && token[0]=='-') zsign=-1;
@@ -3236,14 +3611,13 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
   if(Nb_StrSep(&nexttoken,parsestr)!=NULL ||
      lx==ly || lx==lz || ly==lz) {
     NonFatalError(STDDOC,"Invalid transform flip string: %.200s",flipstr);
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh3f",
-                          "Vf_GeneralMesh3f",VF_MESH_ERRBUFSIZE+200,
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Vf_Vf_GeneralMesh",
+                          "Vf_GeneralMesh",VF_MESH_ERRBUFSIZE+200,
                           "Invalid transform flip string: %.200s",flipstr));
   }
-  delete[] flipbuf;
 
   // Copy/setup supplementary data members
-  import_mesh.GetPreciseDataRange(data_range);
+  import_mesh.GetDataRange(data_range);
   data_range.IntersectWith(clipbox);
   data_range.GetExtremes(source_pt.location,source_pt.value);
   *lx = xsign*source_pt.location.x;
@@ -3259,10 +3633,10 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
     boundary_from_data=1;
     boundary.Clear();         // Safety
     boundary_range.Reset();   // Safety
-    import_mesh.GetPreciseRange(boundary_range);
+    import_mesh.GetRange(boundary_range);
     if(cliprange) boundary_range.IntersectWith(clipbox);
     if(!boundary_range.IsEmpty()) {
-      Nb_Vec3<OC_REAL8> minpt,maxpt;
+      Nb_Vec3<T> minpt,maxpt;
       boundary_range.GetExtremes(minpt,maxpt);
       *vx = xsign * minpt.x;
       *vy = ysign * minpt.y;
@@ -3277,14 +3651,14 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
   } else {
     // Copy and transform boundary from import_mesh.
     boundary_from_data=0;
-    Nb_List< Nb_Vec3<OC_REAL8> > tmpbdry;
-    import_mesh.GetPreciseBoundaryList(tmpbdry);
-    const Nb_Vec3<OC_REAL8> *vptr;
-    Nb_List_Index< Nb_Vec3<OC_REAL8> > key;
+    Nb_List< Nb_Vec3<T> > tmpbdry;
+    import_mesh.GetBoundaryList(tmpbdry);
+    const Nb_Vec3<T> *vptr;
+    Nb_List_Index< Nb_Vec3<T> > key;
     boundary.Clear();         // Safety
     boundary_range.Reset();   // Safety
     for(vptr=tmpbdry.GetFirst(key);vptr!=NULL;vptr=tmpbdry.GetNext(key)) {
-      Nb_Vec3<OC_REAL8> tmpvec = *vptr;
+      Nb_Vec3<T> tmpvec = *vptr;
       if(cliprange) clipbox.MoveInto(tmpvec);
       *vx = xsign * tmpvec.x;
       *vy = ysign * tmpvec.y;
@@ -3296,8 +3670,8 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
 
   // Iterate through entire import mesh, transforming points
   // as we go.
-  Vf_Mesh_Index* index=NULL;
-  if(import_mesh.GetFirstPt(index,source_pt)) {
+  std::unique_ptr<Vf_Mesh_Index> key;
+  if(import_mesh.GetFirstPt(key,source_pt)) {
     do {
       if(clipbox.IsIn(source_pt.location)) {
         *lx = xsign*source_pt.location.x;
@@ -3306,23 +3680,25 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
         *vx = xsign*source_pt.value.x;
         *vy = ysign*source_pt.value.y;
         *vz = zsign*source_pt.value.z;
-        AddPoint(target_pt);
+        AddPoint(std::vector<T>{
+            target_pt.location.x,target_pt.location.y,target_pt.location.z,
+            target_pt.value.x,target_pt.value.y,target_pt.value.z
+          });
       }
-    } while(import_mesh.GetNextPt(index,source_pt));
+    } while(import_mesh.GetNextPt(key,source_pt));
     SortPoints(); // Is this necessary?
   }
-  if(index!=NULL)  delete index;
 
   // Setup step hints
-  if(strcmp(import_mesh.GetMeshType(),"Vf_GridVec3f")==0) {
+  if(strcmp(import_mesh.GetMeshType(),"Vf_GridVec<T>")==0) {
     // Regular rectangular mesh
-    Vf_GridVec3f* mesh_rect=(Vf_GridVec3f*)(&import_mesh);
+    Vf_GridVec<T>* mesh_rect=(Vf_GridVec<T>*)(&import_mesh);
     step_hints = mesh_rect->GetGridStep();
     *vx = step_hints.x; *vy = step_hints.y; *vz = step_hints.z;
     step_hints = target_pt.value;
-  } else if(strcmp(import_mesh.GetMeshType(),"Vf_GeneralMesh3f")==0) {
+  } else if(strcmp(import_mesh.GetMeshType(),"Vf_GeneralMesh")==0) {
     // Irregular mesh
-    Vf_GeneralMesh3f* mesh_irreg=(Vf_GeneralMesh3f*)(&import_mesh);
+    Vf_GeneralMesh* mesh_irreg=(Vf_GeneralMesh*)(&import_mesh);
     step_hints = mesh_irreg->GetStepHints();
     *vx = step_hints.x; *vy = step_hints.y; *vz = step_hints.z;
     step_hints = target_pt.value;
@@ -3336,3 +3712,55 @@ Vf_GeneralMesh3f::Vf_GeneralMesh3f
 #undef MEMBERNAME
 }
 
+// Copy-ish constructor with column selection/reorder.
+template <typename T>
+Vf_GeneralMesh<T>::Vf_GeneralMesh
+(const std::vector<int>& pick_columns,
+ const Vf_GeneralMesh<T>& import_mesh)
+  : Vf_Mesh<T>(pick_columns, // Sets ValDim, labels, and units
+               import_mesh),
+    boxes(ValDim)
+{
+#define MEMBERNAME "Constructor_copy_with_column_selection"
+  // Note: The parent constructor checks the validity of pick_columns
+  //       and sets up ValueLabels and ValueUnits.
+
+  // Copy Vf_GeneralMesh specific structural data
+  data_range         = import_mesh.data_range;
+  range              = import_mesh.range;
+  boundary_from_data = import_mesh.boundary_from_data;
+  boundary_range     = import_mesh.boundary_range;
+  boundary           = import_mesh.boundary;
+  step_hints         = import_mesh.step_hints;
+
+  // Copy selected data
+  boxes.ClearList();
+  Nb_Vec3<T> location;
+  std::vector<T> import_value(import_mesh.ValDim);
+  std::vector<T> data(3+ValDim); // Holds location and value
+  const OC_INDEX ptcount = import_mesh.boxes.GetSize();
+  for(OC_INDEX i=0; i<ptcount; ++i) {
+    import_mesh.boxes.GetPoint(i,location,import_value);
+    data.clear();
+    data.push_back(location.x);
+    data.push_back(location.y);
+    data.push_back(location.z);
+    for(auto col : pick_columns) {
+      data.push_back(import_value[col]);
+    }
+    boxes.AddPoint(data); // NB: Spatial range is same as import_mesh,
+    /// so there is no need to expand range or data_range as in
+    /// Vf_GeneralMesh<T>::AddPoint()
+  }
+  SortPoints(); // Initialize boxes control structure
+#undef MEMBERNAME
+}
+
+
+
+// Explicit template instantiations; without these undefined references
+// occur at link time.  The alternative is to move all implementation
+// into the header file.
+template class Vf_Mesh<OC_REAL8>;
+template class Vf_GridVec<OC_REAL8>;
+template class Vf_GeneralMesh<OC_REAL8>;

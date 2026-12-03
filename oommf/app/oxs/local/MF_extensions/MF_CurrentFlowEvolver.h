@@ -37,6 +37,9 @@
 
 #include "timeevolver.h"
 
+using std::vector;
+using String = std::string;
+
 /* End includes */
 
 //////////////////////////////////////////////////////////////////
@@ -82,7 +85,7 @@ OC_BOOL operator==(const Oxs_STT_NP_LinkParams&,
 class MF_CurrentFlowEvolver:public Oxs_TimeEvolver {
 private:
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   void UpdateMeshArrays(const Oxs_RectangularMesh*);
 
@@ -170,7 +173,7 @@ vector<Nb_TclCommandLineOption> V_profile_opts;
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 

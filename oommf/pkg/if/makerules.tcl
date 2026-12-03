@@ -22,7 +22,7 @@ set objects {
 
 MakeRule Define {
     -targets            all
-    -dependencies       [concat configure [Platform StaticLibrary if]]
+    -dependencies       [concat configure [Platform PlatformLibrary if]]
 }
 
 MakeRule Define {
@@ -37,10 +37,10 @@ MakeRule Define {
 }
 
 MakeRule Define {
-    -targets            [Platform StaticLibrary if]
+    -targets            [Platform PlatformLibrary if]
     -dependencies	[concat [Platform Objects $objects]]
     -script		[format {
-			    eval DeleteFiles [Platform StaticLibrary if]
+			    eval DeleteFiles [Platform PlatformLibrary if]
 			    Platform MakeLibrary -out if -obj {%s}
 			    Platform IndexLibrary if
 			} $objects]
@@ -72,7 +72,7 @@ MakeRule Define {
 MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
-    -script             {eval DeleteFiles [Platform StaticLibrary if]}
+    -script             {eval DeleteFiles [Platform PlatformLibrary if]}
 }
  
 MakeRule Define {
@@ -83,4 +83,4 @@ MakeRule Define {
 			} $objects]
 }
 
-unset objects
+unset -nocomplain o objects

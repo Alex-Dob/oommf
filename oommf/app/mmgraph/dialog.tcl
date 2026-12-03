@@ -3,6 +3,8 @@
 # Tcl/Tk scripts for various dialog boxes in mmGraph
 #
 
+package require Oc
+
 ###################### Plot Select and Configuration #####################
 # 25-June-1998, mjd
 #

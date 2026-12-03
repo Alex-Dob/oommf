@@ -32,6 +32,27 @@
 // circular dependencies.)  Since by part 2 none of the files in the xp
 // package have a dependency on xp.h, no false circular dependencies are
 // encountered.
+//
+// NB: External dependency checks can cause problems if xpport.h exists
+//     when CSourceFile Dependencies ("CD") first enters pkg/xp, so that
+//     xp/makerules.tcl isn't sourced, but then xpport.h is deleted
+//     before the CD search is complete, causing xp/makerules.tcl to be
+//     sourced from within the CD search. (The MakeRule Define
+//     -dependencies option often has "[[CSourceFile New _
+//     build_port.cc] Dependencies]]", which triggers a CD search during
+//     the makerules.tcl sourcing.) This can be an issue for parallel
+//     building, or, more to the point, parallel "clean" targets.
+//
+//     The -parallel option to pimake works around this by only sourcing
+//     the makerules.tcl files during the (sequential) dependency graph
+//     construction stage. No target building occurs during this stage,
+//     so in particular no files are deleted. The following (parallel)
+//     build phase runs using cached build rules, so no makerules.tcl
+//     files are sourced and thus no CD searches occur.
+//
+//     Similar issues apply to the Oc package and its "ocport.h"
+//     constructed file.
+
 #include "xpport.h"  // Part 1
 #include "xpint.h"   // Part 2
 

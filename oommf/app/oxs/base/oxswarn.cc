@@ -10,18 +10,18 @@
 
 /* End includes */
 
-String
+std::string
 Oxs_WarningMessageRevisionInfo::StripRevmarks(const char* revinfo)
 { // Strips CVS tag info from strings
-  String work = String(revinfo);
-  String::size_type offset = work.find_first_of('$');
-  if(offset != String::npos) {
+  std::string work = std::string(revinfo);
+  std::string::size_type offset = work.find_first_of('$');
+  if(offset != std::string::npos) {
     offset = work.find_first_of(':',offset);
-    if(offset != String::npos) {
+    if(offset != std::string::npos) {
       offset = work.find_first_not_of(" \t\n",offset+1);
-      if(offset != String::npos) {
-	String::size_type endset = work.find_last_not_of(" \t\n$");
-	if(endset != String::npos) {
+      if(offset != std::string::npos) {
+	std::string::size_type endset = work.find_last_not_of(" \t\n$");
+	if(endset != std::string::npos) {
 	  work.erase(endset+1);
 	  work.erase(0,offset-1);
 	}
@@ -38,11 +38,11 @@ Oxs_WarningMessageRevisionInfo::Oxs_WarningMessageRevisionInfo
  const char* revision_author_,
  const char* primary_author_)
 {
-  file            = String(file_);
+  file            = std::string(file_);
   revision        = StripRevmarks(revision_);
   date            = StripRevmarks(date_);
   revision_author = StripRevmarks(revision_author_);
-  primary_author  = String(primary_author_);
+  primary_author  = std::string(primary_author_);
 }
 
 // Static member variables for Oxs_WarningMessage
@@ -59,8 +59,8 @@ Oxs_WarningMessage::FormatMessage
  const char* msg,
  const char* src,
  const char* id,
- String& formatted_message,  // Export
- String& errCode)            // Export
+ std::string& formatted_message,  // Export
+ std::string& errCode)            // Export
 { // Result code values:
   //  -1 if max_message_count is exceeded
   //   1 if max_message_count is met
@@ -70,7 +70,7 @@ Oxs_WarningMessage::FormatMessage
     Oc_LockGuard lck(mutex);
     // Pull current message count data from message_counts map.
     int current_count=0;
-    map<int,int>::iterator id_it = message_counts.find(instance_id);
+    std::map<int,int>::iterator id_it = message_counts.find(instance_id);
     if(id_it==message_counts.end()) {
       message_counts[instance_id] = current_count = 1;
     } else {
@@ -84,26 +84,26 @@ Oxs_WarningMessage::FormatMessage
   }
   if(result<0) return result;
 
-  String fullmsg;
+  std::string fullmsg;
   switch(message_type) {
-  case NB_MSG_DEBUG:    fullmsg = String("DEBUG message: "); break;
-  case NB_MSG_INFO:     fullmsg = String("INFO message: ");  break;
-  case NB_MSG_WARNING:  fullmsg = String("WARNING: ");       break;
-  case NB_MSG_ERROR:    fullmsg = String("ERROR: ");         break;
-  default:              fullmsg = String("UNKNOWN type: ");  break;
+  case NB_MSG_DEBUG:    fullmsg = std::string("DEBUG message: "); break;
+  case NB_MSG_INFO:     fullmsg = std::string("INFO message: ");  break;
+  case NB_MSG_WARNING:  fullmsg = std::string("WARNING: ");       break;
+  case NB_MSG_ERROR:    fullmsg = std::string("ERROR: ");         break;
+  default:              fullmsg = std::string("UNKNOWN type: ");  break;
   }
-  fullmsg += String(msg)
-           + String("\n   in file: ") + String(file)
-           + String("\n   at line: ") + String(line);
+  fullmsg += std::string(msg)
+           + std::string("\n   in file: ") + std::string(file)
+           + std::string("\n   at line: ") + std::string(line);
 
   if(result==1) {
-    fullmsg += String("\n*** NOTE: Further messages of this type"
+    fullmsg += std::string("\n*** NOTE: Further messages of this type"
                       " will be discarded. ***");
   }
   formatted_message = fullmsg;
 
   // Make this an "OOMMF"-style log message
-  vector<String> ecvec;
+  std::vector<std::string> ecvec;
   ecvec.push_back("OOMMF");
   if(src!=NULL) {
     ecvec.push_back(src);
@@ -117,7 +117,7 @@ Oxs_WarningMessage::FormatMessage
     Oc_Snprintf(idbuf,sizeof(idbuf),"Oxs_WarningMessage:%04d",instance_id);
    ecvec.push_back(idbuf);
   }
-  ecvec.push_back(String(file) + String(":") + String(line));
+  ecvec.push_back(std::string(file) + std::string(":") + std::string(line));
   errCode = Nb_MergeList(ecvec);
 
   return result;
@@ -133,8 +133,8 @@ Oxs_WarningMessage::HoldMessage
 { // Can be called from any thread; message is formatted and placed in
   // the message_hold.  When threads are joined the main thread should
   // call TransmitMessageHold to send messages out.
-  String formatted_message;
-  String errCode;
+  std::string formatted_message;
+  std::string errCode;
   int result = FormatMessage(file,line,msg,src,id,
                              formatted_message,errCode);
   if(result<0) return result;
@@ -181,8 +181,8 @@ Oxs_WarningMessage::Send
     // be called when thread join occurs.
     return HoldMessage(file,line,msg,src,id);
   }
-  String formatted_message;
-  String errCode;
+  std::string formatted_message;
+  std::string errCode;
   int result = FormatMessage(file,line,msg,src,id,
                              formatted_message,errCode);
   if(result<0) return result;
@@ -205,7 +205,7 @@ int Oxs_WarningMessage::GetCurrentCount() const
 {
   int result=0;
   Oc_LockGuard lck(mutex);
-  map<int,int>::const_iterator id_it = message_counts.find(instance_id);
+  std::map<int,int>::const_iterator id_it = message_counts.find(instance_id);
   if(id_it!=message_counts.end()) {
     result = id_it->second;
   }
@@ -215,7 +215,7 @@ int Oxs_WarningMessage::GetCurrentCount() const
 void Oxs_WarningMessage::SetCurrentCount(int newcount)
 {
   Oc_LockGuard lck(mutex);
-  map<int,int>::iterator id_it = message_counts.find(instance_id);
+  std::map<int,int>::iterator id_it = message_counts.find(instance_id);
   if(id_it==message_counts.end()) {
     message_counts[instance_id] = newcount;
   } else {

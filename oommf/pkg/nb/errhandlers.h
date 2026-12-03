@@ -1,7 +1,9 @@
 /* FILE: errhandlers.h                    -*-Mode: c++-*-
  *
- * Some error handling routines that should be phased out
- * and replaced with code in the oc extension.
+ * Some error handling routines that should be phased out and replaced
+ * with code in the oc extension. In particular, these routines handle
+ * program termination via calls to Tcl_Exit rather than throwing an
+ * exception, so no stack unrolling is performed.
  * 
  * NOTICE: Please see the file ../../LICENSE
  *
@@ -45,6 +47,14 @@ extern const char* ErrProgramming;
 
 //////////////////////////////////////////////////////////////////////////
 // Error handlers
+//
+// NOTE: The FatalError() routines are deprecated. Use the drop-in
+//       replacement
+//
+//         throw(Oc_Exception(...));
+//
+//       instead.
+
 // Note: Use preprocessor macros __FILE__ and __LINE__ to get
 //       'filename' and 'lineno' respectively.
 void FatalError(OC_INT4m errorcode,
@@ -54,11 +64,22 @@ void FatalError(OC_INT4m errorcode,
 		const OC_CHAR *fmt,...);
 /// Doesn't return; exits with code 'errorcode'
 
+inline void FatalError(OC_INT4m errorcode,
+                       const OC_CHAR *membername,
+                       const ClassDoc &class_doc,
+                       const OC_CHAR *filename,OC_INT4m lineno,
+                       const std::string& errmsg) {
+  FatalError(errorcode,membername,class_doc,filename,lineno,errmsg.c_str());
+  /// Doesn't return; exits with code 'errorcode'
+}
+
 void NonFatalError(const OC_CHAR *membername,
 		   const ClassDoc &class_doc,
 		   const OC_CHAR *filename,OC_INT4m lineno,
 		   const OC_CHAR *fmt,...);
-/// Prints warning message, blocks if Tk is enabled, and returns.
+void NonFatalError(const Oc_Exception& ocexcept);
+/// NonFatalError() prints a warning message, blocks if Tk is enabled,
+/// and returns.
 
 void ClassMessage(const OC_CHAR *membername,
 		  const ClassDoc &class_doc,
@@ -78,8 +99,13 @@ inline void ClassDebugMessage(const OC_CHAR *,const ClassDoc &,
 /// Prints warning message and returns. Non-blocking
 
 // Versions of the above for non-class functions:
-void PlainWarning(const OC_CHAR *fmt,...);
 void PlainError(OC_INT4m errorcode,const OC_CHAR *fmt,...);
+/// Fatal error handler for non-class functions.
+/// DEPRECATED. Replace with
+///    OC_PLAINERROR(errcode,func,fmt,...)
+
+void PlainWarning(const OC_CHAR *fmt,...);
+
 
 // If you #define MEMBERNAME at the start of each member definition,
 // then you can use the following macro to expand to 4 of the fields

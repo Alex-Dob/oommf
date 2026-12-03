@@ -23,6 +23,7 @@
 
 #include "demag.h"  // Includes definition of OOMMF_THREADS macro
 #include "oxsarray.h"  // Oxs_3DArray
+#include "demagtensor.h" // Oxs_DemagTensor class
 #include "demagcoef.h" // Used by both single-threaded code, and
 /// also common single/multi-threaded code at bottom of this file.
 
@@ -40,8 +41,6 @@
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
 #include "rectangularmesh.h"
-
-OC_USE_STRING;
 
 /* End includes */
 
@@ -142,6 +141,10 @@ Oxs_Demag::Oxs_Demag(
   /// by a multiple of m, the torque and therefore the magnetization
   /// dynamics are unaffected.
 
+  readN = GetStringInitValue("readN","");
+  /// If non-empty, name of file to load demag tensor from. This must be
+  /// a six column OVF 2.0 file, with order Nxx Nxy Nxz Nyy Nyz Nzz.
+
   saveN = GetStringInitValue("saveN","");
   /// If non-empty, name of file to save demag tensor, as a six column
   /// OVF 2.0 file, with order Nxx Nxy Nxz Nyy Nyz Nzz.
@@ -151,6 +154,14 @@ Oxs_Demag::Oxs_Demag(
   /// use.  Should be one of "binary 4", "binary 8", or "text [fmt]" where
   /// fmt is an optional printf-style format; the default value for fmt
   /// is %.16e.
+
+  if(HasInitValue("demag_tensor")) {
+    // Use alternative, explicitly specified demag tensor
+    OXS_GET_INIT_EXT_OBJECT("demag_tensor",Oxs_DemagTensor,demag_tensor);
+  } else {
+    // Nominal request for default demag tensor. However, the default
+    // does not support 2D PBC, and so falls over to Oxs_DemagV2Tensor.
+  }
 
 #if REPORT_TIME
   // Set default names for development timers
@@ -224,6 +235,268 @@ void Oxs_Demag::ReleaseMemory() const
   cdimx=cdimy=cdimz=0;
   adimx=adimy=adimz=0;
 }
+
+void Oxs_Demag::ReadTensorFromFile
+(const Oxs_CommonRectangularMesh* mesh,
+ const OXS_FFT_REAL_TYPE fft_scaling,
+ const IndexThreeOrder index_order
+ ) const
+{
+  // The single-threaded demag code fills real-space demag tensor A in
+  // ZYX order, while the multi-threaded code uses XZY order.
+  OC_INDEX astridex, astridey, astridez;
+  switch(index_order) {
+  case IndexThreeOrder::ZYX:
+    astridex = 1;
+    astridey = adimx;
+    astridez = astridey*adimy;
+    break;
+  case IndexThreeOrder::XZY:
+    astridey = 1;
+    astridez = adimy;
+    astridex = astridez*adimz;
+    break;
+  default:
+      OXS_THROW(Oxs_ProgramLogicError,"Unsupported IndexThreeOrder request");
+    break;
+  }
+
+  OXS_DEMAG_REAL_ANALYTIC ddx = mesh->EdgeLengthX();
+  OXS_DEMAG_REAL_ANALYTIC ddy = mesh->EdgeLengthY();
+  OXS_DEMAG_REAL_ANALYTIC ddz = mesh->EdgeLengthZ();
+
+  // For demag calculation, all that matters is the relative
+  // size of dx, dy and dz.  If possible, rescale these to
+  // integers, as this may help reduce floating point error
+  // a wee bit.  If not possible, then rescale so largest
+  // value is 1.0.
+  {
+    OXS_DEMAG_REAL_ANALYTIC p1,q1,p2,q2;
+    if(Xp_FindRatApprox(ddx,ddy,1e-12,1000,p1,q1)
+       && Xp_FindRatApprox(ddz,ddy,1e-12,1000,p2,q2)) {
+      OC_REALWIDE q1w,q2w;
+      q1.DownConvert(q1w); q2.DownConvert(q2w);
+      OXS_DEMAG_REAL_ANALYTIC gcd = Nb_GcdFloat(q1w,q2w);
+      ddx = p1*q2/gcd;
+      ddy = q1*q2/gcd;
+      ddz = p2*q1/gcd;
+    } else {
+      OXS_DEMAG_REAL_ANALYTIC maxedge=ddx;
+      if(ddy>maxedge) maxedge=ddy;
+      if(ddz>maxedge) maxedge=ddz;
+      ddx/=maxedge; ddy/=maxedge; ddz/=maxedge;
+    }
+  }
+
+  OXS_DEMAG_REAL_ASYMP dx,dy,dz;
+  ddx.DownConvert(dx);  ddy.DownConvert(dy);  ddz.DownConvert(dz);
+
+  // Read file header and check compatibility
+  std::string Nfilename = readN;
+  if(!Nb_FileExists(Nfilename.c_str())) {
+    std::string errmsg;
+    if(Nfilename.find('.') == std::string::npos) {
+      errmsg = "Requested demag tensor file "
+        + Nfilename + " does not exist.";
+      std::string tryname0 = Nfilename + std::string(".otf");
+      std::string tryname1 = Nfilename + std::string(".ovf");
+      if(Nb_FileExists(tryname0.c_str())) {
+        Nfilename = tryname0;
+        errmsg.clear();
+      } else if(Nb_FileExists(tryname1.c_str())) {
+        Nfilename = tryname1;
+        errmsg.clear();
+      }
+    }
+    if(errmsg.size()>0) {
+      OXS_THROW(Oxs_BadUserInput,errmsg);
+    }
+  }
+  Nb_FileChannel channel(Nfilename.c_str(),"r");
+  Vf_Ovf20FileHeader fileheader;
+  fileheader.ReadHeader(channel);
+  std::string errmsg;
+  if(fileheader.meshtype.Value()
+     != Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
+    errmsg = "is not in rectangular regular lattice format";
+  } else if(fileheader.valuedim.Value() != 6) {
+    errmsg = "value dimension " + std::to_string(fileheader.valuedim.Value())
+      + " != 6";
+  } else if(fileheader.xnodes.Value() != rdimx
+            || fileheader.ynodes.Value() != rdimy
+            || fileheader.znodes.Value() != rdimz) {
+    errmsg = "lattice dimensions " + std::to_string(fileheader.xnodes.Value())
+      + " x " + std::to_string(fileheader.ynodes.Value())
+      + " x " + std::to_string(fileheader.znodes.Value())
+      + " do not match MIF file specification "
+      + std::to_string(rdimx) + " x " + std::to_string(rdimy)
+      + " x " + std::to_string(rdimz);
+  } else {
+    OC_REAL8m file_yratio
+      = fileheader.ystepsize.Value()/fileheader.xstepsize.Value();
+    OC_REAL8m file_zratio
+      = fileheader.zstepsize.Value()/fileheader.xstepsize.Value();
+    OC_REAL8m mif_yratio = dy/dx;
+    OC_REAL8m mif_zratio = dz/dx;
+    if(fabs(file_yratio - mif_yratio) > 8*OC_REAL8m_EPSILON*mif_yratio
+       || fabs(file_zratio - mif_zratio) > 8*OC_REAL8m_EPSILON*mif_zratio) {
+      errmsg = "lattice cell geometry "
+        + std::to_string(fileheader.xstepsize.Value())
+        + " x " + std::to_string(fileheader.ystepsize.Value())
+        + " x " + std::to_string(fileheader.zstepsize.Value())
+        + " does not match MIF file specification "
+        + std::to_string(dx) + " x " + std::to_string(dy)
+        + " x " + std::to_string(dz);
+    }
+  }
+  if(errmsg.size()>0) {
+    errmsg = "Incompatible tensor file import " + Nfilename
+      + "; " + errmsg;
+    OXS_THROW(Oxs_BadUserInput,errmsg);
+  }
+
+  // Read data
+  std::vector<OC_REAL8m> data(6*rdimx*rdimy*rdimz);
+  Vf_Ovf20VecArray data_array(6,rdimx*rdimy*rdimz,data.data());
+  fileheader.ReadData(channel,data_array);
+  channel.Close();
+
+  // Copy N data into pre-FFT A
+  OC_INDEX data_index=0;
+  for(OC_INDEX k=0;k<rdimz;++k) {
+    for(OC_INDEX j=0;j<rdimy;++j) {
+      for(OC_INDEX i=0;i<rdimx;++i) {
+        OC_INDEX A_index = k*astridez+j*astridey+i*astridex;
+        A[A_index].A00 = fft_scaling * data[data_index++];
+        A[A_index].A01 = fft_scaling * data[data_index++];
+        A[A_index].A02 = fft_scaling * data[data_index++];
+        A[A_index].A11 = fft_scaling * data[data_index++];
+        A[A_index].A12 = fft_scaling * data[data_index++];
+        A[A_index].A22 = fft_scaling * data[data_index++];
+      }
+    }
+  }
+}
+
+void Oxs_Demag::WriteTensorToFile
+(const Oxs_CommonRectangularMesh* mesh,
+ const OXS_FFT_REAL_TYPE fft_scaling,
+ const std::string& Nfilename,
+ const std::string& Nformat,
+ const IndexThreeOrder index_order
+ ) const
+{
+  // The single-threaded demag code fills real-space demag tensor A in
+  // ZYX order, while the multi-threaded code uses XZY order.
+  OC_INDEX astridex, astridey, astridez;
+  switch(index_order) {
+  case IndexThreeOrder::ZYX:
+    astridex = 1;
+    astridey = adimx;
+    astridez = astridey*adimy;
+    break;
+  case IndexThreeOrder::XZY:
+    astridey = 1;
+    astridez = adimy;
+    astridex = astridez*adimz;
+    break;
+  default:
+      OXS_THROW(Oxs_ProgramLogicError,"Unsupported IndexThreeOrder request");
+    break;
+  }
+
+  // Save demag tensor to specified file, as a six column OVF 2.0
+  // file, with column order Nxx Nxy Nxz Nyy Nyz Nzz.
+  std::string errors;
+  Vf_Ovf20FileHeader fileheader;
+  mesh->DumpGeometry(fileheader,Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular);
+  fileheader.title.Set("Oxs_Demag demag tensor field");
+  fileheader.valuedim.Set(6);  // 6 component field
+  fileheader.valuelabels.SetFromString("Nxx Nxy Nxz Nyy Nyz Nzz");
+  fileheader.valueunits.SetFromString("{} {} {} {} {} {}");
+  fileheader.desc.Set(std::string("Oxs_Demag demag tensor field:"
+                                  " Nxx, Nxy, Nxz, Nyy, Nyz, Nzz"));
+  fileheader.ovfversion = vf_ovf_latest;
+  if(!fileheader.IsValid(errors)) {
+    errors = std::string("Oxs_Demag::FillCoefficientArray:"
+                         " failed to create a valid OVF fileheader for saveN: ")
+      + errors;
+    OXS_THROW(Oxs_ProgramLogicError,errors);
+  }
+
+  // Determine file format
+  Vf_OvfDataStyle datastyle = Vf_OvfDataStyle::vf_oinvalid;
+  const char* textfmt=0; // Active iff datastyle==vf_oascii
+  if(saveN_fmt.compare(0,strlen("binary"),"binary")==0) {
+    // Binary format
+    size_t offset = saveN_fmt.find_first_not_of(" \t\n\r",strlen("binary"));
+    if(offset!=std::string::npos) {
+      if(saveN_fmt[offset] == '8')      datastyle=Vf_OvfDataStyle::vf_obin8;
+      else if(saveN_fmt[offset] == '4') datastyle=Vf_OvfDataStyle::vf_obin4;
+    }
+    if(datastyle == Vf_OvfDataStyle::vf_oinvalid) {
+      errors = std::string("Oxs_Demag::FillCoefficientArray:"
+                           " requested binary output format type \"")
+        + saveN_fmt
+        + std::string("\" is not recognized.  Should be one of"
+                      " \"binary 8\" or \"binary 4\"");
+      OXS_THROW(Oxs_BadUserInput,errors);
+    }
+  } else if(saveN_fmt.compare(0,strlen("text"),"text")==0) {
+    // Text format
+    datastyle = Vf_OvfDataStyle::vf_oascii;
+    size_t offset = saveN_fmt.find_first_not_of(" \t\n\r",strlen("text"));
+    if(offset==std::string::npos) {
+      textfmt="%.16e";  // Default format string
+    } else {
+      textfmt = Nformat.c_str()+offset;
+    }
+  } else {
+    errors = std::string("Oxs_Demag::FillCoefficientArray:"
+                         " requested saveN output format type \"")
+      + saveN_fmt
+      + std::string("\" is not recognized.  Should be one of"
+                    " \"binary 8\", \"binary 4\", or \"text [fmt]\"");
+    OXS_THROW(Oxs_BadUserInput,errors);
+  }
+
+  // A is sized to FFT-space dimensions, adimy x adimz x adimx.  Copy
+  // out real-space data to an array of reduced size and order rdimx x
+  // rdimy x rdimz for output.  Also, at this point fft_scaling has already
+  // been applied to A, so correct for that.
+  //   Note: If the FFT's are power-of-two, then the scaling is a
+  // power of two so this adjustment should not introduce any
+  // additional rounding error.
+  std::vector<OC_REAL8m> data;
+  data.reserve(6*rdimx*rdimy*rdimz);
+  OXS_FFT_REAL_TYPE N_scaling = 1.0/fft_scaling;
+  for(OC_INDEX k=0;k<rdimz;++k) {
+    for(OC_INDEX j=0;j<rdimy;++j) {
+      for(OC_INDEX i=0;i<rdimx;++i) {
+        OC_INDEX A_index = k*astridez+j*astridey+i*astridex;
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A00));
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A01));
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A02));
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A11));
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A12));
+        data.push_back(static_cast<OC_REAL8m>(N_scaling*A[A_index].A22));
+      }
+    }
+  }
+  Vf_Ovf20VecArrayConst data_array;
+  data_array.vector_dimension=6;
+  data_array.array_length=rdimx*rdimy*rdimz;
+  data_array.data=data.data();
+
+  std::string wrkname = Nfilename;
+  if(wrkname.find('.') == std::string::npos) wrkname += std::string(".otf");
+  Nb_FileChannel channel(wrkname.c_str(),"w");
+  fileheader.WriteHeader(channel);
+  fileheader.WriteData(channel,datastyle,textfmt,0,data_array);
+  channel.Close();
+}
+
+
 
 ////////////////// SINGLE-THREADED IMPLEMENTATION  ///////////////
 #if !OOMMF_THREADS
@@ -337,205 +610,25 @@ void ComputeD6f
   }
 }
 
-
-void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
-{ // This routine is conceptually const.
-
-  // Oxs_Demag requires a rectangular mesh
-  const Oxs_CommonRectangularMesh* mesh
-    = dynamic_cast<const Oxs_CommonRectangularMesh*>(genmesh);
-  if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(genmesh->InstanceName())
-      + String(" is not a rectangular mesh.");
-    throw Oxs_ExtError(this,msg);
+void Oxs_Demag::ComputeTensor
+(const Oxs_CommonRectangularMesh* mesh,
+ const OXS_FFT_REAL_TYPE fft_scaling,
+ const IndexThreeOrder index_order
+ ) const
+{
+  // ComputeTensor should only be called by the single threaded demag
+  // code, which uses the ZYX index ordering.
+  if(index_order != IndexThreeOrder::ZYX) {
+    OXS_THROW(Oxs_ProgramLogicError,
+              "ComputeTensor called with unsupported IndexThreeOrder request");
   }
-
-  // Check periodicity
-  const Oxs_PeriodicRectangularMesh* pmesh
-    = dynamic_cast<const Oxs_PeriodicRectangularMesh*>(mesh);
-  if(pmesh==NULL) {
-    const Oxs_RectangularMesh* rmesh
-      = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
-    if (rmesh!=NULL) {
-      // Rectangular, non-periodic mesh
-      xperiodic=0; yperiodic=0; zperiodic=0;
-    } else {
-      String msg=String("Unknown mesh type: \"")
-        + String(ClassName())
-        + String("\".");
-      throw Oxs_ExtError(this,msg.c_str());
-    }
-  } else {
-    // Rectangular, periodic mesh
-    xperiodic = pmesh->IsPeriodicX();
-    yperiodic = pmesh->IsPeriodicY();
-    zperiodic = pmesh->IsPeriodicZ();
-
-    // Check for supported periodicity
-    if(xperiodic+yperiodic+zperiodic>2) {
-      String msg=String("Periodic mesh ")
-        + String(genmesh->InstanceName())
-        + String("is 3D periodic, which is not supported by Oxs_Demag."
-                 "  Select no more than two of x, y, or z.");
-      throw Oxs_ExtError(this,msg.c_str());
-    }
-    if(xperiodic+yperiodic+zperiodic>1) {
-      String msg=String("Periodic mesh ")
-        + String(genmesh->InstanceName())
-      + String("is 2D periodic, which is not supported by Oxs_Demag"
-               " at this time.");
-      throw Oxs_ExtError(this,msg.c_str());
-    }
-  }
-
-  // Clean-up from previous allocation, if any.
-  ReleaseMemory();
-
-#if REPORT_TIME
-    inittime.Start();
-#endif // REPORT_TIME
-  // Fill dimension variables
-  rdimx = mesh->DimX();
-  rdimy = mesh->DimY();
-  rdimz = mesh->DimZ();
-  if(rdimx==0 || rdimy==0 || rdimz==0) return; // Empty mesh!
-
-  // Initialize fft object.  If a dimension equals 1, then zero
-  // padding is not required.  Otherwise, zero pad to at least
-  // twice the dimension.
-  // NOTE: This is not coded yet, but if periodic is requested and
-  // dimension is directly compatible with FFT (e.g., the dimension
-  // is a power-of-2) then zero padding is not required.
-  Oxs_FFT3DThreeVector::RecommendDimensions((rdimx==1 ? 1 : 2*rdimx),
-                                            (rdimy==1 ? 1 : 2*rdimy),
-                                            (rdimz==1 ? 1 : 2*rdimz),
-                                            cdimx,cdimy,cdimz);
-
-  // Overflow test; restrict to signed value range
-  {
-    OC_INDEX testval = OC_INDEX_MAX/(2*ODTV_VECSIZE);
-    testval /= cdimx;
-    testval /= cdimy;
-    if(testval<cdimz || cdimx<rdimx || cdimy<rdimy || cdimz<rdimz) {
-      char msgbuf[1024];
-      Oc_Snprintf(msgbuf,sizeof(msgbuf),"Requested mesh size ("
-                  "%" OC_INDEX_MOD "d x "
-                  "%" OC_INDEX_MOD "d x "
-                  "%" OC_INDEX_MOD "d)"
-                  " has too many elements",rdimx,rdimy,rdimz);
-      throw Oxs_ExtError(this,msgbuf);
-    }
-  }
-
-  Mtemp = new OXS_FFT_REAL_TYPE[ODTV_VECSIZE*rdimx*rdimy*rdimz];
-  /// Temporary space to hold Ms[]*m[].  Now that there are FFT
-  /// functions that can take Ms as input and do the multiplication on
-  /// the fly, the use of this buffer should be removed.
-
-  // Allocate memory for FFT xfrm target H
-  const OC_INDEX xfrm_size = ODTV_VECSIZE * 2 * cdimx * cdimy * cdimz;
-  Hxfrm = new OXS_FFT_REAL_TYPE[xfrm_size];
-  /// "ODTV_VECSIZE" here is because we work with arrays if
-  /// ThreeVectors, and "2" because these are complex (as opposed to
-  /// real) quantities.  (Note: If we embed properly we don't really
-  /// need all this space.)
-
-  if(Mtemp==0 || Hxfrm==0) {
-    // Safety check for those machines on which new[] doesn't throw
-    // BadAlloc.
-    String msg = String("Insufficient memory in Demag setup.");
-    throw Oxs_ExtError(this,msg);
-  }
-
-  // The following 3 statements are cribbed from
-  // Oxs_FFT3DThreeVector::SetDimensions().  The corresponding
-  // code using that class is
-  //
-  //  Oxs_FFT3DThreeVector fft;
-  //  fft.SetDimensions(rdimx,rdimy,rdimz,cdimx,cdimy,cdimz);
-  //  fft.GetLogicalDimensions(ldimx,ldimy,ldimz);
-  fftx.SetDimensions(rdimx, (cdimx==1 ? 1 : 2*(cdimx-1)), rdimy);
-  ffty.SetDimensions(rdimy, cdimy,
-                        ODTV_COMPLEXSIZE*ODTV_VECSIZE*cdimx,
-                        ODTV_VECSIZE*cdimx);
-  fftz.SetDimensions(rdimz, cdimz,
-                        ODTV_COMPLEXSIZE*ODTV_VECSIZE*cdimx*cdimy,
-                        ODTV_VECSIZE*cdimx*cdimy);
-
-  OC_INDEX ldimx,ldimy,ldimz; // Logical dimensions
-  // The following 3 statements are cribbed from
-  // Oxs_FFT3DThreeVector::GetLogicalDimensions()
-  ldimx = fftx.GetLogicalDimension();
-  ldimy = ffty.GetLogicalDimension();
-  ldimz = fftz.GetLogicalDimension();
-
-  // Dimensions for the demag tensor A.
-  adimx = (ldimx/2)+1;
-  adimy = (ldimy/2)+1;
-  adimz = (ldimz/2)+1;
-
-  // FFT scaling
-  // Note: Since H = -N*M, and by convention with the rest of this code,
-  // we store "-N" instead of "N" so we don't have to multiply the
-  // output from the FFT + iFFT by -1 in GetEnergy() below.
-  const OXS_FFT_REAL_TYPE fft_scaling = -1 *
-               fftx.GetScaling() * ffty.GetScaling() * fftz.GetScaling();
-
-#if (VERBOSE_DEBUG && !defined(NDEBUG))
-  fprintf(stderr,"RDIMS: (%ld,%ld,%ld)\n",(long)rdimx,(long)rdimy,(long)rdimz);
-  fprintf(stderr,"CDIMS: (%ld,%ld,%ld)\n",(long)cdimx,(long)cdimy,(long)cdimz);
-  fprintf(stderr,"LDIMS: (%ld,%ld,%ld)\n",(long)ldimx,(long)ldimy,(long)ldimz);
-  fprintf(stderr,"ADIMS: (%ld,%ld,%ld)\n",(long)adimx,(long)adimy,(long)adimz);
-#endif // NDEBUG
-
-  // Overflow test; restrict to signed value range
-  {
-    OC_INDEX testval = OC_INDEX_MAX/ODTV_VECSIZE;
-    testval /= ldimx;
-    testval /= ldimy;
-    if(ldimx<1 || ldimy<1 || ldimz<1 || testval<ldimz) {
-      String msg =
-        String("OC_INDEX overflow in ")
-        + String(InstanceName())
-        + String(": Product 3*8*rdimx*rdimy*rdimz too big"
-                 " to fit in an OC_INDEX variable");
-      throw Oxs_ExtError(this,msg);
-    }
-  }
-
-  OC_INDEX astridey = adimx;
-  OC_INDEX astridez = astridey*adimy;
-  OC_INDEX asize = astridez*adimz;
-  A.SetSize(asize);
-
-
-  // According (16) in Newell's paper, the demag field is given by
-  //                        H = -N*M
-  // where N is the "demagnetizing tensor," with components Nxx, Nxy,
-  // etc.  With the '-1' in 'scale' we store '-N' instead of 'N',
-  // so we don't have to multiply the output from the FFT + iFFT
-  // by -1 in ComputeEnergy() below.
-
-  // Fill interaction matrices with demag coefs from Newell's paper.
-  // Note that A00, A11 and A22 are even in x,y and z.
-  // A01 is odd in x and y, even in z.
-  // A02 is odd in x and z, even in y.
-  // A12 is odd in y and z, even in x.
-  // We use these symmetries to reduce storage requirements.  If
-  // f is real and even, then f^ is also real and even.  If f
-  // is real and odd, then f^ is (pure) imaginary and odd.
-  // As a result, the transform of each of the A## interaction
-  // matrices will be real, with the same even/odd properties.
-  //
-  // Notation:  A00:=fs*Nxx, A01:=fs*Nxy, A02:=fs*Nxz,
-  //                         A11:=fs*Nyy, A12:=fs*Nyz
-  //                                      A22:=fs*Nzz
-  //  where fs = -1/((ldimx/2)*ldimy*ldimz)
+  const OC_INDEX astridey = adimx;
+  const OC_INDEX astridez = astridey*adimy;
 
   OXS_DEMAG_REAL_ANALYTIC ddx = mesh->EdgeLengthX();
   OXS_DEMAG_REAL_ANALYTIC ddy = mesh->EdgeLengthY();
   OXS_DEMAG_REAL_ANALYTIC ddz = mesh->EdgeLengthZ();
+
   // For demag calculation, all that matters is the relative
   // size of dx, dy and dz.  If possible, rescale these to
   // integers, as this may help reduce floating point error
@@ -810,8 +903,9 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
         for(OC_INDEX i=0;i<=(rdimx/2);++i) {
           OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
           pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
-          A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,fft_scaling*Nxz,
-                       fft_scaling*Nyy,fft_scaling*Nyz,fft_scaling*Nzz);
+          Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                        fft_scaling*Nxz,fft_scaling*Nyy,
+                                        fft_scaling*Nyz,fft_scaling*Nzz);
           A[jkindex + i] += Atmp;
           if(0<i && 2*i<rdimx) {
             // Interior point.  Reflect results from left half to
@@ -836,8 +930,9 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
         for(OC_INDEX i=0;i<rdimx;++i) {
           OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
           pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
-          A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,fft_scaling*Nxz,
-                       fft_scaling*Nyy,fft_scaling*Nyz,fft_scaling*Nzz);
+          Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                        fft_scaling*Nxz,fft_scaling*Nyy,
+                                        fft_scaling*Nyz,fft_scaling*Nzz);
           A[jkindex + i] += Atmp;
           if(0<j && 2*j<rdimy) {
             // Interior point.  Reflect results from lower half to
@@ -862,8 +957,9 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
         for(OC_INDEX i=0;i<rdimx;++i) {
           OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
           pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
-          A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,fft_scaling*Nxz,
-                       fft_scaling*Nyy,fft_scaling*Nyz,fft_scaling*Nzz);
+          Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                        fft_scaling*Nxz,fft_scaling*Nyy,
+                                        fft_scaling*Nyz,fft_scaling*Nzz);
           A[kjindex + i] += Atmp;
           if(0<k && 2*k<rdimz) {
             // Interior point.  Reflect results from bottom half to
@@ -877,94 +973,600 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
       }
     }
   }
+}
+
+
+
+void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
+{ // This routine is conceptually const.
+
+  // Oxs_Demag requires a rectangular mesh
+  const Oxs_CommonRectangularMesh* mesh
+    = dynamic_cast<const Oxs_CommonRectangularMesh*>(genmesh);
+  if(mesh == nullptr) {
+    std::string msg=std::string("Object ")
+      + std::string(genmesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
+    throw Oxs_ExtError(this,msg);
+  }
+
+  // Check periodicity
+  const Oxs_PeriodicRectangularMesh* pmesh
+    = dynamic_cast<const Oxs_PeriodicRectangularMesh*>(mesh);
+  if(pmesh == nullptr) {
+    const Oxs_RectangularMesh* rmesh
+      = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
+    if (rmesh!=NULL) {
+      // Rectangular, non-periodic mesh
+      xperiodic=0; yperiodic=0; zperiodic=0;
+    } else {
+      std::string msg=std::string("Unknown mesh type: \"")
+        + std::string(ClassName())
+        + std::string("\".");
+      throw Oxs_ExtError(this,msg.c_str());
+    }
+  } else {
+    // Rectangular, periodic mesh
+    xperiodic = pmesh->IsPeriodicX();
+    yperiodic = pmesh->IsPeriodicY();
+    zperiodic = pmesh->IsPeriodicZ();
+    int pbc_dimension = xperiodic+yperiodic+zperiodic;
+
+    // Check for supported periodicity
+    if(pbc_dimension>2) {
+      std::string msg=std::string("Periodic mesh ")
+        + std::string(genmesh->InstanceName())
+        + std::string(" is 3D periodic, which is not supported by Oxs_Demag."
+                 "  Select no more than two of x, y, or z.");
+      throw Oxs_ExtError(this,msg.c_str());
+    }
+
+    // The Oxs_Demag::ComputeTensor() code does not do 2D periodic. So,
+    // if demag_tensor is not set, create a Oxs_DemagV2Tensor object and
+    // use that to compute the the demag tensor.
+    if(demag_tensor.GetPtr() == nullptr && pbc_dimension == 2) {
+      std::vector<std::string> params { "Oxs_DemagV2Tensor", "" };
+      OXS_GET_EXT_OBJECT(params,Oxs_DemagTensor,demag_tensor);
+    }
+  }
+
+  // Clean-up from previous allocation, if any.
+  ReleaseMemory();
+
+#if REPORT_TIME
+    inittime.Start();
+#endif // REPORT_TIME
+  // Fill dimension variables
+  rdimx = mesh->DimX();
+  rdimy = mesh->DimY();
+  rdimz = mesh->DimZ();
+  if(rdimx==0 || rdimy==0 || rdimz==0) return; // Empty mesh!
+
+  // Initialize fft object.  If a dimension equals 1, then zero
+  // padding is not required.  Otherwise, zero pad to at least
+  // twice the dimension.
+  // NOTE: This is not coded yet, but if periodic is requested and
+  // dimension is directly compatible with FFT (e.g., the dimension
+  // is a power-of-2) then zero padding is not required.
+  Oxs_FFT3DThreeVector::RecommendDimensions((rdimx==1 ? 1 : 2*rdimx),
+                                            (rdimy==1 ? 1 : 2*rdimy),
+                                            (rdimz==1 ? 1 : 2*rdimz),
+                                            cdimx,cdimy,cdimz);
+
+  // Overflow test; restrict to signed value range
+  {
+    OC_INDEX testval = OC_INDEX_MAX/(2*ODTV_VECSIZE);
+    testval /= cdimx;
+    testval /= cdimy;
+    if(testval<cdimz || cdimx<rdimx || cdimy<rdimy || cdimz<rdimz) {
+      char msgbuf[1024];
+      Oc_Snprintf(msgbuf,sizeof(msgbuf),"Requested mesh size ("
+                  "%" OC_INDEX_MOD "d x "
+                  "%" OC_INDEX_MOD "d x "
+                  "%" OC_INDEX_MOD "d)"
+                  " has too many elements",rdimx,rdimy,rdimz);
+      throw Oxs_ExtError(this,msgbuf);
+    }
+  }
+
+  Mtemp = new OXS_FFT_REAL_TYPE[ODTV_VECSIZE*rdimx*rdimy*rdimz];
+  /// Temporary space to hold Ms[]*m[].  Now that there are FFT
+  /// functions that can take Ms as input and do the multiplication on
+  /// the fly, the use of this buffer should be removed.
+
+  // Allocate memory for FFT xfrm target H
+  const OC_INDEX xfrm_size = ODTV_VECSIZE * 2 * cdimx * cdimy * cdimz;
+  Hxfrm = new OXS_FFT_REAL_TYPE[xfrm_size];
+  /// "ODTV_VECSIZE" here is because we work with arrays if
+  /// ThreeVectors, and "2" because these are complex (as opposed to
+  /// real) quantities.  (Note: If we embed properly we don't really
+  /// need all this space.)
+
+  if(Mtemp==0 || Hxfrm==0) {
+    // Safety check for those machines on which new[] doesn't throw
+    // BadAlloc.
+    std::string msg = std::string("Insufficient memory in Demag setup.");
+    throw Oxs_ExtError(this,msg);
+  }
+
+  // The following 3 statements are cribbed from
+  // Oxs_FFT3DThreeVector::SetDimensions().  The corresponding
+  // code using that class is
+  //
+  //  Oxs_FFT3DThreeVector fft;
+  //  fft.SetDimensions(rdimx,rdimy,rdimz,cdimx,cdimy,cdimz);
+  //  fft.GetLogicalDimensions(ldimx,ldimy,ldimz);
+  fftx.SetDimensions(rdimx, (cdimx==1 ? 1 : 2*(cdimx-1)), rdimy);
+  ffty.SetDimensions(rdimy, cdimy,
+                        ODTV_COMPLEXSIZE*ODTV_VECSIZE*cdimx,
+                        ODTV_VECSIZE*cdimx);
+  fftz.SetDimensions(rdimz, cdimz,
+                        ODTV_COMPLEXSIZE*ODTV_VECSIZE*cdimx*cdimy,
+                        ODTV_VECSIZE*cdimx*cdimy);
+
+  OC_INDEX ldimx,ldimy,ldimz; // Logical dimensions
+  // The following 3 statements are cribbed from
+  // Oxs_FFT3DThreeVector::GetLogicalDimensions()
+  ldimx = fftx.GetLogicalDimension();
+  ldimy = ffty.GetLogicalDimension();
+  ldimz = fftz.GetLogicalDimension();
+
+  // Dimensions for the demag tensor A.
+  adimx = (ldimx/2)+1;
+  adimy = (ldimy/2)+1;
+  adimz = (ldimz/2)+1;
+
+  // FFT scaling
+  // Note: Since H = -N*M, and by convention with the rest of this code,
+  // we store "-N" instead of "N" so we don't have to multiply the
+  // output from the FFT + iFFT by -1 in GetEnergy() below.
+  const OXS_FFT_REAL_TYPE fft_scaling = -1 *
+               fftx.GetScaling() * ffty.GetScaling() * fftz.GetScaling();
+
+#if (VERBOSE_DEBUG && !defined(NDEBUG))
+  fprintf(stderr,"RDIMS: (%ld,%ld,%ld)\n",(long)rdimx,(long)rdimy,(long)rdimz);
+  fprintf(stderr,"CDIMS: (%ld,%ld,%ld)\n",(long)cdimx,(long)cdimy,(long)cdimz);
+  fprintf(stderr,"LDIMS: (%ld,%ld,%ld)\n",(long)ldimx,(long)ldimy,(long)ldimz);
+  fprintf(stderr,"ADIMS: (%ld,%ld,%ld)\n",(long)adimx,(long)adimy,(long)adimz);
+#endif // NDEBUG
+
+  // Overflow test; restrict to signed value range
+  {
+    OC_INDEX testval = OC_INDEX_MAX/ODTV_VECSIZE;
+    testval /= ldimx;
+    testval /= ldimy;
+    if(ldimx<1 || ldimy<1 || ldimz<1 || testval<ldimz) {
+      std::string msg =
+        std::string("OC_INDEX overflow in ")
+        + std::string(InstanceName())
+        + std::string(": Product 3*8*rdimx*rdimy*rdimz too big"
+                 " to fit in an OC_INDEX variable");
+      throw Oxs_ExtError(this,msg);
+    }
+  }
+
+  const OC_INDEX astridey = adimx;
+  const OC_INDEX astridez = astridey*adimy;
+  const OC_INDEX asize = astridez*adimz;
+  A.SetSize(asize);
+
+
+  // According (16) in Newell's paper, the demag field is given by
+  //                        H = -N*M
+  // where N is the "demagnetizing tensor," with components Nxx, Nxy,
+  // etc.  With the '-1' in 'scale' we store '-N' instead of 'N',
+  // so we don't have to multiply the output from the FFT + iFFT
+  // by -1 in ComputeEnergy() below.
+
+  // Fill interaction matrices with demag coefs from Newell's paper.
+  // Note that A00, A11 and A22 are even in x,y and z.
+  // A01 is odd in x and y, even in z.
+  // A02 is odd in x and z, even in y.
+  // A12 is odd in y and z, even in x.
+  // We use these symmetries to reduce storage requirements.  If
+  // f is real and even, then f^ is also real and even.  If f
+  // is real and odd, then f^ is (pure) imaginary and odd.
+  // As a result, the transform of each of the A## interaction
+  // matrices will be real, with the same even/odd properties.
+  //
+  // Notation:  A00:=fs*Nxx, A01:=fs*Nxy, A02:=fs*Nxz,
+  //                         A11:=fs*Nyy, A12:=fs*Nyz
+  //                                      A22:=fs*Nzz
+  //  where fs = -1/((ldimx/2)*ldimy*ldimz)
+
+  /////////////////////////////////////////////////////////////////////
+  // ------------------ COMPUTE TENSOR ----------------------------- //
+  OXS_DEMAG_REAL_ANALYTIC ddx = mesh->EdgeLengthX();
+  OXS_DEMAG_REAL_ANALYTIC ddy = mesh->EdgeLengthY();
+  OXS_DEMAG_REAL_ANALYTIC ddz = mesh->EdgeLengthZ();
+  // For demag calculation, all that matters is the relative
+  // size of dx, dy and dz.  If possible, rescale these to
+  // integers, as this may help reduce floating point error
+  // a wee bit.  If not possible, then rescale so largest
+  // value is 1.0.
+  {
+    OXS_DEMAG_REAL_ANALYTIC p1,q1,p2,q2;
+    if(Xp_FindRatApprox(ddx,ddy,1e-12,1000,p1,q1)
+       && Xp_FindRatApprox(ddz,ddy,1e-12,1000,p2,q2)) {
+      OC_REALWIDE q1w,q2w;
+      q1.DownConvert(q1w); q2.DownConvert(q2w);
+      OXS_DEMAG_REAL_ANALYTIC gcd = Nb_GcdFloat(q1w,q2w);
+      ddx = p1*q2/gcd;
+      ddy = q1*q2/gcd;
+      ddz = p2*q1/gcd;
+    } else {
+      OXS_DEMAG_REAL_ANALYTIC maxedge=ddx;
+      if(ddy>maxedge) maxedge=ddy;
+      if(ddz>maxedge) maxedge=ddz;
+      ddx/=maxedge; ddy/=maxedge; ddz/=maxedge;
+    }
+  }
+
+  OXS_DEMAG_REAL_ASYMP dx,dy,dz;
+  ddx.DownConvert(dx);  ddy.DownConvert(dy);  ddz.DownConvert(dz);
+
+  if(readN.size() != 0) {
+    // Read pre-computed tensor N from file
+    ReadTensorFromFile(mesh,fft_scaling,IndexThreeOrder::ZYX);
+  } else {
+    // Computed tensor N from scratch
+#if 1 // COMPUTE TENSOR
+    if(demag_tensor.GetPtr()) {
+      Oxs_3DArray<Oxs_DemagTensor::A_coefs> Atensor;
+      demag_tensor->FillDemagTensor(genmesh, Atensor);
+      /// NB: It is the responsibility of FillDemagTensor to size
+      ///     Atensor to dimensions matching the import mesh.
+      assert(Atensor.GetDim1() == rdimx && Atensor.GetDim2() == rdimy
+             && Atensor.GetDim3() == rdimz);
+
+
+      // Multiply Atensor by fft_scaling and copy into A
+      for(OC_INDEX k=0;k<adimz;++k) {
+        for(OC_INDEX j=0;j<adimy;++j) {
+          for(OC_INDEX i=0;i<adimx;++i) {
+            OC_INDEX index = k*astridez + j*astridey + i;
+            A[index] = fft_scaling*Atensor(i,j,k);
+          }
+        }
+      }
+      /// Note parallel 'A' setup:
+      /// OC_INDEX astridez = adimy;
+      /// OC_INDEX astridex = astridez*adimz;
+      /// OC_INDEX asize = astridex*adimx;
+      /// A.SetSize(asize);
+    } else {
+      // Use original volume averaged demag tensor
+      ComputeTensor(mesh,fft_scaling,IndexThreeOrder::ZYX);
+    }
+#else // COMPUTE TENSOR
+    Oxs_DemagNxxAsymptotic ANxx(dx,dy,dz,demag_tensor_error,asymptotic_order);
+    Oxs_DemagNxyAsymptotic ANxy(dx,dy,dz,demag_tensor_error,asymptotic_order);
+    Oxs_DemagNxzAsymptotic ANxz(dx,dy,dz,demag_tensor_error,asymptotic_order);
+    Oxs_DemagNyyAsymptotic ANyy(dx,dy,dz,demag_tensor_error,asymptotic_order);
+    Oxs_DemagNyzAsymptotic ANyz(dx,dy,dz,demag_tensor_error,asymptotic_order);
+    Oxs_DemagNzzAsymptotic ANzz(dx,dy,dz,demag_tensor_error,asymptotic_order);
+
+    const OXS_DEMAG_REAL_ASYMP scaled_arad = ANxx.GetAsymptoticStart();
+    // NB: Previous to 2019-09, scaled_arad < 0 was interpreted to mean no
+    // asymptotic approximation to demag tensor (i.e., use analytic form
+    // only), and scaled_arad == 0 to mean asymptotic form only (no
+    // analytic).  Support for these cases ceased in Sept 2019, but branch
+    // routing has been left in place for future consideration.
+
+    OC_INDEX wdimx = rdimx;
+    OC_INDEX wdimy = rdimy;
+    OC_INDEX wdimz = rdimz;
+    if(scaled_arad>=0) {
+      // We don't need to compute analytic formulae outside asymptotic
+      // radius.  Round up a little (0.5) to protect against rounding
+      // errors to insure that each index is computed by at least one
+      // of the analytic or asymptotic code blocks.
+      OC_INDEX itest = static_cast<OC_INDEX>(ceil(0.5+scaled_arad/dx));
+      if(xperiodic || itest<wdimx) wdimx = itest;
+      OC_INDEX jtest = static_cast<OC_INDEX>(ceil(0.5+scaled_arad/dy));
+      if(yperiodic || jtest<wdimy) wdimy = jtest;
+      OC_INDEX ktest = static_cast<OC_INDEX>(ceil(0.5+scaled_arad/dz));
+      if(zperiodic || ktest<wdimz) wdimz = ktest;
+    }
+
+    {
+      // Calculate Nxx, Nxy and Nxz in first octant, near-field case.  For
+      // non-periodic directions, the extents are the smaller of arad and
+      // the simulation window.  For periodic directions the extent is arad,
+      // unless arad<0 in which case it set to the same as the non-periodic
+      // case (i.e., the simulation window).  The periodic arad<0 case is
+      // not intuitive, and perhaps should just be disallowed altogether,
+      // but the point is in the periodic setting some analytic limit is
+      // needed because the integral tail computation uses the asymptotic
+      // form.
+
+      Oxs_3DArray<OXS_DEMAG_REAL_ANALYTIC> workspace;
+      workspace.SetDimensions(wdimx,wdimy+2,wdimz+2);
+
+      // For each N component, compute either precursor f or g at each
+      // workspace site, offset by (-dx,-dy,-dz) so we can do 2nd
+      // derivative operations "in-place".  Compute D6 across the
+      // workspace, and then copy results into the corresponding component
+      // in tensor array A.  For periodic components collate values across
+      // periodic images, using symmetries for images outside the first
+      // octant.  In the periodic setting we have to be careful to not
+      // accumulate each image more than once in the sum.
+      //
+      // Symmetries: A00, A11, A22 are even in each coordinate
+      //             A01 is odd in x and y, even in z.
+      //             A02 is odd in x and z, even in y.
+      //             A12 is odd in y and z, even in x.
+
+      const OC_INDEX istop = (xperiodic ? rdimx : wdimx);
+      const OC_INDEX jstop = (yperiodic ? rdimy : wdimy);
+      const OC_INDEX kstop = (zperiodic ? rdimz : wdimz);
+      const int not_periodic = !(xperiodic || yperiodic || zperiodic);
+      OXS_DEMAG_REAL_ANALYTIC val;
+      // Asymptotic portions of code fill only outside wdimx x wdimy x
+      // wdimz window.  This has two benefits. 1) Simplifies outer
+      // asymptotic fill code, and 2) insures no leakage or smearing at
+      // boundary between analytic and asymptotic computations.  The
+      // latter is important mostly for the periodic setting, where we
+      // don't want to double count a cell.
+      ComputeD6f(Oxs_Newell_f_xx,ANxx,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,0,0,0,val,i,j,k);
+              /// All symmetries even
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A00);
+            /// FFT scaling allows  "NoScale" FFT routines to be used.
+          }
+        }
+      }
+
+      ComputeD6f(Oxs_Newell_g_xy,ANxy,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,1,1,0,val,i,j,k);
+              /// x odd, y odd, z even
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A01);
+            /// FFT scaling allows  "NoScale" FFT routines to be used.
+          }
+        }
+      }
+
+      ComputeD6f(Oxs_Newell_g_xz,ANxz,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,1,0,1,val,i,j,k);
+              /// x odd, y even, z odd
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A02);
+          }
+        }
+      }
+
+      ComputeD6f(Oxs_Newell_f_yy,ANyy,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,0,0,0,val,i,j,k);
+              /// All symmetries even
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A11);
+          }
+        }
+      }
+
+      ComputeD6f(Oxs_Newell_g_yz,ANyz,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,0,1,1,val,i,j,k);
+              /// x even, y odd, z odd
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A12);
+          }
+        }
+      }
+
+      ComputeD6f(Oxs_Newell_f_zz,ANzz,scaled_arad,workspace,ddx,ddy,ddz);
+      for(OC_INDEX k=0;k<kstop;k++) {
+        for(OC_INDEX j=0;j<jstop;j++) {
+          for(OC_INDEX i=0;i<istop;i++) {
+            if(not_periodic) {
+              val = workspace(i,j,k);
+            } else {
+              val = (i<wdimx && k<wdimz && j<wdimy ? workspace(i,j,k) : 0);
+              Oxs_FoldWorkspace(workspace,wdimx,wdimy,wdimz,rdimx,rdimy,rdimz,
+                                xperiodic,yperiodic,zperiodic,0,0,0,val,i,j,k);
+              /// All symmetries even
+            }
+            (fft_scaling*val).DownConvert(A[k*astridez+j*astridey+i].A22);
+          }
+        }
+      }
+    }
+
+    if(!xperiodic && !yperiodic && !zperiodic) {
+      // Calculate tensor asymptotics in first octant, non-periodic case.
+
+      // Step 2.5: Use asymptotic (dipolar + higher) approximation for far field
+      /*   Dipole approximation:
+       *
+       *                        / 3x^2-R^2   3xy       3xz    \
+       *             dx.dy.dz   |                             |
+       *  H_demag = ----------- |   3xy   3y^2-R^2     3yz    |
+       *             4.pi.R^5   |                             |
+       *                        \   3xz      3yz     3z^2-R^2 /
+       */
+      // See Notes IV, 26-Feb-2007, p102.
+      if(scaled_arad>=0.0) {
+        for(OC_INDEX k=0;k<rdimz;++k) {
+          OXS_DEMAG_REAL_ASYMP z = dz*k;
+          for(OC_INDEX j=0;j<rdimy;++j) {
+            OC_INDEX jkindex = k*astridez + j*astridey;
+            OXS_DEMAG_REAL_ASYMP y = dy*j;
+            const OC_INDEX istart = (k<wdimz && j<wdimy ? wdimx : 0);
+            for(OC_INDEX i=istart;i<rdimx;++i) {
+              OC_INDEX index = jkindex + i;
+              OXS_DEMAG_REAL_ASYMP x = dx*i;
+              A[index].A00 = fft_scaling*ANxx.Asymptotic(x,y,z);
+              A[index].A01 = fft_scaling*ANxy.Asymptotic(x,y,z);
+              A[index].A02 = fft_scaling*ANxz.Asymptotic(x,y,z);
+              A[index].A11 = fft_scaling*ANyy.Asymptotic(x,y,z);
+              A[index].A12 = fft_scaling*ANyz.Asymptotic(x,y,z);
+              A[index].A22 = fft_scaling*ANzz.Asymptotic(x,y,z);
+            }
+          }
+        }
+      }
+
+      // Special "SelfDemag" code may be more accurate at index 0,0,0.
+      // Note: Using an Oxs_FFT3DThreeVector fft object, this would be
+      //    scale *= fft.GetScaling();
+      {
+        OXS_DEMAG_REAL_ANALYTIC selfscale = -1 * fftx.GetScaling();
+        selfscale *= ffty.GetScaling();  selfscale *= fftz.GetScaling();
+        OXS_DEMAG_REAL_ANALYTIC selfoffset = 0.0;
+        if(zero_self_demag) {
+          selfoffset = OXS_DEMAG_REAL_ANALYTIC(1.)/OXS_DEMAG_REAL_ANALYTIC(3.);
+        }
+        OXS_DEMAG_REAL_ANALYTIC tmp00
+          = (Oxs_SelfDemagNx(ddx,ddy,ddz)-selfoffset)*selfscale;
+        tmp00.DownConvert(A[0].A00);
+
+        OXS_DEMAG_REAL_ANALYTIC tmp11
+          = (Oxs_SelfDemagNy(ddx,ddy,ddz)-selfoffset)*selfscale;
+        tmp11.DownConvert(A[0].A11);
+
+        OXS_DEMAG_REAL_ANALYTIC tmp22
+          = (Oxs_SelfDemagNz(ddx,ddy,ddz)-selfoffset)*selfscale;
+        tmp22.DownConvert(A[0].A22);
+      }
+      A[0].A01 = A[0].A02 = A[0].A12 = 0.0;
+    }
+
+    // Step 2.6: If periodic boundaries selected, compute periodic tensors
+    // instead.
+    // NOTE THAT CODE BELOW CURRENTLY ONLY SUPPORTS 1D PERIODIC!!!
+    // NOTE 2: Keep this code in sync with that in
+    //         Oxs_Demag::IncrementPreconditioner
+    if(xperiodic) {
+      Oxs_DemagPeriodicX pbctensor(dx,dy,dz,
+                                   demag_tensor_error,asymptotic_order,
+                                   rdimx,wdimx,wdimy,wdimz);
+      for(OC_INDEX k=0;k<rdimz;++k) {
+        for(OC_INDEX j=0;j<rdimy;++j) {
+          const OC_INDEX jkindex = k*astridez + j*astridey;
+          for(OC_INDEX i=0;i<=(rdimx/2);++i) {
+            OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
+            pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
+            Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                          fft_scaling*Nxz,fft_scaling*Nyy,
+                                          fft_scaling*Nyz,fft_scaling*Nzz);
+            A[jkindex + i] += Atmp;
+            if(0<i && 2*i<rdimx) {
+              // Interior point.  Reflect results from left half to
+              // right half.  Note that wrt x, Nxy and Nxz are odd,
+              // the other terms are even.
+              Atmp.A01 *= -1.0;
+              Atmp.A02 *= -1.0;
+              A[jkindex + rdimx - i] += Atmp;
+            }
+          }
+        }
+      }
+    }
+    if(yperiodic) {
+      Oxs_DemagPeriodicY pbctensor(dx,dy,dz,
+                                   demag_tensor_error,asymptotic_order,
+                                   rdimy,wdimx,wdimy,wdimz);
+      for(OC_INDEX k=0;k<rdimz;++k) {
+        for(OC_INDEX j=0;j<=(rdimy/2);++j) {
+          const OC_INDEX jkindex = k*astridez + j*astridey;
+          const OC_INDEX mjkindex = k*astridez + (rdimy-j)*astridey;
+          for(OC_INDEX i=0;i<rdimx;++i) {
+            OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
+            pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
+            Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                          fft_scaling*Nxz,fft_scaling*Nyy,
+                                          fft_scaling*Nyz,fft_scaling*Nzz);
+            A[jkindex + i] += Atmp;
+            if(0<j && 2*j<rdimy) {
+              // Interior point.  Reflect results from lower half to
+              // upper half.  Note that wrt y, Nxy and Nyz are odd,
+              // the other terms are even.
+              Atmp.A01 *= -1.0;
+              Atmp.A12 *= -1.0;
+              A[mjkindex + i] += Atmp;
+            }
+          }
+        }
+      }
+    }
+    if(zperiodic) {
+      Oxs_DemagPeriodicZ pbctensor(dx,dy,dz,
+                                   demag_tensor_error,asymptotic_order,
+                                   rdimz,wdimx,wdimy,wdimz);
+      for(OC_INDEX k=0;k<=(rdimz/2);++k) {
+        for(OC_INDEX j=0;j<rdimy;++j) {
+          const OC_INDEX kjindex = k*astridez + j*astridey;
+          const OC_INDEX mkjindex = (rdimz-k)*astridez + j*astridey;
+          for(OC_INDEX i=0;i<rdimx;++i) {
+            OXS_DEMAG_REAL_ASYMP Nxx, Nxy, Nxz, Nyy, Nyz, Nzz;
+            pbctensor.ComputePeriodicHoleTensor(i,j,k,Nxx,Nxy,Nxz,Nyy,Nyz,Nzz);
+            Oxs_DemagTensor::A_coefs Atmp(fft_scaling*Nxx,fft_scaling*Nxy,
+                                          fft_scaling*Nxz,fft_scaling*Nyy,
+                                          fft_scaling*Nyz,fft_scaling*Nzz);
+            A[kjindex + i] += Atmp;
+            if(0<k && 2*k<rdimz) {
+              // Interior point.  Reflect results from bottom half to
+              // top half.  Note that wrt z, Nxz and Nyz are odd, the
+              // other terms are even.
+              Atmp.A02 *= -1.0;
+              Atmp.A12 *= -1.0;
+              A[mkjindex + i] += Atmp;
+            }
+          }
+        }
+      }
+    }
+#endif // COMPUTE TENSOR
+  }
+  // ------------------ COMPUTE TENSOR ----------------------------- //
+  /////////////////////////////////////////////////////////////////////
 
   // Step 2.7: Save real-space version of tensor N, if requested.
   if(saveN.size() != 0) {
     // Save demag tensor to specified file, as a six column OVF 2.0
     // file, with column order Nxx Nxy Nxz Nyy Nyz Nzz.
-    String errors;
-    Vf_Ovf20FileHeader fileheader;
-    mesh->DumpGeometry(fileheader,vf_ovf20mesh_rectangular);
-    fileheader.title.Set("Oxs_Demag demag tensor field");
-    fileheader.valuedim.Set(6);  // 6 component field
-    fileheader.valuelabels.SetFromString("Nxx Nxy Nxz Nyy Nyz Nzz");
-    fileheader.valueunits.SetFromString("{} {} {} {} {} {}");
-    fileheader.desc.Set(String("Oxs_Demag demag tensor field:"
-                               " Nxx, Nxy, Nxz, Nyy, Nyz, Nzz"));
-    fileheader.ovfversion = vf_ovf_latest;
-    if(!fileheader.IsValid(errors)) {
-      errors = String("Oxs_Demag::FillCoefficientArray:"
-                      " failed to create a valid OVF fileheader for saveN: ")
-        + errors;
-      OXS_THROW(Oxs_ProgramLogicError,errors);
-    }
-
-    // Determine file format
-    Vf_OvfDataStyle datastyle = vf_oinvalid;
-    const char* textfmt=0; // Active iff datastyle==vf_oascii
-    if(saveN_fmt.compare(0,strlen("binary"),"binary")==0) {
-      // Binary format
-      size_t offset = saveN_fmt.find_first_not_of(" \t\n\r",strlen("binary"));
-      if(offset!=string::npos) {
-        if(saveN_fmt[offset] == '8')      datastyle = vf_obin8;
-        else if(saveN_fmt[offset] == '4') datastyle = vf_obin4;
-      }
-      if(datastyle == vf_oinvalid) {
-        errors = String("Oxs_Demag::FillCoefficientArray:"
-                        " requested binary output format type \"")
-          + saveN_fmt
-          + String("\" is not recognized.  Should be one of"
-                   " \"binary 8\" or \"binary 4\"");
-        OXS_THROW(Oxs_BadUserInput,errors);
-      }
-    } else if(saveN_fmt.compare(0,strlen("text"),"text")==0) {
-      // Text format
-      datastyle = vf_oascii;
-      size_t offset = saveN_fmt.find_first_not_of(" \t\n\r",strlen("text"));
-      if(offset==string::npos) {
-        textfmt="%.16e";  // Default format string
-      } else {
-        textfmt = saveN_fmt.c_str()+offset;
-      }
-    } else {
-      errors = String("Oxs_Demag::FillCoefficientArray:"
-                      " requested saveN output format type \"")
-        + saveN_fmt
-        + String("\" is not recognized.  Should be one of"
-                 " \"binary 8\", \"binary 4\", or \"text [fmt]\"");
-      OXS_THROW(Oxs_BadUserInput,errors);
-    }
-
-    // A is sized to FFT-space dimensions, adimy x adimz x adimx.  Copy
-    // out real-space data to an array of reduced size for output.
-    vector<OC_REAL8m> data;
-    data.reserve(6*rdimx*rdimy*rdimz);
-    OXS_FFT_REAL_TYPE N_scaling = 1.0/fft_scaling;
-    for(OC_INDEX k=0;k<rdimx;++k) {
-      for(OC_INDEX j=0;j<rdimy;++j) {
-        const OC_INDEX kjindex = k*astridez + j*astridey;
-        for(OC_INDEX i=0;i<rdimx;++i) {
-          OC_INDEX index = kjindex + i;
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A00));
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A01));
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A02));
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A11));
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A12));
-          data.push_back(static_cast<OC_REAL8m>(N_scaling*A[index].A22));
-        }
-      }
-    }
-    Vf_Ovf20VecArrayConst data_array;
-    data_array.vector_dimension=6;
-    data_array.array_length=rdimx*rdimy*rdimz;
-    data_array.data=data.data();
-
-    String Nfilename = saveN;
-    if(Nfilename.find('.') == String::npos) Nfilename += String(".ovf");
-    Nb_FileChannel channel(Nfilename.c_str(),"w");
-    fileheader.WriteHeader(channel);
-    fileheader.WriteData(channel,datastyle,textfmt,0,data_array);
-    channel.Close();
+    WriteTensorToFile(mesh,fft_scaling,saveN,saveN_fmt,IndexThreeOrder::ZYX);
   }
 
   // Step 3: Do FFTs.  We only need store 1/8th of the results because
@@ -979,8 +1581,8 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
   //  arr.data() member function could be used instead.
   {
     Oxs_FFT1DThreeVector workfft;
-    vector<OXS_FFT_REAL_TYPE> sourcebuf;
-    vector<OXS_FFT_REAL_TYPE> targetbuf;
+    std::vector<OXS_FFT_REAL_TYPE> sourcebuf;
+    std::vector<OXS_FFT_REAL_TYPE> targetbuf;
 
     // FFTs in x-direction
     workfft.SetDimensions(rdimx,ldimx,1);
@@ -1126,7 +1728,7 @@ void Oxs_Demag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
   // If so, setup control variables.
   OC_INDEX footprint
     = ODTV_COMPLEXSIZE*ODTV_VECSIZE*sizeof(OXS_FFT_REAL_TYPE) // Data
-    + sizeof(A_coefs)                           // Interaction matrix
+    + sizeof(Oxs_DemagTensor::A_coefs)          // Interaction matrix
     + 2*ODTV_COMPLEXSIZE*sizeof(OXS_FFT_REAL_TYPE); // Roots of unity
   footprint *= cdimz;
   OC_INDEX trialsize = cache_size/(2*footprint); // "2" is fudge factor
@@ -1254,7 +1856,7 @@ void Oxs_Demag::ComputeEnergy
           OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
           OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-          const A_coefs& Aref = A[ajindex+i];
+          const Oxs_DemagTensor::A_coefs& Aref = A[ajindex+i];
 
           Hxfrm[index]   = Aref.A00*Hx_re + Aref.A01*Hy_re + Aref.A02*Hz_re;
           Hxfrm[index+1] = Aref.A00*Hx_im + Aref.A01*Hy_im + Aref.A02*Hz_im;
@@ -1277,7 +1879,7 @@ void Oxs_Demag::ComputeEnergy
           OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
           OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-          const A_coefs& Aref = A[ajindex+i];
+          const Oxs_DemagTensor::A_coefs& Aref = A[ajindex+i];
 
           // Flip signs on a01 and a12 as compared to the j>=0
           // case because a01 and a12 are odd in y.
@@ -1307,7 +1909,7 @@ void Oxs_Demag::ComputeEnergy
           OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
           OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-          const A_coefs& Aref = A[ajindex+i];
+          const Oxs_DemagTensor::A_coefs& Aref = A[ajindex+i];
 
           // Flip signs on a02 and a12 as compared to the k>=0, j>=0 case
           // because a02 and a12 are odd in z.
@@ -1332,7 +1934,7 @@ void Oxs_Demag::ComputeEnergy
           OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
           OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-          const A_coefs& Aref = A[ajindex+i];
+          const Oxs_DemagTensor::A_coefs& Aref = A[ajindex+i];
 
           // Flip signs on a01 and a02 as compared to the k>=0, j>=0 case
           // because a01 is odd in y and even in z,
@@ -1492,7 +2094,7 @@ void Oxs_Demag::ComputeEnergy
             OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
             OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-            const A_coefs& Aref = A[akindex+i];
+            const Oxs_DemagTensor::A_coefs& Aref = A[akindex+i];
 
             Hxfrm[index]   = Aref.A00*Hx_re + Aref.A01*Hy_re + Aref.A02*Hz_re;
             Hxfrm[index+1] = Aref.A00*Hx_im + Aref.A01*Hy_im + Aref.A02*Hz_im;
@@ -1515,7 +2117,7 @@ void Oxs_Demag::ComputeEnergy
             OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
             OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-            const A_coefs& Aref = A[akindex+i];
+            const Oxs_DemagTensor::A_coefs& Aref = A[akindex+i];
 
             // Flip signs on a02 and a12 as compared to the k>=0, j>=0 case
             // because a02 and a12 are odd in z.
@@ -1559,7 +2161,7 @@ void Oxs_Demag::ComputeEnergy
             OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
             OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-            const A_coefs& Aref = A[akindex+i];
+            const Oxs_DemagTensor::A_coefs& Aref = A[akindex+i];
 
             // Flip signs on a01 and a12 as compared to the j>=0
             // case because a01 and a12 are odd in y.
@@ -1584,7 +2186,7 @@ void Oxs_Demag::ComputeEnergy
             OXS_FFT_REAL_TYPE Hz_re = Hxfrm[index+4];
             OXS_FFT_REAL_TYPE Hz_im = Hxfrm[index+5];
 
-            const A_coefs& Aref = A[akindex+i];
+            const Oxs_DemagTensor::A_coefs& Aref = A[akindex+i];
 
             // Flip signs on a01 and a02 as compared to the k>=0, j>=0 case
             // because a01 is odd in y and even in z,
@@ -1733,9 +2335,9 @@ Oxs_Demag::IncrementPreconditioner(PreconditionerData& pcd)
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -1752,26 +2354,28 @@ Oxs_Demag::IncrementPreconditioner(PreconditionerData& pcd)
 
     // Check for supported periodicity
     if(xperiodic+yperiodic+zperiodic>2) {
-      String msg=String("Periodic mesh ")
-        + String(state.mesh->InstanceName())
-        + String("is 3D periodic, which is not supported by Oxs_Demag."
+      std::string msg=std::string("Periodic mesh ")
+        + std::string(state.mesh->InstanceName())
+        + std::string(" is 3D periodic, which is not supported by Oxs_Demag."
                  "  Select no more than two of x, y, or z.");
       throw Oxs_ExtError(this,msg.c_str());
     }
+#if 0 // WIP 2D PBC
     if(xperiodic+yperiodic+zperiodic>1) {
-      String msg=String("Periodic mesh ")
-        + String(state.mesh->InstanceName())
-      + String("is 2D periodic, which is not supported by Oxs_Demag"
+      std::string msg=std::string("Periodic mesh ")
+        + std::string(state.mesh->InstanceName())
+      + std::string(" is 2D periodic, which is not supported by Oxs_Demag"
                " at this time.");
       throw Oxs_ExtError(this,msg.c_str());
     }
+#endif // WIP 2D PBC
   } else if (rmesh!=NULL) {
     // Rectangular, non-periodic mesh
     xperiodic=0; yperiodic=0; zperiodic=0;
   } else {
-    String msg=String("Unknown mesh type: \"")
-      + String(ClassName())
-      + String("\".");
+    std::string msg=std::string("Unknown mesh type: \"")
+      + std::string(ClassName())
+      + std::string("\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -1861,7 +2465,7 @@ void Oxs_Demag::DumpA(FILE* fptr) const
     for(OC_INDEX k=0;k<adimz;k++) {
       for(OC_INDEX j=0;j<adimy;j++) {
         fprintf(fptr,"[%2d,%2d,%2d] : ",int(i),int(j),int(k));
-        A_coefs& a = A[i*astridex+k*astridez+j];
+        Oxs_DemagTensor::A_coefs& a = A[i*astridex+k*astridez+j];
         fprintf(fptr,"%12.9f %12.9f %12.9f %12.9f %12.9f %12.9f\n",
                 a.A00,a.A01,a.A02,a.A11,a.A12,a.A22);
       }

@@ -73,7 +73,7 @@ private:
   public:
     OC_INT4m pass_count;
     size_t bytes;
-    String name;
+    std::string name;
     TimerCounts() : pass_count(0), bytes(0) {}
     void Reset() { pass_count = 0; bytes = 0; }
   };
@@ -99,8 +99,8 @@ private:
   inline void RKTIME_STOP(int,const char*,OC_INDEX) {}
 #endif
 
-  mutable OC_UINT4m mesh_id;     // Used by gamma and alpha meshvalues to
-  void UpdateMeshArrays(const Oxs_Mesh*);   /// track changes in mesh.
+  mutable Oxs_SimState::ID_TYPE mesh_id;  // Used by gamma and alpha meshvalues
+  void UpdateMeshArrays(const Oxs_Mesh*); /// to track changes in mesh.
 
   // Base step size control parameters
   OC_REAL8m min_timestep;           // Seconds
@@ -195,7 +195,7 @@ private:
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 
@@ -342,7 +342,7 @@ private:
    Oxs_MeshValue<ThreeVector>&,OC_REAL8m&,OC_REAL8m&,OC_REAL8m&);
 
   // Initialize rkstep_ptr and calculate_dm_dt_ptr
-  template <typename DMDT> void AssignFuncPtrs(String rk_method);
+  template <typename DMDT> void AssignFuncPtrs(std::string rk_method);
 
   // Declare but leave undefined copy constructor and assignment operator
   Oxs_RungeKuttaEvolve(const Oxs_RungeKuttaEvolve&);

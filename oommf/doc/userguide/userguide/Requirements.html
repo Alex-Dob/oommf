@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Requirements</TITLE>
 <META NAME="description" CONTENT="Requirements">
@@ -9,60 +9,65 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Basic_Installation.html">
 <LINK REL="previous" HREF="Installation.html">
-<LINK REL="up" HREF="Installation.html">
 <LINK REL="next" HREF="Basic_Installation.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html187"
-  HREF="Basic_Installation.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html183"
-  HREF="Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html177"
-  HREF="Installation.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html185"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Basic_Installation.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html175"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html188"
-  HREF="Basic_Installation.html">Basic Installation</A>
-<B> Up:</B> <A NAME="tex2html184"
-  HREF="Installation.html">Installation</A>
-<B> Previous:</B> <A NAME="tex2html178"
-  HREF="Installation.html">Installation</A>
+<B> Next:</B> <A
+ HREF="Basic_Installation.html">Basic Installation</A>
+<B> Up:</B> <A
+ HREF="Installation.html">Installation</A>
+<B> Previous:</B> <A
+ HREF="Installation.html">Installation</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00310000000000000000"></A><A NAME="sec:install.requirements"></A>
+<H1><A ID="SECTION10310000000000000000"></A><A ID="sec:install.requirements"></A>
 <BR>
 Requirements
 </H1>
-OOMMF software is written in C++ and Tcl.  It uses the Tcl-based
-Tk Windowing Toolkit to create graphical user interfaces that are
-portable to many varieties of Unix, Windows, and macOS.
+OOMMF software is written in C++ and Tcl.  It uses the
+Tcl-based Tk Windowing Toolkit to create graphical user interfaces
+that are portable to many varieties of Unix, Windows, and
+macOS. Optionally, Python 3 is needed if one wants to use
+the <A HREF="PyMIF_1_0.html#sec:pymif10format">PyMIF</A>
+micromagnetic simulation input format.
 
 <P>
 Tcl and Tk must be installed before installing OOMMF.
 Tcl and Tk are available for free from the
-<A NAME="tex2html14"
+<A ID="tex2html14"
   HREF="https://www.tcl-lang.org/">Tcl Developer Xchange</A>.
 We recommend the latest stable
 versions of Tcl and Tk concurrent with this release of OOMMF.
-OOMMF requires<A NAME="1088"></A>
+OOMMF requires<A ID="1173"></A>
 at least version 8.5 of Tcl and Tk.  OOMMF software
 does not support any alpha or beta versions of Tcl/Tk, and
 each release of OOMMF may not work with later releases of
@@ -74,42 +79,42 @@ A Tcl/Tk installation includes two shell programs.  The names of
 these programs may vary depending on the Tcl/Tk version and the
 type of platform.  The first shell program contains an interpreter
 for the base Tcl language.  In the OOMMF documentation we refer
-to this program as <TT><B>tclsh</B></TT><A NAME="1090"></A>.
+to this program as <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclsh</SPAN></SPAN><A ID="1175"></A>.
 The second shell program contains
 an interpreter for the base Tcl language extended by additional
 Tcl commands supplied by the Tk toolkit.  In the
 OOMMF documentation we refer to this program as
-<TT><B>wish</B></TT><A NAME="1092"></A>.
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">wish</SPAN></SPAN><A ID="1177"></A>.
 Consult your Tcl/Tk documentation to determine
 the actual names of these programs on your platform (for example,
-<TT><B>tclsh86.exe</B></TT> or <TT><B>wish8.6</B></TT>).
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclsh86.exe</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">wish8.6</SPAN></SPAN>).
 
 <P>
-OOMMF applications communicate via TCP/IP<A NAME="1095"></A> network sockets.
-This means that OOMMF requires<A NAME="1096"></A>
+OOMMF applications communicate via TCP/IP<A ID="1180"></A> network sockets.
+This means that OOMMF requires<A ID="1181"></A>
 support for networking, even
 on a stand-alone machine.  At a minimum, OOMMF must be able to
 access the loopback interface so that the host can talk to
 itself using TCP/IP.
 
 <P>
-<A NAME="1097"></A>
+<A ID="1182"></A>
 OOMMF applications that use Tk require a windowing system and
 a valid display.  On Unix systems, this means that an X server must
 be running.  If you need to run OOMMF applications on a Unix system
 without display hardware or software, you may need to start the
 application with command line option
-<A HREF="Command_Line_Launching.html#sec:cll"><TT><B>-tk 0</B></TT></A>
+<A HREF="Command_Line_Launching.html#sec:cll"><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-tk 0</SPAN></SPAN></A>
 or use the
-<A NAME="tex2html15"
+<A ID="tex2html15"
   HREF="https://www.x.org/archive/X11R7.6/doc/man/man1/Xvfb.1.xhtml">Xvfb</A>
 virtual frame buffer.
-<A NAME="1104"></A>
+<A ID="1189"></A>
 
 <P>
-<A NAME="1105"></A><A NAME="1106"></A>
+<A ID="1190"></A><A ID="1191"></A>
 To build OOMMF software from source code, you will
-need<A NAME="1107"></A> a C++ compiler
+need<A ID="1192"></A> a C++ compiler
 that implements the features of the C++11 standard.
 You will need other software
 development utilities for your platform as well.
@@ -118,41 +123,42 @@ test builds on the following platforms, although porting to others
 should not be too difficult:
 
 <P>
-<DIV ALIGN="CENTER">
-<TABLE CELLPADDING=3 BORDER="1">
-<TR><TD ALIGN="LEFT">Platform</TD>
-<TD ALIGN="LEFT">Compilers</TD>
+<DIV class="CENTER">
+<TABLE class="PAD  BORDER" style="">
+<TR><TD CLASS="LEFT">Platform</TD>
+<TD CLASS="LEFT">Compilers</TD>
 </TR>
-<TR><TD ALIGN="LEFT">Windows</TD>
-<TD ALIGN="LEFT">Microsoft Visual C++, MinGW g++, Cygwin g++</TD>
+<TR><TD CLASS="LEFT">Windows</TD>
+<TD CLASS="LEFT">Microsoft Visual C++, Intel C++, MinGW g++, Cygwin g++</TD>
 </TR>
-<TR><TD ALIGN="LEFT">Linux/x86</TD>
-<TD ALIGN="LEFT">Gnu g++, Intel C++</TD>
+<TR><TD CLASS="LEFT">Linux/x86</TD>
+<TD CLASS="LEFT">Gnu g++, Intel C++</TD>
 </TR>
-<TR><TD ALIGN="LEFT">macOS</TD>
-<TD ALIGN="LEFT">Clang C++, Gnu g++</TD>
+<TR><TD CLASS="LEFT">macOS</TD>
+<TD CLASS="LEFT">Clang C++, Gnu g++</TD>
 </TR>
 </TABLE>
 </DIV>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html187"
-  HREF="Basic_Installation.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html183"
-  HREF="Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html177"
-  HREF="Installation.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html185"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Basic_Installation.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html175"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

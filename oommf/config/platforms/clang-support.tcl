@@ -65,6 +65,48 @@ proc GetClangBannerVersion { clang } {
    return [string trim $banner]
 }
 
+proc GetClangIncludeDirs { clang } {
+   # This code is based off of proc GetGccIncludeDirs in
+   # gcc-support.tcl. In particular, the clang command line mimics
+   # gcc. Particulars of the code below was based on Apple clang
+   # 15.0.0. YMMV
+   set testcmd [concat | $clang -Wp,-v -stdlib=libc++ -x c++ - \
+                   -fsyntax-only < /dev/null 2>@1]
+   set incdirs [list]
+   catch {
+      set fptr [open $testcmd r]
+      set output [split [read $fptr] "\n"]
+      close $fptr
+      foreach line $output {
+         if {[regexp {^(#|clang |End of search|ignoring)} $line]} {
+            continue
+         }
+         if {[regexp {^\s*(/.*\S)\s*$} $line _ dir] \
+                && [lsearch -exact $incdirs $dir]<0 \
+                && [file isdirectory $dir]} {
+            lappend incdirs $dir
+         }
+      }
+   }
+   return $incdirs
+}
+
+proc GetClangLibDirs { clang } {
+   set testcmd [concat | $clang -print-search-dirs 2>@1]
+   set libdirs [list]
+   catch {
+      set fptr [open $testcmd r]
+      set output [split [read $fptr] "\n"]
+      close $fptr
+      foreach line $output {
+         if {[regexp {^libraries:\s*=?(.*)$} $line _ dirs]} {
+            lappend libdirs {*}[split $dirs :]
+         }
+      }
+   }
+   return $libdirs
+}
+
 # Routine that returns aggressive, processor agnostic, optimization
 # flags for clang.  The import is the clang version, as returned by the
 # preceding GuessClangVersion proc.  Note that the flags accepted by
@@ -86,7 +128,9 @@ proc GetClangGeneralOptFlags { clang_version optlevel } {
 
    # Note: -Ofast enables -ffast-math, which includes non-value-safe
    # optimizations.  If this causes problems replace -Ofast with -O3.
-   set opts -std=c++11
+   # Update: In Apple clang version 17.0.0 the -Ofast option is
+   # deprecated with suggested replacement '-O3 -ffast-math'.
+   set opts -std=c++14
    if {$optlevel <= 0} {
       lappend opts -O0
    } elseif {$optlevel == 1} {
@@ -94,20 +138,22 @@ proc GetClangGeneralOptFlags { clang_version optlevel } {
    } elseif {$optlevel == 2} {
       lappend opts -O2
    } else {
-      lappend opts -Ofast
+      lappend opts -O3 -ffast-math -fhonor-infinities -fhonor-nans
    }
    return $opts
 }
 
-# Routine that returns optimization flags for gcc which are floating
-# point value-safe.  The import is the gcc version, as returned by the
-# preceding GuessGccVersion proc.  Note that the flags accepted by gcc
-# vary by version.
+# Routine that returns optimization flags for clang which are floating
+# point value-safe.  The import is the clang version, as returned by the
+# preceding GuessClangVersion proc.
 #
 proc GetClangValueSafeOptFlags { clang_version optlevel } {
    set opts [GetClangGeneralOptFlags $clang_version $optlevel]
    if {[set index [lsearch -exact $opts -Ofast]]>=0} {
          set opts [lreplace $opts $index $index -O3]
+   }
+   if {[set index [lsearch -exact $opts -ffast-math]]>=0} {
+         set opts [lreplace $opts $index $index]
    }
    return $opts
 }
@@ -119,6 +165,6 @@ proc GetClangValueSafeOptFlags { clang_version optlevel } {
 # match output from the GuessCpu proc in x86-support.tcl.  Return
 # value is a list of clang flags.
 proc GetClangCpuOptFlags { clang_version cpu_arch } {
-   lappend opts -march=native
+   set opts -march=native
    return $opts
 }
