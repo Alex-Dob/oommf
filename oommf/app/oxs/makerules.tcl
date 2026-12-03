@@ -61,6 +61,25 @@ foreach src $extsrcs {
     lappend extobjs [file rootname [file tail $src]]
 }
 
+# These patch revisions are already applied to the bundled local sources.
+# Git checkout and pull can give an unchanged source an older mtime than
+# its patch. Keep the upstream freshness check for any other revision.
+set bundled_patches {
+   2dpbc-Oct-2013-20260927.patch
+   DMI_C2v-20241203.patch
+   MF_extensions-20250808.patch
+   anv_spintevolve-20250808.patch
+   dmexchange6ngbr-20241203.patch
+   oommf-mel-20250808.patch
+   oommf-pbc_2.1-20260602.patch
+   southampton_cubicanisotropy8-20241202.patch
+   southampton_uniaxialanisotropy4-20241202.patch
+   sttevolve-20250808.patch
+   thetaevolve-20250808.patch
+   xf_stt-20260227.patch
+   xf_thermheunevolve-20260227.patch
+   xf_thermspinxferevolve-20260227.patch
+}
 set lclsrcs [list]
 set lclpatch [list]  ;# Holds {pkg_cfiles pkg patch} triplets
 foreach subdir [Oc_FindSubdirectories local] {
@@ -81,9 +100,10 @@ foreach subdir [Oc_FindSubdirectories local] {
       if {[llength $patches]>0} {
          # In principle there should be at most one patch, but in case
          # of multiples select the one with the latest YYYYMMDD date.
-         set patchfile [file join ./contrib \
-                        [lindex [lsort -decreasing -dictionary $patches] 0]]
-         lappend lclpatch [list $cfiles $pkg $patchfile]
+         set patch [lindex [lsort -decreasing -dictionary $patches] 0]
+         if {$patch ni $bundled_patches} {
+            lappend lclpatch [list $cfiles $pkg [file join ./contrib $patch]]
+         }
       }
    }
 }
