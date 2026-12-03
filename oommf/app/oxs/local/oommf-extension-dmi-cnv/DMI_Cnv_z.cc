@@ -19,6 +19,8 @@
 #include <string>
 
 #include "atlas.h"
+#include <vector>
+
 #include "nb.h"
 #include "key.h"
 #include "director.h"
@@ -30,7 +32,6 @@
 #include "DMI_Cnv_z.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_DMI_Cnv_z);
@@ -60,9 +61,9 @@ Oxs_DMI_Cnv_z::Oxs_DMI_Cnv_z(
   // leak will occur if an exception is thrown inside this constructor.
   A_size = atlas->GetRegionCount();
   if(A_size<1) {
-    String msg = String("Oxs_Atlas object ")
+    std::string msg = std::string("Oxs_Atlas object ")
       + atlas->InstanceName()
-      + String(" must contain at least one region.");
+      + std::string(" must contain at least one region.");
 
     throw Oxs_Ext::Error(msg.c_str());
   }
@@ -73,7 +74,7 @@ Oxs_DMI_Cnv_z::Oxs_DMI_Cnv_z(
   for(i=0;i<A_size*A_size;i++) D[0][i] = default_D;
 
   // Fill D matrix
-  vector<String> params;
+  std::vector<std::string> params;
   FindRequiredInitValue("D",params);
   if(params.empty()) {
     throw Oxs_Ext::Error(this,"Empty parameter list for key \"D\"");
@@ -106,12 +107,12 @@ Oxs_DMI_Cnv_z::Oxs_DMI_Cnv_z(
 		    " is not a known region in atlas \"%s\".  ",
 		    i/3,params[i+1].c_str(),atlas->InstanceName());
       }
-      String msg = String(buf);
-      msg += String("Known regions:");
-      vector<String> regions;
+      std::string msg = std::string(buf);
+      msg += std::string("Known regions:");
+      std::vector<std::string> regions;
       atlas->GetRegionList(regions);
       for(unsigned int j=0;j<regions.size();++j) {
-	msg += String(" \n");
+	msg += std::string(" \n");
 	msg += regions[j];
       }
       throw Oxs_Ext::Error(this,msg);
@@ -164,11 +165,11 @@ void Oxs_DMI_Cnv_z::GetEnergy
     for(OC_INDEX i=0;i<size;i++) {
       state.mesh->Center(i,location);
       if((region_id[i] = atlas->GetRegionId(location))<0) {
-	String msg = String("Import mesh to Oxs_DMI_Cnv_z::GetEnergy()"
+	std::string msg = std::string("Import mesh to Oxs_DMI_Cnv_z::GetEnergy()"
                             " routine of object ")
-          + String(InstanceName())
-	  + String(" has points outside atlas ")
-	  + String(atlas->InstanceName());
+          + std::string(InstanceName())
+	  + std::string(" has points outside atlas ")
+	  + std::string(atlas->InstanceName());
 	throw Oxs_Ext::Error(msg.c_str());
       }
     }
@@ -187,9 +188,9 @@ void Oxs_DMI_Cnv_z::GetEnergy
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -205,9 +206,9 @@ void Oxs_DMI_Cnv_z::GetEnergy
   } else if (rmesh!=NULL) {
     xperiodic=0; yperiodic=0; zperiodic=0;
   } else {
-    String msg=String("Unknown mesh type: \"")
-      + String(ClassName())
-      + String("\".");
+    std::string msg=std::string("Unknown mesh type: \"")
+      + std::string(ClassName())
+      + std::string("\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
   // --------------------------------------------------------------------------

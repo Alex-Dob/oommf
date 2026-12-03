@@ -42,6 +42,19 @@ if {[info exists env(OOMMF_HOSTPORT)]} {
 }
 
 ########################################################################
+# Full path to Python version 3 executable. Uncomment and adjust
+# as necessary.
+#if {![info exists env(OOMMF_PYTHON)]} {
+#   set env(OOMMF_PYTHON) /usr/bin/python3
+#}
+#
+# Switch to suppress MIF/Python support
+#if {[info exists env(OOMMF_NO_PYTHON)] && !$env(OOMMF_NO_PYTHON)} {
+#   puts stderr "WARNING: OOMMF Python support disabled in [info script]"
+#}
+#set env(OOMMF_NO_PYTHON) 1
+
+########################################################################
 # Socket access options.  Net_Server setting controls user id checks
 # on server sockets, Net_Link setting controls user id checks on
 # client sockets.  Set to 0 to disable checks, 2 to force checks, and
@@ -261,7 +274,7 @@ Oc_Option Add * Menu show_console_option 1
 #
 ########################################################################
 # Directory for Oxsii and Boxsi log/error files.  Default is the OOMMF
-# root directory.  (File names are oxsii.errors and boxsi.errors,
+# root directory.  (File names are oxsii.log and boxsi.log,
 # respectively.)
 if {[info exists env(OOMMF_OXSLOGDIR)]} {
    Oc_Option Add * OxsLogs directory $env(OOMMF_OXSLOGDIR)
@@ -301,22 +314,77 @@ Oc_Option Add * MIFinterp safety custom
 # To enable compiler warnings, add '-warn 1'
 # To enable debugger support, add '-debug 1'
 # To disable some slow runtime error checks, add '-def NDEBUG'
-Oc_Option Add * Platform cflags {-def NDEBUG}
-#Oc_Option Add * Platform cflags {-warn 1 -debug 1}
 #
 # Compiler optimization level, 0-3, with 0 being no optimizations, 1
 # being basic optimizations, 2 being max "safe" optimizations (default),
 # and 3 being optimizations beyond level 2, and may break standards
 # compliance or be risky in some other way --- use with care.
-Oc_Option Add * Platform optlevel 2
+#
+#   Oc_Option Add * Platform cflags {-def NDEBUG}
+#   Oc_Option Add * Platform cflags {-warn 1 -debug 1}
+#   Oc_Option Add * Platform optlevel 2
+#
+# Command-line environment pimake control:
+# If environment variable OOMMF_DEBUG is defined (+ "exported" in unix
+# shells) and set to a non-zero value, then select options for a
+# debug-style build. Otherwise, fall back to standard settings.  These
+# selections can be overridden in the oommf/config/local/options.tcl
+# file.
+if {[info exists env(OOMMF_DEBUG)] && $env(OOMMF_DEBUG)} {
+   Oc_Option Add * Platform cflags {-warn 1 -debug 1}
+   Oc_Option Add * Platform optlevel 0
+} else {
+   Oc_Option Add * Platform cflags {-def NDEBUG}
+   Oc_Option Add * Platform optlevel 2
+}
+
+#
+# Request colorized diagnostic compiler/linker output. Options are
+# "always", "auto", or "never" (Requires compiler/linker support.)
+if {[info exists env(OOMMF_BUILD_COLOR)]} {
+   switch -exact $env(OOMMF_BUILD_COLOR) {
+      always -
+      auto -
+      never {
+         Oc_Option Add * Platform buildcolor $env(OOMMF_BUILD_COLOR)
+      }
+      default {
+         puts stderr "WARNING:\
+            Invalid environment variable OOMMF_BUILD_COLOR\
+            setting: \"$env(OOMMF_BUILD_COLOR)\". Should be\
+            one of \"always\", \"auto\", or \"never\". (ignored)"
+      }
+   }
+}
+#
+# Check also the platform/local/<platform>.tcl file. If you are building
+# for a single machine architecture, you may get executables that run
+# faster by specifying
+#  $config SetValue program_compiler_c++_cpu_arch host
+# in that file.
 #
 # If debugging is enabled (i.e. NDEBUG is not defined), then by default
 # C++ exceptions in Oxs print an error message to stderr and immediately
 # abort, without unwinding the call stack. If you wish to allow Oxs to
-# provide alternate error handling, set DebugAbort to "unwind". (In
-# particular, this stops MIF file errors from aborting Oxsii.)
+# provide alternate error handling, set DebugAbort to "unwind".
 # Oc_Option Add * {} DebugAbort immediate
 #
+# By default, if after building an executable pimake finds it to not be
+# executable, then the file is deleted. Set flag true to not delete such
+# files.
+# Oc_Option Add * Platform noexedelete 1
+#
+# Adjust Oc_LockFile controls if problems arise involving the Oxs log
+# files oxsii.log or boxsi.log. The wait_time is the time in seconds
+# before skipping file locking, and stale_time is the age in seconds
+# after which a lock file is considered stale and therefore deleted.
+# You can adjust these times separately for oxsii and boxsi, or use
+# "*" to match either. Setting wait_time to -1 disables locking.
+# Oc_Option Add boxsi Oc_LockFile wait_time 60
+# Oc_Option Add oxsii Oc_LockFile wait_time 60
+# Oc_Option Add * Oc_LockFile stale_time 300
+#
+
 ########################################################################
 # Platform-generic default flags for linking
 Oc_Option Add * Platform lflags {}
@@ -336,6 +404,8 @@ Oc_Option Add * Platform lflags {}
 # before aborting. If set to "SEH" and the Visual C++ compiler is
 # used, then "structured exceptions" are caught and logged before
 # aborting. SEH handling may have a small negative performance impact.
+#   The default setting is POSIX for systems with support for the C++11
+# function std::quick_exit(); otherwise the default is none (macOS).
 # Oc_Option Add * {} AsyncExceptionHandling POSIX
 #
 ########################################################################

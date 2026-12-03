@@ -81,22 +81,6 @@
 // Lock class
 class Oxs_Lock {
 private:
-
-  // Note on lock id's: 4 bytes suffices to supply a unique id every
-  // millisecond for a month.  If this is not enough id's, change the
-  // id_count type to OC_UINT8m, have GetNextFreeId return Oc_UINT8m,
-  // and change the lock_data layout to expand the id field at the
-  // expense ofthe read_lock field.
-  static std::atomic<OC_UINT4> id_count;  // Top id used.
-
-  static OC_UINT4m GetNextFreeId() {
-    OC_UINT4 next_id = ++id_count;
-    if(next_id == 0) {
-      OXS_THROW(Oxs_BadLock,"Lock count id overflow.");
-    }
-    return next_id;
-  }
-
   // Stack obj_id, read_lock (count) and write_lock (flag) into a single
   // 8-byte unsigned int, to allow lock-free atomic access.  (Note: We
   // use a single int with masks rather than a struct because early
@@ -105,24 +89,36 @@ private:
   // handled separately.
   //
   // lock_data layout:
-  //  Bits  0-31: Object id.  0 is invalid id that used
+  //  Bits  0-39: Object id.  0 is invalid id used
   //              when a write lock is outstanding.
-  //  Bits 32-62: Number of read locks
+  //  Bits 40-62: Number of read locks
   //  Bit     63: Write lock flag
   //
   // Locking semantics: You cannot obtain a read_lock if a write_lock is
   // in place.  You cannot obtain a write_lock if a write_lock or one or
   // more read locks are in place.  A dep lock may always be set or
   // removed, regardless of the read/write lock state.
+  //
+  // Note on lock id's: 5 bytes suffices to supply a unique id every
+  // 30 microseconds for a year.  If this is not enough id's, adjust
+  // the lock_data layout to expand the id field at the expense of the
+  // read_lock field.
 
-  typedef OC_UINT8 LOCK_DATA_TYPE;
+  using LOCK_DATA_TYPE = OC_UINT8;
   std::atomic<LOCK_DATA_TYPE> lock_data;
-  const LOCK_DATA_TYPE WRITE_MASK = 0x8000000000000000;
-  const LOCK_DATA_TYPE  READ_MASK = 0x7FFFFFFF00000000;
-  const LOCK_DATA_TYPE    ID_MASK = 0x00000000FFFFFFFF;
-  const unsigned int READ_SHIFT  = 32;
-  const unsigned int WRITE_SHIFT = 63;
+  const static LOCK_DATA_TYPE WRITE_MASK = 0x8000000000000000; // 1 bit
+  const static LOCK_DATA_TYPE  READ_MASK = 0x7FFFFF0000000000; // 3 bytes - 1 bit
+  const static LOCK_DATA_TYPE    ID_MASK = 0x000000FFFFFFFFFF; // 5 bytes
+  const static unsigned int READ_SHIFT  = 40;
+  const static unsigned int WRITE_SHIFT = 63;
 
+  static_assert(ID_MASK +1 == (LOCK_DATA_TYPE(1) << READ_SHIFT),
+                "Invalid LOCK_DATA_TYPE layout (ID_MASK)");
+  static_assert(READ_MASK + (LOCK_DATA_TYPE(1) << READ_SHIFT) == WRITE_MASK,
+                "Invalid LOCK_DATA_TYPE layout (READ_MASK)");
+  static_assert(WRITE_MASK == (LOCK_DATA_TYPE(1) << WRITE_SHIFT),
+                "Invalid LOCK_DATA_TYPE layout (WRITE_MASK)");
+  
   // A dep (dependency) lock prevents object deletion, but otherwise
   // has no effect.  A dep lock is typically set when a client is
   // caching data that depends on but can be regenerated from the lock
@@ -132,6 +128,16 @@ private:
   // cached data.
   std::atomic<OC_UINT4m> dep_lock;    // Number of dep locks
 
+  static std::atomic<LOCK_DATA_TYPE> id_count;  // Top id used.
+
+  static LOCK_DATA_TYPE GetNextFreeId() {
+    LOCK_DATA_TYPE next_id = ++id_count;
+    if(next_id > ID_MASK) {
+      OXS_THROW(Oxs_BadLock,"Lock count id overflow.");
+    }
+    return next_id;
+  }
+
   // Disable copy constructor and assignment operator.
   Oxs_Lock(const Oxs_Lock& other);
   Oxs_Lock& operator=(const Oxs_Lock&);
@@ -140,9 +146,11 @@ public:
   Oxs_Lock() : lock_data(GetNextFreeId()), dep_lock(0) {}
   virtual ~Oxs_Lock();
 
-  OC_UINT4m Id() const {
+  using ID_TYPE = LOCK_DATA_TYPE; // Must be wide enough to hold ID_MASK
+  static constexpr ID_TYPE MaxAllowedId() { return ID_MASK; }
+  ID_TYPE Id() const {
     LOCK_DATA_TYPE tmp = lock_data.load();
-    return static_cast<OC_UINT4m>(tmp & ID_MASK);
+    return static_cast<ID_TYPE>(tmp & ID_MASK);
   }
   OC_UINT4m ReadLockCount() const {
     LOCK_DATA_TYPE tmp = lock_data.load();

@@ -49,9 +49,9 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 }
 ########################################################################
 # START EDIT HERE
-# In order to properly build, install, and run on your computing 
+# In order to properly build, install, and run on your computing
 # platform, the OOMMF software must know certain features of your
-# computing environment.  In this file are lines which set the value of 
+# computing environment.  In this file are lines which set the value of
 # certain features of your computing environment.  Each line looks like:
 #
 # $config SetValue <feature> {<value>}
@@ -59,7 +59,7 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # where each <feature> is the name of some feature of interest,
 # and <value> is the value which is assigned to that feature in a
 # description of your computing environment.  Your task is to edit
-# the values as necessary to properly describe your computing 
+# the values as necessary to properly describe your computing
 # environment.
 #
 # The character '#' at the beginning of a line is a comment character.
@@ -86,11 +86,11 @@ if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
 # a distribution with pre-compiled executables, no more configuration
 # is required.
 
-# Set the feature 'program_compiler_c++' to the program to run on this 
-# platform to compile source code files written in the language C++ into 
-# object files.  Select from the choices below.  If the compiler is not 
-# in your path, be sure to use the whole pathname.  Also include any 
-# options required to instruct your compiler to only compile, not link.  
+# Set the feature 'program_compiler_c++' to the program to run on this
+# platform to compile source code files written in the language C++ into
+# object files.  Select from the choices below.  If the compiler is not
+# in your path, be sure to use the whole pathname.  Also include any
+# options required to instruct your compiler to only compile, not link.
 #
 # If your compiler is not listed below, additional features will have
 # to be added in the BUILD CONFIGURATION section below to describe to
@@ -125,9 +125,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 # The following options may be defined in the
 # platforms/local/cygtel.tcl file:
 #
-## Set the feature 'path_directory_temporary' to the name of an existing 
-## directory on your computer in which OOMMF software should write 
-## temporary files.  All OOMMF users must have write access to this 
+## Set the feature 'path_directory_temporary' to the name of an existing
+## directory on your computer in which OOMMF software should write
+## temporary files.  All OOMMF users must have write access to this
 ## directory.
 # $config SetValue path_directory_temporary {/tmp}
 #
@@ -213,7 +213,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string:
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -265,7 +267,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## program_linker_extra_lib_scripts should suffice.
 # $config SetValue program_linker_extra_args
 #    {-L/opt/local/lib -lfftw3 -lsundials_cvode -lsundials_nvecserial}
-# 
+#
 #
 ## Debugging options. These control memory alignment. See the
 ## "Debugging OOMMF" section in the OOMMF Programming Manual for
@@ -282,13 +284,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local file,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -360,9 +356,9 @@ if {[string match g++* $ccbasename]} {
                           [lindex [$config GetValue program_compiler_c++] 0]]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++ 11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetGccBannerVersion  \
@@ -479,7 +475,7 @@ if {[string match g++* $ccbasename]} {
    $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
    $config SetValue program_compiler_c++_option_debug {format "-g"}
    $config SetValue program_compiler_c++_option_def {format "\"-D%s\""}
- 
+
    # Compiler warnings:
    # Omitted: -Wredundant-decls -Wshadow -Wcast-align
    # I would also like to use -Wcast-qual, but casting away const is

@@ -14,20 +14,17 @@
 #include "util.h"
 #include "atlas.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 struct OxsImageAtlasColorData { // For private use only
 public:
   OC_REAL8m red,green,blue; // Values, [0,1]
   OC_INDEX region_id;
   OxsImageAtlasColorData():red(0.),green(0.),blue(0.),region_id(0) {}
-  OC_BOOL SetColor(const String& colorstr);
+  OC_BOOL SetColor(const std::string& colorstr);
   OC_REAL8m DistanceSq(OC_REAL8m r,OC_REAL8m g,OC_REAL8m b) const;
 };
 // The next 3 operators are defined so MSVC++ 5.0 will accept
-// vector<OxsImageAtlasColorData>, but are left undefined because
+// std::vector<OxsImageAtlasColorData>, but are left undefined because
 // they don't make no sense.
 OC_BOOL operator<(const OxsImageAtlasColorData&,const OxsImageAtlasColorData&);
 OC_BOOL operator>(const OxsImageAtlasColorData&,const OxsImageAtlasColorData&);
@@ -40,7 +37,9 @@ typedef OC_INDEX OxsImageAtlasPixelType; // For private use only
 
 class Oxs_ImageAtlas:public Oxs_Atlas {
 private:
-  OxsImageAtlasPixelType* pixel;
+  // Each element in pixel is an index into the region_name
+  // and region_bbox vectors.
+  std::vector<OxsImageAtlasPixelType> pixel;
   OC_INDEX image_width,image_height;
 
   enum ViewPlane { xy, zx, yz } view;
@@ -56,18 +55,18 @@ private:
   //   z increases from bottom to top of image.
   OC_REAL8m row_offset,row_scale,column_offset,column_scale;
 
-  vector<String> region_name; // Region names
-  vector<Oxs_Box> region_bbox; // Region bounding boxes
+  std::vector<std::string> region_name; // Region names
+  std::vector<Oxs_Box> region_bbox; // Region bounding boxes
 
   void FillPixels(const char* filename,
-		  vector<OxsImageAtlasColorData>& color_data,
+		  std::vector<OxsImageAtlasColorData>& color_data,
 		  OC_REAL8m matcherror,OC_INDEX default_id,int autocolor);
   /// Note: The last parameter, autocolor, is a temporary hack for
   ///       large region count support.
 
   static OC_BOOL
   FindBestMatchRegion(OC_REAL8m r, OC_REAL8m g, OC_REAL8m b,
-		      const vector<OxsImageAtlasColorData>& color_data,
+		      const std::vector<OxsImageAtlasColorData>& color_data,
 		      OC_INDEX& match_id, OC_REAL8m& match_distsq);
   /// Returns 0 if color_data is empty. Otherwise sets match_id and
   /// match_distsq to best fit, and returns 1.
@@ -104,14 +103,14 @@ public:
   /// The return value is 0 if the point is not contained in
   /// the atlas, i.e., belongs to the "universe" region.
 
-  OC_INDEX GetRegionId(const String& name) const;
+  OC_INDEX GetRegionId(const std::string& name) const;
   /// Given a region id string (name), returns
   /// the corresponding region id index.  If
   /// "name" is not included in the atlas, then
   /// -1 is returned.  Note: If name == "universe",
   /// then the return value will be 0.
 
-  OC_BOOL GetRegionName(OC_INDEX id,String& name) const;
+  OC_BOOL GetRegionName(OC_INDEX id,std::string& name) const;
   /// Given an id number, fills in "name" with
   /// the corresponding region id string.  Returns
   /// 1 on success, 0 if id is invalid.  If id is 0,

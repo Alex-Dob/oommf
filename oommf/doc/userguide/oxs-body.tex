@@ -69,12 +69,12 @@ this service that \app{mmLaunch} provides a user interface window (shown
 above) on behalf of \app{Oxsii}.
 
 A micromagnetic problem is communicated to \app{Oxsii} via a
-\htmlonlyref{\MIF~2 file}{sec:mif2format},
+\hyperrefhtml{\MIF~2 file}{\MIF~2 file (Sec.~}{)}{sec:mif2format},
 which defines a collection of \htmlonlyref{Oxs\_Ext objects}{sec:oxsext}
 that comprise the problem model.  The problem description includes a
 segmentation of the lifetime of the simulation into stages.  Stages mark
 discontinuous changes in model attributes, such as applied fields, and
-also serve to mark coarse grain simulation progress.  \app{Oxsii}
+also serve to mark overall simulation progress.  \app{Oxsii}
 provides controls to advance the simulation, stopping between
 iterations, between stages, or only when the run is complete.
 Throughout the simulation, the user may save and display intermediate
@@ -84,7 +84,26 @@ stage counts.
 Problem descriptions in the \htmlonlyref{\MIF~1.1}{sec:mif1format} and
 \htmlonlyref{\MIF~1.2}{sec:mif12format} formats can also be input.  They are
 automatically passed to \hyperrefhtml{\app{mifconvert}}{\app{mifconvert}
-(Sec.~}{)}{sec:mifconvert} for implicit conversion to \MIF~2 format.
+(Sec.~}{)}{sec:mifconvert} for implicit conversion to \MIF~2
+format. \MIF~2 files are actually \Tcl\ scripts with a handful of extra
+commands. This makes them extremely flexible, but they can also be
+difficult to compose from scratch. In many cases it may be easier to
+first use \hyperrefhtml{\app{mmProbEd}}{\app{mmProbEd}
+  (Ch.~}{)}{sec:mmprobed} set to \MIF~1.2 mode to create a draft
+problem. Use the \cd{File\pipe Save as} menu option in
+\app{mmProbEd} to write the problem to disk. If \MIF~1.2 provides all
+the needed functionality, then one can keep the problem in that format,
+loading it directly into \app{Oxsii} and \app{Boxsi}, and continue to
+edit it in \app{mmProbEd} as necessary. If and when some more advanced
+functionality available only in \MIF~2.x is needed, the \app{mifconvert}
+command line application can be run manually to create a \MIF~2.x file
+from the \MIF~1.2 version. The \MIF~2.x file can then be hand edited to
+suit.  Do note, however, that there is no \MIF~2.x to \MIF~1.2 back
+conversion support.
+
+See \hyperrefhtml{\MIF~2.x tips}{\MIF~2.x tips (Ch.~}{)}{sec:mif2tips}
+for additional recommendations on writing \MIF~2.x files.
+
 
 \starssechead{Launching}
 \app{Oxsii} may be started either by selecting the
@@ -93,8 +112,9 @@ command line via
 \begin{verbatim}
 tclsh oommf.tcl oxsii [standard options] [-exitondone <0|1>] \
    [-logfile logname] [-loglevel level] [-nice <0|1>] [-nocrccheck <0|1>] \
-   [-numanodes nodes] [-outdir dir] [-parameters params] [-pause <0|1>] \
-   [-restart <0|1|2>] [-restartfiledir dir] [-threads count] [miffile]
+   [-nologfile] [-numanodes nodes] [-outdir dir] [-parameters params] \
+   [-pause <0|1>] [-quiet level] [-restart <0|1|2>] [-restartfiledir dir] \
+   [-restartfilename name] [-threads count] [miffile]
 \end{verbatim}
 where
 \begin{description}
@@ -104,7 +124,7 @@ where
   of another problem to be solved.
 \item[\optkey{-logfile logname}]
   Write log and error messages to file \textit{logname}.  The default log
-  file is \fn{oommf/oxsii.errors}.\index{file!log}
+  file is \fn{oommf/oxsii.log} (formerly \fn{oxsii.errors}).\index{file!log}
 \item[\optkey{-loglevel level}]
   Controls the detail level of log messages, with larger values of
   \textit{level} producing more output.  Default value is 1.
@@ -113,12 +133,17 @@ where
   priority after startup.  The default is 1, i.e., to yield scheduling
   priority to other applications.
 \item[\optkey{-nocrccheck \boa 0\pipe 1\bca}]
-  On simulation restarts, the CRC
+  On simulation restarts the
   \hyperrefhtml{CRC}{CRC (Sec.~}{)}{sec:crc32}
-  of the \MIF\ file is normally compared against the CRC of the original
-  \MIF\ file as recorded in the restart file.  If the CRCs don't match then
-  an error is thrown to alert the user that the \MIF\ file has changed.  If
-  this option is enabled (i.e., 1) then the check is disabled.
+  of the \MIF\ file and the run parameters are normally compared against
+  the CRC of the original \MIF\ file and parameters as recorded in the
+  restart file.  If the CRCs or parameters don't match then an error is
+  thrown to alert the user that the run state is changed.  If this
+  option is enabled (i.e., 1) then those checks are disabled.
+\item[\optkey{-nologfile}]
+  If this option is set then logging information is not written to disk
+  but is instead written to (only) stderr (regardless of \cd{-quiet
+  level}).
 \item[\optkey{-numanodes \boa nodes\bca}]\index{NUMA|(}
   \index{parallelization}
   This option is available on \hyperrefhtml{NUMA-aware}{NUMA-aware
@@ -126,7 +151,7 @@ where
   parameter must be either a comma separated list of 0-based node
   numbers, the keyword ``auto'', or the keyword ``none''.  In the first
   case, the numbers refer to memory nodes.  These must be passed on the
-  command line as a single parameter, so either insure there are no
+  command line as a single parameter, so either ensure there are no
   spaces in the list, or else protect the spaces with outlying quotes.
   For example, \cd{-numanodes 2,4,6} or \cd{-numanodes "2, 4, 6"}.
   Threads are assigned to the nodes in order, in round-robin fashion.
@@ -175,7 +200,7 @@ where
   string, or not set at all, then the default is the directory holding
   the \MIF\ file.  If this option is specified on the command line, or
   if \cd{OOMMF\_OUTDIR} is set, then the \app{Oxsii}
-  \cd{File\pipe Load\ldots} dialog box includes a control to change
+  \cd{File\pipe Load} dialog box includes a control to change
   the output directory.
 \item[\optkey{-parameters params}]
   Sets \hyperrefhtml{\MIF~2}{\MIF~2 (Sec.~}{)}{sec:mif2format} file
@@ -199,6 +224,10 @@ where
   ``Run'' mode after loading the specified \textit{miffile}. The default
   is 1, i.e., to ``Pause'' once the problem is loaded. This switch has
   no effect if miffile is not specified.
+\item[\optkey{-quiet level}]
+  Controls amount of output written to stdout and stderr. If
+  \textit{level} is 0 then log messages are echoed to stderr. The
+  default setting is 1.
 \item[\optkey{-restart \boa 0\pipe 1\bca\index{simulation~3D!restarting}}]
   Controls the initial setting of the restart flag, and thereby
   the load restart behavior of any \cd{miffile} specified on the command
@@ -217,6 +246,19 @@ where
   restart file directory.  Also, you may want to consider whether the
   restart files should be written to a local temporary directory or a
   network mount.
+\item[\optkey{-restartfilename name}]
+  Sets the name of the restart (checkpoint) file, overriding the name
+  determined by the \MIF\ file. If \textit{name} is not an absolute path
+  then the full path will be \textit{name} appended to the restart
+  directory (see the \cd{-restartfiledir} entry
+  above). One use of this option is to restart runs where the restart
+  file name from the original run includes an externally derived
+  component (perhaps a timestamp) that won't be recreated by the \MIF\
+  file logic on the restart run.
+
+  NOTE: If this command line option is used, then \textit{name} will be
+  restart file name for \textbf{all} jobs launched from this instance
+  of \app{Oxsii}.
 \item[\optkey{-threads \boa count\bca}]
   \index{parallelization}
   The option is available on \hyperrefhtml{threaded}{threaded
@@ -237,21 +279,21 @@ where
 \end{description}
 All the above switches are optional.
 
-Since \app{Oxsii}\index{mmLaunch~user~interface} does not present
-any user interface window of its own, it depends on
+Since \app{Oxsii}\index{mmLaunch~user~interface} does not present any
+user interface window of its own, it depends on
 \app{mmLaunch}\index{application!mmLaunch} to provide an interface on
 its behalf.  The entry for an instance of \app{Oxsii} in the
-\btn{Threads}\index{threads} column of any running copy of
-\app{mmLaunch} has a checkbutton next to it.  This button toggles the
-presence of a user interface window through which the user may control
-that instance of \app{Oxsii}.
+\btn{Running Applications}\index{running~applications} column of any
+running copy of \app{mmLaunch} has a checkbutton next to it.  This
+button toggles the presence of a user interface window through which
+the user may control that instance of \app{Oxsii}.
 
 
 \starssechead{Inputs}
 Unlike \hyperrefhtml{\app{mmSolve2D}}{\app{mmSolve2D}
 (Sec.~}{)}{sec:mmsolve2d},
 \app{Oxsii} loads problem specifications
-directly from disk (via the \cd{File\pipe Load\ldots} menu selection),
+directly from disk (via the \cd{File\pipe Load} menu selection),
 rather than through
 \hyperrefhtml{\app{mmProbEd}}{\app{mmProbEd} (Ch.~}{)}{sec:mmprobed} or
 \hyperrefhtml{\app{FileSource}}{\app{FileSource}
@@ -308,7 +350,7 @@ problems, because the output may run many megabytes.
 
 \starssechead{Controls}
 The \btn{File} menu button holds five entries: Load, Show Console, Close
-Interface, Clear Schedule and Exit Oxsii.  \btn{File\pipe Load\ldots}
+Interface, Suspend Oxsii and Exit Oxsii.  \btn{File\pipe Load}
 launches a dialog box that allows the user to select an input \MIF\
 problem description file.  \btn{File\pipe Show~Console} brings up a
 \Tcl\ shell console running off the \app{Oxsii} interface \Tcl\
@@ -319,27 +361,41 @@ In particular, output from
 may be viewed here.  \btn{File\pipe Close Interface} will remove the
 interface window from the display, but leaves the solver running.  This
 effect may also be obtained by deselecting the
-\app{Oxsii} interface button in the \btn{Threads} list in
+\app{Oxsii} interface button in the \btn{Running Applications} list in
 \htmlonlyref{\app{mmLaunch}}{sec:mmlaunch}.
-\btn{File\pipe Clear Schedule} will disable all currently active
-output schedules, exactly as if the user clicked through the interactive
-schedule interface one output and destination at a time and disabled
-each schedule-enabling checkbutton.
+\btn{File\pipe Suspend Oxsii} causes the \app{Oxsii} solver to write the
+current simulation state into a checkpoint (\fn{.restart}) file and
+exit. The checkpoint file may be used to resume the simulation at a
+later time using the command line \cd{-restart} or \btn{File\pipe Load}
+dialog \cd{Restart} checkbutton controls. On \Unix\ systems the Suspend
+operation can also be triggered by sending a \cd{SIGUSR1} signal to the
+\app{Oxsii} process.
+(See the Oxs\_Driver documentation\HTMLoutput{ for
+information on }\arbtargetlink{checkpoint files}{,
+Sec.~\ref{sec:oxsDrivers} page~}{, for information on checkpoint
+files}{PToxsdrivercheckpoint}.)
 The final entry,
 \btn{File\pipe Exit Oxsii}, terminates the \app{Oxsii} solver and closes the
 interface window.
 
 \arbtarget{The}{PToxsiirestartflag}
-\btn{Options} menu holds two entries: Clear Schedule and Restart
-Flag.  The first clears all Step and Stage selections from the active
-output schedules, exactly as if the user clicked through the interactive
-schedule interface one output and destination at a time and disabled
-each schedule-enabling checkbutton.  This control can be used after
-loading a problem to override the effect of any \cd{Schedule} commands
-in the \MIF\ file.  The restart flag controls problem load behavior.  In
+\btn{Options} menu holds three entries: Clear Schedule, Checkpoint
+Control and Restart Flag.  The first clears all Step and Stage
+selections from the active output schedules, exactly as if the user
+clicked through the interactive schedule interface one output and
+destination at a time and disabled each schedule-enabling checkbutton.
+This control can be used after loading a problem to override the effect
+of any \cd{Schedule} commands in the \MIF\ file. (In contrast, the
+\btn{Clr Sched} button in the
+\btn{File\pipe Load} dialog clears the existing schedule
+\textbf{before} loading the \MIF\ file.)
+The Checkpoint Control option opens a dialog box that reports the
+name of the checkpoint (\fn{.restart}) file and allows interactive
+setting of the checkpoint interval and checkpoint file disposal.
+The restart flag controls problem load behavior.  In
 normal usage, the restart flag is not set and the selected problem loads
 and runs from the beginning.  Conversely, if the restart flag is set,
-then when a problem is loaded a check is made for a restart (checkpoint)
+then when a problem is loaded a check is made for a checkpoint
 file.  If the checkpoint file is not found, then an error is raised.
 Otherwise, the information in the checkpoint file is used to resume the
 problem from the state saved in that file.  The restart flag can be set
@@ -385,7 +441,7 @@ Refer to the appropriate Oxs\_Ext class documentation for simulation and
 computational details.
 
 Error and status messages are written to the log file\index{file!log}
-(default \fn{oommf/oxsii.errors}). This is a plain text file where each
+(default \fn{oommf/oxsii.log}). This is a plain text file where each
 record is prefixed with a timestamp and source identification. The start
 of each simulation is recorded with a \cd{Start:}\ record, and
 an \cd{End} record marks successful completion of the simulation. If you
@@ -404,7 +460,7 @@ interrupted simulations.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\section{OOMMF eXtensible Solver Batch Interface: boxsi}\label{sec:boxsi}%
+\section{OOMMF eXtensible Solver Batch Interface: Boxsi}\label{sec:boxsi}%
 \index{simulation~3D!batch}\index{application!boxsi}
 
 \begin{center}
@@ -438,11 +494,13 @@ converted to the \MIF~2 format by an automatic call to
 \starssechead{Launching}
 \app{Boxsi} must be started from the command line.  The syntax is
 \begin{verbatim}
-tclsh oommf.tcl boxsi [standard options] [-exitondone <0|1>] [-kill tags] \
-   [-logfile logname] [-loglevel level] [-nice <0|1>] [-nocrccheck <0|1>] \
-   [-numanodes nodes] [-outdir dir] [-parameters params] [-pause <0|1>] \
+tclsh oommf.tcl boxsi [standard options] [-exitondone <0|1>] \
+   [-kill tags] [-logfile logname] [-loglevel level] [-nice <0|1>] \
+   [-nocrccheck <0|1>] [-nologfile] [-numanodes nodes] [-outdir dir] \
+   [-parameters params] [-pause <0|1>] [-quiet level] \
    [-regression_test flag] [-regression_testname basename] \
-   [-restart <0|1|2>] [-restartfiledir dir] [-threads count] miffile
+   [-restart <0|1|2>] [-restartfiledir dir] [-restartfilename name] \
+   [-threads count] miffile
 \end{verbatim}
 where
 \begin{description}
@@ -460,7 +518,7 @@ where
   the destination tags.
 \item[\optkey{-logfile logname}]
   Write log and error messages to file \textit{logname}.  The default log
-  file is \fn{oommf/boxsi.errors}.\index{file!log}
+  file is \fn{oommf/boxsi.log} (formerly \fn{boxsi.errors}).\index{file!log}
 \item[\optkey{-loglevel level}]
   Controls the detail level of log messages, with larger values of
   \textit{level} producing more output.  Default value is 1.
@@ -469,12 +527,20 @@ where
   priority after startup.  The default is 0, i.e., to retain its
   original scheduling priority.
 \item[\optkey{-nocrccheck \boa 0\pipe 1\bca}]
-  On simulation restarts, the CRC
+  On simulation restarts the
   \hyperrefhtml{CRC}{CRC (Sec.~}{)}{sec:crc32}
-  of the \MIF\ file is normally compared against the CRC of the original
-  \MIF\ file as recorded in the restart file.  If the CRCs don't match then
-  an error is thrown to alert the user that the \MIF\ file has changed.  If
-  this option is enabled (i.e., 1) then the check is disabled.
+  of the \MIF\ file and the run parameters are normally compared against
+  the CRC of the original \MIF\ file and parameters as recorded in the
+  restart file.  If the CRCs or parameters don't match then an error is
+  thrown to alert the user that the run state is changed.  If this
+  option is enabled (i.e., 1) then those checks are disabled.
+\item[\optkey{-nologfile}]
+  If this option is set then logging information is not written to disk
+  but is instead written to (only) stderr (regardless of \cd{-quiet
+  level}). This may be useful in particular when running off a batch
+  queue, where all stdout and stderr output is collected anyway by the
+  job scheduler. Any potential issues arising from multiple jobs
+  attempting simultaneous writes to a shared log file are also bypassed.
 \item[\optkey{-numanodes \boa nodes\bca}]\index{NUMA|(}
   \index{parallelization}
   This option is available on \hyperrefhtml{NUMA-aware}{NUMA-aware
@@ -482,7 +548,7 @@ where
   parameter must be either a comma separated list of 0-based node
   numbers, the keyword ``auto'', or the keyword ``none''.  In the first
   case, the numbers refer to memory nodes.  These must be passed on the
-  command line as a single parameter, so either insure there are no
+  command line as a single parameter, so either ensure there are no
   spaces in the list, or else protect the spaces with outlying quotes.
   For example, \cd{-numanodes 2,4,6} or \cd{-numanodes "2, 4, 6"}.
   Threads are assigned to the nodes in order, in round-robin fashion.
@@ -550,6 +616,10 @@ where
   If enabled (i.e., 1), then the program automatically pauses after
   loading the specified problem file.  The default is 0, i.e., to
   automatically move into ``Run'' mode once the problem is loaded.
+\item[\optkey{-quiet level}]
+  Controls amount of output written to stdout and stderr. If
+  \textit{level} is 0 then log messages are echoed to stderr. The
+  default setting is 1.
 \item[\optkey{-regression\_test flag}]
   This option is used internally by the
   \hyperrefhtml{\app{oxsregression}}{\app{oxsregression} (Sec.~}{)}{sec:oxsregression}
@@ -583,6 +653,15 @@ where
   restart file directory.  Also, you may want to consider whether the
   restart files should be written to a local temporary directory or a
   network mount.
+\item[\optkey{-restartfilename name}]
+  Sets the name of the restart (checkpoint) file, overriding the name
+  determined by the \MIF\ file. If \textit{name} is not an absolute path
+  then the full path will be \textit{name} appended to the restart
+  directory (see the \cd{-restartfiledir} entry
+  above). One use of this option is to restart runs where the restart
+  file name from the original run included an externally derived
+  component (perhaps a timestamp) that won't be recreated by the \MIF\
+  file logic on the restart run.
 \item[\optkey{-threads \boa count\bca}]
   \index{parallelization}
   The option is available on \hyperrefhtml{threaded}{threaded
@@ -602,14 +681,14 @@ where
   \htmlonlyref{\app{mifconvert}}{sec:mifconvert}.  Required.
 \end{description}
 
-Although \app{Boxsi}\index{mmLaunch~user~interface} cannot be
-launched by \app{mmLaunch}\index{application!mmLaunch}, nonetheless
-a limited graphical interactive interface for \app{Boxsi} is provided
-through \app{mmLaunch}, in the same manner as is done for \app{Oxsii}.
-Each running instance of \app{Boxsi} is included in the
-\btn{Threads}\index{threads} list of \app{mmLaunch}, along with a
-checkbutton.  This button toggles the presence of a user interface
-window.
+Although \app{Boxsi}\index{mmLaunch~user~interface} cannot be launched
+by \app{mmLaunch}\index{application!mmLaunch}, nonetheless a limited
+graphical interactive interface for \app{Boxsi} is provided through
+\app{mmLaunch}, in the same manner as is done for \app{Oxsii}.  Each
+running instance of \app{Boxsi} is included in the \btn{Running
+  Applications}\index{running~applications} list of \app{mmLaunch},
+along with a checkbutton.  This button toggles the presence of a user
+interface window.
 
 \starssechead{Inputs}
 \app{Boxsi} loads problem specifications directly from disk as
@@ -649,25 +728,37 @@ are a restricted subset of those available in the \app{Oxsii} interface.
 If the runtime controls provided by \app{Boxsi} are found to be
 insufficient for a given task, consider using \app{Oxsii} instead.
 
-The \btn{File} menu holds 4 entries: Show Console, Close
-Interface, Clear Schedule, and Exit Oxsii.  \btn{File\pipe Show~Console}
-brings up a
-\Tcl\ shell console running off the \app{Boxsi} interface \Tcl\
-interpreter.  This console is intended primary for debugging purposes.
-\btn{File\pipe Close Interface} will remove the interface window from
-the display, but leaves the solver running.  This effect may also be
-obtained by deselecting the
-\app{Boxsi} interface button in the \btn{Threads} list in
-\htmlonlyref{\app{mmLaunch}}{sec:mmlaunch}.
-\btn{File\pipe Clear Schedule} will disable all currently active
-output schedules, exactly as if the user clicked through the interactive
-schedule interface one output and destination at a time and disabled
-each schedule-enabling checkbutton.
-The final entry,
-\btn{File\pipe Exit Boxsi}, terminates the \app{Boxsi} solver and closes the
-interface window.  Note that there is no \btn{File\pipe Load\ldots}
-menu item; the problem specification file must be declared on the
-\app{Boxsi} command line.
+The \btn{File} menu holds six entries: Show Console, Close Interface,
+Clear Schedule, Checkpoint Control, Suspend Boxsi and Exit Oxsii.
+\btn{File\pipe Show~Console} brings up a \Tcl\ shell console running off
+the \app{Boxsi} interface \Tcl\ interpreter.  This console is intended
+primary for debugging purposes.  \btn{File\pipe Close Interface} will
+remove the interface window from the display, but leaves the solver
+running.  This effect may also be obtained by deselecting the
+\app{Boxsi} interface button in the \btn{Running Applications} list in
+\htmlonlyref{\app{mmLaunch}}{sec:mmlaunch}.  \btn{File\pipe Clear
+  Schedule} will disable all currently active output schedules, exactly
+as if the user clicked through the interactive schedule interface one
+output and destination at a time and disabled each schedule-enabling
+checkbutton.
+\btn{File\pipe Checkpoint Control} opens a dialog box that reports the
+name of the checkpoint (\fn{.restart}) file and allows interactive
+setting of the checkpoint interval and checkpoint file disposal.
+\btn{File\pipe Suspend Boxsi} causes the \app{Boxsi}
+solver to write the current simulation state into a checkpoint
+(\fn{.restart}) file and exit. The checkpoint file may be used to
+resume the simulation at a later time using the \cd{-restart} command
+line control. On \Unix\ systems the Suspend
+operation can also be triggered by sending a \cd{SIGUSR1} signal to the
+\app{Boxsi} process.
+(See the Oxs\_Driver documentation\HTMLoutput{ for
+information on }\arbtargetlink{checkpoint files}{,
+Sec.~\ref{sec:oxsDrivers} page~}{, for information on checkpoint
+files}{PToxsdrivercheckpoint}.)
+The final entry, \btn{File\pipe Exit Boxsi}, terminates
+the \app{Boxsi} solver and closes the interface window.  Note that there
+is no \btn{File\pipe Load} menu item; the problem specification file
+must be declared on the \app{Boxsi} command line.
 
 The \btn{Help} menu provides the usual help facilities.
 
@@ -703,7 +794,7 @@ Refer to the appropriate Oxs\_Ext class documentation for simulation and
 computational details.
 
 Error and status messages are written to the log file\index{file!log}
-(default \fn{oommf/boxsi.errors}). This is in the same log format as
+(default \fn{oommf/boxsi.log}). This is in the same log format as
 used by \app{Oxsii}. It is a plain text file where each
 record is prefixed with a timestamp and source identification. The start
 of each simulation is recorded with a \cd{Start:}\ record, and
@@ -798,26 +889,38 @@ Extension) objects.  These are defined via Specify blocks in the input
 \hyperrefhtml{\MIF~2 file.}{\MIF~2 file (Sec.~}{).}{sec:mif2format}
 The reader will find the information and
 \hyperrefhtml{sample \MIF\ file}{sample \MIF\ file,
-Fig.~}{,}{fig:mif2sample} provided in that section to be a helpful
-adjunct to the material presented below.  Addition example \MIF~2
-files can be found in the directory \fn{oommf/app/oxs/examples}.
+Fig.~}{,}{fig:mif2sample} provided in the \MIF\ documentation chapter to
+be a helpful adjunct to the material presented below.  Additional
+example \MIF~2 files can be found in the
+directory \fn{oommf/app/oxs/examples}.
 
 This section describes the \cd{Oxs\_Ext} classes available in the
-standard \OOMMF\ distribution, including documentation of their Specify
-block initialization strings, and a list of some sample \MIF\ files from
-the \fn{oommf/app/oxs/examples} directory that use the class.  The
-standard \cd{Oxs\_Ext} objects, i.e., those that are distributed with
+standard \OOMMF\ distribution, organized into 8 categories: atlases,
+meshes, energies, evolvers, drivers, scalar field objects, vector field
+objects, and \MIF\ support classes. The documentation for each class
+explains its Specify block initialization options and provides a list
+of some sample \MIF\ files from the \fn{oommf/app/oxs/examples}
+directory that use the class.  The standard \cd{Oxs\_Ext} objects, i.e.,
+those that are distributed with
 \OOMMF, can be identified by the \cd{Oxs\_} prefix in their names.
 Additional \cd{Oxs\_Ext} classes may be available on your system.  Check
 local documentation for details.
 
+Each of the energy classes provides a three-component
+field output ``Field,'' a scalar field output ``Energy density,'' and a
+scalar output ``Energy.'' The solver and driver classes produce various
+scalar and field outputs, as described in their documentation below. The
+user may construct additional scalar (DataTable) outputs from the
+default field outputs via the \ptlink{\cd{user\_output}}{PTffSUSO}
+facility; see the
+\hyperrefhtml{MIF Specify Conventions}{MIF Specify Conventions
+(Sec.~}{)}{sec:specConventions} section for details.
+
 % NOTE: The html links hardcoded into the <PRE> sections below assume
 % the anchors are on the same html page.  This will have to be reworked
 % if (when?) we decide to break this section into multiple pages.
-In the following presentation, the \cd{Oxs\_Ext} classes are organized
-into 8 categories: atlases, meshes, energies, evolvers, drivers, scalar
-field objects, vector field objects, and \MIF\ support classes.  The
-following \cd{Oxs\_Ext} classes are currently available:
+
+The following \cd{Oxs\_Ext} classes are currently provided:
 \begin{itemize}
 %begin{latexonly}
 \newlength{\leftcolwidth}
@@ -840,9 +943,10 @@ following \cd{Oxs\_Ext} classes are currently available:
 %end{latexonly}
 \item {\bf Atlases}
    {\newline\tt\begin{tabular}{@{}p{\leftcolwidth}@{}l@{}}
-      \ptlink{Oxs\_BoxAtlas}{PTBA}        & \ptlink{Oxs\_EllipseAtlas}{PTEA} \\
-      \ptlink{Oxs\_EllipsoidAtlas}{PTESA} & \ptlink{Oxs\_ImageAtlas}{PTIA} \\
-      \ptlink{Oxs\_MultiAtlas}{PTMA}      & \ptlink{Oxs\_ScriptAtlas}{PTSA} \\
+ \ptlink{Oxs\_BoxAtlas}{PTBA}        & \ptlink{Oxs\_EllipseAtlas}{PTEA} \\
+ \ptlink{Oxs\_EllipsoidAtlas}{PTESA} & \ptlink{Oxs\_FileAtlas}{PTFA}  \\
+ \ptlink{Oxs\_ImageAtlas}{PTIA}      & \ptlink{Oxs\_MultiAtlas}{PTMA} \\
+ \ptlink{Oxs\_ScriptAtlas}{PTSA}     & \ptlink{Oxs\_ParallelepipedAtlas}{PTPPA}
      \end{tabular}}
 % Note: Earlier versions of this file had raw html blocks like
 %
@@ -886,7 +990,7 @@ following \cd{Oxs\_Ext} classes are currently available:
      \end{tabular}}
 \item {\bf Drivers}
    {\newline\tt\begin{tabular}{@{}p{\leftcolwidth}@{}l@{}}
-     \ptlink{Oxs\_MinDriver}{PTMD}      &    \ptlink{Oxs\_TimeDriver}{PTTD}
+      \ptlink{Oxs\_TimeDriver}{PTTD}    &    \ptlink{Oxs\_MinDriver}{PTMD}
      \end{tabular}}
 \item {\bf Scalar Field Objects}
    {\newline\tt\begin{tabular}{@{}p{\leftcolwidth}@{}l@{}}
@@ -938,9 +1042,8 @@ combining multiple atlases, use \cd{Oxs\_MultiAtlas}.
 \begin{description}
 \item[Oxs\_BoxAtlas:]
 \pttarget{PTBA}\index{Oxs\_Ext~child~classes!Oxs\_BoxAtlas}%
-An axes parallel rectangular parallelepiped,
-containing a single region that is coterminous with the atlas itself.
-The specify block has the form
+An axes parallel right rectangular prism, containing a single region
+that is coterminous with the atlas itself. The specify block has the form
 \begin{latexonly}
 \begin{quote}
 \tt Specify Oxs\_BoxAtlas:\oxsval{atlasname} \ocb\\
@@ -969,6 +1072,87 @@ region name is taken from the object instance name, i.e.,
 
 \begin{ExampleMifs}
  \fn{sample.mif}, \fn{cgtest.mif}.
+\end{ExampleMifs}
+
+\item[Oxs\_ParallelepipedAtlas:]
+\pttarget{PTPPA}\index{Oxs\_Ext~child~classes!Oxs\_ParallelepipedAtlas}%
+Similar to \cd{Oxs\_BoxAtlas}, this class defines a region bounded by a
+parallelepiped described by one vertex and the three edges connected to
+that vertex. The faces aren't restricted to being parallel to the mesh
+coordinate planes. Note, however, that when rendered onto the coordinate
+mesh the edges and faces of the hexahedron will follow the staircase
+outline of the mesh.  The Specify block has the form
+\begin{latexonly}
+\begin{quote}
+\tt Specify Oxs\_ParallelepipedAtlas:\oxsval{atlasname} \ocb\\
+\bi corner \ocb\oxsval{ x y z }\ccb\\
+\bi u \ocb\oxsval{ ux uy uz }\ccb\\
+\bi v \ocb\oxsval{ vx vy vz }\ccb\\
+\bi w \ocb\oxsval{ wx wy wz }\ccb\\
+\bi autorange \ocb\oxsval{ xcell ycell zcell}
+                 [ \oxsval{xbase ybase zbase} ] \ccb\\
+\bi xrange \ocb\oxsval{ xmin xmax }\ccb\\
+\bi yrange \ocb\oxsval{ ymin ymax }\ccb\\
+\bi zrange \ocb\oxsval{ zmin zmax }\ccb\\
+\bi name \oxsval{regionname}\\
+\ccb
+\end{quote}
+\end{latexonly}
+\begin{rawhtml}
+<BLOCKQUOTE><DL><DT>
+<TT>Specify Oxs_ParallelepipedAtlas:</TT><I>atlasname</I> <TT>{</TT>
+<DD><TT>corner {</TT> <I>x</I><TT>&nbsp;</TT><I>y</I>&nbsp;</TT><I>z</I> <TT>}</TT>
+<DD><TT>u {</TT> <I>ux</I><TT>&nbsp;</TT><I>uy</I>&nbsp;</TT><I>uz</I> <TT>}</TT>
+<DD><TT>v {</TT> <I>vx</I><TT>&nbsp;</TT><I>vy</I>&nbsp;</TT><I>vz</I> <TT>}</TT>
+<DD><TT>w {</TT> <I>wx</I><TT>&nbsp;</TT><I>wy</I>&nbsp;</TT><I>wz</I> <TT>}</TT>
+<DD><TT>autorange  {</TT>
+  <I>xcell</I><TT>&nbsp;</TT><I>ycell</I>&nbsp;</TT><I>zcell</I>
+  <TT>[</TT>
+  <I>xbase</I><TT>&nbsp;</TT><I>ybase</I>&nbsp;</TT><I>zbase</I>
+  <TT>] }</TT>
+<DD><TT>xrange {</TT> <I>xmin</I><TT>&nbsp;</TT><I>xmax</I> <TT>}</TT>
+<DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
+<DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
+<DD><TT>name </TT> <I>regionname</I>
+<DT><TT>}</TT></DL></BLOCKQUOTE><P>
+\end{rawhtml}
+where \oxslabel{corner} specifies one corner of the hexahedron, and
+\oxslabel{u}, \oxslabel{v}, and \oxslabel{w} are three vectors specifying
+the edge directions and lengths protruding from \oxslabel{corner}.
+An error will be raised if \oxslabel{u}, \oxslabel{v}, and \oxslabel{w}
+are co-planar.
+
+The default bounding box for the atlas is the tightly fit
+coordinate-parallel cuboid. If this is used to define the simulation
+bounding box then an error will be raised by the mesh object if the
+bounding box is not an integral number of cells across. The first three
+parameters to the optional \oxslabel{autorange} entry, \oxsval{xcell},
+\oxsval{ycell}, \oxsval{zcell}, force the expansion of the atlas
+bounding box to an integral number of cells along each coordinate
+axis. If six parameters are specified, then the last three specify an
+alignment point on the simulation mesh, and the atlas bounding box is
+adjusted to align with that mesh. Otherwise the expanded atlas bounding
+box is centered about the parallelepiped.
+
+The optional \oxslabel{xrange}, \oxslabel{yrange}, and \oxslabel{zrange}
+entries override the bounding box computation along the corresponding
+axis. In particular, in some circumstances the \oxslabel{autorange}
+calculation may yield an unnecessary margin outside the active cells in
+a simulation; the range options can be used to trim such margins.
+
+The \oxsval{regionname} label specifies the name assigned to the region
+contained inside the parallelepiped.  The \oxslabel{name} entry is
+optional; if not specified then the region name is taken from the object
+instance name, i.e., \oxsval{atlasname}.
+
+Note: For rotated parallelepipeds it may be easiest in the \MIF\ file to
+first describe the edge vectors in an unrotated coordinate system and
+then use \Tcl\ \cd{expr} commands to apply rotation matrices to orient
+\oxslabel{u}, \oxslabel{v}, and \oxslabel{w} before creating the
+atlas. See the sample \fn{parallelepiped.mif} file as an example.
+
+\begin{ExampleMifs}
+ \fn{parallelepiped.mif}.
 \end{ExampleMifs}
 
 \item[Oxs\_EllipseAtlas:]
@@ -1075,23 +1259,180 @@ All entries are interpreted in the same manner as for the
   examples equivalent to \fn{ellipsoid.mif} using \Tcl\ scripts.
 \end{ExampleMifs}
 
+\item[Oxs\_FileAtlas:\label{HTMLoxsFileAtlas}]%
+\pttarget{PTFA}\index{Oxs\_Ext~child~classes!Oxs\_FileAtlas}%
+\hyphenation{regionmap}
+The \cd{Oxs\_FileAtlas} class defines regions through an imported file,
+somewhat similar to \ptlink{\cd{Oxs\_ImageAtlas}}{PTIA}, but using a
+three dimensional \hyperrefhtml{\OIF\ file}{\OIF\ file
+ (Sec.~}{)}{sec:oif10format} in place of a two dimensional image.
+The \cd{Oxs\_FileAtlas} Specify block has the following form:
+\begin{latexonly}
+\begin{quote}\tt
+Specify Oxs\_FileAtlas:\oxsval{name} \ocb\\
+\bi xrange \ocb\oxsval{ xmin xmax }\ccb\\
+\bi yrange \ocb\oxsval{ ymin ymax }\ccb\\
+\bi zrange \ocb\oxsval{ zmin zmax }\ccb\\
+\bi file \oxsval{filename}\\
+\bi regionmap \ocb\\
+\biN{2} \oxsval{region\_name \ocb index \ldots \ccb }\\
+\biN{2} \oxsval{region\_name \ocb index \ldots \ccb }\\
+\biN{2} \oxsval{\ldots}\\
+\biN{2} \oxsval{region\_name \ocb index \ldots \ccb }\\
+\bi\ccb\\
+\bi autofmt \oxsval{format\_string}\\
+\ccb
+\end{quote}
+\end{latexonly}
+\begin{rawhtml}
+<BLOCKQUOTE><DL><DT>
+<TT>Specify Oxs_FileAtlas:</TT><I>name</I> <TT>{</TT>
+<DD><TT>xrange {</TT> <I>xmin</I><TT>&nbsp;</TT><I>xmax</I> <TT>}</TT>
+<DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
+<DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
+<DD><TT>file </TT> <I>filename</I>
+<DD><TT>regionmap {</TT><DL>
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+   <DD> ...
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+</DL><TT>}</TT>
+<DD><TT>autofmt </TT> <I>format_string</I>
+<DT><TT>}</TT></DL></BLOCKQUOTE><P>
+\end{rawhtml}
+Here \oxsval{xmin, xmax, \ldots} are coordinates in meters, specifying
+the extents of the axes-parallel rectangular parallelepiped enclosing
+the total volume being identified.
+If \oxslabel{xrange}/\oxslabel{yrange}/\oxslabel{zrange} are not
+specified, then the atlas bounding box will be imported from the \OIF\
+\cd{x/y/zbase} and \cd{x/y/zstepsize} records, if they exist.
+
+The atlas volume is subdivided into regions using the names as given in
+the \oxslabel{regionmap} entry.  The \hyperrefhtml{integer field (\OIF)
+  file}{integer field (\OIF) file (Sec.~}{)}{sec:oif10format}
+\oxsval{filename} is used to assign points to the various regions, with
+the file value (index) at each 3D location in \oxsval{filename} mapping
+to the \oxsval{region\_name} in \oxslabel{regionmap} associated with the
+corresponding \oxsval{index}. Each \oxsval{region\_name} may have as
+many indices associated with it as desired, but each index can map to at
+most one \oxsval{region\_name}. If optional \oxslabel{autofmt} is
+defined, then any file index not specified in \oxslabel{regionmap} is
+assigned to the region name generated by interpreting
+\oxsval{format\_string} (for example ``\cd{region\%d}'') as a C-style
+format string with the file index as a parameter. If \oxslabel{autofmt}
+is not declared, or is declared as an empty string, then an error will
+be raised if any file index is found that does not map to a
+\oxsval{region\_name}. Alternatively, one can set
+\oxsval{format\_string} to a region name string, such as
+``\cd{universe},'' to have all unmapped file indices assigned to that
+region.
+
+If \oxslabel{regionmap} is missing then one will be constructed from the
+\OIF\ file ``\cd{labels}'' record, if any.  The \cd{labels} record is
+treated as equivalent to a \oxslabel{regionmap} with each \cd{label}
+element as a region name associated with corresponding element
+index. For example, the \OIF\ file record
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin<latexonly>
+\begin{quote}
+%end<latexonly>
+\begin{verbatim}
+# label: Fe Ni Co
+\end{verbatim}
+%begin<latexonly>
+\end{quote}
+%end<latexonly>
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+is equivalent to the \cd{Oxs\_FileAtlas} Specify entry
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin<latexonly>
+\begin{quote}
+%end<latexonly>
+\begin{verbatim}
+regionmap {
+   Fe 0
+   Ni 1
+   Co 2
+}
+\end{verbatim}
+%begin<latexonly>
+\end{quote}
+%end<latexonly>
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+An error will be raised if neither \oxslabel{regionmap} nor \cd{labels} exist.
+
+Regardless of the source of the volume extent, the data from
+\oxsval{filename} are translated and scaled to fit that volume. You
+can truncate the extent by placing the \cd{Oxs\_FileAtlas} inside an
+\ptlink{\cd{Oxs\_MultiAtlas}}{PTMA} with smaller, explicit
+\cd{x/y/zregion} settings:
+\begin{rawhtml}
+<BLOCKQUOTE>
+\end{rawhtml}
+%begin<latexonly>
+\begin{quote}
+%end<latexonly>
+\begin{verbatim}
+Specify Oxs_MultiAtlas:atlas {
+   atlas { Oxs_FileAtlas {
+      xrange { 0 240e-9 }
+      yrange { 0 150e-9 }
+      zrange { 0  18e-9 }
+      regionmap {
+         nonmagnetic {0 3}
+         cobalt 1
+           iron 2
+      }
+      file filelayers.oif
+   }}
+   xrange { 150e-9 240e-9 }
+   yrange {  90e-9 150e-9 }
+   zrange {   0     12e-9 }
+}
+\end{verbatim}
+%begin<latexonly>
+\end{quote}
+%end<latexonly>
+\begin{rawhtml}
+</BLOCKQUOTE>
+\end{rawhtml}
+Here \fn{filelayers.oif} is imported with its natural size and location
+($(0,400)\times(0,200)\times(0,20)$, in nanometers), but only the corner
+$(200,400)\times(100,200)\times(0,10)$ is used in the
+simulation. Conversely, if the \cd{Oxs\_FileAtlas} volume is encompassed
+by the \cd{Oxs\_MultiAtlas} \cd{x/y/zrange} settings, then the
+\cd{Oxs\_FileAtlas} regions would cover only a subset of the full
+simulation volume.
+
+\begin{ExampleMifs}
+ \fn{filelayers.mif}
+\end{ExampleMifs}
+
 \item[Oxs\_ImageAtlas:\label{HTMLoxsImageAtlas}]%
 \pttarget{PTIA}\index{Oxs\_Ext~child~classes!Oxs\_ImageAtlas}%
 \index{file!mask|(}\index{file!bitmap|(}
-This class is designed to allow an image file
-to be used to define regions in terms of colors in the image.  It is
-intended for use in conjunction with the \cd{Oxs\_AtlasScalarField} and
-\cd{Oxs\_AtlasVectorField} classes in circumstances where a small
-number of distinct species (materials) are being modeled.  This provides
-a generalization of the \htmlonlyref{mask file}{sec:partgeometry}
-functionality of the 2D solver\latexonly{
+This class is designed to allow an image file to be used to define
+regions in terms of colors in the image.  It is intended for use in
+conjunction with the \cd{Oxs\_AtlasScalarField} and
+\cd{Oxs\_AtlasVectorField} classes in circumstances where a discrete
+number of distinct species (materials or grains) are being modeled.
+This provides a generalization of the \htmlonlyref{mask
+file}{sec:partgeometry} functionality of the 2D solver\latexonly{
 (Sec.~\ref{sec:partgeometry})}.
 
 For situations requiring continuous variation in material parameters,
 the script field classes should be used in conjunction with the
 \cd{ReadFile} \MIF\ extension command.  See the
 \cd{ColorField} sample proc in the \ptlink{\cd{ReadFile}
-documentation}{PTReadFile} \latex{in
+documentation}{PTReadFile} \latex{of
 Sec.~\ref{sec:mif2ExtensionCommands}} for an example of this
 technique.
 
@@ -1104,12 +1445,13 @@ Specify Oxs\_ImageAtlas:\oxsval{name} \ocb\\
 \bi zrange \ocb\oxsval{ zmin zmax }\ccb\\
 \bi viewplane \oxsval{view}\\
 \bi image \oxsval{pic}\\
-\bi colormap \ocb\oxsval{\\
-\bi \bi color-1 region\_name\\
-\bi \bi color-2 region\_name\\
-\bi \bi \ldots\\
-\bi \bi color-n region\_name}\\
+\bi colormap \ocb\\
+\biN{2} \oxsval{color-1 region\_name}\\
+\biN{2} \oxsval{color-2 region\_name}\\
+\biN{2} \oxsval{\ldots}\\
+\biN{2} \oxsval{color-n region\_name}\\
 \bi\ccb\\
+\bi colorfunction \oxsval{function\_type}\\
 \bi matcherror \oxsval{max\_color\_distance}\\
 \ccb
 \end{quote}
@@ -1128,6 +1470,7 @@ Specify Oxs\_ImageAtlas:\oxsval{name} \ocb\\
    <DD> ...
    <DD><I>color-n</I><TT>&nbsp;</TT><I>region_name</I>
 </DL><TT>}</TT>
+<DD><TT>colorfunction </TT> <I>function_type</I>
 <DD><TT>matcherror </TT> <I>max_color_distance</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 \end{rawhtml}
@@ -1139,10 +1482,16 @@ vertical axes of the image respectively to axes in the simulation.  The
 image is scaled as necessary along each dimension to match the atlas
 extents along the corresponding axes. The image is overlaid through the
 entire depth of the perpendicular dimension, i.e., along the axis absent
-from the \cd{viewplane} specification.  The \cd{Oxs\_ImageAtlas} class
-can be used inside a \cd{Oxs\_MultiAtlas} object to specify regions in a
-multilayer structure, as in example file \fn{imagelayers.mif}.  Note
-that if the image aspect ratio doesn't match the ratio of the viewplane
+from the \cd{viewplane} specification.  If variation in the
+perpendicular direction is desired, for example to model a multilayer
+structure, then multiple \cd{Oxs\_ImageAtlas} objects with multiple
+images may be combined inside an \cd{Oxs\_MultiAtlas} object, as in
+example file \fn{imagelayers.mif}. An alternative is to construct
+an equivalent three-dimensional
+\hyperrefhtml{\OIF\ file}{\OIF\ file (Sec.~}{)}{sec:oif10format}
+and use the \ptlink{Oxs\_FileAtlas}{PTFA} class.
+
+If the image aspect ratio doesn't match the ratio of the viewplane
 ranges, then the scaling will stretch or contract the image along one
 axis. One workaround for this is to set the extents in the
 \cd{Oxs\_ImageAtlas} to match the image aspect ratio, and use a separate
@@ -1188,18 +1537,33 @@ points not in any of the regions.  This includes all points outside the
 atlas bounding box defined by the \cd{xrange}, \cd{yrange}, \cd{zrange}
 entries, but may also include points inside that boundary.
 
+The \oxslabel{colorfunction} option is an alternative to
+\oxslabel{colormap} which is useful when the number of regions is very
+large, for example with machine-generated grain maps\cite{lau2009} as in
+example file \fn{grains.mif}. The \oxsval{function\_type} field must be
+``\cd{auto}''. With this option the image is scanned and region names
+are automatically generated and assigned to each distinct color (as
+defined by \oxslabel{matcherror}).  The region name list may be accessed
+inside \MIF~2.2 files via the \cd{GetAtlasRegions} and
+\cd{GetAtlasRegionByPosition} commands.
+
+At least one of \cd{colormap} or \cd{colorfunction} must be
+specified. If both are used, then color designations from
+\cd{colormap} take precedence over \cd{colorfunction}.
+
 Pixels in the image are assigned to regions by comparing the color of
-the pixel to the list of colors specified in \cd{colormap}.  If the
-pixel color is closer to a \cd{colormap} color than
-\oxsval{max\_color\_distance}, then the colors are considered matched.
-If a pixel color matches exactly one \cd{colormap} color, then the pixel
-is assigned to the corresponding region.  If a pixel color matches more
-than one \cd{colormap} color, the pixel is assigned to the region
-corresponding to the closest match.  If a pixel color doesn't match any
-of the \cd{colormap} colors, then it is assigned to the \textit{default
-region}, which is the region paired with the ``default'' keyword.  If
-\cd{default} does not explicitly appear in the \cd{colormap} colors
-list, then \cd{universe} is made the default region.
+the pixel to the list of colors designated by
+\cd{colormap/colorfunction}.  If the pixel color is closer to a
+designated color than \oxsval{max\_color\_distance}, then the colors are
+considered matched.  If a pixel color matches exactly one designated
+color, then the pixel is assigned to the corresponding region.  If a
+pixel color matches more than one designated color, the pixel is
+assigned to the region corresponding to the closest match.  If a pixel
+color doesn't match any designated color, then it is assigned to the
+\textit{default region}, which is the region paired with the ``default''
+keyword.  If \cd{default} does not explicitly appear in the
+\cd{colormap} colors list, then \cd{universe} is made the default
+region.
 
 To calculate the distance between two colors, each color is first
 converted to a scaled triplet of floating point red, green, and blue
@@ -1277,7 +1641,8 @@ the explicit matching procedure in this case is not defined.
 \index{file!mask|)}\index{file!bitmap|)}
 
 \begin{ExampleMifs}
- \fn{imageatlas.mif}, \fn{imageatlas2.mif}, \fn{imagelayers.mif}, \fn{grill.mif}.
+ \fn{imageatlas.mif}, \fn{imageatlas2.mif}, \fn{imagelayers.mif},
+ \fn{grains.mif}, \fn{grill.mif}.
 \end{ExampleMifs}
 
 \item[Oxs\_MultiAtlas:]
@@ -1522,9 +1887,9 @@ value should be a string consisting of one or more of the letters
 ``x'', ``y'', or ``z'', denoting the periodic direction(s).
 \cd{Oxs\_Ext} objects that are incompatible with
 \cd{Oxs\_PeriodicRectangularMesh} will issue an error message at
-runtime.  In particular, the
+runtime.  For example, the
 \ptlink{\cd{Oxs\_Demag}}{PTDE} class supports
-periodicity in none or one direction, but not more.  Also, some
+periodicity for up to two directions, but not three.  Also, some
 third-party extensions provide independent periodicity support using
 the older \cd{Oxs\_RectangularMesh} class rather than
 \cd{Oxs\_PeriodicRectangularMesh}.
@@ -2144,14 +2509,13 @@ Specify Oxs_TwoSurfaceExchange:AF {
    Standard demagnetization energy term, built upon
    the assumption that the magnetization is constant in each cell.
    It computes the average demagnetization field in each cell using
-   formulae from \cite{aharoni1998,newell1993} and convolution
-   via the Fast Fourier Transform.  This class supports non-periodic
-   simulations if the mesh object in the \MIF\ file is of the
-   \htmlonlyref{\cd{Oxs\_RectangularMesh}}{HTMLoxsrectangularmesh}
-   type; for simulations periodic along one axis direction use the
-   \htmlonlyref{\cd{Oxs\_PeriodicRectangularMesh}}{HTMLoxsperiodicrectangularmesh}
-   class.  Periodicity in more than one direction is not supported at
-   this time.  The specify block has the form
+   formulae from \cite{aharoni1998,newell1993,fukushima1998} and
+   convolution via the Fast Fourier Transform.  This class supports
+   non-periodic simulations if the mesh object in the \MIF\ file is of the
+   \ptlink{\cd{Oxs\_RectangularMesh}}{PTRM} type; for simulations
+   periodic along one or two coordinate axes direction use the
+   \ptlink{\cd{Oxs\_PeriodicRectangularMesh}}{PTPRM}
+   class. The specify block has the form
    \begin{latexonly}
       \begin{quote}\tt
         Specify Oxs\_Demag:\oxsval{name} \ocb\\
@@ -2569,6 +2933,25 @@ indicates that the object is prepared for any range of stages.  The
 block}{\cd{stage\_count} setting in the driver Specify block
 (page~}{)}{PToxsdriverstagecount}.
 
+In addition to the standard energy and field outputs, the
+\cd{Oxs\_TransformZeeman} class provides these four scalar outputs:
+   \begin{itemize}
+   \item \textbf{Bx:} Average value of the $x$-component of the applied field in mT.
+   \item \textbf{By:} Average value of the $y$-component of the applied field in mT.
+   \item \textbf{Bz:} Average value of the $z$-component of the applied field in mT.
+   \item \textbf{B:} Magnitude of the applied field average in mT, i.e.,
+     \begin{latexonly}
+       $\textrm{B} = \sqrt{(\textrm{Bx})^2+(\textrm{By})^2+(\textrm{Bz})^2}.$
+     \end{latexonly}
+     \begin{rawhtml}
+B&nbsp;=&nbsp;[Bx<SUP>2</SUP>+By<SUP>2</SUP>+Bz<SUP>2</SUP>]<SUP>1/2</SUP>.
+     \end{rawhtml}
+   \end{itemize}
+Note: If the vector average of the \oxslabel{field} specified by
+\oxsval{vector\_field\_spec} is \textbf{0} (due for example to
+symmetries) then the above outputs will all be 0 (up to rounding error)
+throughout the simulation run.
+   
 \begin{ExampleMifs}
   \fn{sample2.mif}, \fn{tickle.mif}, \fn{rotatecenter.mif}.
 \end{ExampleMifs}
@@ -2857,7 +3240,6 @@ Time evolver implementing a simple first order forward Euler method with
 step size control on the Landau-Lifshitz
 ODE\index{ODE!Landau-Lifshitz}~\cite{gilbert1955,landau1935}:\\
 \begin{equation}
-\htmlimage{antialias}
   \frac{d\vM}{dt} = -|\bar{\gamma}|\,\vM\times\vH_{\rm eff}
    - \frac{|\bar{\gamma}|\alpha}{M_s}\,
      \vM\times\left(\vM\times\vH_{\rm eff}\right),
@@ -2867,7 +3249,6 @@ where $\vM$ is the magnetization, $\vH_{\rm eff}$ is the effective
 field, \abovemath{\bar{\gamma}} is the Landau-Lifshitz gyromagnetic ratio, and
 \abovemath{\alpha} is the damping constant. The Gilbert form
 \begin{equation}
-\htmlimage{antialias}
   \frac{d\vM}{dt} = -|\gamma|\,\vM\times\vH_{\rm eff}
    + \frac{\alpha}{M_s}
      \left(\vM\times\frac{d\vM}{dt}\right),
@@ -2977,7 +3358,7 @@ configuration.  The value portion of the entry should be a list, with
 the first element of the list being either an inline atlas definition
 (grouped as a single item), or else the name of a previously defined
 atlas.  The remainder of the list are names of regions in that atlas for
-which the magnetization is to be be fixed, i.e., $\vM(t)=\vM(0)$ for all
+which the magnetization is to be fixed, i.e., $\vM(t)=\vM(0)$ for all
 time $t$ for all points in the named regions.  Fields and energies are
 computed and reported normally across these regions.  Although any atlas
 may be used, it is frequently convenient to set up an atlas with special
@@ -2996,7 +3377,6 @@ $\vm_i(t)$ at time $t$ and position $i$, and candidate magnetization
 $\vm_i(t+\Delta t)$ at time $t+\Delta t$, the error at position $i$ is
 estimated to be
 \begin{displaymath}
-\htmlimage{antialias}
 \mbox{Error}_i =
   \left|\dot{\vm}_i(t+\Delta t) - \dot{\vm}_i(t)\right|\Delta t
       \,/\,2,
@@ -3181,7 +3561,7 @@ is set positive then the spins will precess backwards about the
 effective field, and the damping term will force the spins \textbf{away}
 from the effective field and increase the total energy.  If you are
 experimenting with \abovemath{\gamma>0}, you should either set
-\abovemath{\alpha<=0} to force spins back towards the effective field,
+\abovemath{\alpha\leq0} to force spins back towards the effective field,
 or disable the energy precision control (discussed
 \htmlonlyref{below}{HTMLoxsrkeprecision}).
 
@@ -3292,7 +3672,6 @@ Time evolver that integrates an
 Landau-Lifshitz-Gilbert\index{ODE!Landau-Lifshitz} ODE augmented with a
 spin momentum term \cite{xiao2004},
 \begin{equation}
-\htmlimage{antialias}
   \frac{d\vm}{dt} = -|\gamma|\,\vm\times\vH_{\rm eff}
    + \alpha
      \left(\vm\times\frac{d\vm}{dt}\right)
@@ -3309,7 +3688,7 @@ spin momentum term \cite{xiao2004},
 \vm_p & = & \mbox{(unit) electron polarization direction} \\
 \epsilon & = &
 \frac{P\Lambda^2}{(\Lambda^2+1)+(\Lambda^2-1)(\vm\cdot\vm_p)} \\
-\epsilon^\prime & = & \mbox{secondary spin tranfer term}.
+\epsilon^\prime & = & \mbox{secondary spin transfer term}.
 \end{eqnarray*}
 In the definition of $\beta$, $e$ is the electron charge in C, $J$ is
 current density in A/m${}^2$, $t$ is the free layer thickness in meters,
@@ -3650,7 +4029,7 @@ The \texttt{line\_minimum\_angle\_precision} and
 individual line minimizations, not the total minimization procedure,
 which is governed by the stopping criteria specified in the driver's
 Specify block.  However, these values are important because the
-precision of the line minimizations affects the the line direction
+precision of the line minimizations affects the line direction
 sequence orthogonality.  If both are too coarse, then the selected line
 directions will quickly drift away from mutual orthogonality.
 Conversely, setting either too fine will
@@ -3866,24 +4245,47 @@ the full simulation stage length.  In this case, the stage count check
 can be disabled by setting \oxsval{test} to 0.
 
 The \arbtarget{checkpoint}{PToxsdrivercheckpoint}%
-\index{simulation~3D!restarting}\index{file!checkpoint}
-options are used to control the saving of solver state to disk; these
-saves are used by the \app{oxsii} and \app{boxsi} restart feature.
-The value of the \oxslabel{checkpoint\_file} option is the name to
-use for the solver state file.  The default is
-\textit{base\_file\_name}.restart.
+\index{simulation~3D!restarting}\index{file!checkpoint} options are used
+to control the periodic saving of solver state to disk; these saves are
+used by the \app{Oxsii} and \app{Boxsi} restart feature. The default
+filename is
+\begin{center}
+  \cd{basename-CRC\_\textit{<mifcrc>}-Params\_\textit{<paramcrc>}.restart}
+\end{center}
+where \cd{basename} is the \MIF\
+\ptlink{\cd{basename}}{PTmif2SetOptions} option active when the driver
+\cd{Specify} block is processed, \textit{<mifcrc>} is the CRC of the
+\MIF\ file, and \textit{<paramcrc>} is the CRC of the command line
+\cd{-parameter} option. The CRCs help protect against simultaneous Oxs
+runs from overwriting each other's checkpoint files. The default
+checkpoint filename can be changed with the \oxslabel{checkpoint\_file}
+option; both are overridden by the \app{Oxsii}/\app{Boxsi} command line
+\cd{-restartfilename} option.  Standard practice is to give the
+checkpoint file the \cd{.restart} extension.
 
-Cleanup of the checkpoint file is determined by the setting of
+A copy of the active \MIF\ file is also made at the time of the first
+checkpoint save. The \MIF\ backup has the same name as the checkpoint
+file but with a \cd{-mif} suffix.
+
+The checkpoint directory default is the \MIF\ file directory, but this
+can changed by setting a \cd{OOMMF\_RESTARTFILEDIR} environment variable.
+Both yield to the \app{Oxsii}/\app{Boxsi}
+\cd{-restartfiledir} command line option, or you can specify
+the restart file via an absolute path. If
+\cd{OOMMF\_RESTARTFILEDIR} or \cd{-restartfiledir} are given as a
+relative path, they are interpreted relative to the \MIF\ file directory.
+
+Cleanup of the checkpoint files is determined by the setting of
 \oxslabel{checkpoint\_disposal}, which should be one of
 \textit{standard} (the default), \textit{done\_only}, or \textit{never}.
-Under the standard setting, the checkpoint file is automatically deleted
+Under the standard setting, the checkpoint files are automatically deleted
 upon normal program termination, either because the solver reached the end
 of the problem, or because the user interactively terminated the problem
 prematurely.  If \oxsval{cleanup\_behavior} is set to
-\texttt{done\_only}, then the checkpoint file is only deleted if the
+\texttt{done\_only}, then the checkpoint files are only deleted if the
 problem endpoint is reached.  If \oxsval{cleanup\_behavior} is
-\texttt{never}, then OOMMF does not delete checkpoint file; the
-user is responsible for deleting this file as she desires.
+\texttt{never}, then OOMMF does not delete checkpoint files; the
+user is responsible for deleting these files as she desires.
 
 The \oxslabel{checkpoint\_interval} value is the time in minutes between
 overwrites of the checkpoint file.  No checkpoint file is written until
@@ -4041,7 +4443,7 @@ Specify Oxs\_MinDriver:\oxsval{name} \ocb\\
 \end{rawhtml}
 These parameters are the same as those described for the
 \htmlonlyref{\cd{Oxs\_TimeDriver}}{item:TimeDriver}
-class\latex{ (page~\pageref{item:TimeDriver})}, except that
+class\NONHTMLoutput{ (page~\pageref{item:TimeDriver})}, except that
 \oxslabel{stopping\_mxHxm} replaces \cd{stopping\_dm\_dt}, and there is no
 analogue to \cd{stopping\_time}.  The value for \cd{stopping\_mxHxm} is
 in A/m, and may be a
@@ -5190,8 +5592,8 @@ for another \cd{Oxs\_ScriptVectorField} example.
 \item[Oxs\_RandomVectorField:]
 \pttarget{PTRVF}\index{Oxs\_Ext~child~classes!Oxs\_RandomVectorField}%
 Similar to
-\htmlonlyref{\cd{Oxs\_RandomScalarField}}{item:RandomScalarField}%
-\latex{ (q.v.)}, but defines a vector field rather than a scalar field that
+\ptlink{\cd{Oxs\_RandomScalarField}}{PTRSF}, but defines a vector
+field rather than a scalar field that
 varies spatially in a random fashion.  The Specify block has the form:
       \begin{latexonly}
       \begin{quote}\tt
@@ -5255,6 +5657,7 @@ even for simulations started with the same
        \bi plane\_normal \oxsval{vector\_field\_spec}\\
        \bi min\_norm \oxsval{minvalue}\\
        \bi max\_norm \oxsval{maxvalue}\\
+       \bi base\_field \oxsval{vector\_field\_spec}\\
        \bi cache\_grid \oxsval{mesh\_spec}\\
       \ccb
       \end{quote}
@@ -5265,11 +5668,12 @@ even for simulations started with the same
       <DD><TT> plane_normal </TT><I>vector_field_spec</I>
       <DD><TT> min_norm </TT><I>minvalue</I>
       <DD><TT> max_norm </TT><I>maxvalue</I>
+      <DD><TT> base_field </TT><I>vector_field_spec</I>
       <DD><TT> cache_grid </TT><I>mesh_spec</I>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
       \end{rawhtml}
-  The \oxslabel{min\_norm}, \oxslabel{max\_norm}, and
-  \oxslabel{cache\_grid} parameters have the same meaning as for the
+  The \oxslabel{min\_norm}, \oxslabel{max\_norm}, \oxslabel{base\_field}
+  and \oxslabel{cache\_grid} parameters have the same meaning as for the
   \cd{Oxs\_RandomVectorField} class.  The additional parameter,
   \oxslabel{plane\_normal}, specifies a vector field that at each point
   provides a vector that is orthogonal to the plane from which the
@@ -5523,7 +5927,7 @@ the non-zero vectors pointing parallel to the $y$-axis.  The
 vectors counterclockwise \latex{$90^{\circ}$}\html{90 degrees}.
 Additionally, the \cd{offset} option in \cd{:orient} translates the
 shape 20~nm towards the left.  The original and transformed fields are
-illustrated below.
+illustrated below.\\
 \latex{
 %  Usage: \includeimage{width}{height}{basename}{altstring}
 \parbox{0.45\textwidth}{

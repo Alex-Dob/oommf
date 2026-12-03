@@ -1,0 +1,140 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>The OVF 1.0 format</TITLE>
+<META NAME="description" CONTENT="The OVF 1.0 format">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="OVF_2_0_format.html">
+<LINK REL="previous" HREF="OVF_0_0_format.html">
+<LINK REL="next" HREF="Segment_Header_block.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Segment_Header_block.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_OV.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OVF_0_0_format.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html514"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Segment_Header_block.html">Segment Header block</A>
+<B> Up:</B> <A
+ HREF="Vector_Field_File_Format_OV.html">Vector Field File Format</A>
+<B> Previous:</B> <A
+ HREF="OVF_0_0_format.html">The OVF 0.0 format</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION102020000000000000000"></A><A ID="sec:ovfformat"></A>
+<BR>
+The OVF 1.0 format
+</H1>
+A commented sample OVF 1.0 file is provided
+<A HREF="Data_block.html#fig:ovfsample">below</A>.
+An OVF file has an ASCII header and trailer, and a data block that
+may be either ASCII or binary.  All non-data lines begin with a `<SPAN  CLASS="texttt">#</SPAN>'
+character; double `<SPAN  CLASS="texttt">#</SPAN><SPAN  CLASS="texttt">#</SPAN>' mark the start of a comment, which
+continues until the end of the line.  There is no line continuation
+character.  Lines starting with a `<SPAN  CLASS="texttt">#</SPAN>' but containing only whitespace
+characters are ignored.
+
+<P>
+All non-empty non-comment lines in the file header are structured as
+label+value pairs.  The label tag consists of all characters after the
+initial `<SPAN  CLASS="texttt">#</SPAN>' up to the first colon (`:') character.  Case is ignored,
+and all space and tab characters are eliminated.  The value consists
+of all characters after the first colon, continuing up to a `<code>##</code>'
+comment designator or the end of the line.
+
+<P>
+The first line of an OVF file should be a file type identification
+line, having the form
+<PRE>
+# OOMMF: rectangular mesh v1.0
+</PRE>
+or
+<PRE>
+# OOMMF: irregular mesh v1.0
+</PRE>
+where the value &ldquo;rectangular mesh v1.0&rdquo; or &ldquo;irregular mesh v1.0&rdquo;
+identifies the mesh type and revision.  While the OVF 1.0 format was
+under development in earlier OOMMF releases, the revision strings
+<SPAN  CLASS="texttt">0.99</SPAN> and <SPAN  CLASS="texttt">0.0a0</SPAN> were sometimes recorded on the file type
+identification line. OOMMF treats all of these as synonyms for
+<SPAN  CLASS="texttt">1.0</SPAN> when reading OVF files.
+
+<P>
+The remainder of the file is conceptually broken into Segment
+blocks<A ID="25304"></A>, and each Segment block is composed of a
+(Segment) Header block and a Data block.  Each block begins with a
+&ldquo;<code># Begin: &lt;block type&gt;</code>&rdquo; line, and ends with a corresponding
+&ldquo;<code># End: &lt;block type&gt;</code>&rdquo; line.  The number of Segment blocks is
+specified in the
+<PRE>
+# Segment count: 1
+</PRE>
+line.  Currently only 1 segment is allowed.  This may be changed in
+the future to allow for multiple vector fields per file.
+This is followed by
+<PRE>
+# Begin: Segment
+</PRE>
+to start the first segment.
+
+<P>
+<BR><HR>
+<!--Table of Child-Links-->
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html516"
+  HREF="Segment_Header_block.html">Segment Header block</A>
+<LI><A ID="tex2html517"
+  HREF="Data_block.html">Data block</A>
+</UL>
+<!--End of Table of Child-Links-->
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Segment_Header_block.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_OV.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OVF_0_0_format.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html514"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

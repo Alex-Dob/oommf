@@ -8,7 +8,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avfdiff
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 Oc_CommandLine Option [Oc_CommandLine Switch] {
@@ -40,12 +40,13 @@ Oc_CommandLine Option odt {
 } "\n\tPrint ODT output of differences to stdout (no difference files created)"
 set odt 0
 
-Oc_CommandLine Option numfmt {
-   {fmt {expr {![catch {format $fmt 1.2}]}}
-      {a C-style format string (default: "% #20.15g")}}
-} { global numfmt; set numfmt $fmt
+#set numfmt "% #20.15g"
+set numfmt "%24.16e"    ;# Select default
+Oc_CommandLine Option numfmt [subst -nocommands {
+   {fmt {expr {![catch {format \$fmt 1.2}]}}
+      {a C-style format string (default: "$numfmt")}}
+}] { global numfmt; set numfmt $fmt
 } {Format for numeric output if info or odt output is selected}
-set numfmt "% #20.15g"
 
 set filesort none
 Oc_CommandLine Option filesort {
@@ -98,6 +99,42 @@ proc ClipStringCheck { clipstr } {
 	}
     }
     return $okaystr
+}
+
+proc TidyValues { values } {
+   # Given a list of values from either GetMeshValueUnits or
+   # GetMeshValueLabels, process via these steps:
+   #  1) Remove any trailing empty entries.
+   #  2) If all remaining entries are the same, collapse
+   #     the list to a single entry.
+   #  3) Merge the list into a single, comma separated string
+   #  4) Emply elements are replaced with "{}".
+   set rindex [lsearch -exact -not [lreverse $values] {}]
+   if { $rindex > 0 } {
+      set values [lrange $values 0 end-$rindex]
+   }
+   if {[llength $values] == 0} { return "" }
+   set first [lindex $values 0]
+   set all_same 1
+   foreach chk [lrange $values 1 end] {
+      if { ![string equal $first $chk] } {
+         set all_same 0
+      }
+   }
+   if {[string length $first]==0} {
+      set first "{}"
+   }
+   if {$all_same} {
+      return $first
+   }
+   set result $first
+   foreach elt [lrange $values 1 end] {
+      if {[string length $elt]==0} {
+         set elt "{}"
+      }
+      append result ", $elt"
+   }
+   return $result
 }
 
 Oc_CommandLine Option clip {
@@ -307,6 +344,9 @@ proc WriteOdtData { outchan arrname } {
 
 
 # Load subtractor
+if {![file exists $subfile]} {
+   error "FATAL ERROR: Comparison file0 \"$subfile\" does not exist."
+}
 set active_mesh 1
 SelectActiveMesh $active_mesh
 ChangeMesh $subfile 0 0 0 -1
@@ -325,14 +365,31 @@ if {$info} {
    set minval [ResetInf $minval] ; set maxval [ResetInf $maxval]
    set L1     [ResetInf $L1]
    set rms    [ResetInf $rms]
-   set units [GetMeshValueUnit]
-   set tabset [expr {$namlen + [string length " (in $units)"]}]
-   if {[catch {format "%*s (in %s): \
-            Min mag = $numfmt\n%*s   Max mag = $numfmt,\
+   set refunits [TidyValues [GetMeshValueUnits]]
+   set reflabels [TidyValues [GetMeshValueLabels]]
+   set colA {}
+   if {[string length $refunits]>0} { set colA "in $refunits" }
+   set colB {}
+   if {[string length $reflabels]>0} { set colB "Labels: $reflabels" }
+   if {[string length $colA]>0 && [string length $colB]>0} {
+      append colA "; "
+   }
+   append colA $colB
+   if {[string length $colA]>0} {
+      set colinfo " (${colA})"
+   } else {
+      set colinfo ""
+   }
+   set header "${subfile}${colinfo}:"
+   set minstr [format "Min mag = $numfmt" $minval]
+   set tabset [expr {max([string length $minstr],$namlen)}]
+   #   set tabset [expr {$namlen + [string length " (in $units)"]}]
+   if {[catch {format "${header}\n%*s   Max mag = $numfmt,\
             L1 = $numfmt,      RMS = $numfmt" \
-            $namlen $subfile $units $minval $tabset " " $maxval $L1 $rms} msg]} {
+            $tabset $minstr $maxval $L1 $rms} msg]} {
       error "$msg\nVALUES: subfile=$subfile\n         \
-                             units=$units\n        \
+                             units=$refunits\n        \
+                            labels=$reflabels\n        \
                             minval=$minval\n        \
                             maxval=$maxval\n            \
                                 L1=$L1\n           \
@@ -345,6 +402,10 @@ set active_mesh 0
 SelectActiveMesh $active_mesh
 set passcount -1
 foreach infile $filelist {
+   if {![file exists $infile]} {
+      puts "Skipping file \"$infile\": does not exist"
+      continue
+   }
    incr passcount
    if {[catch {ChangeMesh $infile 0 0 0 -1} errmsg]} {
       error "ERROR loading file \"$infile\": $errmsg"
@@ -379,7 +440,7 @@ foreach infile $filelist {
       set errcode [catch {DifferenceMesh $baseid} msg]
    }
    if {$errcode} {
-      puts "Skipping file $infile: $msg"
+      puts "Skipping file \"$infile\": $msg"
    } else {
       if {$info} {
          foreach {minval maxval} [GetMeshValueMagSpan] { break }
@@ -388,11 +449,15 @@ foreach infile $filelist {
          set minval [ResetInf $minval] ; set maxval [ResetInf $maxval]
          set L1     [ResetInf $L1]
          set rms    [ResetInf $rms]
-         set units [GetMeshValueUnit]
-         puts [format "%*s (in %s): Max diff = $numfmt,\
+         set units [TidyValues [GetMeshValueUnits]]
+         set labels [TidyValues [GetMeshValueLabels]]
+         puts [format "%*s: Max diff = $numfmt,\
                        L1 = $numfmt, RMS diff = $numfmt" \
-                  $namlen $infile $units $maxval $L1 $rms $units]
-      } elseif {$odt} {
+                  $tabset $infile $maxval $L1 $rms]
+         if {$units ne $refunits || $labels ne $reflabels} {
+            puts "Column units: $units, labels: $labels"
+         }
+      } elseif {$odt} {  ;# TODO: Multidimensional support
          if {$odtmode == 0} {
             set filecount [llength $filelist]
             if {$filecount<2} {
@@ -441,7 +506,14 @@ foreach infile $filelist {
          }
          set title $outfile
          puts "Writing output file: $outfile"
-         WriteMesh $outfile $fmt $struct $title $descr
+         if {[GetMeshValueDimension]==3} {
+            # For improved portability and compatibility with
+            # third-party apps, write out in older OVF 1 format.
+            WriteMesh $outfile $fmt $struct $title $descr
+         } else {
+            # Value dimensions other than 3 require OVF 2 format.
+            WriteMeshOVF2 $outfile $fmt $struct $title $descr
+         }
       }
    }
 }

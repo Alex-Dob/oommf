@@ -44,7 +44,8 @@ struct Oxs_ComputeEnergyDataThreaded {
   // these terms without stepping on each other.  These structs are
   // used by the Chunk energy routines (see below).
 public:
-  OC_UINT4m state_id;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  ID_TYPE state_id;
 
   // "scratch_*" are import scratch space.
   //    Must be set non-null on import.  Will be automatically

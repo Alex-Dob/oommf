@@ -42,6 +42,7 @@ ENTRY
     booktitle
     chapter
     collaboration
+    doi
     edition
     editor
     eid
@@ -482,7 +483,18 @@ FUNCTION {format.isbn}
     }
   if$
 }
-
+FUNCTION {format.doinourl}
+{ doi empty$
+    { "" }
+    { "doi:~\mbox{" doi "}" * * }
+  if$
+}
+FUNCTION {format.doi}
+{ doi empty$
+    { "" }
+    { "doi:~\htmladdnormallink{\mbox{" doi "}}{https://doi.org/" doi "}" * * * * }
+  if$
+}
 FUNCTION {format.note}
 {
  note empty$
@@ -973,8 +985,12 @@ FUNCTION {article}
   if$
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 FUNCTION {book}
 { output.bibitem
@@ -1003,8 +1019,12 @@ FUNCTION {book}
   format.isbn output
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 FUNCTION {booklet}
 { output.bibitem
@@ -1017,8 +1037,12 @@ FUNCTION {booklet}
   format.isbn output
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {inbook}
@@ -1054,8 +1078,12 @@ FUNCTION {inbook}
   if$
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {incollection}
@@ -1079,8 +1107,12 @@ FUNCTION {incollection}
   if$
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 FUNCTION {inproceedings}
 { output.bibitem
@@ -1107,8 +1139,12 @@ FUNCTION {inproceedings}
   if$
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 FUNCTION {conference} { inproceedings }
 FUNCTION {manual}
@@ -1141,8 +1177,12 @@ FUNCTION {manual}
   format.date output
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {mastersthesis}
@@ -1156,8 +1196,12 @@ FUNCTION {mastersthesis}
   format.date "year" output.check
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {misc}
@@ -1169,8 +1213,12 @@ FUNCTION {misc}
   format.date output
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
   empty.misc.check
 }
 FUNCTION {phdthesis}
@@ -1184,8 +1232,12 @@ FUNCTION {phdthesis}
   format.date "year" output.check
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {proceedings}
@@ -1219,8 +1271,12 @@ FUNCTION {proceedings}
   format.isbn output
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {techreport}
@@ -1234,8 +1290,12 @@ FUNCTION {techreport}
   format.date "year" output.check
   format.note output
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {unpublished}
@@ -1246,8 +1306,12 @@ FUNCTION {unpublished}
   format.date output
   format.note "note" output.check
   format.eprint output
+  add.period$
+  new.block
   format.url output
-  fin.entry
+  format.doi output
+  write$
+  newline$
 }
 
 FUNCTION {default.type} { misc }

@@ -10,13 +10,11 @@
 package require Ow
 package require Net
 package require Oc 2
-if {[catch {package require Tk 8}]} {
-    package require Tk 4.1
-}
+package require Tk 4.1 8 9
 wm withdraw .
 
-Oc_Main SetAppName mmLaunch
-Oc_Main SetVersion 2.1a0
+Oc_Main SetAppName mmLaunch-Classic
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/03/25 16:43:38 $} _ date
 Oc_Main SetDate [string trim $date]
 # regexp \\\044Author:(.*)\\\044 {$Author: dgp $} _ author

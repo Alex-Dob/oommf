@@ -201,7 +201,7 @@ proc m0random {x y z} {
 Parameter m0script m0perp
 
 proc m0translate { m0script x y z } {
-   # scriptargs: relpt
+   # script_args: relpt
    global xtrans ytrans ztrans
    set x [expr {$x-$xtrans}]  ; set x [expr {$x - floor($x)}]
    set y [expr {$y-$ytrans}]  ; set y [expr {$y - floor($y)}]

@@ -10,16 +10,21 @@
 #include "nb.h"
 #include "vf.h"
 
+#define DO_XP_DOUBLEDOUBLE 1
+#if DO_XP_DOUBLEDOUBLE // asdf
+# include "xp.h"
+#endif
+
 #include <cassert>
 #include <climits>
 #include <cstring>     /* strncpy(), ... */
 
+#include <array>
+#include <iomanip>
+#include <sstream>
+
 #include "display.h"    /* DisplayFrame, CoordinateSystem */
 #include "bitmap.h"
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// For some compilers this is needed to get "long double"
-/// versions of the basic math library functions.
 
 /* End includes */
 
@@ -28,20 +33,30 @@ OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
 #endif
 
 #define MY_MESH_ARRAY_SIZE 3
-static Vf_Mesh* myMeshArray[MY_MESH_ARRAY_SIZE];
+static Vf_Mesh<OC_REAL8>* myMeshArray[MY_MESH_ARRAY_SIZE];
 static int activeMeshId = 0;
-static DisplayFrame myFrame;
+
+static DisplayFrame myFrame; // Design flaw: DisplayFrame holds two
+/// PlotConfiguration objects (arrow_config and pixel_config), each of
+/// which holds a DisplayColorMap object (colormap). The DisplayColorMap
+/// constructor creates a ColorMap object through ColorMap::GetNewMap
+/// which accesses the static-initialized "maps" registry of available
+/// colormaps. The order of initialization of static objects in
+/// different translation units (i.e., files) is undefined, so we can't
+/// rely on static initialized colormap registration to initialize much
+/// less populate the "maps" registry prior to the construction of
+/// myFrame.
 
 #define MY_BUF_SIZE 32000
-static OC_CHAR buf[MY_BUF_SIZE];
+static char buf[MY_BUF_SIZE];
 #if MY_BUF_SIZE < 1
 # error "buf size must be greater than 0"
 #endif
 
 namespace { // unnamed namespace, used for file-only access
-  OC_REAL4m CoordsToAngle(CoordinateSystem coords)
+  OC_REAL8 CoordsToAngle(CoordinateSystem coords)
   {
-    OC_REAL4m rotang=0.;
+    OC_REAL8 rotang=0.;
     switch(coords) {
     case CS_CALCULATION_STANDARD: // Safety
     case CS_DISPLAY_STANDARD:  rotang=0.;   break;
@@ -50,15 +65,16 @@ namespace { // unnamed namespace, used for file-only access
     case CS_DISPLAY_ROT_270:   rotang=270.; break;
     case CS_ILLEGAL:
     default:
-      PlainError(1,"Unrecognized or illegal coordinate system (%d)"
-                 " detected in CoordsToAngle() (File tkcmds.cc)\n",
-                 int(coords));
+      OC_PLAINERROR(1,"CoordsToAngle",
+                    "Unrecognized or illegal coordinate system (%d)"
+                    " detected in CoordsToAngle() (File tkcmds.cc)\n",
+                    int(coords));
       break; // Shouldn't get to here
     }
     return rotang;
   }
 
-  CoordinateSystem AngleToCoords(OC_REAL4m angle_in_degrees)
+  CoordinateSystem AngleToCoords(OC_REAL8 angle_in_degrees)
   { // Rounds to nearest supported coordinate system rotation
     CoordinateSystem coords=CS_ILLEGAL;
     int quad=int(OC_ROUND(fmod(double(angle_in_degrees),
@@ -71,34 +87,62 @@ namespace { // unnamed namespace, used for file-only access
     case 2:  coords=CS_DISPLAY_ROT_180;   break;
     case 3:  coords=CS_DISPLAY_ROT_270;   break;
     default:
-      PlainError(1,"Programming error: Illegal coordinate system (quad=%d)"
-                 " occurred in AngleToCoords() (File tkcmds.cc)\n",quad);
+      OC_PLAINERROR(1,"AngleToCoords",
+                    "Programming error: Illegal coordinate system (quad=%d)"
+                    " occurred in AngleToCoords() (File tkcmds.cc)\n",quad);
       break; // Shouldn't get to here
     }
     return coords;
   }
 
-  OC_REAL4m SetZoom(OC_REAL4m zoom)
+  OC_REAL8 SetZoom(OC_REAL8 zoom)
   {
     return myFrame.SetZoom(zoom);
   }
 
-  OC_REAL4m SetZoom(Tcl_Interp *interp,OC_REAL4m width,OC_REAL4m height)
+  OC_REAL8 SetZoom(Tcl_Interp *interp,OC_REAL8 width,OC_REAL8 height)
   {
     // Get margin and scroll information
-    OC_REAL4m margin=0.0,scrollbar_cross_dimension=0.0;
+    OC_REAL8 margin=0.0,scrollbar_cross_dimension=0.0;
     const char *cptr;
     cptr=Tcl_GetVar2(interp,"plot_config", "misc,margin",TCL_GLOBAL_ONLY);
     if(!Nb_StrIsSpace(cptr)) {
-      margin=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+      margin=Nb_Atof(cptr);
     }
     cptr=Tcl_GetVar2(interp,"plot_config", "misc,scrollcrossdim",TCL_GLOBAL_ONLY);
     if(!Nb_StrIsSpace(cptr)) {
-      scrollbar_cross_dimension=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+      scrollbar_cross_dimension=Nb_Atof(cptr);
     }
     return myFrame.SetZoom(width,height,
                            margin,scrollbar_cross_dimension);
   }
+
+  template <typename T>
+  struct FormatVector {
+  public:
+    // For floating point output, "style" should be set to one of
+    // &std::scientific, &std::float, &std::hexfloat, &std::defaultfloat
+    std::ios_base& (*style)(std::ios_base&);
+    std::string header;
+    std::string separator;
+    std::string trailer;
+    int term_width;
+    int term_precision;
+    std::string Format(std::vector<T> vec) {
+      std::ostringstream ostr;
+      ostr << header;
+      ostr << *style << std::setprecision(term_precision);
+      for(size_t i=0;i<vec.size();++i) {
+        ostr << std::setw(term_width) << vec[i];
+        if(i+1<vec.size()) { ostr << separator; }
+      }
+      ostr << trailer;
+      return ostr.str();
+    }
+    FormatVector() : style(&std::scientific),
+                     header(), separator(" "), trailer(),
+                     term_width(14), term_precision(7) {}
+  };
 } // unnamed namespace
 
 int ReportActiveMesh(ClientData,Tcl_Interp *interp,
@@ -108,11 +152,11 @@ int ReportActiveMesh(ClientData,Tcl_Interp *interp,
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
                 "wrong # args: should be \"%s\"", argv[0]);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   Oc_Snprintf(buf,sizeof(buf),"%d",activeMeshId);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -125,7 +169,7 @@ int SelectActiveMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "SelectActiveMesh must be called with 1 argument:"
                 " Mesh Id to make active (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = atoi(argv[1]);
@@ -133,7 +177,7 @@ int SelectActiveMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -143,7 +187,7 @@ int SelectActiveMesh(ClientData,Tcl_Interp *interp,
   myFrame.SetMesh(myMeshArray[activeMeshId]);
 
   Oc_Snprintf(buf,sizeof(buf),"%d",oldId);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -153,7 +197,7 @@ int FreeMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
   if(argc!=2) {
     Oc_Snprintf(buf,sizeof(buf),
                 "wrong # args: should be \"%s meshid\"", argv[0]);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -162,14 +206,117 @@ int FreeMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   delete myMeshArray[meshId];
-  myMeshArray[meshId]=new Vf_EmptyMesh();
+  myMeshArray[meshId]=new Vf_EmptyMesh<OC_REAL8>();
   if(activeMeshId == meshId) {
     myFrame.SetMesh(myMeshArray[meshId]);
+  }
+
+  return TCL_OK;
+}
+
+int ComponentSelect
+(ClientData,Tcl_Interp *interp,
+ int argc,const char** argv)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=4) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "ComponentSelect must be called with 3 arguments: "
+                "original mesh id, new mesh id, "
+                "and a list of indices to transfer from original to new."
+                " (%d arguments passed)",
+                argc-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  int origmeshId = atoi(argv[1]);
+  if(origmeshId<0 || origmeshId>=MY_MESH_ARRAY_SIZE) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "Invalid mesh id request: %d; should be between 0 and %d",
+                origmeshId,MY_MESH_ARRAY_SIZE-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+  int newmeshId = atoi(argv[2]);
+  if(newmeshId<0 || newmeshId>=MY_MESH_ARRAY_SIZE) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "Invalid mesh id request: %d; should be between 0 and %d",
+                newmeshId,MY_MESH_ARRAY_SIZE-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+  std::vector<std::string> pick_strings = Nb_Split(argv[3]);
+  std::vector<int> pickcols;
+  const int orig_dim =
+    static_cast<int>(myMeshArray[origmeshId]->GetValueDimension());
+  for(auto str : pick_strings) {
+    try {
+      int col = std::stoi(str);
+      if(col<0 || col >= orig_dim) {
+        std::string errmsg = "Invalid column request "
+          + str + "; must be between 0 and "
+          + std::to_string(orig_dim-1);
+        Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
+        return TCL_ERROR;
+      }
+      pickcols.push_back(col);
+    } catch (...) {
+      std::string errmsg = "Column request \""
+        + str + "\" can't be converted to an integer";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
+      return TCL_ERROR;
+    }
+  }
+
+  // Create new mesh of the same type as the original mesh.
+  Vf_Mesh<OC_REAL8>* newmesh = nullptr;
+  const char* origtype = myMeshArray[origmeshId]->GetMeshType();
+  if(strcmp(origtype,"Vf_EmptyMesh")==0) {
+    newmesh = new Vf_EmptyMesh<OC_REAL8>();
+  } else if(strcmp(origtype,"Vf_GridVec")==0) {
+    Vf_GridVec<OC_REAL8>* gridvec =
+      dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[origmeshId]);
+    if(gridvec == nullptr) {
+      std::string errmsg = "PROGRAMMING ERROR: activeMeshId="
+        + std::to_string(activeMeshId)
+        + " is mislabeled as a Vf_GridVec mesh";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
+      return TCL_ERROR;
+    }
+    newmesh = new Vf_GridVec<OC_REAL8>(pickcols,*gridvec);
+  } else if(strcmp(origtype,"Vf_GeneralMesh")==0) {
+    Vf_GeneralMesh<OC_REAL8>* genmesh =
+      dynamic_cast<Vf_GeneralMesh<OC_REAL8>*>(myMeshArray[origmeshId]);
+    if(genmesh == nullptr) {
+      std::string errmsg = "PROGRAMMING ERROR: activeMeshId="
+        + std::to_string(activeMeshId)
+        + " is mislabeled as a Vf_GeneralMesh";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
+      return TCL_ERROR;
+    }
+    newmesh = new Vf_GeneralMesh<OC_REAL8>(pickcols,*genmesh);
+  } else {
+    Oc_Snprintf(buf,sizeof(buf),"Unrecognized mesh type: \"%s\"",
+                origtype);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+  assert(newmesh != nullptr);
+
+  // Put new mesh into myMeshArray.  Note that this works
+  // including the case where newmeshId == origmeshId.
+  if(myMeshArray[newmeshId]!=nullptr) {
+    delete myMeshArray[newmeshId];
+  }
+  myMeshArray[newmeshId] = newmesh;
+  if(activeMeshId == newmeshId) {
+    myFrame.SetMesh(newmesh);
   }
 
   return TCL_OK;
@@ -185,7 +332,7 @@ int CopyMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
                 "subsample, flip string, clipbox, clip_range"
                 " (%d arguments passed)",
                 argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int origmeshId = atoi(argv[1]);
@@ -193,7 +340,7 @@ int CopyMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 origmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int newmeshId = atoi(argv[2]);
@@ -201,7 +348,7 @@ int CopyMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 newmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_REAL8m subsample = 0.;
@@ -211,7 +358,7 @@ int CopyMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
 
   // Clipbox
   Nb_BoundingBox<OC_REAL8> clipbox;
-  myMeshArray[origmeshId]->GetPreciseRange(clipbox); // All by default
+  myMeshArray[origmeshId]->GetRange(clipbox); // All by default
   if(argc>5 && argv[5][0]!='\0') {
     const char* parsestr=" \t\n:";
     char* workbuf = new char[strlen(argv[5])+1]; // clipbox corners
@@ -254,25 +401,29 @@ int CopyMesh(ClientData,Tcl_Interp *interp,int argc,const char** argv)
     if(atoi(argv[6])) clip_range = 1;
   }
 
-  // Create new mesh; if the original mesh is rectangular (i.e.,
-  // Vf_GridVec3f or Vf_Empty), then make the new one of the
-  // same type.
-  Vf_Mesh* newmesh=NULL;
+  // Create new mesh of the same type as the original mesh.
+  Vf_Mesh<OC_REAL8>* newmesh=nullptr;
   const char* origtype = myMeshArray[origmeshId]->GetMeshType();
   if(strcmp(origtype,"Vf_EmptyMesh")==0) {
-    newmesh = new Vf_EmptyMesh();
-  } else if(strcmp(origtype,"Vf_GridVec3f")==0) {
+    newmesh = new Vf_EmptyMesh<OC_REAL8>();
+  } else if(strcmp(origtype,"Vf_GridVec")==0) {
     newmesh = new
-      Vf_GridVec3f(*((Vf_GridVec3f*)myMeshArray[origmeshId]),
-                   subsample,flipstr,clipbox,clip_range);
+      Vf_GridVec<OC_REAL8>
+      (*((Vf_GridVec<OC_REAL8>*)myMeshArray[origmeshId]),
+       subsample,flipstr,clipbox,clip_range);
+  } else if(strcmp(origtype,"Vf_GeneralMesh")==0) {
+    newmesh = new
+      Vf_GeneralMesh<OC_REAL8>(*myMeshArray[origmeshId],subsample,
+                               flipstr,clipbox,clip_range);
   } else {
-    newmesh = new
-      Vf_GeneralMesh3f(*myMeshArray[origmeshId],subsample,
-                       flipstr,clipbox,clip_range);
+    Oc_Snprintf(buf,sizeof(buf),"Unrecognized mesh type: \"%s\"",
+                origtype);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
   }
 
   // Place new mesh into myMeshArray
-  if(myMeshArray[newmeshId]!=NULL) {
+  if(myMeshArray[newmeshId]!=nullptr) {
     delete myMeshArray[newmeshId];
   }
   myMeshArray[newmeshId] = newmesh;
@@ -295,7 +446,7 @@ int PeriodicTranslate(ClientData,Tcl_Interp *interp,
                 "x-offset, y-offset, z-offset"
                 " (%d arguments passed)",
                 argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -304,7 +455,7 @@ int PeriodicTranslate(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 origmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int newmeshId = atoi(argv[2]);
@@ -312,7 +463,7 @@ int PeriodicTranslate(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 newmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_REAL8m xoff = Nb_Atof(argv[3]);
@@ -322,31 +473,31 @@ int PeriodicTranslate(ClientData,Tcl_Interp *interp,
   // Special case handling for import Vf_EmptyMesh
   if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_EmptyMesh")==0) {
     if(newmeshId != origmeshId) {
-      if(myMeshArray[newmeshId]!=NULL) delete myMeshArray[newmeshId];
-      myMeshArray[newmeshId] = new Vf_EmptyMesh();
+      if(myMeshArray[newmeshId]!=nullptr) delete myMeshArray[newmeshId];
+      myMeshArray[newmeshId] = new Vf_EmptyMesh<OC_REAL8>();
     }
     return TCL_OK; // Nothing to do
   }
 
   // Rectangular mesh is required
-  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec3f")!=0) {
+  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec")!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Invalid mesh type: %s\n",
                 myMeshArray[origmeshId]->GetMeshType());
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Vf_GridVec3f* grid =
-    dynamic_cast<Vf_GridVec3f*>(myMeshArray[origmeshId]);
+  Vf_GridVec<OC_REAL8>* grid =
+    dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[origmeshId]);
   if(grid==0) {
     Oc_Snprintf(buf,sizeof(buf),
-                "Downcast of input mesh to Vf_GridVec3f failed.\n");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+                "Downcast of input mesh to Vf_GridVec<OC_REAL8> failed.\n");
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Adjust (x,y,z) offset to cell index offset
   Nb_BoundingBox<OC_REAL8> range;
-  grid->GetPreciseRange(range);
+  grid->GetRange(range);
   OC_REAL8 xrange = range.GetWidth();
   OC_REAL8 yrange = range.GetHeight();
   OC_REAL8 zrange = range.GetDepth();
@@ -360,11 +511,11 @@ int PeriodicTranslate(ClientData,Tcl_Interp *interp,
   OC_INDEX izoff = static_cast<OC_INDEX>(rint(zoff/cellsize.z));
 
   // Create new mesh
-  Vf_GridVec3f* ngrid = new Vf_GridVec3f(*grid,ixoff,iyoff,izoff);
+  Vf_GridVec<OC_REAL8>* ngrid = new Vf_GridVec<OC_REAL8>(*grid,ixoff,iyoff,izoff);
 
   // Put new mesh into myMeshArray.  Note that this works
   // including the case where newmeshId == origmeshId.
-  if(myMeshArray[newmeshId]!=NULL) delete myMeshArray[newmeshId];
+  if(myMeshArray[newmeshId]!=nullptr) delete myMeshArray[newmeshId];
   myMeshArray[newmeshId] = ngrid;
 
   if(activeMeshId == newmeshId) {
@@ -386,7 +537,7 @@ int Resample(ClientData,Tcl_Interp *interp,
                 "icount, jcount, kcount, method_order "
                 "(%d arguments passed)",
                 argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -395,7 +546,7 @@ int Resample(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 origmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int newmeshId = atoi(argv[2]);
@@ -403,7 +554,7 @@ int Resample(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 newmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   Nb_Vec3<OC_REAL8> corner1(Nb_Atof(argv[3]),
@@ -421,28 +572,29 @@ int Resample(ClientData,Tcl_Interp *interp,
   int method_order = atoi(argv[12]);
 
   // Rectangular mesh is required
-  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec3f")!=0) {
+  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec")!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Invalid mesh type: %s\n",
                 myMeshArray[origmeshId]->GetMeshType());
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Vf_GridVec3f* origgrid =
-    dynamic_cast<Vf_GridVec3f*>(myMeshArray[origmeshId]);
+  Vf_GridVec<OC_REAL8>* origgrid =
+    dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[origmeshId]);
   if(origgrid==0) {
     Oc_Snprintf(buf,sizeof(buf),
-                "Downcast of input mesh to Vf_GridVec3f failed.\n");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+                "Downcast of input mesh to Vf_GridVec<OC_REAL8> failed.\n");
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Create new mesh
-  Vf_GridVec3f* ngrid = new Vf_GridVec3f();
+  Vf_GridVec<OC_REAL8>* ngrid
+    = new Vf_GridVec<OC_REAL8>(origgrid->GetValueDimension());
   ngrid->ResampleCopy(*origgrid,newrange,icount,jcount,kcount,method_order);
 
   // Put new mesh into myMeshArray.  Note that this works
   // including the case where newmeshId == origmeshId.
-  if(myMeshArray[newmeshId]!=NULL) delete myMeshArray[newmeshId];
+  if(myMeshArray[newmeshId]!=nullptr) delete myMeshArray[newmeshId];
   myMeshArray[newmeshId] = ngrid;
 
   if(activeMeshId == newmeshId) {
@@ -464,7 +616,7 @@ int ResampleAverage(ClientData,Tcl_Interp *interp,
                 "icount, jcount, kcount "
                 "(%d arguments passed)",
                 argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -473,7 +625,7 @@ int ResampleAverage(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 origmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int newmeshId = atoi(argv[2]);
@@ -481,7 +633,7 @@ int ResampleAverage(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid mesh id request: %d; should be between 0 and %d",
                 newmeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   Nb_Vec3<OC_REAL8> corner1(Nb_Atof(argv[3]),
@@ -498,33 +650,91 @@ int ResampleAverage(ClientData,Tcl_Interp *interp,
   OC_INDEX kcount = static_cast<OC_INDEX>(atol(argv[11]));
 
   // Rectangular mesh is required
-  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec3f")!=0) {
+  if(strcmp(myMeshArray[origmeshId]->GetMeshType(),"Vf_GridVec")!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Invalid mesh type: %s\n",
                 myMeshArray[origmeshId]->GetMeshType());
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Vf_GridVec3f* origgrid =
-    dynamic_cast<Vf_GridVec3f*>(myMeshArray[origmeshId]);
+  Vf_GridVec<OC_REAL8>* origgrid =
+    dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[origmeshId]);
   if(origgrid==0) {
     Oc_Snprintf(buf,sizeof(buf),
-                "Downcast of input mesh to Vf_GridVec3f failed.\n");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+                "Downcast of input mesh to Vf_GridVec<OC_REAL8> failed.\n");
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Create new mesh
-  Vf_GridVec3f* ngrid = new Vf_GridVec3f();
+  Vf_GridVec<OC_REAL8>* ngrid = new Vf_GridVec<OC_REAL8>(origgrid->GetValueDimension());
   ngrid->ResampleCopyAverage(*origgrid,newrange,icount,jcount,kcount);
 
   // Put new mesh into myMeshArray.  Note that this works
   // including the case where newmeshId == origmeshId.
-  if(myMeshArray[newmeshId]!=NULL) delete myMeshArray[newmeshId];
+  if(myMeshArray[newmeshId]!=nullptr) delete myMeshArray[newmeshId];
   myMeshArray[newmeshId] = ngrid;
 
   if(activeMeshId == newmeshId) {
     myFrame.SetMesh(ngrid);
   }
+
+  return TCL_OK;
+}
+
+int ShiftMeshBasePoint(ClientData,Tcl_Interp *interp,
+                       int argc,const char** argv)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=4) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "OffsetMeshBasePoint must be called 3 arguments "
+                "new_xbase new_ybase new_zbase (%d arguments passed)",
+                argc-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  Nb_Vec3<OC_REAL8> newbase(Nb_Atof(argv[1]),
+                            Nb_Atof(argv[2]),
+                            Nb_Atof(argv[3]));
+
+  Vf_GridVec<OC_REAL8>* grid =
+    dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[activeMeshId]);
+  if(grid==0) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "Downcast of input mesh to Vf_GridVec<OC_REAL8> failed.\n");
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  grid->ShiftBasePoint(newbase);
+
+  return TCL_OK;
+}
+
+int ResetMeshBasePoint(ClientData,Tcl_Interp *interp,
+                       int argc,const char** /* argv */)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=1) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "ResetMeshBasePoint must be called 0 arguments "
+                "(%d arguments passed)",
+                argc-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  Vf_GridVec<OC_REAL8>* grid =
+    dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[activeMeshId]);
+  if(grid==0) {
+    Oc_Snprintf(buf,sizeof(buf),
+                "Downcast of input mesh to Vf_GridVec<OC_REAL8> failed.\n");
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  grid->ResetBasePoint();
 
   return TCL_OK;
 }
@@ -538,7 +748,7 @@ int CrossProductMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "CrossProductMesh must be called with 1 or 2 arguments:"
                 " ?meshA? meshB (%d arguments passed)\n",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshA = activeMeshId;
@@ -551,21 +761,21 @@ int CrossProductMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid meshA request: %d; should be between 0 and %d",
             meshA,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   if(meshB<0 || meshB>=MY_MESH_ARRAY_SIZE) {
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid meshB request: %d; should be between 0 and %d",
             meshB,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Take pointwise cross product of meshes here
   if((*myMeshArray[meshA]).CrossProductMesh(*myMeshArray[meshB])!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Meshes aren't compatible");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -586,7 +796,7 @@ int DifferenceMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "DifferenceMesh must be called with 1 or 2 arguments:"
                 " ?meshA? meshB (%d arguments passed)\n",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshA = activeMeshId;
@@ -599,21 +809,21 @@ int DifferenceMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid meshA request: %d; should be between 0 and %d",
             meshA,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   if(meshB<0 || meshB>=MY_MESH_ARRAY_SIZE) {
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid meshB request: %d; should be between 0 and %d",
             meshB,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Difference meshes here
   if((*myMeshArray[meshA]).SubtractMesh(*myMeshArray[meshB])!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Meshes aren't compatible");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -632,14 +842,14 @@ int GetMeshType(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshType must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   const char *name=myMeshArray[activeMeshId]->GetMeshType();
-  if(name!=NULL) strncpy(buf,name,sizeof(buf)-1);
+  if(name!=nullptr) strncpy(buf,name,sizeof(buf)-1);
   else           buf[0]='\0';
   buf[sizeof(buf)-1] = '\0'; // Safety
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -650,7 +860,7 @@ int GetMeshValueMagSpan(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshValueMagSpan must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_REAL8m min,max;
@@ -658,7 +868,7 @@ int GetMeshValueMagSpan(ClientData,Tcl_Interp *interp,int argc,const char**)
   Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
               static_cast<double>(min),
               static_cast<double>(max));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -669,16 +879,18 @@ int GetMeshValueMean(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshValueMean must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Nb_Vec3<OC_REAL8> mean;
+
+  std::vector<OC_REAL8> mean;
   myMeshArray[activeMeshId]->GetValueMean(mean);
-  Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g %.17g",
-              static_cast<double>(mean.x),
-              static_cast<double>(mean.y),
-              static_cast<double>(mean.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+
+  FormatVector<OC_REAL8> vecfmt; // Value vector output formatting
+  vecfmt.header = "";  vecfmt.separator = " ";  vecfmt.trailer = "";
+  vecfmt.term_width = 24; vecfmt.term_precision = 16;
+  std::string mean_str = vecfmt.Format(mean);
+  Tcl_AppendResult(interp,mean_str.c_str(),(char *)nullptr);
   return TCL_OK;
 }
 
@@ -689,13 +901,29 @@ int GetMeshValueRMS(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshValueRMS must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_REAL8m rms = myMeshArray[activeMeshId]->GetValueRMS();
   Oc_Snprintf(buf,sizeof(buf),"%.17g",
               static_cast<double>(rms));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
+  return TCL_OK;
+}
+
+int GetMeshValueDimension(ClientData,Tcl_Interp *interp,int argc,const char**)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=1) {
+    Oc_Snprintf(buf,sizeof(buf),
+            "GetMeshValueDimension must be called with no arguments"
+            " (%d arguments passed)",argc-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+  size_t dimension = myMeshArray[activeMeshId]->GetValueDimension();
+  std::string dimbuf = std::to_string(dimension);
+  Tcl_AppendResult(interp,dimbuf.c_str(),(char *)nullptr);
   return TCL_OK;
 }
 
@@ -706,36 +934,53 @@ int GetMeshValueL1(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshValueL1 must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_REAL8m rms = myMeshArray[activeMeshId]->GetValueL1();
   Oc_Snprintf(buf,sizeof(buf),"%.17g",
               static_cast<double>(rms));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
-int GetMeshValueUnit(ClientData,Tcl_Interp *interp,int argc,const char**)
+int GetMeshValueUnits(ClientData,Tcl_Interp *interp,int argc,const char**)
 {
   Tcl_ResetResult(interp);
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
-            "GetMeshValueUnit must be called with no arguments"
+            "GetMeshValueUnits must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  const char* units = myMeshArray[activeMeshId]->GetValueUnit();
-  Tcl_AppendResult(interp,Oc_AutoBuf(units).GetStr(),(char *)NULL);
+  std::vector<std::string> units = myMeshArray[activeMeshId]->GetValueUnits();
+  std::string result = Nb_Merge(units);
+  Tcl_AppendResult(interp,result.c_str(),(char *)nullptr);
   return TCL_OK;
 }
 
-static int IsRectangularMesh(const Vf_Mesh* mesh)
+int GetMeshValueLabels(ClientData,Tcl_Interp *interp,int argc,const char**)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=1) {
+    Oc_Snprintf(buf,sizeof(buf),
+            "GetMeshValueLabels must be called with no arguments"
+            " (%d arguments passed)",argc-1);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
+    return TCL_ERROR;
+  }
+  std::vector<std::string> units = myMeshArray[activeMeshId]->GetValueLabels();
+  std::string result = Nb_Merge(units);
+  Tcl_AppendResult(interp,result.c_str(),(char *)nullptr);
+  return TCL_OK;
+}
+
+static int IsRectangularMesh(const Vf_Mesh<OC_REAL8>* mesh)
 {
   const char *name=mesh->GetMeshType();
   int rect=0;
-  if(strcmp(name,"Vf_GridVec3f")==0 ||
+  if(strcmp(name,"Vf_GridVec")==0 ||
      strcmp(name,"Vf_EmptyMesh")==0) {
     // Known regular rectangular meshes
     rect=1;
@@ -750,12 +995,12 @@ int IsRectangularMesh(ClientData,Tcl_Interp *interp,int argc,const char**)
     Oc_Snprintf(buf,sizeof(buf),
             "IsRectangularMesh must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int rect = IsRectangularMesh(myMeshArray[activeMeshId]);
   Oc_Snprintf(buf,sizeof(buf),"%d",rect);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -768,11 +1013,11 @@ int GetVecColor(ClientData,Tcl_Interp *interp,
             "GetVecColor must be called with 1 argument:"
             " A 3 element list representing a vector"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  int carr_size;
+  Tcl_Size carr_size;
   const char** carr;
   if (Tcl_SplitList(interp,argv[1],&carr_size,&carr)!=TCL_OK) {
     return TCL_ERROR;
@@ -780,16 +1025,14 @@ int GetVecColor(ClientData,Tcl_Interp *interp,
   if(carr_size!=3) {
     Oc_Snprintf(buf,sizeof(buf),
                 "Input list has %d != 3 elements",carr_size);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Nb_Vec3<OC_REAL4> v(static_cast<OC_REAL4m>(Nb_Atof(carr[0])),
-                   static_cast<OC_REAL4m>(Nb_Atof(carr[1])),
-                   static_cast<OC_REAL4m>(Nb_Atof(carr[2])));
+  Nb_Vec3<OC_REAL8> v(Nb_Atof(carr[0]),Nb_Atof(carr[1]),Nb_Atof(carr[2]));
   Tcl_Free((char *)carr);
   myFrame.GetVecColor(v);
-  Tcl_AppendResult(interp,Oc_AutoBuf(myFrame.GetVecColor(v)).GetStr(),
-                   (char *)NULL);
+  Tcl_AppendResult(interp,Oc_AutoBuf(myFrame.GetVecColor(v).data()).GetStr(),
+                   (char *)nullptr);
   return TCL_OK;
 }
 
@@ -803,7 +1046,7 @@ int GetMeshName(ClientData,Tcl_Interp *interp,int argc,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshName must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -812,14 +1055,14 @@ int GetMeshName(ClientData,Tcl_Interp *interp,int argc,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   const char *name=myMeshArray[meshId]->GetName();
-  if(name!=NULL) strncpy(buf,name,sizeof(buf)-1);
+  if(name!=nullptr) strncpy(buf,name,sizeof(buf)-1);
   else           buf[0]='\0';
   buf[sizeof(buf)-1] = '\0'; // Safety
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -831,7 +1074,7 @@ int GetMeshStructureInfo(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshStructureInfo must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -840,125 +1083,135 @@ int GetMeshStructureInfo(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  const Vf_Mesh* myMesh = myMeshArray[meshId];
+  const Vf_Mesh<OC_REAL8>* myMesh = myMeshArray[meshId];
   OC_INDEX size=myMesh->GetSize();
 
   Nb_BoundingBox<OC_REAL8> datarange;
-  myMesh->GetPreciseDataRange(datarange);
+  myMesh->GetDataRange(datarange);
   Nb_Vec3<OC_REAL8m> minpt,maxpt;
   datarange.GetExtremes(minpt,maxpt);
 
   Nb_BoundingBox<OC_REAL8> meshrange;
-  myMesh->GetPreciseRange(meshrange);
+  myMesh->GetRange(meshrange);
   Nb_Vec3<OC_REAL8m> mesh_minpt,mesh_maxpt;
   meshrange.GetExtremes(mesh_minpt,mesh_maxpt);
 
-  OC_REAL8m value_min,value_max;
-  Nb_LocatedVector<OC_REAL8> min_vec,max_vec;
-  const char *meshunit = myMesh->GetMeshUnit();
+  std::string meshunit = myMesh->GetMeshUnit();
+  std::string munit = "in " + meshunit;
+  if(meshunit.size()==0 || meshunit.compare("{}")==0) {
+    munit = "no units";
+  }
 
-  myMesh->GetValueMagSpan(min_vec,max_vec);
-  value_min = min_vec.value.Mag();
-  value_max = max_vec.value.Mag();
+  Nb_Vec3<OC_REAL8> min_vec_pos, max_vec_pos;
+  std::vector<OC_REAL8> min_vec_val, max_vec_val;
+  OC_REAL8 min_vec_mag, max_vec_mag;
+  myMesh->GetValueMagSpan(min_vec_pos,min_vec_val,min_vec_mag,
+                          max_vec_pos,max_vec_val,max_vec_mag);
 
-  const char *valueunit = myMesh->GetValueUnit();
+  std::string valuelabels = Vf::TidyValues(myMesh->GetValueLabels());
+  std::string valueunits = Vf::TidyValues(myMesh->GetValueUnits());
+  std::string vunits = "in " + valueunits;
+  if(valueunits.size()==0 || valueunits.compare("{}")==0) {
+    vunits = "no units";
+  }
+
+  FormatVector<OC_REAL8> vecfmt; // Value vector output formatting
+  vecfmt.header = "(";  vecfmt.separator = ",";  vecfmt.trailer = ")";
+  vecfmt.term_width = 14; vecfmt.term_precision = 7;
+
   if(IsRectangularMesh(myMesh)) {
-    if(size<1 || strcmp("Vf_GridVec3f",myMesh->GetMeshType())!=0) {
+    if(size<1 || strcmp("Vf_GridVec",myMesh->GetMeshType())!=0) {
       Oc_Snprintf(buf,sizeof(buf),
                   "Rectangular mesh\n Mesh size: %d\n",size);
     } else {
-      Vf_GridVec3f* regmesh = (Vf_GridVec3f*)myMesh;
+      Vf_GridVec<OC_REAL8>* regmesh = (Vf_GridVec<OC_REAL8>*)myMesh;
       OC_INDEX dimx,dimy,dimz;
-      regmesh->GetDimens(dimx,dimy,dimz);
+      regmesh->GetSpatialDimensions(dimx,dimy,dimz);
       Nb_Vec3<OC_REAL8> basept = regmesh->GetBasePoint();
       Nb_Vec3<OC_REAL8> step = regmesh->GetGridStep();
       Oc_Snprintf(buf,sizeof(buf),
           "Rectangular mesh\n"
           " Mesh size: %d\n"
           " Dimensions: %d %d %d\n"
-          " Value magnitude span: %#.17g [(%g,%g,%g) at (%g,%g,%g)]\n"
-          "                    to %#.17g [(%g,%g,%g) at (%g,%g,%g)] (in %s)\n"
-          " Data range: (%g,%g,%g) x (%g,%g,%g) (in %s)\n"
-          " Mesh range: (%g,%g,%g) x (%g,%g,%g) (in %s)\n"
-          " Mesh base/step: (%g,%g,%g)/(%g,%g,%g) (in %s)",
+          " Value label(s): %s\n"
+          " Value magnitude span: %#24.16e [%s at (%g,%g,%g)]\n"
+          "                    to %#24.16e [%s at (%g,%g,%g)] (%s)\n"
+          " Data range: (%g,%g,%g) x (%g,%g,%g)\n"
+          " Mesh range: (%g,%g,%g) x (%g,%g,%g)\n"
+          " Mesh base/step: (%g,%g,%g)/(%g,%g,%g) (%s)",
           size,
           dimx,dimy,dimz,
-          static_cast<double>(value_min),
-          static_cast<double>(min_vec.value.x),
-          static_cast<double>(min_vec.value.y),
-          static_cast<double>(min_vec.value.z),
-          static_cast<double>(min_vec.location.x),
-          static_cast<double>(min_vec.location.y),
-          static_cast<double>(min_vec.location.z),
-          static_cast<double>(value_max),
-          static_cast<double>(max_vec.value.x),
-          static_cast<double>(max_vec.value.y),
-          static_cast<double>(max_vec.value.z),
-          static_cast<double>(max_vec.location.x),
-          static_cast<double>(max_vec.location.y),
-          static_cast<double>(max_vec.location.z),
-          valueunit,
+          valuelabels.c_str(),
+          static_cast<double>(min_vec_mag),
+          vecfmt.Format(min_vec_val).c_str(),
+          static_cast<double>(min_vec_pos.x),
+          static_cast<double>(min_vec_pos.y),
+          static_cast<double>(min_vec_pos.z),
+          static_cast<double>(max_vec_mag),
+          vecfmt.Format(max_vec_val).c_str(),
+          static_cast<double>(max_vec_pos.x),
+          static_cast<double>(max_vec_pos.y),
+          static_cast<double>(max_vec_pos.z),
+          vunits.c_str(),
           static_cast<double>(minpt.x),
           static_cast<double>(minpt.y),
           static_cast<double>(minpt.z),
           static_cast<double>(maxpt.x),
           static_cast<double>(maxpt.y),
-          static_cast<double>(maxpt.z),meshunit,
+          static_cast<double>(maxpt.z),
           static_cast<double>(mesh_minpt.x),
           static_cast<double>(mesh_minpt.y),
           static_cast<double>(mesh_minpt.z),
           static_cast<double>(mesh_maxpt.x),
           static_cast<double>(mesh_maxpt.y),
-          static_cast<double>(mesh_maxpt.z),meshunit,
+          static_cast<double>(mesh_maxpt.z),
           static_cast<double>(basept.x),
           static_cast<double>(basept.y),
           static_cast<double>(basept.z),
           static_cast<double>(step.x),
           static_cast<double>(step.y),
-          static_cast<double>(step.z),meshunit);
+          static_cast<double>(step.z),munit.c_str());
     }
   } else {
     Oc_Snprintf(buf,sizeof(buf),
           "Irregular mesh\n"
           " Size: %d\n"
-          " Value magnitude span: %#.17g [(%g,%g,%g) at (%g,%g,%g)]\n"
-          "                    to %#.17g [(%g,%g,%g) at (%g,%g,%g)] (in %s)\n"
-          " Data range: (%g,%g,%g) x (%g,%g,%g) (in %s)\n"
-          " Mesh range: (%g,%g,%g) x (%g,%g,%g) (in %s)",
+          " Value label(s): %s\n"
+          " Value magnitude span: %#24.16e [%s at (%g,%g,%g)]\n"
+          "                    to %#24.16e [%s at (%g,%g,%g)] (%s)\n"
+          " Data range: (%g,%g,%g) x (%g,%g,%g)\n"
+          " Mesh range: (%g,%g,%g) x (%g,%g,%g) (%s)",
           size,
-          static_cast<double>(value_min),
-          static_cast<double>(min_vec.value.x),
-          static_cast<double>(min_vec.value.y),
-          static_cast<double>(min_vec.value.z),
-          static_cast<double>(min_vec.location.x),
-          static_cast<double>(min_vec.location.y),
-          static_cast<double>(min_vec.location.z),
-          static_cast<double>(value_max),
-          static_cast<double>(max_vec.value.x),
-          static_cast<double>(max_vec.value.y),
-          static_cast<double>(max_vec.value.z),
-          static_cast<double>(max_vec.location.x),
-          static_cast<double>(max_vec.location.y),
-          static_cast<double>(max_vec.location.z),
-          valueunit,
+          valuelabels.c_str(),
+          static_cast<double>(min_vec_mag),
+          vecfmt.Format(min_vec_val).c_str(),
+          static_cast<double>(min_vec_pos.x),
+          static_cast<double>(min_vec_pos.y),
+          static_cast<double>(min_vec_pos.z),
+          static_cast<double>(max_vec_mag),
+          vecfmt.Format(max_vec_val).c_str(),
+          static_cast<double>(max_vec_pos.x),
+          static_cast<double>(max_vec_pos.y),
+          static_cast<double>(max_vec_pos.z),
+          vunits.c_str(),
           static_cast<double>(minpt.x),
           static_cast<double>(minpt.y),
           static_cast<double>(minpt.z),
           static_cast<double>(maxpt.x),
           static_cast<double>(maxpt.y),
-          static_cast<double>(maxpt.z),meshunit,
+          static_cast<double>(maxpt.z),
           static_cast<double>(mesh_minpt.x),
           static_cast<double>(mesh_minpt.y),
           static_cast<double>(mesh_minpt.z),
           static_cast<double>(mesh_maxpt.x),
           static_cast<double>(mesh_maxpt.y),
-          static_cast<double>(mesh_maxpt.z),meshunit);
+          static_cast<double>(mesh_maxpt.z),munit.c_str());
   }
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -970,7 +1223,7 @@ int GetMeshTitle(ClientData,Tcl_Interp *interp,int argc,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshTitle must be called with 0 or 1 argument: ?meshId?"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -979,13 +1232,13 @@ int GetMeshTitle(ClientData,Tcl_Interp *interp,int argc,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   const char *title=myMeshArray[meshId]->GetTitle();
-  if(title!=NULL) strncpy(buf,title,sizeof(buf)-1);
+  if(title!=nullptr) strncpy(buf,title,sizeof(buf)-1);
   else            buf[0]='\0';
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   buf[sizeof(buf)-1] = '\0'; // Safety
   return TCL_OK;
 }
@@ -998,7 +1251,7 @@ int SetMeshTitle(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "SetMeshTitle must be called with 1-2 arguments:"
             " ?meshId? new_title (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -1011,7 +1264,7 @@ int SetMeshTitle(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   myMeshArray[meshId]->SetTitle(title);
@@ -1026,7 +1279,7 @@ int GetMeshDescription(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshDescription must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -1035,14 +1288,14 @@ int GetMeshDescription(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   const char *desc=myMeshArray[meshId]->GetDescription();
-  if(desc!=NULL) strncpy(buf,desc,sizeof(buf)-1);
+  if(desc!=nullptr) strncpy(buf,desc,sizeof(buf)-1);
   else           buf[0]='\0';
   buf[sizeof(buf)-1] = '\0'; // Safety
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1055,7 +1308,7 @@ int GetMeshSize(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshSize must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -1064,13 +1317,13 @@ int GetMeshSize(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   OC_INDEX size=myMeshArray[meshId]->GetSize();
   Oc_Snprintf(buf,sizeof(buf),"%ld",static_cast<long>(size));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1083,7 +1336,7 @@ int GetMeshCellSize(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshCellSize must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -1092,16 +1345,16 @@ int GetMeshCellSize(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  Nb_Vec3<OC_REAL4> dim=myMeshArray[meshId]->GetApproximateCellDimensions();
+  Nb_Vec3<OC_REAL8> dim=myMeshArray[meshId]->GetApproximateCellDimensions();
   Oc_Snprintf(buf,sizeof(buf),"%.8g %.8g %.8g",
               static_cast<double>(dim.x),
               static_cast<double>(dim.y),
               static_cast<double>(dim.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1109,21 +1362,21 @@ int GetMeshCoordinates(ClientData,Tcl_Interp *interp,
                     int argc,const char** argv)
 { // Import: (x,y,z) in display coordinates
   // Export: (x,y,z) in mesh coordinates
-  // The returned results are OC_REAL4 precision.
+  // The returned results are OC_REAL8 precision.
   Tcl_ResetResult(interp);
   if(argc!=4) {
     Oc_Snprintf(buf,sizeof(buf),
                 "GetMeshCoordinates must be called with"
                 " 3 arguments: x y z, in display coordinates"
                 " (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  OC_REAL4 x = static_cast<OC_REAL4>(Nb_Atof(argv[1]));
-  OC_REAL4 y = static_cast<OC_REAL4>(Nb_Atof(argv[2]));
-  OC_REAL4 z = static_cast<OC_REAL4>(Nb_Atof(argv[3]));
-  Nb_Vec3<OC_REAL4> pt(x,y,z);
+  OC_REAL8 x = Nb_Atof(argv[1]);
+  OC_REAL8 y = Nb_Atof(argv[2]);
+  OC_REAL8 z = Nb_Atof(argv[3]);
+  Nb_Vec3<OC_REAL8> pt(x,y,z);
   myFrame.CoordinatePointTransform(myFrame.GetCoordinates(),
                                    CS_CALCULATION_STANDARD,
                                    pt);
@@ -1131,7 +1384,7 @@ int GetMeshCoordinates(ClientData,Tcl_Interp *interp,
               static_cast<double>(pt.x),
               static_cast<double>(pt.y),
               static_cast<double>(pt.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1139,21 +1392,21 @@ int GetDisplayCoordinates(ClientData,Tcl_Interp *interp,
                     int argc,const char** argv)
 { // Import: (x,y,z) in mesh coordinates
   // Export: (x,y,z) in display coordinates
-  // The returned results are OC_REAL4 precision.
+  // The returned results are OC_REAL8 precision.
   Tcl_ResetResult(interp);
   if(argc!=4) {
     Oc_Snprintf(buf,sizeof(buf),
                 "GetDisplayCoordinates must be called with"
                 " 3 arguments: x y z, in display coordinates"
                 " (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  OC_REAL4 x = static_cast<OC_REAL4>(Nb_Atof(argv[1]));
-  OC_REAL4 y = static_cast<OC_REAL4>(Nb_Atof(argv[2]));
-  OC_REAL4 z = static_cast<OC_REAL4>(Nb_Atof(argv[3]));
-  Nb_Vec3<OC_REAL4> pt(x,y,z);
+  OC_REAL8 x = Nb_Atof(argv[1]);
+  OC_REAL8 y = Nb_Atof(argv[2]);
+  OC_REAL8 z = Nb_Atof(argv[3]);
+  Nb_Vec3<OC_REAL8> pt(x,y,z);
   myFrame.CoordinatePointTransform(CS_CALCULATION_STANDARD,
                                    myFrame.GetCoordinates(),
                                    pt);
@@ -1161,7 +1414,7 @@ int GetDisplayCoordinates(ClientData,Tcl_Interp *interp,
               static_cast<double>(pt.x),
               static_cast<double>(pt.y),
               static_cast<double>(pt.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1177,7 +1430,7 @@ int FindMeshVector(ClientData,Tcl_Interp *interp,
                 "FindMeshVector must be called with"
                 " 3 arguments: x y z, in mesh coordinates"
                 " (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -1186,16 +1439,16 @@ int FindMeshVector(ClientData,Tcl_Interp *interp,
   OC_REAL8 z = Nb_Atof(argv[3]);
   Nb_Vec3<OC_REAL8> pos(x,y,z);
   Nb_LocatedVector<OC_REAL8> lv;
-  myMeshArray[activeMeshId]->FindPreciseClosest(pos,lv);
+  myMeshArray[activeMeshId]->FindClosest(pos,lv);
   lv.value *= myMeshArray[activeMeshId]->GetValueMultiplier();
 
   // viewaxis coordinate transform
   const char* viewaxis
     = Tcl_GetVar2(interp, "plot_config", "viewaxis",
                   TCL_GLOBAL_ONLY|TCL_LEAVE_ERR_MSG);
-  if(viewaxis==NULL) return TCL_ERROR;
+  if(viewaxis==nullptr) return TCL_ERROR;
   if(strcmp("+z",viewaxis)!=0 && strcmp("z",viewaxis)!=0) {
-    static OC_CHAR cmdbuf[MY_BUF_SIZE];
+    static char cmdbuf[MY_BUF_SIZE];
     Oc_Snprintf(cmdbuf,sizeof(cmdbuf),
                 "ApplyAxisTransform %s +z %.17g %.17g %.17g",
                 viewaxis,
@@ -1249,12 +1502,12 @@ int GetMeshIncrement(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshIncrement must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   Oc_Snprintf(buf,sizeof(buf),"%f",
               myMeshArray[activeMeshId]->GetSubsampleGrit());
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1265,13 +1518,13 @@ int GetMeshSpatialUnitString(ClientData,Tcl_Interp *interp,
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
                 "wrong # args: should be \"%s\"", argv[0]);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   Oc_Snprintf(buf,sizeof(buf),"%s",
               myMeshArray[activeMeshId]->GetMeshUnit());
   if(strcmp("unknown",buf)==0) buf[0]='\0';
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1283,7 +1536,7 @@ int GetMeshRange(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshRange must be called with 0 or 1 argument:"
                 " ?meshId? (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   int meshId = activeMeshId;
@@ -1292,13 +1545,13 @@ int GetMeshRange(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "Invalid mesh id request: %d; should be between 0 and %d",
             meshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   Nb_Vec3<OC_REAL8> minpt,maxpt;
   Nb_BoundingBox<OC_REAL8> range;
-  myMeshArray[meshId]->GetPreciseRange(range);
+  myMeshArray[meshId]->GetRange(range);
   range.GetExtremes(minpt,maxpt);
   Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g %.17g %.17g %.17g %.17g",
               static_cast<double>(minpt.x),
@@ -1307,7 +1560,7 @@ int GetMeshRange(ClientData,Tcl_Interp *interp,
               static_cast<double>(maxpt.x),
               static_cast<double>(maxpt.y),
               static_cast<double>(maxpt.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1319,13 +1572,13 @@ int GetMeshZRange(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetMeshZRange must be called with"
             " no arguments (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   Nb_Vec3<OC_REAL8> minpt,maxpt;
   Nb_BoundingBox<OC_REAL8> range;
-  myMeshArray[activeMeshId]->GetPreciseRange(range);
+  myMeshArray[activeMeshId]->GetRange(range);
   OC_REAL8m zmin=0.,zmax=0.;
   if(!range.IsEmpty()) {
     range.GetExtremes(minpt,maxpt);
@@ -1334,7 +1587,7 @@ int GetMeshZRange(ClientData,Tcl_Interp *interp,
   }
   Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
               static_cast<double>(zmin),static_cast<double>(zmax));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1346,14 +1599,14 @@ int GetZsliceCount(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetZsliceCount must be called with no arguments"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   OC_INDEX slicecount = myMeshArray[activeMeshId]->GetZsliceCount();
 
   Oc_Snprintf(buf,sizeof(buf),"%d",slicecount);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
 
   return TCL_OK;
 }
@@ -1366,7 +1619,7 @@ int GetZsliceLevels(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetZsliceLevels must be called with 2 arguments:"
             " z-low z-high (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -1376,7 +1629,7 @@ int GetZsliceLevels(ClientData,Tcl_Interp *interp,
   myMeshArray[activeMeshId]->GetZslice(zlow,zhigh,islicelow,islicehigh);
 
   Oc_Snprintf(buf,sizeof(buf),"%d %d",islicelow,islicehigh);
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
 
   return TCL_OK;
 }
@@ -1393,28 +1646,29 @@ int ChangeMesh(ClientData cd,Tcl_Interp *interp,
             " frame_width frame_height rotation_degrees"
             " [zoom {-1}] [allow_nonfinite_values {0}]"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   if(activeMeshId<0 || activeMeshId>=MY_MESH_ARRAY_SIZE) {
-    Oc_Snprintf(buf,sizeof(buf),
-            "PROGRAMMING ERROR: activeMeshId=%d is out-of-range: [0,%d]",
-            activeMeshId,MY_MESH_ARRAY_SIZE-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::string errmsg = "PROGRAMMING ERROR: activeMeshId="
+      + std::to_string(activeMeshId)
+      + " is out-of-range: [0,"
+      + std::to_string(MY_MESH_ARRAY_SIZE-1)
+      + "]";
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
     return TCL_ERROR;
   }
 
   delete myMeshArray[activeMeshId];
-  myMeshArray[activeMeshId]=NULL; // Safety
-  if(argv[1]==NULL || argv[1][0]=='\0') { // Null request
-    myMeshArray[activeMeshId]=new Vf_EmptyMesh();
+  myMeshArray[activeMeshId]=nullptr; // Safety
+  if(argv[1]==nullptr || argv[1][0]=='\0') { // Null request
+    myMeshArray[activeMeshId]=new Vf_EmptyMesh<OC_REAL8>();
   } else {
     Vf_FileInput *vffreader
       = Vf_FileInput::NewReader(argv[1]);
-    if(vffreader==NULL) { // Unknown file type
-      myMeshArray[activeMeshId]=new Vf_EmptyMesh();
-    }
-    else { // Reader found for file argv[1]
+    if(vffreader==nullptr) { // Unknown file type
+      myMeshArray[activeMeshId]=new Vf_EmptyMesh<OC_REAL8>();
+    } else { // Reader found for file argv[1]
       int allow_nonfinite_values=0;
       if(argc>6) {
         allow_nonfinite_values=atoi(argv[6]);
@@ -1426,19 +1680,18 @@ int ChangeMesh(ClientData cd,Tcl_Interp *interp,
         myMeshArray[activeMeshId]=vffreader->NewMesh();
       }
       delete vffreader;
-      if(myMeshArray[activeMeshId]==NULL)
-        myMeshArray[activeMeshId]=new Vf_EmptyMesh(); // Safety
+      if(myMeshArray[activeMeshId]==nullptr)
+        myMeshArray[activeMeshId]=new Vf_EmptyMesh<OC_REAL8>(); // Safety
     }
   }
   myFrame.SetMesh(myMeshArray[activeMeshId]);
 
-  OC_REAL4m width=static_cast<OC_REAL4m>(Nb_Atof(argv[2]));
-  OC_REAL4m height=static_cast<OC_REAL4m>(Nb_Atof(argv[3]));
-  CoordinateSystem coords =
-    AngleToCoords(static_cast<OC_REAL4m>(Nb_Atof(argv[4])));
-  OC_REAL4m zoom=-1.;
+  OC_REAL8 width =Nb_Atof(argv[2]);
+  OC_REAL8 height=Nb_Atof(argv[3]);
+  CoordinateSystem coords = AngleToCoords(Nb_Atof(argv[4]));
+  OC_REAL8 zoom=-1.;
   if(argc>5) {
-    zoom=static_cast<OC_REAL4m>(Nb_Atof(argv[5]));
+    zoom=Nb_Atof(argv[5]);
   }
 
   myFrame.SetCoordinates(coords);
@@ -1446,7 +1699,7 @@ int ChangeMesh(ClientData cd,Tcl_Interp *interp,
   if(zoom>0.) SetZoom(zoom);
   else        SetZoom(interp,width,height);
 
-  UpdatePlotConfiguration(cd,interp,0,NULL);
+  UpdatePlotConfiguration(cd,interp,0,nullptr);
   /// For now, just use current configuration /**/
 
   return TCL_OK;
@@ -1469,20 +1722,19 @@ int DrawFrame(ClientData,Tcl_Interp *interp,
    * stack twice.  Take care that none of the Tcl_Eval()'s below make
    * another call to DrawFrame().
    */
-  static OC_CHAR cmdbuf[MY_BUF_SIZE];
+  static char cmdbuf[MY_BUF_SIZE];
 
   int error_code;
   Tcl_ResetResult(interp);
-  if(argc!=3) {
+  if(argc!=2) {
     Oc_Snprintf(buf,sizeof(buf),
-            "DrawFrame must be called with 2 arguments: "
-            "canvas_name SliceCompatMode (%d arguments passed)",
+            "DrawFrame must be called with 1 argument: "
+            "canvas_name (%d arguments passed)",
             argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   const char* canvas=argv[1];
-  int zslicecompat=atoi(argv[2]);
 
   Oc_Snprintf(cmdbuf,sizeof(cmdbuf),
               "{%s} delete all ;# update idletasks",canvas);
@@ -1492,12 +1744,11 @@ int DrawFrame(ClientData,Tcl_Interp *interp,
   if(error_code!=TCL_OK) return error_code;
 
   // Redraw canvas
-  if(zslicecompat) error_code=myFrame.Render(canvas,0);
-  else error_code=myFrame.Render(canvas,1);  // Hide arrows and pixels
+  error_code=myFrame.Render(canvas);  // Hide arrows and pixels
   if(error_code!=TCL_OK) {
     Oc_Snprintf(buf,sizeof(buf),
-                "\nError from myFrame.Render(%s,0)",canvas);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+                "\nError from myFrame.Render(%s)",canvas);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return error_code;
   }
 
@@ -1505,7 +1756,7 @@ int DrawFrame(ClientData,Tcl_Interp *interp,
   error_code=Tcl_Eval(interp,cmdbuf);
   if(error_code!=TCL_OK) {
     Oc_Snprintf(buf,sizeof(buf),"\nError from InitializeSliceDisplay");
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return error_code;
   }
 
@@ -1538,20 +1789,20 @@ int DrawFrame(ClientData,Tcl_Interp *interp,
  *  (The "elt" value can be either hardcoded into globalname, or
  *  processed separately.)
  */
-  OC_REAL4m arrow_sample,pixel_sample;
-  OC_REAL4m arrow_sample_request,pixel_sample_request;
+  OC_REAL8 arrow_sample,pixel_sample;
+  OC_REAL8 arrow_sample_request,pixel_sample_request;
   myFrame.GetRequestedSubsampleRates(arrow_sample_request,
                                      pixel_sample_request);
   myFrame.GetActualSubsampleRates(arrow_sample,pixel_sample);
   if(arrow_sample_request<0.) {
     arrow_sample*=-1;
-    if(arrow_sample > OC_REAL4m(-0.01)) arrow_sample = OC_REAL4m(-0.01);
+    if(arrow_sample > -0.01) arrow_sample = -0.01;
   }
   Oc_Snprintf(buf,sizeof(buf),"%g",static_cast<double>(arrow_sample));
   Tcl_SetVar2(interp,"plot_config", "arrow,subsample", buf,TCL_GLOBAL_ONLY);
   if(pixel_sample_request<0.) {
     pixel_sample*=-1;
-    if(pixel_sample > OC_REAL4m(-0.01)) pixel_sample = OC_REAL4m(-0.01);
+    if(pixel_sample > -0.01) pixel_sample = -0.01;
   }
   Oc_Snprintf(buf,sizeof(buf),"%g",static_cast<double>(pixel_sample));
   Tcl_SetVar2(interp,"plot_config", "pixel,subsample", buf,TCL_GLOBAL_ONLY);
@@ -1567,7 +1818,7 @@ int GetFrameRotation(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),"GetFrameRotation must be called with"
             " 1 argument: name of Tk's Frame Rotation variable"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -1586,7 +1837,7 @@ int GetFrameRotation(ClientData,Tcl_Interp *interp,
 int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
                             int,const char **)
 {
-  Vf_Mesh* myMesh = myMeshArray[activeMeshId];
+  Vf_Mesh<OC_REAL8>* myMesh = myMeshArray[activeMeshId];
 
   Tcl_ResetResult(interp);
   // Ignore argument list; just read plot_config() directly and update
@@ -1596,7 +1847,7 @@ int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
   // Variables to handle "out-of-plane rotations", i.e., axis
   // transforms.
   Nb_DString flipstr("+x:+y:+z"),colorquantity;
-  OC_REAL8m phase=0.;
+  OC_REAL8m coloroffset=0.;
   OC_BOOL invert=0;
   cptr=Tcl_GetVar2(interp,"plot_config", "viewaxis", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr) && strcmp(cptr,"+x:+y:+z")!=0) {
@@ -1620,38 +1871,44 @@ int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
   colorcount=-1;
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,colorcount",TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) colorcount=atoi(cptr);
-  if(colorcount<0) colorcount=arrow_config.colormap.GetColorCount();
+  if(colorcount<0) {
+    colorcount = static_cast<int>(arrow_config.colormap.GetColorCount());
+  }
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,colormap",TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr) && arrow_config.displaystate) {
-    arrow_config.colormap.Setup(colorcount,cptr);
+    arrow_config.colormap.Setup(cptr,colorcount);
+    Tcl_SetVar2(interp,"plot_config", "arrow,colormap",
+                arrow_config.colormap.GetMapName().c_str(),
+                TCL_GLOBAL_ONLY);
+    /// Copy back name as used by arrow_config.colormap. This may
+    /// differ from requested name ("cptr") on error.
   }
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,quantity", TCL_GLOBAL_ONLY);
-  if(!Nb_StrIsSpace(cptr))
-    colorquantity=cptr;
+  if(!Nb_StrIsSpace(cptr)) colorquantity=cptr;
 
-  cptr=Tcl_GetVar2(interp,"plot_config", "arrow,colorphase", TCL_GLOBAL_ONLY);
-  if(!Nb_StrIsSpace(cptr)) phase=Nb_Atof(cptr);
-  // else phase keeps default value of 0.0
+  cptr=Tcl_GetVar2(interp,"plot_config", "arrow,coloroffset", TCL_GLOBAL_ONLY);
+  if(!Nb_StrIsSpace(cptr)) coloroffset=Nb_Atof(cptr);
+  // else coloroffset keeps default value of 0.0
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,colorreverse", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) invert=atoi(cptr);
   // else invert keeps default value of 0
 
-  myMesh->ColorQuantityTransform(flipstr,colorquantity,phase,invert,
+  myMesh->ColorQuantityTransform(flipstr,colorquantity,coloroffset,invert,
                                  arrow_config.colorquantity,
-                                 arrow_config.phase,arrow_config.invert);
+                                 arrow_config.coloroffset,arrow_config.invert);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,autosample", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) arrow_config.autosample=atoi(cptr);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,subsample", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr))
-    arrow_config.subsample=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+    arrow_config.subsample=Nb_Atof(cptr);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,size", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr))
-    arrow_config.size=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+    arrow_config.size=Nb_Atof(cptr);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "arrow,viewscale", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) arrow_config.viewscale=atoi(cptr);
@@ -1671,45 +1928,52 @@ int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
   colorcount=-1;
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,colorcount",TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) colorcount=atoi(cptr);
-  if(colorcount<0) colorcount=pixel_config.colormap.GetColorCount();
+  if(colorcount<0) {
+    colorcount = static_cast<int>(pixel_config.colormap.GetColorCount());
+  }
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,colormap",TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr) && pixel_config.displaystate) {
-    pixel_config.colormap.Setup(colorcount,cptr);
+    pixel_config.colormap.Setup(cptr,colorcount);
+    Tcl_SetVar2(interp,"plot_config", "pixel,colormap",
+                pixel_config.colormap.GetMapName().c_str(),
+                TCL_GLOBAL_ONLY);
+    /// Copy back name as used by pixel_config.colormap. This may
+    /// differ from requested name ("cptr") on error.
   }
 
-  pixel_config.stipple="";
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,opaque", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) {
-    int opaque=atoi(cptr);
-    if(!opaque) pixel_config.stipple="gray25";
+    double opaque = Nb_Atof(cptr);
+    pixel_config.opaque = (opaque<0.0 ? 0.0
+                           : (opaque>1.0 ? 1.0 : opaque));
   }
 
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,quantity", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) colorquantity=cptr;
 
-  cptr=Tcl_GetVar2(interp,"plot_config", "pixel,colorphase", TCL_GLOBAL_ONLY);
-  if(!Nb_StrIsSpace(cptr)) phase=Nb_Atof(cptr);
-  else                     phase=0.;
+  cptr=Tcl_GetVar2(interp,"plot_config", "pixel,coloroffset", TCL_GLOBAL_ONLY);
+  if(!Nb_StrIsSpace(cptr)) coloroffset=Nb_Atof(cptr);
+  else                     coloroffset=0.;
 
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,colorreverse", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) invert=atoi(cptr);
   else                     invert=0;
 
-  myMesh->ColorQuantityTransform(flipstr,colorquantity,phase,invert,
+  myMesh->ColorQuantityTransform(flipstr,colorquantity,coloroffset,invert,
                                  pixel_config.colorquantity,
-                                 pixel_config.phase,pixel_config.invert);
+                                 pixel_config.coloroffset,pixel_config.invert);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,autosample", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) pixel_config.autosample=atoi(cptr);
 
   cptr=Tcl_GetVar2(interp,"plot_config", "pixel,subsample", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) {
-    pixel_config.subsample=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+    pixel_config.subsample=Nb_Atof(cptr);
   }
 
   cptr=Tcl_GetVar2(interp,"plot_config","pixel,size", TCL_GLOBAL_ONLY);
   if(!Nb_StrIsSpace(cptr)) {
-    pixel_config.size=static_cast<OC_REAL4m>(Nb_Atof(cptr));
+    pixel_config.size=Nb_Atof(cptr);
   }
 
   // Misc.
@@ -1741,7 +2005,7 @@ int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
     char **cqtypev=new char*[cqtypec];
     OC_INDEX i;
     for(i=0, sp=cqtypes.GetFirst() ;
-        sp!=NULL && i<cqtypec ; i++,sp=cqtypes.GetNext()) {
+        sp!=nullptr && i<cqtypec ; i++,sp=cqtypes.GetNext()) {
       cqtypev[i]=new char[sp->Length()+1];
       strcpy(cqtypev[i],sp->GetStr());
     }
@@ -1755,19 +2019,42 @@ int UpdatePlotConfiguration(ClientData,Tcl_Interp *interp,
     Tcl_SetVar2(interp,"plot_config", "quantitylist","", TCL_GLOBAL_ONLY);
   }
 
-  // Try to make selected color quantities valid
+  // If requested color quantities are not on the known quantity list,
+  // then replace with the first quantity on that list.
   int acq_match=0,pcq_match=0;
-  const char* dfcq=NULL;
-  for(sp=cqtypes.GetFirst() ; sp!=NULL ; sp=cqtypes.GetNext()) {
+  const char* dfcq=nullptr;
+  for(sp=cqtypes.GetFirst() ; sp!=nullptr ; sp=cqtypes.GetNext()) {
     if(strcmp(arrow_config.colorquantity,sp->GetStr())==0) acq_match=1;
     if(strcmp(pixel_config.colorquantity,sp->GetStr())==0) pcq_match=1;
-    if(dfcq==NULL) dfcq=sp->GetStr();
+    if(dfcq==nullptr) dfcq=sp->GetStr();
   }
-  if(!acq_match && dfcq!=NULL) {
+  if(!acq_match && dfcq!=nullptr) {
+    if(arrow_config.colorquantity != nullptr
+       && arrow_config.colorquantity[0] != '\0') {
+      std::string errmsg
+        = "Warning --- Replacing unrecognized arrow color quantity \"";
+      errmsg += arrow_config.colorquantity;
+      errmsg += "\" with default quantity \"";
+      errmsg += dfcq;
+      errmsg += "\"";
+      NonFatalError(Oc_Exception(__FILE__,__LINE__,"",
+                    "UpdatePlotConfiguration",errmsg.c_str()));
+    }
     arrow_config.colorquantity=dfcq;
     Tcl_SetVar2(interp,"plot_config", "arrow,quantity", dfcq,TCL_GLOBAL_ONLY);
   }
-  if(!pcq_match && dfcq!=NULL) {
+  if(!pcq_match && dfcq!=nullptr) {
+    if(pixel_config.colorquantity != nullptr
+       && pixel_config.colorquantity[0] != '\0') {
+      std::string errmsg
+        = "Warning --- Replacing unrecognized pixel color quantity \"";
+      errmsg += pixel_config.colorquantity;
+      errmsg += "\" with default quantity \"";
+      errmsg += dfcq;
+      errmsg += "\"";
+      NonFatalError(Oc_Exception(__FILE__,__LINE__,"",
+                    "UpdatePlotConfiguration",errmsg.c_str()));
+    }
     pixel_config.colorquantity=dfcq;
     Tcl_SetVar2(interp,"plot_config", "pixel,quantity", dfcq,TCL_GLOBAL_ONLY);
   }
@@ -1785,12 +2072,11 @@ int SetFrameRotation(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),"SetFrameRotation must be called with"
             " 1 argument: new_rotation_angle"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  myFrame.SetCoordinates(AngleToCoords(
-                         static_cast<OC_REAL4m>(Nb_Atof(argv[1]))));
+  myFrame.SetCoordinates(AngleToCoords(Nb_Atof(argv[1])));
 
   return TCL_OK;
 }
@@ -1804,12 +2090,12 @@ int GetFrameBox(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
             "GetFrameBox should be called with no arguments."
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
-  Nb_BoundingBox<OC_REAL4> bb=myFrame.GetDisplayBox();
-  Nb_Vec3<OC_REAL4> minpt,maxpt;
+  Nb_BoundingBox<OC_REAL8> bb=myFrame.GetDisplayBox();
+  Nb_Vec3<OC_REAL8> minpt,maxpt;
   bb.GetExtremes(minpt,maxpt);
   if(bb.IsEmpty()) maxpt=minpt;  // Empty boxes may have maxpt<minpt.
 
@@ -1820,7 +2106,7 @@ int GetFrameBox(ClientData,Tcl_Interp *interp,
               static_cast<double>(maxpt.x),
               static_cast<double>(maxpt.y),
               static_cast<double>(maxpt.z));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -1831,7 +2117,7 @@ int GetZoom(ClientData,Tcl_Interp *interp,int argc,const char** argv)
     Oc_Snprintf(buf,sizeof(buf),"GetZoom must be called with"
             " 1 argument: name of zoom variable"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -1850,16 +2136,14 @@ int SetZoom(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),"SetZoom must be called with"
                 " either 1 or 2 arguments: <new_zoom|new_width new_height>"
                 " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Change mesh scale in display list
-  OC_REAL4m newzoom;
-  if(argc==2) newzoom=SetZoom(OC_REAL4m(Nb_Atof(argv[1])));
-  else        newzoom=SetZoom(interp,
-                              OC_REAL4m(Nb_Atof(argv[1])),
-                              OC_REAL4m(Nb_Atof(argv[2])));
+  OC_REAL8 newzoom;
+  if(argc==2) newzoom=SetZoom(Nb_Atof(argv[1]));
+  else        newzoom=SetZoom(interp,Nb_Atof(argv[1]),Nb_Atof(argv[2]));
 
   Oc_Snprintf(buf,sizeof(buf),"%g",static_cast<double>(newzoom));
   Tcl_SetResult(interp,buf,TCL_VOLATILE);
@@ -1867,36 +2151,28 @@ int SetZoom(ClientData,Tcl_Interp *interp,
   return TCL_OK;
 }
 
-int GetDefaultColorMapList(ClientData,Tcl_Interp *interp,
-                     int argc,const char**)
+int GetColorMapList(ClientData,Tcl_Interp *interp,
+                    int argc,const char**)
 {
   Tcl_ResetResult(interp);
   if(argc!=1) {
-    Oc_Snprintf(buf,sizeof(buf),"GetDefaultColorMapList must be called with"
+    Oc_Snprintf(buf,sizeof(buf),"GetColorMapList must be called with"
             " no arguments (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  Nb_List<const char*> maps;
-  DisplayColorMap::DefaultColorMapList(maps);
-  OC_INDEX mapcount = maps.GetSize();
-  if(mapcount>0) {
-    char **mapv=new char*[mapcount];
-    OC_INDEX i;
-    const char** cpp;
-    Nb_List_Index<const char*> key;
-    for(i=0, cpp=maps.GetFirst(key);
-        i<mapcount && cpp!=NULL ;
-        i++, cpp=maps.GetNext(key)) {
-      mapv[i] = new char[strlen(*cpp)+1];
-      strcpy(mapv[i],*cpp);
+  std::vector<std::string> maps;
+  DisplayColorMap::ColorMapList(maps);
+  if(maps.size()>0) {
+    std::vector<const char*> map_ccp;
+    map_ccp.reserve(maps.size());
+    for(const auto& s : maps) {
+      map_ccp.push_back(s.c_str());
     }
-    assert(mapcount<=INT_MAX);
-    char* maplist=Tcl_Merge(static_cast<int>(mapcount),mapv);
-    Tcl_AppendResult(interp,maplist,(char *)NULL);
+    assert(map_ccp.size()<=INT_MAX);
+    char* maplist=Tcl_Merge(static_cast<int>(map_ccp.size()),map_ccp.data());
+    Tcl_AppendResult(interp,maplist,(char *)nullptr);
     Tcl_Free(maplist);
-    while(i>0) delete[] mapv[--i];
-    delete[] mapv;
   }
   return TCL_OK;
 }
@@ -1908,69 +2184,84 @@ int GetAutosamplingRates(ClientData,Tcl_Interp *interp,
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),"GetAutosamplingRates must be called with"
             " no arguments (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
-  OC_REAL4m arrow_rate
+  OC_REAL8 arrow_rate
     = myFrame.GetAutoSampleRate(myFrame.GetPreferredArrowCellsize());
-  OC_REAL4m pixel_rate
+  OC_REAL8 pixel_rate
     = myFrame.GetAutoSampleRate(myFrame.GetPreferredPixelCellsize());
   Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
               static_cast<double>(arrow_rate),
               static_cast<double>(pixel_rate));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
 
-int GetDataValueUnit(ClientData,Tcl_Interp *interp,
-                     int argc,const char**)
+int GetFrameValueUnits(ClientData,Tcl_Interp *interp,
+                       int argc,const char**)
 {
   Tcl_ResetResult(interp);
   if(argc!=1) {
-    Oc_Snprintf(buf,sizeof(buf),"GetDataValueUnit must be called with"
-            " no arguments (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::string errmsg =
+      "GetFrameValueLabels must be called with no arguments ("
+      + std::to_string(argc-1) + " arguments passed).";
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
     return TCL_ERROR;
   }
-
-  Oc_Snprintf(buf,sizeof(buf),"%.*s",MY_BUF_SIZE,myFrame.GetValueUnit());
-  Tcl_AppendResult(interp,buf,(char *)NULL);
-
+  Tcl_AppendResult(interp,myFrame.GetValueUnits().c_str(),(char *)nullptr);
   return TCL_OK;
 }
 
-int GetDataValueScaling(ClientData,Tcl_Interp *interp,
+int GetFrameValueLabels(ClientData,Tcl_Interp *interp,
                         int argc,const char**)
 {
   Tcl_ResetResult(interp);
   if(argc!=1) {
+    std::string errmsg =
+      "GetFrameValueLabels must be called with no arguments ("
+      + std::to_string(argc-1) + " arguments passed).";
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
+    return TCL_ERROR;
+  }
+  Tcl_AppendResult(interp,myFrame.GetValueLabels().c_str(),(char *)nullptr);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
+
+  return TCL_OK;
+}
+
+int GetFrameValueScaling(ClientData,Tcl_Interp *interp,
+                         int argc,const char**)
+{
+  Tcl_ResetResult(interp);
+  if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
-            "GetDataValueScaling must be called with"
+            "GetFrameValueScaling must be called with"
             " no arguments (%d arguments passed).",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   Oc_Snprintf(buf,sizeof(buf),"%.6g",
               static_cast<double>(myFrame.GetValueScaling()));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
 
   return TCL_OK;
 }
 
 
-int SetDataValueScaling(ClientData,Tcl_Interp *interp,
+int SetFrameValueScaling(ClientData,Tcl_Interp *interp,
                       int argc,const char** argv)
 {
   // Adjust data value scaling
   Tcl_ResetResult(interp);
   if(argc!=2) {
     Oc_Snprintf(buf,sizeof(buf),
-            "SetDataValueScaling must be called with"
+            "SetFrameValueScaling must be called with"
             " 1 argument: <new_scale>"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -1990,7 +2281,7 @@ int WriteMeshUsingDeprecatedVIOFormat(ClientData,Tcl_Interp *interp,
             "WriteMeshDeprecatedVIOFormat must be called with"
             " 1 argument: filename"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -2003,19 +2294,18 @@ int WriteMeshUsingDeprecatedVIOFormat(ClientData,Tcl_Interp *interp,
 
   const OC_BOOL use_stdout = (argv[1][0] == '\0');
   if (use_stdout) {
-    int mode;
-    channel = Tcl_GetChannel(interp, "stdout", &mode);
+    channel = Tcl_GetStdChannel(TCL_STDOUT);
     Tcl_GetChannelOption(interp, channel, "-translation", &saveTranslation);
   } else {
     channel = Tcl_OpenFileChannel(interp, argv[1], "w", 0666);
   }
-  if (channel == NULL) return TCL_ERROR;
+  if (channel == nullptr) return TCL_ERROR;
 
   Tcl_SetChannelOption(interp, channel, "-translation", "lf");
   Vf_VioFileOutput vfo;
-  if(vfo.WriteMesh(myMeshArray[activeMeshId],channel,NULL)!=0) {
+  if(vfo.WriteMesh(myMeshArray[activeMeshId],channel,nullptr)!=0) {
       Oc_Snprintf(buf,sizeof(buf),"WriteMeshDeprecatedVIOFormat error");
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
       errcode=TCL_ERROR;
   }
 
@@ -2024,7 +2314,7 @@ int WriteMeshUsingDeprecatedVIOFormat(ClientData,Tcl_Interp *interp,
     Tcl_SetChannelOption(interp, channel, "-translation",
         Tcl_DStringValue(&saveTranslation));
   } else {
-    Tcl_Close(NULL, channel);
+    Tcl_Close(nullptr, channel);
   }
 
   Tcl_DStringFree(&saveTranslation);
@@ -2044,22 +2334,22 @@ int WriteMesh(ClientData,Tcl_Interp *interp,
             " 3-5 arguments: filename <text|binary4|binary8>"
             " <rectangular|irregular> [title] [description]"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Special case handling
-  if(dynamic_cast<Vf_EmptyMesh*>(myMeshArray[activeMeshId])) {
+  if(dynamic_cast<Vf_EmptyMesh<OC_REAL8>*>(myMeshArray[activeMeshId])) {
     Oc_AutoBuf errmsg = "No data to output.";
-    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
     return TCL_ERROR;
   }
 
   int errcode=TCL_OK;
 
-  Vf_OvfDataStyle ods=vf_oascii;
-  if(strcmp("binary4",argv[2])==0)      ods=vf_obin4;
-  else if(strcmp("binary8",argv[2])==0) ods=vf_obin8;
+  Vf_OvfDataStyle ods=Vf_OvfDataStyle::vf_oascii;
+  if(strcmp("binary4",argv[2])==0)      ods=Vf_OvfDataStyle::vf_obin4;
+  else if(strcmp("binary8",argv[2])==0) ods=Vf_OvfDataStyle::vf_obin8;
 
   OC_BOOL force_irreg=0;
   if(strcmp("irregular",argv[3])==0) force_irreg=1;
@@ -2070,21 +2360,20 @@ int WriteMesh(ClientData,Tcl_Interp *interp,
 
   // Open file
   Tcl_Channel channel;
-  const char* filename = NULL;
+  const char* filename = nullptr;
   Tcl_DString saveTranslation;
   Tcl_DStringInit(&saveTranslation);
 
   const OC_BOOL use_stdout = (argv[1][0] == '\0');
   if (use_stdout) {
-    int mode;
-    channel = Tcl_GetChannel(interp, "stdout", &mode);
+    channel = Tcl_GetStdChannel(TCL_STDOUT);
     Tcl_GetChannelOption(interp, channel, "-translation", &saveTranslation);
     filename = "stdout";
   } else {
     channel = Tcl_OpenFileChannel(interp, argv[1], "w", 0666);
     filename = argv[1];
   }
-  if (channel == NULL) return TCL_ERROR;
+  if (channel == nullptr) return TCL_ERROR;
 
   Tcl_SetChannelOption(interp, channel, "-translation", "lf");
 
@@ -2109,7 +2398,7 @@ int WriteMesh(ClientData,Tcl_Interp *interp,
   if(writecheck != 0) {
     Oc_AutoBuf errmsg;
     if(writecheck == -1) {
-      const Vf_Mesh* mesh = myMeshArray[activeMeshId];
+      const Vf_Mesh<OC_REAL8>* mesh = myMeshArray[activeMeshId];
       errmsg.SetLength(strlen(filename)+sizeof(mesh->GetMeshType())+256);
       Oc_Snprintf(errmsg.GetStr(),errmsg.GetLength(),
                   "WriteMesh error writing to \"%s\";"
@@ -2143,7 +2432,7 @@ int WriteMesh(ClientData,Tcl_Interp *interp,
                   __FILE__,errorline,filename);
     }
     if(errmsg.GetStrlen()>0) {
-      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
       errcode=TCL_ERROR;
     }
   }
@@ -2152,7 +2441,7 @@ int WriteMesh(ClientData,Tcl_Interp *interp,
     Tcl_SetChannelOption(interp, channel, "-translation",
         Tcl_DStringValue(&saveTranslation));
   } else {
-    Tcl_Close(NULL, channel);
+    Tcl_Close(nullptr, channel);
   }
 
   Tcl_DStringFree(&saveTranslation);
@@ -2173,47 +2462,46 @@ int WriteMeshOVF2
             " 3-5 arguments: filename <text|binary4|binary8>"
             " <rectangular|irregular> [title] [description]"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   int errcode=TCL_OK;
-
-  const char *text_fmt = "%# .17g"; // Default format for data in text mode
-  Vf_OvfDataStyle ods=vf_oascii;
-  if(strcmp("binary4",argv[2])==0)      ods=vf_obin4;
-  else if(strcmp("binary8",argv[2])==0) ods=vf_obin8;
+  // std::string text_fmt = "%# .17g"; // Default format for data in text mode
+  std::string text_fmt = "%24.16e"; // Default format for data in text mode
+  Vf_OvfDataStyle ods=Vf_OvfDataStyle::vf_oascii;
+  if(strcmp("binary4",argv[2])==0)      ods=Vf_OvfDataStyle::vf_obin4;
+  else if(strcmp("binary8",argv[2])==0) ods=Vf_OvfDataStyle::vf_obin8;
   else if(strncmp("text",argv[2],4)==0 && argv[2][4]!='\0') {
     // User specified text data format
-    size_t skip = strspn(argv[2]+4," \t\r\n"); // Skip whitespace
-    text_fmt = argv[2]+4+skip;
+    std::vector<std::string> format_request = Nb_Split(std::string(argv[2]));
+    if(format_request.size()>1) {
+      text_fmt = format_request[1];
+    }
   }
 
-  Vf_Ovf20_MeshType reqtype = vf_ovf20mesh_rectangular;
+  Vf_Ovf20_MeshType reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular;
   if(strcmp("irregular",argv[3])==0) {
-    reqtype = vf_ovf20mesh_irregular;
+    reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_irregular;
   }
 
-  Vf_Mesh* mesh = myMeshArray[activeMeshId];
+  Vf_Mesh<OC_REAL8>* mesh = myMeshArray[activeMeshId];
   Vf_Ovf20FileHeader header;
 
   Vf_Mesh_MeshNodes meshnodes(mesh);
   meshnodes.DumpGeometry(header,reqtype);
 
-  // Additional details
-  if(argc>4) header.title.Set(String(argv[4]));
-  if(argc>5) header.desc.Set(String(argv[5]));
+  const size_t valdim = mesh->GetValueDimension();
 
-  vector<String> valueunits;   // Value units, such as "J/m^3"
-  vector<String> valuelabels;  // Value label,
-                              /// such as "Exchange energy density"
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valuelabels.push_back(String("")); // Empty placeholder for now.
-  valuelabels.push_back(String(""));
-  valuelabels.push_back(String(""));
-  header.valuedim.Set(3); // Vector field
+  // Additional details
+  if(argc>4) header.title.Set(std::string(argv[4]));
+  if(argc>5) header.desc.Set(std::string(argv[5]));
+
+  // Value units such as "J/m^3" and labels such as
+  // "Exchange energy density"
+  std::vector<std::string> valueunits = mesh->GetValueUnits();
+  std::vector<std::string> valuelabels = mesh->GetValueLabels();
+  header.valuedim.Set(valdim); // Vector field
   header.valuelabels.Set(valuelabels);
   header.valueunits.Set(valueunits);
 
@@ -2224,45 +2512,56 @@ int WriteMeshOVF2
 
   // Copy (scaled) vector components into vanilla OC_REAL8m array
   const OC_INDEX size = meshnodes.GetSize();
-  Nb_ArrayWrapper<OC_REAL8m> vecvals(3*size);
-  for(OC_INDEX i=0; i<size ; ++i) {
-    const Nb_Vec3<OC_REAL8m>& nbvec = meshnodes.GetValue(i);
-    vecvals[3*i]   = nbvec.x;
-    vecvals[3*i+1] = nbvec.y;
-    vecvals[3*i+2] = nbvec.z;
+  std::vector<OC_REAL8m> vecvals;
+  vecvals.reserve(valdim*size);
+  {
+    OC_REAL8 value_multiplier = mesh->GetValueMultiplier();
+    std::unique_ptr<Vf_Mesh_Index> key;
+    Nb_Vec3<OC_REAL8> location; // Not used
+    std::vector<OC_REAL8> value;
+    for(OC_INDEX index_code=mesh->GetFirstPt(key,location,value);
+        index_code;
+        index_code=mesh->GetNextPt(key,location,value)) {
+      for(auto v : value) {
+        vecvals.push_back(value_multiplier*v);
+      }
+    }
   }
 
   // Open file
   Tcl_Channel channel;
   Tcl_DString saveTranslation;
-  const char* filename = NULL;
+  Tcl_DStringInit(&saveTranslation);
+  const char* filename = nullptr;
   const OC_BOOL use_stdout = (argv[1][0] == '\0');
   if (use_stdout) {
-    int mode;
-    channel = Tcl_GetChannel(interp, "stdout", &mode);
-    Tcl_DStringInit(&saveTranslation);
+    // Note: This code does not write properly to the Windows command
+    // console. This appears to be due to the Vf library using
+    // Nb_FprintfChannel(), which in turn results to the deprecated
+    // Tcl_Write. Refer to the "gibberish" comment preceding
+    // Nb_WriteChannel() in pkg/nb/functions.cc for details.
+    channel = Tcl_GetStdChannel(TCL_STDOUT);
     Tcl_GetChannelOption(interp, channel, "-translation", &saveTranslation);
     filename = "stdout";
   } else {
     channel = Tcl_OpenFileChannel(interp, argv[1], "w", 0666);
     filename = argv[1];
   }
-  if (channel == NULL) {
+  if (channel == nullptr) {
     return TCL_ERROR;
   }
   Tcl_SetChannelOption(interp, channel, "-translation", "lf");
-
 
   // Write
   OC_INT4m writecheck = 0;
   Oc_AutoBuf catchmsg;
   int errorline = -1;
   try {
-    Vf_Ovf20VecArrayConst data_info(3,size,vecvals.GetPtr());
+    Vf_Ovf20VecArrayConst data_info(valdim,size,vecvals.data());
     errorline = __LINE__ + 1;
     header.WriteHeader(channel);
     errorline = __LINE__ + 1;
-    header.WriteData(channel, ods,text_fmt,
+    header.WriteData(channel, ods,text_fmt.c_str(),
                      &meshnodes,data_info);
   } catch(Oc_Exception& err) {
     err.ConstructMessage(catchmsg);
@@ -2300,20 +2599,20 @@ int WriteMeshOVF2
                   __FILE__,errorline,filename);
     }
     if(errmsg.GetStrlen()>0) {
-      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
       errcode=TCL_ERROR;
     }
   }
 
-  if (argv[1][0] != '\0') {
-    Tcl_Close(NULL, channel);
-  } else {
+  if (use_stdout) {
     Tcl_Flush(channel);
     Tcl_SetChannelOption(interp, channel, "-translation",
         Tcl_DStringValue(&saveTranslation));
-    Tcl_DStringFree(&saveTranslation);
+  } else {
+    Tcl_Close(nullptr, channel);
   }
 
+  Tcl_DStringFree(&saveTranslation);
   return errcode;
 }
 
@@ -2333,29 +2632,29 @@ int WriteMeshNPY
             " 3-5 arguments: filename <text|binary4|binary8>"
             " <rectangular|irregular> [textwidth] [textfmt]"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   int errcode=TCL_OK;
 
-  Vf_OvfDataStyle ods=vf_oinvalid;
-  if(strcmp("text",argv[2])==0)         ods=vf_oascii;
-  else if(strcmp("binary4",argv[2])==0) ods=vf_obin4;
-  else if(strcmp("binary8",argv[2])==0) ods=vf_obin8;
+  Vf_OvfDataStyle ods=Vf_OvfDataStyle::vf_oinvalid;
+  if(strcmp("text",argv[2])==0)         ods=Vf_OvfDataStyle::vf_oascii;
+  else if(strcmp("binary4",argv[2])==0) ods=Vf_OvfDataStyle::vf_obin4;
+  else if(strcmp("binary8",argv[2])==0) ods=Vf_OvfDataStyle::vf_obin8;
   else {
     Oc_AutoBuf errmsg;
     errmsg.SetLength(strlen(argv[2])+256);
     Oc_Snprintf(errmsg.GetStr(),errmsg.GetLength(),
        "WriteMeshNPY error: Unrecognized output format request: \"%s\"",
        argv[2]);
-    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
     return TCL_ERROR;
   }
 
-  Vf_Ovf20_MeshType reqtype = vf_ovf20mesh_rectangular;
+  Vf_Ovf20_MeshType reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular;
   if(strcmp("irregular",argv[3])==0) {
-    reqtype = vf_ovf20mesh_irregular;
+    reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_irregular;
   }
 
   int textwidth = 0;
@@ -2364,21 +2663,19 @@ int WriteMeshNPY
   const char* textfmt = nullptr;
   if(argc>5) textfmt = argv[5];;
 
-  Vf_Mesh* mesh = myMeshArray[activeMeshId];
+  Vf_Mesh<OC_REAL8>* mesh = myMeshArray[activeMeshId];
   Vf_Ovf20FileHeader header;
 
   Vf_Mesh_MeshNodes meshnodes(mesh);
   meshnodes.DumpGeometry(header,reqtype);
 
-  vector<String> valueunits;   // Value units, such as "J/m^3"
-  vector<String> valuelabels;  // Value label, such as "Exchange energy density"
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valuelabels.push_back(String("")); // Empty placeholder for now.
-  valuelabels.push_back(String(""));
-  valuelabels.push_back(String(""));
-  header.valuedim.Set(3); // Vector field
+  const size_t valdim = mesh->GetValueDimension();
+
+  // Value units such as "J/m^3" and labels such as
+  // "Exchange energy density"
+  std::vector<std::string> valueunits = mesh->GetValueUnits();
+  std::vector<std::string> valuelabels = mesh->GetValueLabels();
+  header.valuedim.Set(valdim); // Vector field
   header.valuelabels.Set(valuelabels);
   header.valueunits.Set(valueunits);
 
@@ -2388,6 +2685,7 @@ int WriteMeshNPY
   }
 
   // Copy (scaled) vector components into vanilla OC_REAL8m array
+#if 0
   const OC_INDEX size = meshnodes.GetSize();
   Nb_ArrayWrapper<OC_REAL8m> vecvals(3*size);
   for(OC_INDEX i=0; i<size ; ++i) {
@@ -2396,23 +2694,40 @@ int WriteMeshNPY
     vecvals[3*i+1] = nbvec.y;
     vecvals[3*i+2] = nbvec.z;
   }
+#else
+  const OC_INDEX size = meshnodes.GetSize();
+  std::vector<OC_REAL8m> vecvals;
+  vecvals.reserve(valdim*size);
+  {
+    OC_REAL8 value_multiplier = mesh->GetValueMultiplier();
+    std::unique_ptr<Vf_Mesh_Index> key;
+    Nb_Vec3<OC_REAL8> location; // Not used
+    std::vector<OC_REAL8> value;
+    for(OC_INDEX index_code=mesh->GetFirstPt(key,location,value);
+        index_code;
+        index_code=mesh->GetNextPt(key,location,value)) {
+      for(auto v : value) {
+        vecvals.push_back(value_multiplier*v);
+      }
+    }
+  }
+#endif
 
   // Open file
   Tcl_Channel channel;
   Tcl_DString saveTranslation;
-  const char* filename = NULL;
+  Tcl_DStringInit(&saveTranslation);
+  const char* filename = nullptr;
   const OC_BOOL use_stdout = (argv[1][0] == '\0');
   if (use_stdout) {
-    int mode;
-    channel = Tcl_GetChannel(interp, "stdout", &mode);
-    Tcl_DStringInit(&saveTranslation);
+    channel = Tcl_GetStdChannel(TCL_STDOUT);
     Tcl_GetChannelOption(interp, channel, "-translation", &saveTranslation);
     filename = "stdout";
   } else {
     channel = Tcl_OpenFileChannel(interp, argv[1], "w", 0666);
     filename = argv[1];
   }
-  if (channel == NULL) {
+  if (channel == nullptr) {
     return TCL_ERROR;
   }
   Tcl_SetChannelOption(interp, channel, "-translation", "lf");
@@ -2422,7 +2737,7 @@ int WriteMeshNPY
   Oc_AutoBuf catchmsg;
   int errorline = -1;
   try {
-    Vf_Ovf20VecArrayConst data_info(3,size,vecvals.GetPtr());
+    Vf_Ovf20VecArrayConst data_info(valdim,size,vecvals.data());
     if(argc==4) {
       errorline = __LINE__ + 1;
       header.WriteNPY(channel,ods,data_info,&meshnodes);
@@ -2469,7 +2784,7 @@ int WriteMeshNPY
                   __FILE__,errorline,filename);
     }
     if(errmsg.GetStrlen()>0) {
-      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+      Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
       errcode=TCL_ERROR;
     }
   }
@@ -2478,11 +2793,11 @@ int WriteMeshNPY
     Tcl_Flush(channel);
     Tcl_SetChannelOption(interp, channel, "-translation",
         Tcl_DStringValue(&saveTranslation));
-    Tcl_DStringFree(&saveTranslation);
   } else {
-    Tcl_Close(NULL, channel);
+    Tcl_Close(nullptr, channel);
   }
 
+  Tcl_DStringFree(&saveTranslation);
   return errcode;
 }
 
@@ -2496,35 +2811,50 @@ int WriteMeshMagnitudes
             " 3-5 arguments: filename <text|binary4|binary8>"
             " <rectangular|irregular> [title] [description]"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   int errcode=TCL_OK;
 
-  Vf_OvfDataStyle ods=vf_oascii;
-  if(strcmp("binary4",argv[2])==0)      ods=vf_obin4;
-  else if(strcmp("binary8",argv[2])==0) ods=vf_obin8;
+  Vf_OvfDataStyle ods=Vf_OvfDataStyle::vf_oascii;
+  if(strcmp("binary4",argv[2])==0)      ods=Vf_OvfDataStyle::vf_obin4;
+  else if(strcmp("binary8",argv[2])==0) ods=Vf_OvfDataStyle::vf_obin8;
 
-  Vf_Ovf20_MeshType reqtype = vf_ovf20mesh_rectangular;
+  Vf_Ovf20_MeshType reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular;
   if(strcmp("irregular",argv[3])==0) {
-    reqtype = vf_ovf20mesh_irregular;
+    reqtype = Vf_Ovf20_MeshType::vf_ovf20mesh_irregular;
   }
 
-  Vf_Mesh* mesh = myMeshArray[activeMeshId];
+  Vf_Mesh<OC_REAL8>* mesh = myMeshArray[activeMeshId];
   Vf_Ovf20FileHeader header;
 
   Vf_Mesh_MeshNodes meshnodes(mesh);
   meshnodes.DumpGeometry(header,reqtype);
 
   // Additional details
-  if(argc>4) header.title.Set(String(argv[4]));
-  if(argc>5) header.desc.Set(String(argv[5]));
+  if(argc>4) header.title.Set(std::string(argv[4]));
+  if(argc>5) header.desc.Set(std::string(argv[5]));
 
-  vector<String> valueunits;   // Value units, such as "J/m^3"
-  vector<String> valuelabels;  // Value label, such as "Exchange energy density"
-  valueunits.push_back(String(mesh->GetValueUnit()));
-  valuelabels.push_back(String("")); // Empty placeholder for now.
+  // Value units such as "J/m^3" and labels such as "Mx".
+  // Assume units are same for all values (what else?),
+  // and take a guess at a reasonable output label.
+  std::vector<std::string> valueunits = mesh->GetValueUnits();
+  std::vector<std::string> valuelabels = mesh->GetValueLabels();
+  if(valueunits.size()>0) {
+    valueunits.erase(valueunits.begin()+1,valueunits.end());
+  }
+  if(valuelabels.size()>0) {
+    std::string tmp = "sqrt(";
+    if(valuelabels[0].size()>0) {
+      tmp += valuelabels[0];
+    } else {
+      tmp += "{}";
+    }
+    tmp += "^2 + ...)";
+    valuelabels[0] = tmp;
+    valuelabels.erase(valuelabels.begin()+1,valuelabels.end());
+  }
   header.valuedim.Set(1); // Scalar field
   header.valuelabels.Set(valuelabels);
   header.valueunits.Set(valueunits);
@@ -2535,27 +2865,48 @@ int WriteMeshMagnitudes
   }
 
   // Compute magnitudes.
+#if 0
   const OC_INDEX size = meshnodes.GetSize();
   Nb_ArrayWrapper<OC_REAL8m> mag(size);
   for(OC_INDEX i=0; i<size ; ++i) {
     mag[i] = meshnodes.GetValue(i).Mag();
   }
+#else
+  const OC_INDEX size = meshnodes.GetSize();
+  std::vector<OC_REAL8m> mag;
+  mag.reserve(size);
+  {
+    OC_REAL8 value_multiplier = mesh->GetValueMultiplier();
+    std::unique_ptr<Vf_Mesh_Index> key;
+    Nb_Vec3<OC_REAL8> location; // Not used
+    std::vector<OC_REAL8> value;
+    for(OC_INDEX index_code=mesh->GetFirstPt(key,location,value);
+        index_code;
+        index_code=mesh->GetNextPt(key,location,value)) {
+      OC_REAL8m magsq_i = 0;
+      for(auto v : value) {
+        magsq_i += v*v;   // Ignores overflow
+      }
+      mag.push_back(value_multiplier*sqrt(magsq_i));
+    }
+  }
+#endif
 
   // Open file
   Tcl_Channel channel;
   Tcl_DString saveTranslation;
-  const char* filename = NULL;
-  if (argv[1][0] == '\0') {
-    int mode;
-    channel = Tcl_GetChannel(interp, "stdout", &mode);
-    Tcl_DStringInit(&saveTranslation);
+  Tcl_DStringInit(&saveTranslation);
+  const char* filename = nullptr;
+  const OC_BOOL use_stdout = (argv[1][0] == '\0');
+if (use_stdout) {
+    channel = Tcl_GetStdChannel(TCL_STDOUT);
     Tcl_GetChannelOption(interp, channel, "-translation", &saveTranslation);
     filename = "stdout";
   } else {
     channel = Tcl_OpenFileChannel(interp, argv[1], "w", 0666);
     filename = argv[1];
   }
-  if (channel == NULL) {
+  if (channel == nullptr) {
     return TCL_ERROR;
   }
   Tcl_SetChannelOption(interp, channel, "-translation", "lf");
@@ -2564,7 +2915,7 @@ int WriteMeshMagnitudes
   // Write
   OC_INT4m writecheck = 0;
   try {
-    Vf_Ovf20VecArrayConst data_info(1,size,mag.GetPtr());
+    Vf_Ovf20VecArrayConst data_info(1,size,mag.data());
     header.WriteHeader(channel);
     header.WriteData(channel, ods,
                      "%# .17g",  // Might want to allow user to set this
@@ -2578,19 +2929,19 @@ int WriteMeshMagnitudes
     Oc_Snprintf(errmsg.GetStr(),errmsg.GetLength(),
                 "WriteMeshMagnitudes error writing to \"%s\"; device full?",
                 filename);
-    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)NULL);
+    Tcl_AppendResult(interp,errmsg.GetStr(),(char *)nullptr);
     errcode=TCL_ERROR;
   }
 
-  if (argv[1][0] != '\0') {
-    Tcl_Close(NULL, channel);
-  } else {
+  if (use_stdout) {
     Tcl_Flush(channel);
     Tcl_SetChannelOption(interp, channel, "-translation",
         Tcl_DStringValue(&saveTranslation));
-    Tcl_DStringFree(&saveTranslation);
+  } else {
+    Tcl_Close(nullptr, channel);
   }
 
+  Tcl_DStringFree(&saveTranslation);
   return errcode;
 }
 
@@ -3032,44 +3383,274 @@ OC_INT4m LinearTripleIndex::BigStep(OC_INT4m steplevel)
 }
 
 // Utility functions used by WriteMeshAverages
-char* CenterStringOutput(char* bufptr,size_t bufsize,
-                         size_t field_width,const char* str)
+std::string CenterStringOutput
+(size_t field_width,
+ const std::string& str)
 {
-  const size_t strsize = strlen(str);
+  std::string result;
+  const size_t strsize = str.size();
   if(strsize>field_width) {
-    bufptr += Oc_Snprintf(bufptr,bufsize,"%s",str);
+    result = str;
   } else {
     const size_t lmargin = (field_width - strsize)/2;
     const size_t rmargin = field_width - lmargin - strsize;
-    bufptr += Oc_Snprintf(bufptr,bufsize,"%*s",lmargin+strsize,str);
-    if(rmargin>0) {
-      bufptr += Oc_Snprintf(bufptr,bufsize,"%*s",rmargin,"");
-    }
+    result.append(lmargin,' ');
+    result += str;
+    result.append(rmargin,' ');
   }
-  return bufptr;
+  return result;
 }
 
-char* WriteCenteredLabels
-(char * inbuf,
- size_t bufsize,
- size_t field_width,
- Nb_ArrayWrapper<Nb_DString>& labels)
+enum class OdtHeaderStyle { FullHead, ShortHead, NoHead };
+enum class OdtTailStyle   { Standard, NoTail };
+
+int WriteOdtFileHeader
+(Tcl_Channel channel,
+ OdtHeaderStyle headtype,
+ OC_REAL8m xmin, OC_REAL8m ymin, OC_REAL8m zmin,
+ OC_REAL8m xmax, OC_REAL8m ymax, OC_REAL8m zmax,
+ OC_REAL8m xstep, OC_REAL8m ystep, OC_REAL8m zstep,
+ OC_INDEX volume_point_count,
+ const std::string& descript)
 {
-  OC_INDEX i;
-  char* bufptr = inbuf;
-  for(i=0;i<labels.GetSize();i++) {
-    bufptr = CenterStringOutput(bufptr,bufsize-(bufptr-inbuf)-1,
-                                field_width,labels[i].GetStr());
-    if(i+1<labels.GetSize()) *(bufptr++) = ' ';
+  if(headtype == OdtHeaderStyle::NoHead) { return TCL_OK; }
+
+  std::string header;
+  header += "# ODT 1.0\n";
+  if(descript.size()>0) {
+    header += "## Desc: " + descript + "\n";
   }
-  return bufptr;
+
+  if(headtype == OdtHeaderStyle::FullHead) {
+    std::ostringstream ss;
+    // ss << std::scientific << std::setprecision(16);
+    ss << std::defaultfloat;
+    ss << "## Active volume: ("
+       << xmin << "," << ymin << "," << zmin
+       << ") x ("
+       << xmax << "," << ymax << "," << zmax
+       << ")\n"
+       << "## Cell size: "
+       << xstep << " x " << ystep << " x " << zstep
+       << "\n"
+       << "## Cells in active volume: "
+       << volume_point_count
+       << "\n";
+    header += ss.str();
+  }
+
+  Tcl_Obj* tmpobj = Tcl_NewStringObj(header.c_str(),-1);
+  Tcl_IncrRefCount(tmpobj);
+  Tcl_WriteObj(channel,tmpobj);
+  Tcl_Flush(channel);
+  Tcl_DecrRefCount(tmpobj);
+  return TCL_OK;
 }
 
-// Tcl_Write to stdout broken in Tcl 8.5 and 8.6.  Use Obj interface
-// instead.  (Tcl_ObjPrintf first appears in Tcl 8.5.)
+int WriteOdtTableHeader
+(Tcl_Channel channel,
+ OdtHeaderStyle headtype,
+ const std::string& title,
+ size_t field_width,
+ const std::vector<std::string>& column_headers,
+ const std::vector<std::string>& unit_headers)
+{
+  if(headtype == OdtHeaderStyle::NoHead) { return TCL_OK; }
+  std::string header = "#\n# Table Start\n";
+  if(title.size()>0) {
+    header += "# Title: " + title + "\n";
+  }
 
-// #define WMA_DEFAULT_NUM_FMT "%- #24.17g"
-#define WMA_DEFAULT_NUM_FMT "%- #20.15g"
+  if(column_headers.size() == 0) {
+    Tcl_WriteChars(channel,header.c_str(),-1);
+    Tcl_WriteChars(channel,"## ERROR: No output columns selected\n",-1);
+    Tcl_Flush(channel);
+    OC_THROW("ERROR: No output columns selected");
+  }
+  assert(column_headers.size()>0);
+  assert(unit_headers.size()>0);
+  assert(column_headers.size() == unit_headers.size());
+
+  // Embedded space protection: For each header item, run it
+  // through Tcl_SplitList to see how many elements Tcl sees.
+  // If the result is not 1, then use Tcl_Merge to protect
+  // embedded spaces, etc., to make it a single item.
+  Nb_SplitList splitter;
+  std::vector<std::string> holding_pen;
+  header += "# Columns:\\\n#";
+  for(auto elt : column_headers) {
+    splitter.Split(elt);
+    if(splitter.Count() == 0) {
+      elt = "{}";
+    } else if(splitter.Count()>1) {
+      holding_pen.assign(1,elt);
+      elt = Nb_MergeList(holding_pen);
+    }
+    header += CenterStringOutput(field_width,elt);
+    header += ' ';
+  }
+  if(column_headers.size()>0) {
+    header.pop_back(); // Remove trailing space
+  }
+  header += "\n";
+
+  header += "#   Units:\\\n#";
+  for(auto elt : unit_headers) {
+    splitter.Split(elt);
+    if(splitter.Count() == 0) {
+      elt = "{}";
+    } else if(splitter.Count()>1) {
+      holding_pen.assign(1,elt);
+      elt = Nb_MergeList(holding_pen);
+    }
+    header += CenterStringOutput(field_width,elt);
+    header += ' ';
+  }
+  if(unit_headers.size()>0) {
+    header.pop_back(); // Remove trailing space
+  }
+  header += "\n";
+
+  /// Tcl_Write to stdout is broken in Tcl 8.5 and 8.6.  Use Obj
+  /// interface instead.
+  Tcl_Obj* tmpobj = Tcl_NewStringObj(header.c_str(),-1);
+  Tcl_IncrRefCount(tmpobj);
+  Tcl_WriteObj(channel,tmpobj);
+  Tcl_Flush(channel);
+  Tcl_DecrRefCount(tmpobj);
+
+  return TCL_OK;
+}
+
+#define WMA_DEFAULT_NUM_FMT "%- #24.17g"
+
+class OdtRowData {
+public:
+  OdtRowData() = delete;
+  OdtRowData(size_t colwidth,const char* numfmt)
+    : column_width(colwidth), double_format(numfmt), fmt_buffer(64) {}
+  void Clear() { row_data.clear(); }
+  void Append(int vi_)     { row_data.push_back(MultiType(vi_));  }
+  void Append(long vl_)    { row_data.push_back(MultiType(vl_));  }
+  void Append(size_t vst_) { row_data.push_back(MultiType(vst_)); }
+  void Append(double vd_)
+  { row_data.push_back(MultiType(vd_,double_format.c_str()));  }
+  void WriteToChannel(Tcl_Channel chan) const {
+    if(row_data.size() == 0) {
+      Tcl_WriteChars(chan,"## ERROR: No output data selected?\n",-1);
+      Tcl_Flush(chan);
+      OC_THROW("ERROR: No output data selected?");
+    }
+    std::ostringstream ss;
+    for(const auto& elt : row_data) {
+      ss << std::setw(column_width) << elt.GetString(fmt_buffer) << " ";
+    }
+    std::string rowstr = ss.str();
+    rowstr.pop_back(); // Remove trailing space. Note row_data.size()>0
+    rowstr += "\n";
+    Tcl_WriteChars(chan,rowstr.c_str(),static_cast<Tcl_Size>(rowstr.size()));
+  }
+private:
+  const size_t column_width;
+  const std::string double_format;
+  mutable std::vector<char> fmt_buffer;
+  enum class OdtRowDatumType { NONE, INT, LONG, SIZE_T, DOUBLE };
+  /// Add more types as needed
+  class MultiType {
+  public:
+    MultiType()
+      : type(OdtRowDatumType::NONE),   fmt(nullptr) {}
+    explicit MultiType(int  vi_)
+      : type(OdtRowDatumType::INT),    fmt(nullptr), value(vi_)  {}
+    explicit MultiType(long vl_)
+      : type(OdtRowDatumType::LONG),   fmt(nullptr), value(vl_)  {}
+    explicit MultiType(size_t vst_)
+      : type(OdtRowDatumType::SIZE_T), fmt(nullptr), value(vst_) {}
+    explicit MultiType(double vd_,const char* fmt_)
+      /// NB: Double initialization requires format!
+      : type(OdtRowDatumType::DOUBLE), fmt(fmt_),    value(vd_)  {}
+    std::string GetString(std::vector<char>& bufspace) const {
+      std::string result;
+      switch(type) {
+      case OdtRowDatumType::INT:
+        result = std::to_string(value.my_int); break;
+      case OdtRowDatumType::LONG:
+        result = std::to_string(value.my_long); break;
+      case OdtRowDatumType::SIZE_T:
+        result = std::to_string(value.my_size_t); break;
+      case OdtRowDatumType::DOUBLE:
+        // Tcl_ObjPrintf is available in Tcl 8.5 and later,
+        // but when processing large files snprintf is about
+        // two times faster.
+        //
+        // NB: std::to_string(double x) uses %f, which is almost
+        //     certainly not what we want --- it returns 0.000000 if
+        //     |x|<=5e-7, and hundreds of digits if x is near
+        //     std::numeric_limits<double>::max(), all but 17 of which
+        //     are pure garbage. Regardless, we want to have control of
+        //     style and precision, so std::to_string is a non-starter
+        //     anyway.
+        {
+          int want_size = snprintf(bufspace.data(),bufspace.size(),
+                                   fmt,value.my_double);
+          if(static_cast<size_t>(want_size)+1>bufspace.size()) {
+            // Insufficient buffer space. Note: want_size does *not*
+            // include the space needed for the mandatory trailing null
+            // character, hence the "+1".
+            bufspace.resize(want_size+1);
+            want_size = snprintf(bufspace.data(),bufspace.size(),
+                                 fmt,value.my_double);
+            if(static_cast<size_t>(want_size)+1>bufspace.size()) {
+              std::string errmsg = "Programming error? bufspace too small. "
+                " File: " __FILE__ ", line: " + std::to_string(__LINE__);
+              OC_THROW(errmsg);
+            }
+          }
+          result = bufspace.data();
+        }
+        break;
+      default:
+        OC_THROW("Programming error? Column data type not set");
+      }
+      return result;
+    }
+  private:
+    OdtRowDatumType type;
+    const char* fmt;
+    union Datum {
+      int    my_int;
+      long   my_long;
+      size_t my_size_t;
+      double my_double;
+      Datum()         : my_size_t(0) {}
+      Datum(int q)    : my_int(q)    {}
+      Datum(long q)   : my_long(q)   {}
+      Datum(size_t q) : my_size_t(q) {}
+      Datum(double q) : my_double(q) {}
+    } value;
+    // An alternative to the union would be to convert all values on
+    // import to a string, and store the string. The possible advantage
+    // of the union approach is that it may be simpler to parallelize
+    // the value-to-string conversion stage at row write time.
+  };
+  std::vector<MultiType> row_data;
+};
+
+int WriteOdtTableTail
+(Tcl_Channel channel,
+ OdtTailStyle tailtype)
+{
+  if(tailtype != OdtTailStyle::NoTail) {
+    // Print ODT file trailer
+    Tcl_Obj* tmpobj = Tcl_NewStringObj("# Table End\n",-1);
+    Tcl_IncrRefCount(tmpobj);
+    Tcl_WriteObj(channel,tmpobj);
+    Tcl_Flush(channel);
+    Tcl_DecrRefCount(tmpobj);
+  }
+  return TCL_OK;
+}
+
 
 int
 WriteMeshAverages(ClientData, Tcl_Interp *interp,
@@ -3078,10 +3659,10 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
   Tcl_Channel channel;
   int mode;
   const char* cptr;
-  Tcl_Obj* tmpobj;
+
   // Import config array:
   //   average  -- one of (space|plane|line|point|ball) (required)
-  //   axis     -- one of (x|y|z)                       (required)
+  //   axis     -- one of (x|y|z)  (required for plane and line average)
   //   ball_radius -- floating point value denoting radius
   //        of averaging ball, in problem coordinates.  Required
   //        iff average is "ball".
@@ -3092,7 +3673,7 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
   //        divided by the maximum magnitude that would occur
   //        if all vectors in the manifold are aligned.  Thus
   //        the magnitude of the output vectors are all <=1.
-  //   header   -- one of (fullhead|shorthead|nohead) (required)
+  //   header   -- one of (FullHead|ShortHead|NoHead) (required)
   //   trailer  -- one of (tail|notail)               (required)
   //   numfmt   -- Format for numeric output default is WMA_DEFAULT_NUM_FMT
   //   descript -- description string
@@ -3134,23 +3715,29 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
             "WriteMeshAverages must be called 2 arguments:"
             " output channel, config array name;"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Output channel
-  if ((channel = Tcl_GetChannel(interp, argv[1], &mode)) == NULL) {
+  if ((channel = Tcl_GetChannel(interp, argv[1], &mode)) == nullptr) {
     return TCL_ERROR;
   }
   if (!(mode & TCL_WRITABLE)) {
     Oc_Snprintf(buf,sizeof(buf),"%s is not a writable channel",argv[1]);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
+  }
+
+  std::string descript;
+  cptr=Tcl_GetVar2(interp,argv[2], "descript",0);
+  if(cptr!=nullptr) {
+    descript = cptr;
   }
 
   // Averaging type
   cptr=Tcl_GetVar2(interp,argv[2], "average",TCL_LEAVE_ERR_MSG);
-  if(cptr==NULL) return TCL_ERROR;
+  if(cptr==nullptr) return TCL_ERROR;
   enum { point, line, plane, space, ball } avetype = space;
   if(strcmp(cptr,"point")==0) {
     avetype = point;
@@ -3164,43 +3751,47 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),"Invalid average type string: %s;"
             " Should be one of point, line, plane or space",
             cptr);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Average type axis spec
-  cptr=Tcl_GetVar2(interp,argv[2], "axis",TCL_LEAVE_ERR_MSG);
-  if(cptr==NULL) return TCL_ERROR;
-  if(cptr[1]!='\0' ||
-     (cptr[0]!='x' && cptr[0]!='y' && cptr[0]!='z')) {
-    Oc_Snprintf(buf,sizeof(buf),"Invalid axis spec: %s;"
-            " Should be x, y, or z",
-            cptr);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
-    return TCL_ERROR;
+  char tmp_axis = 'Q'; // Dummy programming error indicator
+  if(avetype == plane || avetype == line) {
+    cptr=Tcl_GetVar2(interp,argv[2], "axis",TCL_LEAVE_ERR_MSG);
+    if(cptr==nullptr) return TCL_ERROR;
+    if(cptr[1]!='\0' ||
+       (cptr[0]!='x' && cptr[0]!='y' && cptr[0]!='z')) {
+      Oc_Snprintf(buf,sizeof(buf),"Invalid axis spec: %s;"
+                  " Should be x, y, or z",
+                  cptr);
+      Tcl_AppendResult(interp,buf,(char *)nullptr);
+      return TCL_ERROR;
+    }
+    tmp_axis = cptr[0];
   }
-  char axis = cptr[0];
+  const char axis = tmp_axis;
 
   // Is this a rectangular mesh?
-  if(strcmp(myMeshArray[activeMeshId]->GetMeshType(),"Vf_GridVec3f")!=0) {
+  if(strcmp(myMeshArray[activeMeshId]->GetMeshType(),"Vf_GridVec")!=0) {
     Oc_Snprintf(buf,sizeof(buf),"Invalid mesh type: %s\n",
                 myMeshArray[activeMeshId]->GetMeshType());
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Downcast
-  Vf_GridVec3f& grid =
-    *(dynamic_cast<Vf_GridVec3f*>(myMeshArray[activeMeshId]));
-  OC_REAL8m scale=grid.GetValueMultiplier();
+  Vf_GridVec<OC_REAL8>& grid =
+    *(dynamic_cast<Vf_GridVec<OC_REAL8>*>(myMeshArray[activeMeshId]));
+  const OC_REAL8m scale=grid.GetValueMultiplier();
 
   // Check dimensions
-  OC_INDEX i,j,k,isize,jsize,ksize;
-  grid.GetDimens(isize,jsize,ksize);
+  OC_INDEX isize,jsize,ksize;
+  grid.GetSpatialDimensions(isize,jsize,ksize);
   if(isize<1 || jsize<1 || ksize<1) {
     Oc_Snprintf(buf,sizeof(buf),"Bad mesh dimensions: %d %d %d",
                 isize,jsize,ksize);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
   OC_INDEX whole_mesh_size = OC_INDEX(isize)*OC_INDEX(jsize)*OC_INDEX(ksize);
@@ -3220,99 +3811,89 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
   if(zmin>zmax) { OC_REAL8m temp=zmin; zmin=zmax; zmax=temp; }
 
   cptr=Tcl_GetVar2(interp,argv[2], "range",0);
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     // range specified
-    int range_arr_size;
-    const char ** range_arr;
-    if (Tcl_SplitList(interp,cptr, &range_arr_size,&range_arr)!=TCL_OK) {
+    Nb_SplitList tcl_list;
+    if(tcl_list.Split(cptr) != TCL_OK) {
       return TCL_ERROR;
     }
-    if(range_arr_size!=6) {
-      Tcl_Free((char *)range_arr);
-      Oc_Snprintf(buf,sizeof(buf),"Range list has %d != 6 elements",
-                  range_arr_size);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::vector<std::string> range;
+    tcl_list.FillParams(range);
+    if(range.size() != 6) {
+      std::string errmsg = "Range list has "
+        + std::to_string(range.size())
+        + " != 6 elements";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
       return TCL_ERROR;
     }
-    if(strcmp("-",range_arr[0])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[0]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    // Range string "-" is request for default
+    if(range[0].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[0]);
       if(temp>xmin) xmin=temp;
     }
-    if(strcmp("-",range_arr[1])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[1]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(range[1].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[1]);
       if(temp>ymin) ymin=temp;
     }
-    if(strcmp("-",range_arr[2])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[2]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(range[2].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[2]);
       if(temp>zmin) zmin=temp;
     }
-    if(strcmp("-",range_arr[3])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[3]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(range[3].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[3]);
       if(temp<xmax) xmax=temp;
     }
-    if(strcmp("-",range_arr[4])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[4]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(range[4].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[4]);
       if(temp<ymax) ymax=temp;
     }
-    if(strcmp("-",range_arr[5])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[5]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(range[5].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(range[5]);
       if(temp<zmax) zmax=temp;
     }
-    Tcl_Free((char *)range_arr);
-  } else if((cptr=Tcl_GetVar2(interp,argv[2], "rrange",0))!=NULL) {
+  } else if((cptr=Tcl_GetVar2(interp,argv[2], "rrange",0))!=nullptr) {
     // rrange specified
-    int range_arr_size;
-    const char ** range_arr;
-    if (Tcl_SplitList(interp,cptr, &range_arr_size,&range_arr)!=TCL_OK) {
+    Nb_SplitList tcl_list;
+    if(tcl_list.Split(cptr) != TCL_OK) {
       return TCL_ERROR;
     }
-    if(range_arr_size!=6) {
-      Tcl_Free((char *)range_arr);
-      Oc_Snprintf(buf,sizeof(buf),"Rrange list has %d != 6 elements",
-                  range_arr_size);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::vector<std::string> rrange;
+    tcl_list.FillParams(rrange);
+    if(rrange.size() != 6) {
+      std::string errmsg = "rrange list has "
+        + std::to_string(rrange.size())
+        + " != 6 elements";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
       return TCL_ERROR;
     }
+    // rrange string "-" is request for default
     OC_REAL8m txmin=xmin,txmax=xmax;
     OC_REAL8m tymin=ymin,tymax=ymax;
     OC_REAL8m tzmin=zmin,tzmax=zmax;
-    if(strcmp("-",range_arr[0])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[0]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
-      if(temp>0) txmin = (1.0-temp)*xmin + temp*xmax;
+    if(rrange[0].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[0]);
+      if(0<temp) txmin = (1.0-temp)*xmin + temp*xmax;
     }
-    if(strcmp("-",range_arr[1])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[1]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
-      if(temp>0) tymin = (1.0-temp)*ymin + temp*ymax;
+    if(rrange[1].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[1]);
+      if(0<temp) tymin = (1.0-temp)*ymin + temp*ymax;
     }
-    if(strcmp("-",range_arr[2])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[2]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
-      if(temp>0) tzmin = (1.0-temp)*zmin + temp*zmax;
+    if(rrange[2].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[2]);
+      if(0<temp) tzmin = (1.0-temp)*zmin + temp*zmax;
     }
-    if(strcmp("-",range_arr[3])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[3]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(rrange[3].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[3]);
       if(temp<1) txmax = (1.0-temp)*xmin + temp*xmax;
     }
-    if(strcmp("-",range_arr[4])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[4]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(rrange[4].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[4]);
       if(temp<1) tymax = (1.0-temp)*ymin + temp*ymax;
     }
-    if(strcmp("-",range_arr[5])!=0) {
-      OC_REAL8m temp = Nb_Atof(range_arr[5]);
-      Nb_NOP(temp); // Hack for g++ 3.2.3 bug
+    if(rrange[5].compare("-") != 0) {
+      OC_REAL8m temp = std::stod(rrange[5]);
       if(temp<1) tzmax = (1.0-temp)*zmin + temp*zmax;
     }
-    Tcl_Free((char *)range_arr);
     xmin = txmin;  xmax = txmax;
     ymin = tymin;  ymax = tymax;
     zmin = tzmin;  zmax = tzmax;
@@ -3320,233 +3901,233 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
   /// Otherwise, if neither range or rrange specified, default is full span
 
   // Scaling
-  OC_BOOL normalize = 0;
+  bool normalize = 0;
   cptr=Tcl_GetVar2(interp,argv[2], "normalize",0);
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     if(atoi(cptr)) normalize=1;
   }
 
   // Data table numeric format
   const char* numfmt = Tcl_GetVar2(interp,argv[2], "numfmt",0);
-  if(numfmt==NULL) numfmt = WMA_DEFAULT_NUM_FMT;
+  if(numfmt==nullptr) numfmt = WMA_DEFAULT_NUM_FMT;
 
   // Determine base numeric format width
-  Oc_Snprintf(buf,sizeof(buf),numfmt,1.0);
+  Oc_Snprintf(buf,sizeof(buf),numfmt,
+              -1*std::numeric_limits<double>::min());
   const size_t colwidth = strlen(buf);
 
-  const std::string intfmtstr = "%" + std::to_string(colwidth) + "ld";
-  const char* intfmt = intfmtstr.c_str();
-
   // Default point position output?
-  OC_BOOL defaultpos = 1;
+  bool defaultpos = 1;
   cptr=Tcl_GetVar2(interp,argv[2], "defaultpos",0);
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     if(!atoi(cptr)) defaultpos=0;
   }
 
   // Default outputs?
-  OC_BOOL defaultvals = 1;
+  bool defaultvals = 1;
   cptr=Tcl_GetVar2(interp,argv[2], "defaultvals",0);
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     if(!atoi(cptr)) defaultvals=0;
   }
-  OC_INDEX value_column_count = ( defaultvals ? 3 : 0 );
+#if 0 // value_column_count UNUSED
+  OC_INDEX value_column_count
+    = ( defaultvals ? grid.GetValueDimension() : 0 );
   /// value_column_count is the number of output columns, excluding the
   /// index column (if any), and the x/y/z position columns (if any).
+#endif
 
   // Extra outputs?
-  OC_BOOL extravals = 0;
+  bool extravals = 0;
   cptr=Tcl_GetVar2(interp,argv[2], "extravals",0);
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     if(atoi(cptr)) extravals=1;
   }
+#if 0 // value_column_count UNUSED
   value_column_count += ( extravals ? 4 : 0 );
+#endif
 
   // User-supplied index columns
-  Nb_ArrayWrapper<Nb_DString> index_labels,index_units,index_values;
+  std::vector<std::string> index_labels;
+  std::vector<std::string> index_units;
+  std::vector<double>      index_values;
   cptr=Tcl_GetVar2(interp,argv[2], "index",0);
-  OC_INDEX index_count = 0;
-  if(cptr!=NULL) {
+  if(cptr!=nullptr) {
     // Index (or indices) specified
-    int errcode;
-    const char **index_elts;
-    int index_elt_count; // Tcl_SplitList wants an int*, not unsigned int*.
-    errcode = Tcl_SplitList(interp,cptr, &index_elt_count,&index_elts);
-    if(errcode != TCL_OK) {
+    Nb_SplitList split_list;
+    if(split_list.Split(cptr) != TCL_OK) { return TCL_ERROR; }
+    std::vector<std::string> split_list_components;
+    split_list.FillParams(split_list_components);
+    if(split_list_components.size() % 3 != 0) {
+      std::string errmsg = "index element count ("
+        + std::to_string(split_list_components.size())
+        + ") not divisible by 3";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
       return TCL_ERROR;
     }
-    if(index_elt_count%3!=0) {
-      Tcl_Free((char *)index_elts);
-      Oc_Snprintf(buf,sizeof(buf),"index element count (%d)"
-                  " not divisible by 3",index_elt_count);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
-      return TCL_ERROR;
+    for(size_t i=0; i < split_list_components.size() ; i+=3) {
+      // Note: Embedded space protection handled by WriteOdtTableHeader().
+      index_labels.push_back(split_list_components[i]);
+      index_units.push_back(split_list_components[i+1]);
+      index_values.push_back(std::stod(split_list_components[i+2]));
     }
-    index_count = static_cast<OC_INDEX>(index_elt_count/3);
-    index_labels.SetSize(index_count);
-    index_units.SetSize(index_count);
-    index_values.SetSize(index_count);
-    for(i=0;i<static_cast<int>(index_count);++i) {
-      // Use Nb_DString MergeArgs function to provide
-      // embedded space protection in labels and units.
-      Nb_DString dsarr[1];
-      dsarr[0] = index_elts[3*i];
-      index_labels[i].MergeArgs(1,dsarr);
-      dsarr[0] = index_elts[3*i+1];
-      index_units[i].MergeArgs(1,dsarr);
-
-      // Set index_value using numfmt
-      Oc_Snprintf(buf,sizeof(buf),numfmt,atof(index_elts[3*i+2]));
-      index_values[i] = buf;
-    }
-    Tcl_Free((char *)index_elts);
   }
 
   // User supplied weighting
-  Nb_ArrayWrapper<Nb_DString> wgt_funcs;
+  std::vector<std::string> wgt_funcs;
   std::vector<bool> wgt_exclude_zeros;
   bool wgt_exclude_zeros_output_column=0;
   cptr=Tcl_GetVar2(interp,argv[2], "wgtfuncs",0);
-  if(cptr!=NULL) {
-    int wgtfuncs_count, errcode;
-    const char **wgtfuncs_values;
-    errcode = Tcl_SplitList(interp,cptr,
-                            &wgtfuncs_count,&wgtfuncs_values);
-    if(errcode != TCL_OK) {
+  if(cptr!=nullptr) {
+    Nb_SplitList split_list;
+    if(split_list.Split(cptr) != TCL_OK) { return TCL_ERROR; }
+    std::vector<std::string> split_list_components;
+    split_list.FillParams(split_list_components);
+    if(split_list_components.size() % 2 != 0) {
+      std::string errmsg = "wgtfunc element count ("
+        + std::to_string(split_list_components.size())
+        + ") not divisible by 2";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
       return TCL_ERROR;
     }
-    if(wgtfuncs_count%2!=0) {
-      Tcl_Free((char *)wgtfuncs_values);
-      Oc_Snprintf(buf,sizeof(buf),"wgtfuncs element count (%d)"
-                  " not divisible by 2",wgtfuncs_count);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
-      return TCL_ERROR;
-    }
-    OC_INDEX wgt_pairs = static_cast<OC_INDEX>(wgtfuncs_count/2);
-    wgt_funcs.SetSize(wgt_pairs);
-    wgt_exclude_zeros.resize(wgt_pairs,false);
-    for(i=0;i<wgtfuncs_count;i+=2) {
-      wgt_funcs[i] = Nb_DString(wgtfuncs_values[i]);
-      wgt_exclude_zeros[i] = Nb_StringToBoolean(wgtfuncs_values[i+1]);
-      if(wgt_exclude_zeros[i]) {
-        // Check for manifold ptcount output column request
+    for(size_t i=0; i < split_list_components.size() ; i+=2) {
+      wgt_funcs.push_back(split_list_components[i]);
+      wgt_exclude_zeros.push_back(Nb_StringToBoolean(split_list_components[i+1]));
+      /// NB: There is no C++ std string-to-bool.
+      // Check for manifold ptcount output column request
+      if(wgt_exclude_zeros.back()) {
         try {
-          if(std::stoi(wgtfuncs_values[i+1])>1) {
+          // "try" catches cases where user input is a non-numeric
+          // string like "true" or "false".
+          if(std::stoi(split_list_components[i+1])>1) {
             wgt_exclude_zeros_output_column=1;
           }
         } catch(...) {}
       }
     }
-    Tcl_Free((char *)wgtfuncs_values);
   }
 
   // User supplied outputs
-  Nb_ArrayWrapper<Nb_DString> user_labels,user_units,user_funcs;
+  std::vector<std::string> user_labels;
+  std::vector<std::string> user_units;
+  std::vector<std::string> user_funcs;
   cptr=Tcl_GetVar2(interp,argv[2], "valfuncs",0);
-  if(cptr!=NULL) {
-    int valfuncs_count, errcode;
-    const char **valfuncs_values;
-    errcode = Tcl_SplitList(interp,cptr,
-                            &valfuncs_count,&valfuncs_values);
-    if(errcode != TCL_OK) {
+  if(cptr!=nullptr) {
+    Nb_SplitList split_list;
+    if(split_list.Split(cptr) != TCL_OK) { return TCL_ERROR; }
+    std::vector<std::string> split_list_components;
+    split_list.FillParams(split_list_components);
+    if(split_list_components.size() % 3 != 0) {
+      std::string errmsg = "valfunc element count ("
+        + std::to_string(split_list_components.size())
+        + ") not divisible by 3";
+      Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
       return TCL_ERROR;
     }
-    if(valfuncs_count%3!=0) {
-      Tcl_Free((char *)valfuncs_values);
-      Oc_Snprintf(buf,sizeof(buf),"valfuncs element count (%d)"
-                  " not divisible by 3",valfuncs_count);
-      Tcl_AppendResult(interp,buf,(char *)NULL);
-      return TCL_ERROR;
+    for(size_t i=0;i<split_list_components.size();i+=3) {
+      // Note: Embedded space protection handled by WriteOdtTableHeader().
+      user_labels.push_back(split_list_components[i]);
+      user_units.push_back(split_list_components[i+1]);
+      user_funcs.push_back(split_list_components[i+2]);
     }
-    OC_INDEX user_cols = static_cast<OC_INDEX>(valfuncs_count/3);
-    user_labels.SetSize(user_cols);
-    user_units.SetSize(user_cols);
-    user_funcs.SetSize(user_cols);
-    for(i=0;i<valfuncs_count;i+=3) {
-      // Use Nb_DString MergeArgs function to provide
-      // embedded space protection in labels and units.
-      Nb_DString dsarr[1];
-      dsarr[0] = valfuncs_values[i];
-      user_labels[i/3].MergeArgs(1,dsarr);
-      dsarr[0] = valfuncs_values[i+1];
-      user_units[i/3].MergeArgs(1,dsarr);
-      user_funcs[i/3] = Nb_DString(valfuncs_values[i+2]);
+  }
+#if 0 // value_column_count UNUSED
+  value_column_count += user_funcs.size();
+  /// value_column_count is the number of value-based output
+  /// columns, i.e., defaultvals + extravals + user_funcs
+#endif
+
+  // Default value (e.g., M_x, M_y, M_z) column headers
+  // Note: If selected "extra values", i.e., L1/2, Min/Max abs
+  //       use the units string for the mesh default_units[0].
+  //       Otherwise, what else to use?
+  std::vector<std::string> default_labels;
+  std::vector<std::string> default_units;
+  std::vector<std::string> extra_labels;
+  std::vector<std::string> extra_units;
+  if(defaultvals) {
+    default_labels = grid.GetValueLabels();
+    if(default_labels.size() == 3
+       && default_labels[0].length()==0
+       && default_labels[1].length()==0
+       && default_labels[2].length()==0) {
+      // Fallback for broken OVF writers
+      default_labels[0] = "M_x";
+      default_labels[1] = "M_y";
+      default_labels[2] = "M_z";
     }
-    Tcl_Free((char *)valfuncs_values);
+    default_units  = grid.GetValueUnits();
+    if(normalize) {
+      for(size_t i=0;i<grid.GetValueDimension();++i) {
+        for(char& c : default_labels[i]) {
+          // Change e.g. M_x -> m_x. YMMV.
+          c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        default_units[i] = "";  // Normalized units
+      }
+    }
   }
-  value_column_count += user_funcs.GetSize();
-  Nb_ArrayWrapper<OC_REAL8m> value_column_results(value_column_count);
+  if(extravals) {
+    extra_labels = { "L1", "L2", "Min abs", "Max abs" };
+    if(default_units.size()>0) {
+      extra_units.push_back(default_units[0]);
+    } else {
+      std::vector<std::string> tmp_units  = grid.GetValueUnits();
+      if(tmp_units.size()==0) {
+        extra_units.push_back(""); // This branch shouldn't happen
+      } else {
+        extra_units.push_back(tmp_units[0]);
+      }
+    }
+    for(size_t i=1;i<extra_labels.size();++i) {
+      extra_units.push_back(extra_units[0]);
+    }
+  }
 
-  // Column "units" header info.  Use Nb_DString MergeArgs
-  // function to provide embedded space protection.
-  Nb_DString meshunit,valueunit;
-  { // There is some weird bug in the Open64 compiler version 4.2.4
-    // that causes a "free() of invalid pointer" fatal error in glibc
-    // if Nb_DString dstrarr[1] is not wrapped up inside (extreme)
-    // local scope and mmdispcmds.o appears on the link line before
-    // both colormap.o and display.o.  So, put braces around this
-    // stanza to work around the bug.
-    Nb_DString dstrarr[1];
-    dstrarr[0] = grid.GetMeshUnit();
-    meshunit.MergeArgs(1,dstrarr);
-    if(normalize) dstrarr[0] = "";
-    else          dstrarr[0] = grid.GetValueUnit();
-    valueunit.MergeArgs(1,dstrarr);
-  }
-
-  // Column labels
-  const char* vallab = Tcl_GetVar2(interp,argv[2], "vallab",0);
-  if(vallab==NULL) vallab = "M";
-  Nb_DString xlab = vallab;   xlab.Append("_x");
-  Nb_DString ylab = vallab;   ylab.Append("_y");
-  Nb_DString zlab = vallab;   zlab.Append("_z");
-  if(normalize || strcmp("",grid.GetValueUnit())==0) {
-    xlab.ToLower();  ylab.ToLower();  zlab.ToLower();
-  }
+  const std::string mesh_unit = grid.GetMeshUnit();
 
   // Header type
   cptr=Tcl_GetVar2(interp,argv[2], "header",TCL_LEAVE_ERR_MSG);
-  if(cptr==NULL) return TCL_ERROR;
-  enum { fullhead, shorthead, nohead } headtype = fullhead;
+  if(cptr==nullptr) return TCL_ERROR;
+  OdtHeaderStyle headtype = OdtHeaderStyle::FullHead;
   if(strcmp(cptr,"shorthead")==0) {
-    headtype = shorthead;
+    headtype = OdtHeaderStyle::ShortHead;
   } else if(strcmp(cptr,"nohead")==0) {
-    headtype = nohead;
+    headtype = OdtHeaderStyle::NoHead;
   } else if(strcmp(cptr,"fullhead")!=0) {
-    Oc_Snprintf(buf,sizeof(buf),"Invalid header type string: %s;"
-            " Should be one of fullhead, shorthead or nohead",
-            cptr);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::string errmsg = "Invalid header type string: "
+      + std::string(cptr)
+      + " Should be one of fullhead, shorthead or nohead";
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Trailer type
   cptr=Tcl_GetVar2(interp,argv[2], "trailer",TCL_LEAVE_ERR_MSG);
-  if(cptr==NULL) return TCL_ERROR;
-  enum { tail, notail } tailtype = tail;
+  if(cptr==nullptr) return TCL_ERROR;
+  OdtTailStyle tailtype = OdtTailStyle::Standard;
   if(strcmp(cptr,"notail")==0) {
-    tailtype = notail;
+    tailtype = OdtTailStyle::NoTail;
   } else if(strcmp(cptr,"tail")!=0) {
-    Oc_Snprintf(buf,sizeof(buf),"Invalid trailer type string: %s;"
-            " Should be either tail or notail",
-            cptr);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    std::string errmsg = "Invalid trailer type string: "
+      + std::string(cptr)
+      + " Should be either tail or notail";
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *)nullptr);
     return TCL_ERROR;
   }
 
   // Determine computation sub-grid
   if(xmin>xmax || ymin>ymax || zmin>zmax) {
     // Nothing to do.
-    if(headtype != nohead) {
-      tmpobj = Tcl_NewStringObj("## Empty range\n",-1);
+    // NOTE: Checking here on the ?min/?max float values protects
+    //  against some overflow conditions on the parallel integer
+    //  constructions below
+    if(headtype != OdtHeaderStyle::NoHead) {
+      Tcl_Obj* tmpobj = Tcl_NewStringObj("## Empty range\n",-1);
       Tcl_IncrRefCount(tmpobj);
       Tcl_WriteObj(channel,tmpobj);
       Tcl_DecrRefCount(tmpobj);
     }
     return TCL_OK;
-    /// NOTE: Checking here on the ?min/?max float values
-    ///  protects against some overflow conditions on the
-    ///  parallel integer constructions below
   }
   OC_INDEX imin=0,imax=isize;
   if(step.x>0) {
@@ -3589,57 +4170,79 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
 
   if(icount<1 || jcount<1 || kcount<1) {
     // Nothing to do
-      tmpobj = Tcl_NewStringObj("## Empty range\n",-1);
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
+    Tcl_Obj* tmpobj = Tcl_NewStringObj("## Empty range\n",-1);
+    Tcl_IncrRefCount(tmpobj);
+    Tcl_WriteObj(channel,tmpobj);
+    Tcl_DecrRefCount(tmpobj);
     return TCL_OK;
   }
 
-
-  // [START] Compute user specified weightings
-  Nb_ArrayWrapper<OC_REAL8m> userwgt;
-  userwgt.SetSize(whole_mesh_size);
-  Nb_ArrayWrapper<bool> userwgt_exclude; // Points excluded from averaging
-  userwgt_exclude.SetSize(whole_mesh_size);
+  // [START] Compute user specified weightings. The userwgt_exclude
+  //         vector specifies points excluded from averaging.
+  std::vector<OC_REAL8m> userwgt(whole_mesh_size,0.0);
+  std::vector<bool> userwgt_exclude(whole_mesh_size,1);
   OC_INDEX userwgt_point_count = icount*jcount*kcount;
   {
     Nb_TclCommand usercmd;
     usercmd.SetBaseCommand("ComputeWgt",interp,"expr",1);
-    Nb_TclObjArray objarr(9);
+    Nb_TclObjArray objarr(9+
+       static_cast<OC_INDEX>(std::max(size_t(3),grid.GetValueDimension())));
+    std::vector<OC_REAL8> vdata;
     OC_INDEX offset=kmin*jsize*isize;
-    for(k=kmin;k<kmax;k++) {
+    for(OC_INDEX k=kmin;k<kmax;k++) {
       offset += jmin*isize;
-      for(j=jmin;j<jmax;j++) {
+      for(OC_INDEX j=jmin;j<jmax;j++) {
         offset += imin;
-        for(i=imin;i<imax;i++) {
+        for(OC_INDEX i=imin;i<imax;i++) {
           OC_REAL8m wgt = 1.0;
           bool exclude = false;
-          for(OC_INDEX ielt=0;ielt<wgt_funcs.GetSize();ielt++) {
-            usercmd.SetCommandArg(0,wgt_funcs[ielt].GetStr());
-            objarr.WriteString(0,wgt_funcs[ielt].GetStr());
-            Nb_Vec3<OC_REAL8m>  v  = grid(i,j,k);
+          for(size_t ielt=0;ielt<wgt_funcs.size();ielt++) {
+            usercmd.SetCommandArg(0,wgt_funcs[ielt].c_str());
+            objarr.WriteString(0,wgt_funcs[ielt].c_str());
+            grid.GetNodeValue(i,j,k,vdata);
+            OC_REAL8 vmag = Oc_Hypot(vdata);
+            for(size_t dvi=vdata.size(); dvi<3; ++dvi) {
+              vdata.push_back(0.0); // Pad short vdata to dimension 3
+            }
             Nb_Vec3<OC_REAL8m> pos = grid.Position(i,j,k);
             objarr.WriteDouble(1,pos.x);     Tcl_SetVar2Ex(interp,"x",0,objarr[1],0);
             objarr.WriteDouble(2,pos.y);     Tcl_SetVar2Ex(interp,"y",0,objarr[2],0);
             objarr.WriteDouble(3,pos.z);     Tcl_SetVar2Ex(interp,"z",0,objarr[3],0);
             objarr.WriteDouble(4,pos.Mag()); Tcl_SetVar2Ex(interp,"r",0,objarr[4],0);
-            objarr.WriteDouble(5,scale*v.x); Tcl_SetVar2Ex(interp,"vx",0,objarr[5],0);
-            objarr.WriteDouble(6,scale*v.y); Tcl_SetVar2Ex(interp,"vy",0,objarr[6],0);
-            objarr.WriteDouble(7,scale*v.z); Tcl_SetVar2Ex(interp,"vz",0,objarr[7],0);
-            objarr.WriteDouble(8,scale*v.Mag()); Tcl_SetVar2Ex(interp,"vmag",0,objarr[8],0);
+            objarr.WriteDouble(5,scale*vdata[0]); Tcl_SetVar2Ex(interp,"vx",0,objarr[5],0);
+            objarr.WriteDouble(6,scale*vdata[1]); Tcl_SetVar2Ex(interp,"vy",0,objarr[6],0);
+            objarr.WriteDouble(7,scale*vdata[2]); Tcl_SetVar2Ex(interp,"vz",0,objarr[7],0);
+            objarr.WriteDouble(8,scale*vmag); Tcl_SetVar2Ex(interp,"vmag",0,objarr[8],0);
+            assert(size_t(objarr.Size()) == 9 + vdata.size());
+            for(size_t dvi=0; dvi<vdata.size(); ++dvi) {
+              objarr.WriteDouble(9+dvi,scale*vdata[dvi]);
+              std::string vlab = "v" + std::to_string(dvi);
+              Tcl_SetVar2Ex(interp,vlab.c_str(),0,objarr[9+dvi],0);
+              // Should we include an alias to file designated column
+              // labels, like odtcalc??? If so, enlarge objarr
+              // accordingly.
+            }
             double result_value;
             int result_code = Tcl_ExprDoubleObj(interp,objarr[0],&result_value);
             if(result_code != TCL_OK) {
-              Oc_Snprintf(buf,sizeof(buf),
-                          "\nwith args: x=%#.17g,  y=%#.17g,  z=%#.17g,    r=%#.17g"
-                          "\n          vx=%#.17g, vy=%#.17g, vz=%#.17g, vmag=%#.17g",
-                          pos.x,pos.y,pos.z,pos.Mag(),
-                          scale*v.x,scale*v.y,scale*v.z,scale*v.Mag());
+              std::ostringstream ss;
+              ss << std::scientific << std::setprecision(16); // Feel free to
+              /// sprinkle std:setw throughout to get pretty alignment.
+              ss << "\nwith args: x=" << pos.x     << ",     y=" << pos.y
+                 << ",     z=" << pos.z << ", r=" << pos.Mag()
+                 << "\n       v0=vx=" << scale*vdata[0]
+                 << ", v1=vy=" << scale*vdata[1]
+                 << ", v2=vz=" << scale*vdata[2];
+              for(size_t dvi=3;dvi<vdata.size();++dvi) {
+                if(dvi % 3 ==0) { ss << "\n         "; }
+                else            { ss << ", "; }
+                ss << "v" << dvi << "=" << scale*vdata[dvi];
+              }
+              ss << "\n        vmag=" << scale*vmag;
               Tcl_AppendResult(interp,"\n---------------------"
                                "\nBad Tcl script:\n",
-                               wgt_funcs[ielt].GetStr(),buf,
-                               "\n---------------------",(char *)NULL);
+                               wgt_funcs[ielt].c_str(),ss.str().c_str(),
+                               "\n---------------------",(char *)nullptr);
               return TCL_ERROR;
             }
             wgt *= result_value;
@@ -3657,50 +4260,87 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
       offset += (jsize-jmax)*isize;
     }
   }
+  if(userwgt_point_count == 0) { // Nothing to do
+    Tcl_Obj* tmpobj = Tcl_NewStringObj("## Empty range\n",-1);
+    Tcl_IncrRefCount(tmpobj);
+    Tcl_WriteObj(channel,tmpobj);
+    Tcl_DecrRefCount(tmpobj);
+    return TCL_OK;
+  }
   // [END] Compute user specified weightings
 
   const OC_INDEX volume_point_count = userwgt_point_count;
 
+  // Write ODT file header
+  WriteOdtFileHeader(channel,headtype,
+                     xmin,ymin,zmin,xmax,ymax,zmax,
+                     step.x,step.y,step.z,
+                     volume_point_count,descript);
+
   // [START] Evaluate user supplied outputs.
-  Nb_ArrayWrapper< Nb_ArrayWrapper<OC_REAL8m> > uservals;
-  uservals.SetSize(user_funcs.GetSize());
+  std::vector< std::vector<OC_REAL8m> > uservals(user_funcs.size());
   {
     Nb_TclCommand usercmd;
     usercmd.SetBaseCommand("WriteMeshAverages",interp,"expr",1);
-    Nb_TclObjArray objarr(9);
+    Nb_TclObjArray objarr(9+std::max(size_t(3),grid.GetValueDimension()));
+    std::vector<OC_REAL8> vdata;
 
-    for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
-      uservals[ielt].SetSize(whole_mesh_size);
-      usercmd.SetCommandArg(0,user_funcs[ielt].GetStr());
-      objarr.WriteString(0,user_funcs[ielt].GetStr());
+    for(size_t ielt=0;ielt<user_funcs.size();ielt++) {
+      uservals[ielt].resize(whole_mesh_size,0.0);
+      usercmd.SetCommandArg(0,user_funcs[ielt].c_str());
+      objarr.WriteString(0,user_funcs[ielt].c_str());
       OC_INDEX offset=kmin*jsize*isize;
-      for(k=kmin;k<kmax;k++) {
+      for(OC_INDEX k=kmin;k<kmax;k++) {
         offset += jmin*isize;
-        for(j=jmin;j<jmax;j++) {
+        for(OC_INDEX j=jmin;j<jmax;j++) {
           offset += imin;
-          for(i=imin;i<imax;i++) {
-            Nb_Vec3<OC_REAL8m>  v  = userwgt[offset] * grid(i,j,k);  // Weight file data
+          for(OC_INDEX i=imin;i<imax;i++) {
+            const OC_REAL8m wgt = userwgt[offset];
+            grid.GetNodeValue(i,j,k,vdata);
+            for(auto& elt : vdata) { elt *= wgt; }
+            OC_REAL8 vmag = Oc_Hypot(vdata);
+            for(size_t dvi=vdata.size(); dvi<3; ++dvi) {
+              vdata.push_back(0.0); // Pad short vdata to dimension 3
+            }
             Nb_Vec3<OC_REAL8m> pos = grid.Position(i,j,k);
             objarr.WriteDouble(1,pos.x);     Tcl_SetVar2Ex(interp,"x",0,objarr[1],0);
             objarr.WriteDouble(2,pos.y);     Tcl_SetVar2Ex(interp,"y",0,objarr[2],0);
             objarr.WriteDouble(3,pos.z);     Tcl_SetVar2Ex(interp,"z",0,objarr[3],0);
             objarr.WriteDouble(4,pos.Mag()); Tcl_SetVar2Ex(interp,"r",0,objarr[4],0);
-            objarr.WriteDouble(5,scale*v.x); Tcl_SetVar2Ex(interp,"vx",0,objarr[5],0);
-            objarr.WriteDouble(6,scale*v.y); Tcl_SetVar2Ex(interp,"vy",0,objarr[6],0);
-            objarr.WriteDouble(7,scale*v.z); Tcl_SetVar2Ex(interp,"vz",0,objarr[7],0);
-            objarr.WriteDouble(8,scale*v.Mag()); Tcl_SetVar2Ex(interp,"vmag",0,objarr[8],0);
+            objarr.WriteDouble(5,scale*vdata[0]); Tcl_SetVar2Ex(interp,"vx",0,objarr[5],0);
+            objarr.WriteDouble(6,scale*vdata[1]); Tcl_SetVar2Ex(interp,"vy",0,objarr[6],0);
+            objarr.WriteDouble(7,scale*vdata[2]); Tcl_SetVar2Ex(interp,"vz",0,objarr[7],0);
+            objarr.WriteDouble(8,scale*vmag); Tcl_SetVar2Ex(interp,"vmag",0,objarr[8],0);
+            assert(size_t(objarr.Size()) == 9 + vdata.size());
+            for(size_t dvi=0; dvi<vdata.size(); ++dvi) {
+              objarr.WriteDouble(9+dvi,scale*vdata[dvi]);
+              std::string vlab = "v" + std::to_string(dvi);
+              Tcl_SetVar2Ex(interp,vlab.c_str(),0,objarr[9+dvi],0);
+              // Should we include an alias to file designated column
+              // labels, like odtcalc??? If so, enlarge objarr
+              // accordingly.
+            }
             double result_value;
             int result_code = Tcl_ExprDoubleObj(interp,objarr[0],&result_value);
             if(result_code != TCL_OK) {
-              Oc_Snprintf(buf,sizeof(buf),
-                          "\nwith args: x=%#.17g,  y=%#.17g,  z=%#.17g,    r=%#.17g"
-                          "\n          vx=%#.17g, vy=%#.17g, vz=%#.17g, vmag=%#.17g",
-                          pos.x,pos.y,pos.z,pos.Mag(),
-                          scale*v.x,scale*v.y,scale*v.z,scale*v.Mag());
+              std::ostringstream ss;
+              ss << std::scientific << std::setprecision(16); // Feel free to
+              /// sprinkle std:setw throughout to get pretty alignment.
+              ss << "\nwith args: x=" << pos.x     << ",     y=" << pos.y
+                 << ",     z=" << pos.z << ", r=" << pos.Mag()
+                 << "\n       v0=vx=" << scale*vdata[0]
+                 << ", v1=vy=" << scale*vdata[1]
+                 << ", v2=vz=" << scale*vdata[2];
+              for(size_t dvi=3;dvi<vdata.size();++dvi) {
+                if(dvi % 3 ==0) { ss << "\n         "; }
+                else            { ss << ", "; }
+                ss << "v" << dvi << "=" << scale*vdata[dvi];
+              }
+              ss << "\n        vmag=" << scale*vmag;
               Tcl_AppendResult(interp,"\n---------------------"
                                "\nBad Tcl script:\n",
-                               user_funcs[ielt].GetStr(),buf,
-                               "\n---------------------",(char *)NULL);
+                               user_funcs[ielt].c_str(),ss.str().c_str(),
+                               "\n---------------------",(char *)nullptr);
               return TCL_ERROR;
             }
             uservals[ielt][offset] = result_value;
@@ -3715,239 +4355,138 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
   }
   // [END Evaluate user supplied outputs.
 
-  if(headtype != nohead) {
-    // Print ODT file header
-    tmpobj = Tcl_NewStringObj("# ODT 1.0\n",-1);
-    Tcl_IncrRefCount(tmpobj);
-    Tcl_WriteObj(channel,tmpobj);
-    Tcl_DecrRefCount(tmpobj);
+  std::string title;
+  std::vector<std::string> column_headers;
+  std::vector<std::string> unit_headers;
+  column_headers.insert(column_headers.end(),
+                        index_labels.begin(),index_labels.end());
+  column_headers.insert(column_headers.end(),
+                        default_labels.begin(),default_labels.end());
+  column_headers.insert(column_headers.end(),
+                        extra_labels.begin(),extra_labels.end());
+  column_headers.insert(column_headers.end(),
+                        user_labels.begin(),user_labels.end());
+  unit_headers.insert(unit_headers.end(),
+                      index_units.begin(),index_units.end());
+  unit_headers.insert(unit_headers.end(),
+                      default_units.begin(),default_units.end());
+  unit_headers.insert(unit_headers.end(),
+                      extra_units.begin(),extra_units.end());
+  unit_headers.insert(unit_headers.end(),
+                      user_units.begin(),user_units.end());
 
-    cptr=Tcl_GetVar2(interp,argv[2], "descript",0);
-    if(cptr!=NULL) {
-      tmpobj = Tcl_ObjPrintf("## Desc: %s\n",cptr);
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
-    }
 
-    if(headtype == fullhead) {
-      OC_CHAR headbuf[MY_BUF_SIZE];
-      Oc_Snprintf(headbuf,sizeof(headbuf),
-        "## Active volume: (%.15g,%.15g,%.15g) x (%.15g,%.15g,%.15g)\n"
-        "## Cell size: %.15g x %.15g x %.15g\n"
-        "## Cells in active volume: %lld\n",
-        static_cast<double>(xmin),
-        static_cast<double>(ymin),
-        static_cast<double>(zmin),
-        static_cast<double>(xmax),
-        static_cast<double>(ymax),
-        static_cast<double>(zmax),
-        static_cast<double>(fabs(step.x)),
-        static_cast<double>(fabs(step.y)),
-        static_cast<double>(fabs(step.z)),
-        static_cast<long long int>(volume_point_count));
-      // At least as late as Tcl 8.6, Tcl_ObjPrintf doesn't provide
-      // support for 64-bit integers on platforms where 'long int' width
-      // is 32 bits (e.g., Windows), so use snprintf with %lld instead.
-      // Note that long long int, with format code %lld, is supported
-      // by both C99 and C++11. Using %lld may be more robust than
-      // "%" OC_INDEX_MOD "d" on Windows, where the Window-ish "I64"
-      // format modifier may confuse some g++ installs.
-      tmpobj = Tcl_NewStringObj(headbuf, -1);
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
-    }
-    tmpobj = Tcl_NewStringObj("#\n# Table Start\n",-1);
-    Tcl_IncrRefCount(tmpobj);
-    Tcl_WriteObj(channel,tmpobj);
-    Tcl_DecrRefCount(tmpobj);
-  }
+  // The averaging modalities aside from "space" may insert
+  // additional columns in the output between the index
+  // and default value columns. Record that insertion point.
+  const size_t index_cols_count = index_labels.size();
 
-  char* bufptr=NULL;
-  Nb_Vec3<OC_REAL8m> m;
+  OdtRowData column_data(colwidth,numfmt);
+
   if(avetype==space) {
-    // Volume average
-    if(headtype != nohead) {
-      tmpobj
-        = Tcl_NewStringObj("# Title: Average across active volume\n",-1);
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
-      // Column headers
-      bufptr = buf;
-      bufptr += Oc_Snprintf(buf,sizeof(buf),"# Columns:\\\n#");
-      if(index_count>0) {
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,index_labels);
-        *(bufptr++) = ' ';
-      }
-      if(defaultvals) {
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,xlab.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,ylab.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,zlab.GetStr());
-        if(extravals || user_labels.GetSize()>0) *(bufptr++) = ' ';
-      }
-      if(extravals) {
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,"L1");
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,"L2");
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,"Min abs");
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,"Max abs");
-        if(user_labels.GetSize()>0) *(bufptr++) = ' ';
-      }
-      bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                   colwidth,user_labels);
-      *(bufptr++) = '\n';
-      *bufptr = '\0'; // Safety
-      tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
-
-      // Unit headers
-      bufptr = buf;
-      bufptr += Oc_Snprintf(buf,sizeof(buf),"#   Units:\\\n#");
-      if(index_count>0) {
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,index_units);
-        *(bufptr++) = ' ';
-      }
-      if(defaultvals) {
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        if(extravals || user_units.GetSize()>0) *(bufptr++) = ' ';
-      }
-      if(extravals) {
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        *(bufptr++) = ' ';
-        bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                    colwidth,valueunit.GetStr());
-        if(user_units.GetSize()>0) *(bufptr++) = ' ';
-      }
-      bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                   colwidth,user_units);
-      *(bufptr++) = '\n';
-      *bufptr = '\0'; // Safety
-      tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-      Tcl_IncrRefCount(tmpobj);
-      Tcl_WriteObj(channel,tmpobj);
-      Tcl_DecrRefCount(tmpobj);
+    // Volume average ///////////////////////////////////////////////////////
+    if(headtype != OdtHeaderStyle::NoHead) {
+      title = "Average across active volume";
+      WriteOdtTableHeader(channel,headtype,title,
+                          colwidth,column_headers,unit_headers);
     }
 
-    OC_INDEX user_col_offset = 0;
+    for(auto const & iv : index_values) {
+      column_data.Append(iv);
+    }
     if(defaultvals || extravals) {
-      Nb_Xpfloat mx, my, mz, magsum;
-      Nb_Xpfloat L1,L2;
+#if !DO_XP_DOUBLEDOUBLE // asdf
+      std::vector<Nb_Xpfloat> vsum(grid.GetValueDimension(),0.0);
+      Nb_Xpfloat vmagsum = 0.0;
+      Nb_Xpfloat L1 = 0.0, L2 = 0.0;
+#else // DO_XP_DOUBLEDOUBLE
+      std::vector<Xp_DoubleDouble> vsum(grid.GetValueDimension(),0.0);
+      Xp_DoubleDouble vmagsum = 0.0;
+      Xp_DoubleDouble L1 = 0.0;
+      Xp_DoubleDouble L2 = 0.0;
+#endif // DO_XP_DOUBLEDOUBLE
       OC_REAL8m minval = std::numeric_limits<OC_REAL8m>::max();
       OC_REAL8m maxval = -1 * std::numeric_limits<OC_REAL8m>::max();
       OC_INDEX offset=(kmin*jsize + jmin)*isize + imin;
-      for(k=kmin;k<kmax;k++) for(j=jmin;j<jmax;j++) for(i=imin;i<imax;i++) {
-        offset = (k*jsize + j)*isize + i;
-        Nb_Vec3<OC_REAL8m>  v=userwgt[offset]*grid(i,j,k); // Weight file data
-        mx += v.x;
-        my += v.y;
-        mz += v.z;
-        if(normalize) magsum += v.Mag();
-        if(extravals) {
-          OC_REAL8m ax = abs(v.x);
-          if(ax>maxval) maxval=ax;
-	  if(ax<minval) minval=ax;
-          L1 += ax;   L2 += ax*ax;
-          OC_REAL8m ay = abs(v.y);
-          if(ay>maxval) maxval=ay;
-	  if(ay<minval) minval=ay;
-          L1 += ay;   L2 += ay*ay;
-          OC_REAL8m az = abs(v.z);
-          if(az>maxval) maxval=az;
-	  if(az<minval) minval=az;
-          L1 += az;   L2 += az*az;
-        }
+      std::vector<OC_REAL8> value;
+      for(OC_INDEX k=kmin;k<kmax;k++) {
+        for(OC_INDEX j=jmin;j<jmax;j++) {
+          for(OC_INDEX i=imin;i<imax;i++) {
+            offset = (k*jsize + j)*isize + i;
+            grid.GetNodeValue(i,j,k,value);
+            assert(value.size() == vsum.size());
+            auto vsum_it = vsum.begin();
+            for(auto& elt : value) {
+              elt *= userwgt[offset];
+              *vsum_it += elt;
+              ++vsum_it;
+            }
+            if(normalize) vmagsum += Oc_Hypot(value);
+            if(extravals) {
+              for(auto& elt : value) {
+                OC_REAL8m ax = std::abs(elt);
+                if(ax>maxval) maxval=ax;
+                if(ax<minval) minval=ax;
+                L1 += ax;   L2 += ax*ax;
+              }
+            }
+          } // for-i
+        } // for-j
+      } // for-k
+      Xp_DoubleDouble ptscale = scale;
+      if(volume_point_count>0) {
+        ptscale /= static_cast<XP_DDFLOAT_TYPE>(volume_point_count);
       }
+      // If volume_point_count == 0 then all elts should be 0 anyway.
       if(defaultvals) {
-        if(normalize && magsum.GetValue()>0.0) {
-          m.Set(mx.GetValue()/magsum.GetValue(),
-                my.GetValue()/magsum.GetValue(),
-                mz.GetValue()/magsum.GetValue());
+        if(normalize && vmagsum>0.0) {
+          for(auto elt : vsum) {
+            elt /= vmagsum;
+            double thunk;  elt.DownConvert(thunk);
+            column_data.Append(thunk);
+          }
         } else {
-          m.Set(mx.GetValue()*scale/OC_REAL8m(volume_point_count),
-                my.GetValue()*scale/OC_REAL8m(volume_point_count),
-                mz.GetValue()*scale/OC_REAL8m(volume_point_count));
-        }
-        value_column_results[OC_INDEX(0)] = m.x;
-        value_column_results[OC_INDEX(1)] = m.y;
-        value_column_results[OC_INDEX(2)] = m.z;
-        user_col_offset += 3;
-      }
-      if(extravals) {
-        value_column_results[user_col_offset++]
-          = L1.GetValue()*scale/OC_REAL8m(volume_point_count);
-        value_column_results[user_col_offset++]
-          = sqrt(L2.GetValue()/OC_REAL8m(volume_point_count))*scale;
-        value_column_results[user_col_offset++] = minval*scale;
-        value_column_results[user_col_offset++] = maxval*scale;
-      }
-    }
-    for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
-      Nb_Xpfloat sum;
-      OC_INDEX kstep = jsize*isize;
-      OC_INDEX koffset = kmin*kstep;
-      for(k=kmin;k<kmax;k++,koffset+=kstep) {
-        OC_INDEX joffset = koffset + jmin*isize;
-        for(j=jmin;j<jmax;j++,joffset+=isize) {
-          for(i=imin;i<imax;i++) {
-            // Note: userwgt, if any, is applied inside the "[START/END]
-            // Evaluate user supplied outputs" block above.
-            sum += uservals[ielt][joffset+i];
+          for(auto elt : vsum) {
+            elt *= ptscale;
+            double thunk; elt.DownConvert(thunk);
+            column_data.Append(thunk);
           }
         }
       }
-      value_column_results[user_col_offset+ielt]
-        = sum.GetValue()/double(volume_point_count);
+      if(extravals) {
+        Xp_DoubleDouble tmpxp; double tmp;
+        tmpxp = L1 * ptscale;
+        tmpxp.DownConvert(tmp); column_data.Append(tmp);
+        tmpxp = sqrt((L2/static_cast<XP_DDFLOAT_TYPE>(volume_point_count))*scale);
+        tmpxp.DownConvert(tmp); column_data.Append(tmp);
+        column_data.Append(minval*scale);
+        column_data.Append(maxval*scale);
+      }
+    } // defaultvals || extravals
+
+    for(auto& uv : uservals) {
+      Xp_DoubleDouble sum = 0.0;
+      OC_INDEX kstep = jsize*isize;
+      OC_INDEX koffset = kmin*kstep;
+      for(OC_INDEX k=kmin;k<kmax;++k,koffset+=kstep) {
+        OC_INDEX joffset = koffset + jmin*isize;
+        for(OC_INDEX j=jmin;j<jmax;++j,joffset+=isize) {
+          for(OC_INDEX i=imin;i<imax;++i) {
+            // Note: userwgt, if any, is applied inside the "[START/END]
+            // Evaluate user supplied outputs" block above.
+            sum += uv[joffset+i];
+          }
+        }
+      }
+      if(volume_point_count>0) sum /= static_cast<XP_DDFLOAT_TYPE>(volume_point_count);
+      double thunk; sum.DownConvert(thunk);
+      column_data.Append(thunk);
     }
 
-    bufptr = buf;
-    for(OC_INDEX ielt=0;ielt<index_count;ielt++) {
-      bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1," %s",
-                            index_values[ielt].GetStr());
-    }
-    for(OC_INDEX ielt=0;ielt<value_column_count;ielt++) {
-      *(bufptr++) = ' ';
-      bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                            static_cast<double>(value_column_results[ielt]));
-    }
-    *(bufptr++) = '\n';
-    *bufptr = '\0'; // Safety
-    tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-    Tcl_IncrRefCount(tmpobj);
-    Tcl_WriteObj(channel,tmpobj);
-    Tcl_DecrRefCount(tmpobj);
+    column_data.WriteToChannel(channel); // Dump row
+
   } else {
-    // Plane, line, point and ball averages
+    // Plane, line, point and ball averages /////////////////////////////////
     TripleIndex triple_index(imin,imax,isize,
                              jmin,jmax,jsize,
                              kmin,kmax,ksize);
@@ -3982,10 +4521,10 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
     OC_INDEX slice_index = -1;
 
     switch(avetype) {
-    case plane:
-      bufptr = buf;
+    case plane: /////////////////////////////////////////////////////////////
       switch(axis) {
         case 'x':
+          title = "Averages parallel to yz-plane";
           triple_index.ResetYZX();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepYZX;
           else                    tripstep = &TripleIndex::PlaneStepYZX;
@@ -3995,11 +4534,9 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           step_a = step.x;
           a_index_ptr = &iref;
           manifold_size = jcount*kcount;
-          if(headtype != nohead) {
-            bufptr += Oc_Snprintf(buf,sizeof(buf),"# Title: Averages across x-axis");
-          }
           break;
         case 'y':
+          title = "Averages parallel to xz-plane";
           triple_index.ResetXZY();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepXZY;
           else                    tripstep = &TripleIndex::PlaneStepXZY;
@@ -4009,11 +4546,9 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           step_a = step.y;
           a_index_ptr = &jref;
           manifold_size = icount*kcount;
-          if(headtype != nohead) {
-            bufptr += Oc_Snprintf(buf,sizeof(buf),"# Title: Averages across y-axis");
-          }
           break;
         case 'z':
+          title = "Averages parallel to xy-plane";
           triple_index.ResetXYZ();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepXYZ;
           else                    tripstep = &TripleIndex::PlaneStepXYZ;
@@ -4023,13 +4558,11 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           step_a = step.z;
           a_index_ptr = &kref;
           manifold_size = icount*jcount;
-          if(headtype != nohead) {
-            bufptr += Oc_Snprintf(buf,sizeof(buf),"# Title: Averages across z-axis");
-          }
           break;
         default:
-          Oc_Snprintf(buf,sizeof(buf),"Invalid axis character: %c",axis);
-          Tcl_AppendResult(interp,buf,(char *)NULL);
+          std::string errmsg = "Invalid axis character: ";
+          errmsg.push_back(axis);
+          Tcl_AppendResult(interp,errmsg.c_str(),nullptr);
           return TCL_ERROR;
       }
 
@@ -4067,246 +4600,145 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
       else                         stepcontrol = 0;
       linear_index.Step();
 
-      if(headtype != nohead) {
+      if(headtype != OdtHeaderStyle::NoHead) {
+        // Write column headers
         if(userwgt_manifold_size_min == userwgt_manifold_size_max) {
-          Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                      " (%" OC_INDEX_MOD "d points each)\n",
-                      userwgt_manifold_size_max);
+          title += " (" + std::to_string(userwgt_manifold_size_max)
+            + " points each)";
         } else {
-          Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                      " (%" OC_INDEX_MOD "d-%" OC_INDEX_MOD "d points each)\n",
-                      userwgt_manifold_size_min,userwgt_manifold_size_max);
+          title += " (" + std::to_string(userwgt_manifold_size_min)
+            + "-" + std::to_string(userwgt_manifold_size_max)
+            + " points each)";
         }
-
-        tmpobj = Tcl_NewStringObj(buf,-1);
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-        // Column headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"# Columns:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_labels);
-          *(bufptr++) = ' ';
+        // If requested, include optional columns between the index and
+        // default values columns. We slip these in back to front so
+        // we don't need to track the insertion offset.
+        if(wgt_exclude_zeros_output_column) {
+          column_headers.insert(column_headers.begin() + index_cols_count,"Plane Pts");
+          unit_headers.insert(unit_headers.begin() + index_cols_count,"");
         }
         if(defaultpos) {
-          char axisstr[] = { axis , '\0' };
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,axisstr);
-          *(bufptr++) = ' ';
+          column_headers.insert(column_headers.begin() + index_cols_count,std::string(1,axis));
+          unit_headers.insert(unit_headers.begin() + index_cols_count,mesh_unit);
         }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Plane Pts");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,xlab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,ylab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,zlab.GetStr());
-          if(extravals || user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L1");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L2");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Min abs");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Max abs");
-          if(user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_labels);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-
-        // Unit headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"#   Units:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_units);
-          *(bufptr++) = ' ';
-        }
-        if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-        }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"{}");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(extravals || user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_units);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
+        WriteOdtTableHeader(channel,headtype,title,
+                            colwidth,column_headers,unit_headers);
       }
 
       slice_index = -1;
       while(stepcontrol<3) {
-        OC_INDEX user_col_offset = 0;
         OC_REAL8m position = base_a+double(*a_index_ptr)*step_a;
         /// Note: This is a bit of a hack.  In the !defaultvals case,
         /// the triple_index pointer is one back from the working
         /// location.  But that difference affects only the averaging
         /// variable, so doesn't influence this "position".
 
-        const OC_INDEX slice_size
+        const size_t slice_size
           = (userwgt_exclude_enabled ? userwgt_manifold_size[++slice_index]
              : manifold_size);
         if(slice_size == 0) {
           // No points; skip output row
           stepcontrol=(triple_index.*bigstep)();
-          if(user_funcs.GetSize()>0) {
+          if(user_funcs.size()>0) {
             linear_index.BigStep(2);
           }
           continue;
         }
 
+        column_data.Clear();
+
+        for(auto const & iv : index_values) {
+          column_data.Append(iv);
+        }
+        if(defaultpos) {
+          column_data.Append(position); // x, y, or z
+        }
+        if(wgt_exclude_zeros_output_column) {
+          column_data.Append(slice_size);
+        }
+
         if(defaultvals || extravals) {
-          Nb_Xpfloat mx, my, mz, magsum;
-          Nb_Xpfloat L1,L2;
+          std::vector<Xp_DoubleDouble> vsum(grid.GetValueDimension(),0.0);
+          Xp_DoubleDouble vmagsum = 0.0;
+          Xp_DoubleDouble L1 = 0.0;
+          Xp_DoubleDouble L2 = 0.0;
           OC_REAL8m minval = std::numeric_limits<OC_REAL8m>::max();
           OC_REAL8m maxval = -1 * std::numeric_limits<OC_REAL8m>::max();
+          std::vector<OC_REAL8> value;
           do {
+            // Weight file data
             OC_INDEX offset=(kref*jsize + jref)*isize + iref;
-            Nb_Vec3<OC_REAL8m> v
-              = userwgt[offset]*grid(iref,jref,kref);  // Weight file data
-            mx += v.x;
-            my += v.y;
-            mz += v.z;
-            if(normalize) magsum += v.Mag();
+            const OC_REAL8m wgt = userwgt[offset];
+            grid.GetNodeValue(iref,jref,kref,value);
+            assert(value.size() == vsum.size());
+            auto vsum_it = vsum.begin();
+            for(auto& elt : value) {
+              elt *= wgt;
+              *vsum_it += elt;
+              ++vsum_it;
+            }
+            if(normalize) vmagsum += Oc_Hypot(value);
             if(extravals) {
-              OC_REAL8m ax = abs(v.x);
-              if(ax>maxval) maxval=ax;
-	      if(ax<minval) minval=ax;
-              L1 += ax;   L2 += ax*ax;
-              OC_REAL8m ay = abs(v.y);
-              if(ay>maxval) maxval=ay;
-	      if(ay<minval) minval=ay;
-              L1 += ay;   L2 += ay*ay;
-              OC_REAL8m az = abs(v.z);
-              if(az>maxval) maxval=az;
-	      if(az<minval) minval=az;
-              L1 += az;   L2 += az*az;
+              for(auto& elt : value) {
+                OC_REAL8m ax = std::abs(elt);
+                if(ax>maxval) maxval=ax;
+                if(ax<minval) minval=ax;
+                L1 += ax;   L2 += ax*ax;
+              }
             }
           } while((stepcontrol=(triple_index.*tripstep)())<2);
+          const Xp_DoubleDouble ptscale
+            = Xp_DoubleDouble(scale)/static_cast<XP_DDFLOAT_TYPE>(slice_size);
           if(defaultvals) {
-            if(normalize && magsum.GetValue()>0.0) {
-              m.Set(mx.GetValue()/magsum.GetValue(),
-                    my.GetValue()/magsum.GetValue(),
-                    mz.GetValue()/magsum.GetValue());
+            if(normalize && vmagsum>0.0) {
+              for(auto elt : vsum) {
+                elt /= vmagsum;
+                double thunk;  elt.DownConvert(thunk);
+                column_data.Append(thunk);
+              }
             } else {
-              m.Set(mx.GetValue()*scale/OC_REAL8m(slice_size),
-                    my.GetValue()*scale/OC_REAL8m(slice_size),
-                    mz.GetValue()*scale/OC_REAL8m(slice_size));
+              for(auto elt : vsum) {
+                elt *= ptscale;
+                double thunk; elt.DownConvert(thunk);
+                column_data.Append(thunk);
+              }
             }
-            value_column_results[OC_INDEX(0)] = m.x;
-            value_column_results[OC_INDEX(1)] = m.y;
-            value_column_results[OC_INDEX(2)] = m.z;
-            user_col_offset = 3;
           }
           if(extravals) {
-            value_column_results[user_col_offset++]
-              = L1.GetValue()*scale/OC_REAL8m(slice_size);
-            value_column_results[user_col_offset++]
-              = sqrt(L2.GetValue()/OC_REAL8m(slice_size))*scale;
-            value_column_results[user_col_offset++] = minval*scale;
-            value_column_results[user_col_offset++] = maxval*scale;
+            Xp_DoubleDouble tmpxp; double tmp;
+            tmpxp = L1 * ptscale;
+            tmpxp.DownConvert(tmp); column_data.Append(tmp);
+            tmpxp = sqrt((L2/static_cast<XP_DDFLOAT_TYPE>(slice_size))*scale);
+            tmpxp.DownConvert(tmp); column_data.Append(tmp);
+            column_data.Append(minval*scale);
+            column_data.Append(maxval*scale);
           }
         } else {
           stepcontrol = (triple_index.*tripstep)();
         }
+
         linear_index.SaveIndex();
-        for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
+        for(const auto& uv : uservals) {
           linear_index.RestoreIndex();
-          Nb_Xpfloat sum;
+          Xp_DoubleDouble sum = 0.0;
           do {
             // Note: userwgt, if any, is applied inside the "[START/END]
             // Evaluate user supplied outputs" block above.
-            sum += uservals[ielt][linear_offset];
+            sum += uv[linear_offset];
           } while(linear_index.Step()<2);
-          value_column_results[user_col_offset+ielt]
-            = sum.GetValue()/double(slice_size);
+          sum /= static_cast<XP_DDFLOAT_TYPE>(slice_size);
+          double thunk; sum.DownConvert(thunk);
+          column_data.Append(thunk);
         }
-        bufptr = buf;
-        for(OC_INDEX ielt=0;ielt<index_count;ielt++) {
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1," %s",
-                                index_values[ielt].GetStr());
-        }
-        if(defaultpos) {
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(position)); // x, y, or z
-        }
-        if(wgt_exclude_zeros_output_column) {
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,intfmt,
-                                static_cast<long int>(slice_size));
-        }
-        for(OC_INDEX ielt=0;ielt<value_column_count;ielt++) { // Other values
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                             static_cast<double>(value_column_results[ielt]));
-        }
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-      }
+
+        column_data.WriteToChannel(channel); // Dump row
+      } // while(stepcontrol<3)
       break;
-    case line:
+
+    case line: //////////////////////////////////////////////////////////////
       switch(axis) {
         case 'x':
+          title = "Averages parallel to x-axis";
           triple_index.ResetXYZ();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepXYZ;
           else                     tripstep = &TripleIndex::LineStepXYZ;
@@ -4317,6 +4749,7 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           base_b = base.z;   step_b = step.z;   b_index_ptr = &kref;
           break;
         case 'y':
+          title = "Averages parallel to y-axis";
           triple_index.ResetYXZ();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepYXZ;
           else                     tripstep = &TripleIndex::LineStepYXZ;
@@ -4327,6 +4760,7 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           base_b = base.z;   step_b = step.z;   b_index_ptr = &kref;
           break;
         case 'z':
+          title = "Averages parallel to z-axis";
           triple_index.ResetZXY();
           if(defaultvals || extravals) tripstep = &TripleIndex::StepZXY;
           else                     tripstep = &TripleIndex::LineStepZXY;
@@ -4337,11 +4771,11 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
           base_b = base.y;   step_b = step.y;   b_index_ptr = &jref;
           break;
         default:
-          Oc_Snprintf(buf,sizeof(buf),"Invalid axis character: %c",axis);
-          Tcl_AppendResult(interp,buf,(char *)NULL);
+          std::string errmsg = "Invalid axis character: ";
+          errmsg += axis;
+          Tcl_AppendResult(interp,errmsg.c_str(),nullptr);
           return TCL_ERROR;
       }
-
 
       userwgt_manifold_size_min = manifold_size;
       userwgt_manifold_size_max = -1;
@@ -4377,146 +4811,47 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
       else                         stepcontrol = 0;
       linear_index.Step();
 
-      if(headtype != nohead) {
+      if(headtype != OdtHeaderStyle::NoHead) {
         // Write column headers
-        char acol[2] = "";
-        char bcol[2] = "";
-        switch(axis) {
-        case 'x': acol[0]='y'; bcol[0]='z'; break;
-        case 'y': acol[0]='x'; bcol[0]='z'; break;
-        case 'z': acol[0]='x'; bcol[0]='y'; break;
-        default:
-          Oc_Snprintf(buf,sizeof(buf),"Invalid axis character: %c",axis);
-          Tcl_AppendResult(interp,buf,(char *)NULL);
-          return TCL_ERROR;
-        }
-        acol[1] = bcol[1] = '\0';
-
-        bufptr = buf;
         if(userwgt_manifold_size_min == userwgt_manifold_size_max) {
-          bufptr += Oc_Snprintf(buf,sizeof(buf),
-                    "# Title: Averages parallel to %c-axis"
-                    " (%d points each)\n",
-                    axis,userwgt_manifold_size_max);
+          title += " (" + std::to_string(userwgt_manifold_size_max)
+            + " points each)";
         } else {
-          bufptr += Oc_Snprintf(buf,sizeof(buf),
-                    "# Title: Averages parallel to %c-axis"
-                    " (%" OC_INDEX_MOD "d-%" OC_INDEX_MOD "d points each)\n",
-                    axis,userwgt_manifold_size_min,userwgt_manifold_size_max);
+          title += " (" + std::to_string(userwgt_manifold_size_min)
+            + "-" + std::to_string(userwgt_manifold_size_max)
+            + " points each)";
         }
-        bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,"# Columns:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_labels);
-          *(bufptr++) = ' ';
+
+        // If requested, include optional columns between the index and
+        // default values columns. We slip these in back to front so
+        // we don't need to track the insertion offset.
+        if(wgt_exclude_zeros_output_column) {
+          column_headers.insert(column_headers.begin() + index_cols_count,"Line Pts");
+          unit_headers.insert(unit_headers.begin() + index_cols_count,"");
         }
         if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,acol);
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,bcol);
-          *(bufptr++) = ' ';
+          std::vector<std::string> poslabels;
+          switch(axis) {
+          case 'x': poslabels.push_back("y"); poslabels.push_back("z"); break;
+          case 'y': poslabels.push_back("x"); poslabels.push_back("z"); break;
+          case 'z': poslabels.push_back("x"); poslabels.push_back("y"); break;
+          default:
+            std::string errmsg = "Invalid axis character: ";
+            errmsg += axis;
+            Tcl_AppendResult(interp,errmsg.c_str(),nullptr);
+          return TCL_ERROR;
+          }
+          column_headers.insert(column_headers.begin() + index_cols_count,
+                                poslabels.begin(),poslabels.end());
+          unit_headers.insert(unit_headers.begin() + index_cols_count,mesh_unit);
+          unit_headers.insert(unit_headers.begin() + index_cols_count,mesh_unit);
         }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Line Pts");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,xlab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,ylab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,zlab.GetStr());
-          if(extravals || user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L1");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L2");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Min abs");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Max abs");
-          if(user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_labels);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        // Write title and column headers
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-        // Unit headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"#   Units:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_units);
-          *(bufptr++) = ' ';
-        }
-        if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-        }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"{}");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(extravals || user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_units);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        // Write units line to table
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
+        WriteOdtTableHeader(channel,headtype,title,
+                            colwidth,column_headers,unit_headers);
       }
 
       slice_index = -1;
       while(stepcontrol<3) {
-        OC_INDEX user_col_offset = 0;
         OC_REAL8m position_a = base_a+double(*a_index_ptr)*step_a;
         OC_REAL8m position_b = base_b+double(*b_index_ptr)*step_b;
         /// Note: This is a bit of a hack.  In the !defaultvals case,
@@ -4524,306 +4859,192 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
         /// location.  But that difference affects only the averaging
         /// variable, so doesn't influence this "position".
 
-        const OC_INDEX slice_size
+        const size_t slice_size
           = (userwgt_exclude_enabled ? userwgt_manifold_size[++slice_index]
              : manifold_size);
         if(slice_size == 0) {
           // No points; skip output row
           stepcontrol=(triple_index.*bigstep)();
-          if(user_funcs.GetSize()>0) {
+          if(user_funcs.size()>0) {
             linear_index.BigStep(1);
           }
           continue;
         }
 
+        column_data.Clear();
+
+        for(auto const & iv : index_values) {
+          column_data.Append(iv);
+        }
+        if(defaultpos) {
+          column_data.Append(position_a); // x, y, or z
+          column_data.Append(position_b); // Another of y or z
+        }
+        if(wgt_exclude_zeros_output_column) {
+          column_data.Append(slice_size);
+        }
+
         if(defaultvals || extravals) {
-          Nb_Xpfloat mx, my, mz, magsum;
-          Nb_Xpfloat L1,L2;
+          std::vector<Xp_DoubleDouble> vsum(grid.GetValueDimension(),0.0);
+          Xp_DoubleDouble vmagsum = 0.0;
+          Xp_DoubleDouble L1 = 0.0;
+          Xp_DoubleDouble L2 = 0.0;
           OC_REAL8m minval = std::numeric_limits<OC_REAL8m>::max();
           OC_REAL8m maxval = -1 * std::numeric_limits<OC_REAL8m>::max();
-          OC_INDEX offset=(kref*jsize + jref)*isize + iref;
+          std::vector<OC_REAL8> value;
           do {
-            offset=(kref*jsize + jref)*isize + iref;
-            Nb_Vec3<OC_REAL8m> v
-              = userwgt[offset]*grid(iref,jref,kref);  // Weight file data
-            mx += v.x;
-            my += v.y;
-            mz += v.z;
-            if(normalize) magsum += v.Mag();
+            // Weight file data
+            OC_INDEX offset=(kref*jsize + jref)*isize + iref;
+            grid.GetNodeValue(iref,jref,kref,value);
+            assert(value.size() == vsum.size());
+            auto vsum_it = vsum.begin();
+            for(auto& elt : value) {
+              elt *= userwgt[offset];
+              *vsum_it += elt;
+              ++vsum_it;
+            }
+            if(normalize) vmagsum += Oc_Hypot(value);
             if(extravals) {
-              OC_REAL8m ax = abs(v.x);
-              if(ax>maxval) maxval=ax;
-	      if(ax<minval) minval=ax;
-              L1 += ax;   L2 += ax*ax;
-              OC_REAL8m ay = abs(v.y);
-              if(ay>maxval) maxval=ay;
-	      if(ay<minval) minval=ay;
-              L1 += ay;   L2 += ay*ay;
-              OC_REAL8m az = abs(v.z);
-              if(az>maxval) maxval=az;
-	      if(az<minval) minval=az;
-              L1 += az;   L2 += az*az;
+              for(auto& elt : value) {
+                OC_REAL8m ax = std::abs(elt);
+                if(ax>maxval) maxval=ax;
+                if(ax<minval) minval=ax;
+                L1 += ax;   L2 += ax*ax;
+              }
             }
           } while((stepcontrol=(triple_index.*tripstep)())<1);
+          const Xp_DoubleDouble ptscale
+            = Xp_DoubleDouble(scale)/static_cast<XP_DDFLOAT_TYPE>(slice_size);
           if(defaultvals) {
-            if(normalize && magsum.GetValue()>0.0) {
-              m.Set(mx.GetValue()/magsum.GetValue(),
-                    my.GetValue()/magsum.GetValue(),
-                    mz.GetValue()/magsum.GetValue());
+            if(normalize && vmagsum>0.0) {
+              for(auto elt : vsum) {
+                elt /= vmagsum;
+                double thunk;  elt.DownConvert(thunk);
+                column_data.Append(thunk);
+              }
             } else {
-              m.Set(mx.GetValue()*scale/OC_REAL8m(slice_size),
-                    my.GetValue()*scale/OC_REAL8m(slice_size),
-                    mz.GetValue()*scale/OC_REAL8m(slice_size));
+              for(auto elt : vsum) {
+                elt *= ptscale;
+                double thunk; elt.DownConvert(thunk);
+                column_data.Append(thunk);
+              }
             }
-            value_column_results[OC_INDEX(0)] = m.x;
-            value_column_results[OC_INDEX(1)] = m.y;
-            value_column_results[OC_INDEX(2)] = m.z;
-            user_col_offset = 3;
           }
           if(extravals) {
-            value_column_results[user_col_offset++]
-              = L1.GetValue()*scale/OC_REAL8m(slice_size);
-            value_column_results[user_col_offset++]
-              = sqrt(L2.GetValue()/OC_REAL8m(slice_size))*scale;
-            value_column_results[user_col_offset++] = minval*scale;
-            value_column_results[user_col_offset++] = maxval*scale;
+            Xp_DoubleDouble tmpxp; double tmp;
+            tmpxp = L1 * ptscale;
+            tmpxp.DownConvert(tmp); column_data.Append(tmp);
+            tmpxp = sqrt((L2/static_cast<XP_DDFLOAT_TYPE>(slice_size))*scale);
+            tmpxp.DownConvert(tmp); column_data.Append(tmp);
+            column_data.Append(minval*scale);
+            column_data.Append(maxval*scale);
           }
         } else {
           stepcontrol = (triple_index.*tripstep)();
         }
+
         linear_index.SaveIndex();
-        for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
+        for(const auto& uv : uservals) {
           linear_index.RestoreIndex();
-          Nb_Xpfloat sum;
+          Xp_DoubleDouble sum = 0.0;
           do {
             // Note: userwgt, if any, is applied inside the "[START/END]
             // Evaluate user supplied outputs" block above.
-            sum += uservals[ielt][linear_offset];
+            sum += uv[linear_offset];
           } while(linear_index.Step()<1);
-          value_column_results[user_col_offset+ielt]
-            = sum.GetValue()/double(slice_size);
+          sum /= static_cast<XP_DDFLOAT_TYPE>(slice_size);
+          double thunk; sum.DownConvert(thunk);
+          column_data.Append(thunk);
         }
-        bufptr = buf;
-        for(OC_INDEX ielt=0;ielt<index_count;ielt++) {
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1," %s",
-                                index_values[ielt].GetStr());
-        }
-        if(defaultpos) {
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                     static_cast<double>(position_a)); // One of x, y, or z
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                     static_cast<double>(position_b)); // Another of y or z
-        }
-        if(wgt_exclude_zeros_output_column) {
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,intfmt,
-                                static_cast<long int>(slice_size));
-        }
-        for(OC_INDEX ielt=0;ielt<value_column_count;ielt++) { // Other values
-          *(bufptr++) = ' ';
-          bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                 static_cast<double>(value_column_results[ielt]));
-        }
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-      }
+
+        column_data.WriteToChannel(channel); // Dump row
+      } // while(stepcontrol<3)
       break;
-    case point:
+
+    case point: /////////////////////////////////////////////////////////////
       // Point output (no averaging)
-      if(headtype != nohead) {
-        tmpobj = Tcl_NewStringObj("# Title: Points in specified volume\n",-1);
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-        // Column headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"# Columns:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_labels);
-          *(bufptr++) = ' ';
-        }
+      if(headtype != OdtHeaderStyle::NoHead) {
+        // Write column headers
+        title = "Points in specified volume";
         if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"x");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"y");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"z");
-          *(bufptr++) = ' ';
+          std::vector<std::string> poslabels { "x", "y", "z" };
+          std::vector<std::string> posunits(3,mesh_unit);
+          column_headers.insert(column_headers.begin() + index_cols_count,
+                                poslabels.begin(),poslabels.end());
+          unit_headers.insert(unit_headers.begin() + index_cols_count,
+                              posunits.begin(),posunits.end());
         }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,xlab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,ylab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,zlab.GetStr());
-          if(extravals || user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L1");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L2");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Min abs");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Max abs");
-          if(user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_labels);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-        // Unit headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"#   Units:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_units);
-          *(bufptr++) = ' ';
-        }
-        if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(extravals || user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_units);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
+        WriteOdtTableHeader(channel,headtype,title,
+                            colwidth,column_headers,unit_headers);
       }
 
-      for(k=kmin;k<kmax;k++) {
+      for(OC_INDEX k=kmin;k<kmax;k++) {
         OC_INDEX joffset = (k*jsize + jmin)*isize;
-        for(j=jmin;j<jmax;j++,joffset+=isize) for(i=imin;i<imax;i++) {
-          const OC_REAL8m wgt = userwgt[joffset+i];
-          if(wgt==0.0 && userwgt_exclude_enabled) continue;
-          OC_INDEX user_col_offset = 0;
-          if(defaultvals || extravals) {
-            m = wgt*grid(i,j,k);  // Weight file data
-            if(defaultvals) {
-              if(normalize) {
-                OC_REAL8m mag = m.Mag();
-                if(mag>0.) { m.x /= mag;  m.y /= mag;  m.z /= mag; }
-              } else {
-                m *= scale;
+        for(OC_INDEX j=jmin;j<jmax;j++,joffset+=isize) {
+          for(OC_INDEX i=imin;i<imax;i++) {
+            column_data.Clear();
+            for(auto const & iv : index_values) {
+              column_data.Append(iv);
+            }
+            if(defaultpos) {
+              column_data.Append(base.x+double(i)*step.x);
+              column_data.Append(base.y+double(j)*step.x);
+              column_data.Append(base.z+double(k)*step.x);
+            }
+            const OC_REAL8m wgt = userwgt[joffset+i];
+            if(wgt==0.0 && userwgt_exclude_enabled) continue;
+            if(defaultvals || extravals) {
+              std::vector<OC_REAL8> value;
+              grid.GetNodeValue(i,j,k,value);
+              for(auto& elt : value) { elt *= wgt; }
+              if(defaultvals) {
+                if(normalize) {
+                  OC_REAL8m mag = Oc_Hypot(value);
+                  if(mag>0.) {
+                    for(auto& elt : value) { elt /= mag; }
+                  }
+                } else {
+                  for(auto& elt : value)   { elt *= scale; }
+                }
+                for(auto elt : value) {
+                  column_data.Append(elt);
+                }
               }
-              value_column_results[OC_INDEX(0)] = m.x;
-              value_column_results[OC_INDEX(1)] = m.y;
-              value_column_results[OC_INDEX(2)] = m.z;
-              user_col_offset = 3;
+              if(extravals) {
+                OC_REAL8m L1=0.0;
+                OC_REAL8m minval = std::numeric_limits<OC_REAL8m>::max();
+                OC_REAL8m maxval = -1 * std::numeric_limits<OC_REAL8m>::max();
+                for(auto& elt : value) {
+                  OC_REAL8m ax = std::abs(elt);
+                  if(ax>maxval) maxval=ax;
+                  if(ax<minval) minval=ax;
+                  L1 += ax;
+                }
+                column_data.Append(L1*scale);
+                column_data.Append(Oc_Hypot(value)*scale);
+                column_data.Append(minval*scale);
+                column_data.Append(maxval*scale);
+              }
             }
-            if(extravals) {
-              OC_REAL8m ax = abs(m.x);
-              OC_REAL8m ay = abs(m.y);
-              OC_REAL8m az = abs(m.z);
-              OC_REAL8m minval=(ax<ay ? (ax<az? ax : az) : (ay<az ? ay : az));
-              OC_REAL8m maxval=(ax>ay ? (ax>az? ax : az) : (ay>az ? ay : az));
-              value_column_results[user_col_offset++] = (ax+ay+az)*scale;
-              value_column_results[user_col_offset++]
-                = sqrt(ax*ax+ay*ay+az*az)*scale;
-              value_column_results[user_col_offset++] = minval*scale;
-              value_column_results[user_col_offset++] = maxval*scale;
-            }
-          }
-          for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
-            value_column_results[user_col_offset+ielt]
-              = uservals[ielt][joffset+i];
-          }
 
-          bufptr = buf;
-          for(OC_INDEX ielt=0;ielt<index_count;ielt++) {
-            bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1," %s",
-                                  index_values[ielt].GetStr());
-          }
-          if(defaultpos) {
-            *(bufptr++) = ' ';
-            bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.x+double(i)*step.x));
-            *(bufptr++) = ' ';
-            bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.y+double(j)*step.y));
-            *(bufptr++) = ' ';
-            bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.z+double(k)*step.z));
-          }
-          for(OC_INDEX ielt=0;ielt<value_column_count;ielt++) {
-            *(bufptr++) = ' ';
-            bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                            static_cast<double>(value_column_results[ielt]));
-          }
-          *(bufptr++) = '\n';
-          *bufptr = '\0'; // Safety
-          tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-          Tcl_IncrRefCount(tmpobj);
-          Tcl_WriteObj(channel,tmpobj);
-          Tcl_DecrRefCount(tmpobj);
-        }
-      }
+            for(auto& uv : uservals) {
+              column_data.Append(uv[joffset+i]);
+            }
+
+            column_data.WriteToChannel(channel); // Dump row
+          } // for-i
+        } // for-j
+      } // for-k
       break;
-    case ball: {
+    case ball: { ////////////////////////////////////////////////////////////
       // Compute ball averaged values inside specified volume
       OC_BOOL br_error;
       cptr=Tcl_GetVar2(interp,argv[2], "ball_radius",0);
       OC_REAL8m ball_radius = Nb_Atof(cptr,br_error);
       if(br_error) {
-        Oc_Snprintf(buf,sizeof(buf),"Input error: ball averaging"
-                    " radius not specified");
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp,
+                         "Input error: ball averaging radius not specified",
+                         nullptr);
         return TCL_ERROR;
       }
       OC_REAL8m ball_radsq = ball_radius*ball_radius;
@@ -4843,168 +5064,67 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
       // computation.  Denote this by keeping ball_point_count == 0.
       OC_INDEX ball_point_count = 0;
       if(2*irad<icount && 2*jrad<jcount && 2*krad<kcount) {
-        for(k=-krad;k<=krad;k++) {
+        for(OC_INDEX k=-krad;k<=krad;k++) {
           OC_REAL8m zoff = k*step.z;
           OC_REAL8m zoffsq=zoff*zoff;
-          for(j=-jrad;j<=jrad;j++) {
+          for(OC_INDEX j=-jrad;j<=jrad;j++) {
             OC_REAL8m yoff = j*step.y;
             OC_REAL8m yoffsq=yoff*yoff;
-            for(i=-irad;i<=irad;i++) {
+            for(OC_INDEX i=-irad;i<=irad;i++) {
               OC_REAL8m xoff = i*step.x;
               OC_REAL8m xoffsq=xoff*xoff;
               if(zoffsq+yoffsq+xoffsq<=ball_radsq) {
                 ball_point_count++;
               }
-            }
-          }
-        }
-      }
+            } // for i
+          } // for j
+        } // for k
+      } // if 2{i,j,k}rad<{i,j,k}count
 
-      if(headtype != nohead) {
+      if(headtype != OdtHeaderStyle::NoHead) {
+        std::ostringstream ss;
+        ss << "Radius " << ball_radius
+           << " ball averages through specified volume (";
         if(ball_point_count>1) {
-          const char* fudgestr = "";
           if(userwgt_exclude_enabled) {
-            fudgestr = "<=";
+            ss << "<=";
           }
-          Oc_Snprintf(buf,sizeof(buf),"# Title: Radius %g ball averages"
-                      " through specified volume"
-                      " (%s%ld points per ball)\n",
-                      static_cast<double>(ball_radius),fudgestr,
-                      static_cast<long>(ball_point_count));
+          ss << ball_point_count
+             << " points per ball)";
         } else {
-          Oc_Snprintf(buf,sizeof(buf),"# Title: Radius %g ball averages"
-                      " through specified volume"
-                      " (1 point per ball)\n",
-                      static_cast<double>(ball_radius));
+          ss << "1 point per ball)";
         }
-        tmpobj = Tcl_NewStringObj(buf,-1);
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
-        // Column headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"# Columns:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_labels);
-          *(bufptr++) = ' ';
-        }
-        if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"x");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"y");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"z");
-          *(bufptr++) = ' ';
-        }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Ball Pts");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,xlab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,ylab.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,zlab.GetStr());
-          if(extravals || user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L1");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"L2");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Min abs");
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"Max abs");
-          if(user_labels.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_labels);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
+        title = ss.str();
 
-        // Unit headers
-        bufptr = buf;
-        bufptr += Oc_Snprintf(buf,sizeof(buf),"#   Units:\\\n#");
-        if(index_count>0) {
-          bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                       colwidth,index_units);
-          *(bufptr++) = ' ';
+        // If requested, include optional columns between the index and
+        // default values columns. We slip these in back to front so
+        // we don't need to track the insertion offset.
+        if(wgt_exclude_zeros_output_column) {
+          column_headers.insert(column_headers.begin() + index_cols_count,"Ball Pts");
+          unit_headers.insert(unit_headers.begin() + index_cols_count,"");
         }
         if(defaultpos) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,meshunit.GetStr());
-          *(bufptr++) = ' ';
+          std::vector<std::string> poslabels { "x", "y", "z" };
+          std::vector<std::string> posunits(3,mesh_unit);
+          column_headers.insert(column_headers.begin() + index_cols_count,
+                                poslabels.begin(),poslabels.end());
+          unit_headers.insert(unit_headers.begin() + index_cols_count,
+                              posunits.begin(),posunits.end());
         }
-        if(wgt_exclude_zeros_output_column) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,"{}");
-          *(bufptr++) = ' ';
-        }
-        if(defaultvals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(extravals || user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        if(extravals) {
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          *(bufptr++) = ' ';
-          bufptr = CenterStringOutput(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                      colwidth,valueunit.GetStr());
-          if(user_units.GetSize()>0) *(bufptr++) = ' ';
-        }
-        bufptr = WriteCenteredLabels(bufptr,sizeof(buf)-(bufptr-buf)-1,
-                                     colwidth,user_units);
-        *(bufptr++) = '\n';
-        *bufptr = '\0'; // Safety
-        tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-        Tcl_IncrRefCount(tmpobj);
-        Tcl_WriteObj(channel,tmpobj);
-        Tcl_DecrRefCount(tmpobj);
+
+        // Write table header
+        WriteOdtTableHeader(channel,headtype,title,
+                            colwidth,column_headers,unit_headers);
       }
 
       // Step through points about which a ball of radius ball_radius
       // fits entirely inside the active region.
-      if(ball_point_count>0) {
-        OC_INDEX slice_size = ball_point_count;
-        OC_REAL8m ptscale = static_cast<OC_REAL8m>(slice_size);
-        for(k=kmin+krad;k<kmax-krad;k++) for(j=jmin+jrad;j<jmax-jrad;j++)
-          for(i=imin+irad;i<imax-irad;i++) {
+      if(ball_point_count<1) break;
+      size_t slice_size = ball_point_count;
+      OC_REAL8m ptscale = static_cast<OC_REAL8m>(slice_size);
+      for(OC_INDEX k=kmin+krad;k<kmax-krad;k++) {
+        for(OC_INDEX j=jmin+jrad;j<jmax-jrad;j++) {
+          for(OC_INDEX i=imin+irad;i<imax-irad;i++) {
             if(userwgt_exclude_enabled) {
               // Standalone non-zero manifold_wgt count
               OC_INDEX manifold_wgt_ptcount = 0;
@@ -5023,18 +5143,32 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
                         ++manifold_wgt_ptcount;
                       }
                     }
-                  }
-                }
-              }
+                  } // for-i2
+                } // for-j2
+              } // for-k2
               slice_size = manifold_wgt_ptcount;
               ptscale = static_cast<OC_REAL8m>(slice_size);
-            }
+            } // if(userwgt_exclude_enabled)
             if(slice_size == 0) continue; // Skip point
-            OC_INDEX user_col_offset = 0;
+
+            column_data.Clear();
+            for(auto const & iv : index_values) {
+              column_data.Append(iv);
+            }
+            if(defaultpos) {
+              column_data.Append(base.x+double(i)*step.x);
+              column_data.Append(base.y+double(j)*step.x);
+              column_data.Append(base.z+double(k)*step.x);
+            }
+            if(wgt_exclude_zeros_output_column) {
+              column_data.Append(slice_size);
+            }
+
             if(defaultvals || extravals) {
-              m.Set(0.,0.,0.);
-              OC_REAL8m magsum=0.0;
-              Nb_Xpfloat L1,L2;
+              std::vector<Xp_DoubleDouble> vsum(grid.GetValueDimension(),0.0);
+              Xp_DoubleDouble vmagsum = 0.0;
+              Xp_DoubleDouble L1 = 0.0;
+              Xp_DoubleDouble L2 = 0.0;
               OC_REAL8m minval = OC_REAL8m_MAX, maxval = -1.0;
               for(OC_INDEX k2=k-krad;k2<k+krad+1;k2++) {
                 OC_REAL8m zoff = (k2-k)*step.z;
@@ -5047,46 +5181,57 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
                     OC_REAL8m xoffsq=xoff*xoff;
                     if(zoffsq+yoffsq+xoffsq>ball_radsq) continue;
                     OC_INDEX offset=(k2*jsize + j2)*isize + i2;
-                    Nb_Vec3<OC_REAL8m>  v
-                      = userwgt[offset]*grid(i2,j2,k2); // Weight file data
-                    m+=v;
-                    if(normalize) magsum += v.Mag();
-                    if(extravals) {
-                      OC_REAL8m ax = abs(v.x);
-                      if(ax>maxval) maxval=ax;
-                      if(ax<minval) minval=ax;
-                      L1 += ax;   L2 += ax*ax;
-                      OC_REAL8m ay = abs(v.y);
-                      if(ay>maxval) maxval=ay;
-                      if(ay<minval) minval=ay;
-                      L1 += ay;   L2 += ay*ay;
-                      OC_REAL8m az = abs(v.z);
-                      if(az>maxval) maxval=az;
-                      if(az<minval) minval=az;
-                      L1 += az;   L2 += az*az;
+                    const OC_REAL8m wgt = userwgt[offset];
+                    std::vector<OC_REAL8> value;
+                    grid.GetNodeValue(i2,j2,k2,value);
+                    assert(value.size() == vsum.size());
+                    auto vsum_it = vsum.begin();
+                    for(auto& elt : value) {
+                      elt *= wgt;
+                      *vsum_it += elt;
+                      ++vsum_it;
                     }
-                  }
+                    if(normalize) vmagsum += Oc_Hypot(value);
+                    if(extravals) {
+                      for(auto& elt : value) {
+                        OC_REAL8m ax = std::abs(elt);
+                        if(ax>maxval) maxval=ax;
+                        if(ax<minval) minval=ax;
+                        L1 += ax;   L2 += ax*ax;
+                      }
+                    }
+                  } // for-i2
+                } // for-j2
+              } // for-k2
+              if(defaultvals) {
+                Xp_DoubleDouble factor = vmagsum;
+                if(normalize && factor>0.0) {
+                  factor = 1.0/factor;
+                } else {
+                  // Note: If vmagsum == 0 then vsum_n == 0 for all
+                  //       n so factor doesn't matter.
+                  factor = scale;
+                  factor /= ptscale;
+                }
+                for(auto& elt : vsum) {
+                  elt *= factor;
+                  double thunk; elt.DownConvert(thunk);
+                  column_data.Append(thunk);
                 }
               }
-              if(defaultvals) {
-                if(normalize && magsum>0.0) m *= 1.0/magsum;
-                else m *= scale/ptscale;
-                value_column_results[OC_INDEX(0)] = m.x;
-                value_column_results[OC_INDEX(1)] = m.y;
-                value_column_results[OC_INDEX(2)] = m.z;
-                user_col_offset = 3;
-              }
               if(extravals) {
-                value_column_results[user_col_offset++]
-                  = L1.GetValue()*scale/ptscale;
-                value_column_results[user_col_offset++]
-                  = sqrt(L2.GetValue()/ptscale)*scale;
-                value_column_results[user_col_offset++] = minval*scale;
-                value_column_results[user_col_offset++] = maxval*scale;
+                Xp_DoubleDouble tmpxp; double tmp;
+                tmpxp = (L1 * scale) / ptscale;
+                tmpxp.DownConvert(tmp); column_data.Append(tmp);
+                tmpxp = sqrt((L2/ptscale)*scale);
+                tmpxp.DownConvert(tmp); column_data.Append(tmp);
+                column_data.Append(minval*scale);
+                column_data.Append(maxval*scale);
               }
-            }
-            for(OC_INDEX ielt=0;ielt<user_funcs.GetSize();ielt++) {
-              OC_REAL8m sum=0.0;
+            } // if(defaultvals || extravals)
+
+            for(const auto& uv : uservals) {
+              Xp_DoubleDouble sum = 0.0;
               OC_INDEX kstep = jsize*isize;
               OC_INDEX koffset = (k-krad)*kstep;
               for(OC_INDEX k2=k-krad;k2<k+krad+1;k2++,koffset+=kstep) {
@@ -5100,69 +5245,37 @@ WriteMeshAverages(ClientData, Tcl_Interp *interp,
                     OC_REAL8m xoff = (i2-i)*step.x;
                     OC_REAL8m xoffsq=xoff*xoff;
                     if(zoffsq+yoffsq+xoffsq>ball_radsq) continue;
-                    sum += uservals[ielt][joffset+i2];
+                    sum += uv[joffset+i2];
                     /// Note: userwgt, if any, is applied inside the
                     /// "[START/END] Evaluate user supplied outputs"
                     /// block above.
-                  }
-                }
-              }
-              value_column_results[user_col_offset+ielt] = sum/ptscale;
-            }
+                  } // for-i2
+                } // for-j2
+              } // for-k2
+              sum /= ptscale;
+              double thunk; sum.DownConvert(thunk);
+              column_data.Append(thunk);
+            } // for-ielt
 
-            bufptr = buf;
-            for(OC_INDEX ielt=0;ielt<index_count;ielt++) {
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1," %s",
-                                    index_values[ielt].GetStr());
-            }
-            if(defaultpos) {
-              *(bufptr++) = ' ';
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.x+double(i)*step.x));
-              *(bufptr++) = ' ';
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.y+double(j)*step.y));
-              *(bufptr++) = ' ';
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                                static_cast<double>(base.z+double(k)*step.z));
-            }
-            if(wgt_exclude_zeros_output_column) {
-              *(bufptr++) = ' ';
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,intfmt,
-                                    static_cast<long int>(slice_size));
-            }
-            for(OC_INDEX ielt=0;ielt<value_column_count;ielt++) {
-              *(bufptr++) = ' ';
-              bufptr += Oc_Snprintf(bufptr,sizeof(buf)-(bufptr-buf)-1,numfmt,
-                            static_cast<double>(value_column_results[ielt]));
-            }
-            *(bufptr++) = '\n';
-            *bufptr = '\0'; // Safety
-            tmpobj = Tcl_NewStringObj(buf,static_cast<int>(bufptr-buf));
-            Tcl_IncrRefCount(tmpobj);
-            Tcl_WriteObj(channel,tmpobj);
-            Tcl_DecrRefCount(tmpobj);
-          }
-        }
-      }
+            column_data.WriteToChannel(channel); // Dump row
+
+          } // for-i
+        } // for-j
+      } // for-k
+    } // case ball:
       break;
-    default:
+    default: ////////////////////////////////////////////////////////////////
       Oc_Snprintf(buf,sizeof(buf),"Programming error: avetype %d"
                   " invalid or not properly handled",
                   int(avetype));
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
       // Implicit "break"
-    }
-  }
+    } // END switch(avetype)
+  } // END if(avetype==space) / else(plane/line/point/ball)
 
-  if(tailtype != notail) {
-    // Print ODT file trailer
-    tmpobj = Tcl_NewStringObj("# Table End\n",-1);
-    Tcl_IncrRefCount(tmpobj);
-    Tcl_WriteObj(channel,tmpobj);
-    Tcl_DecrRefCount(tmpobj);
-  }
+
+  WriteOdtTableTail(channel,tailtype);
 
   Tcl_Flush(channel);
   return TCL_OK;
@@ -5187,13 +5300,13 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
   Tcl_HashEntry *entryPtr;
   Tcl_Channel channel;
 
-  OC_CHAR cmdbuf[MY_BUF_SIZE];
+  char cmdbuf[MY_BUF_SIZE];
 
   if (argc < 2) {
     Oc_Snprintf(buf,sizeof(buf),
                 "wrong # args: should be \"%s option bitmapName"
                 " ?arg ...?\"", argv[0]);
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
   c = argv[1][0];
@@ -5202,14 +5315,14 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
       Oc_Snprintf(buf,sizeof(buf),
                   "wrong # args: should be \"%s Create bitmapName\"",
                   argv[0]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     entryPtr = Tcl_CreateHashEntry(tablePtr, argv[2], &isNew);
     if (!isNew) {
       Oc_Snprintf(buf,sizeof(buf),
                   "bitmap \"%s\" already exists", argv[2]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
 
@@ -5253,7 +5366,7 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
                     "Invalid plot_config(misc,boundarypos) value:"
                     " \"%s\"; should be either \"front\" or \"back\"",
                     cptr);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return TCL_ERROR;
       }
     }
@@ -5270,12 +5383,12 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
     // Mesh box
     Nb_Vec3<OC_REAL8> minpt, maxpt;
     Nb_BoundingBox<OC_REAL8> meshbox;
-    myMeshArray[activeMeshId]->GetPreciseRange(meshbox);
+    myMeshArray[activeMeshId]->GetRange(meshbox);
     meshbox.GetExtremes(minpt,maxpt);
 
     OC_REAL8 default_span = maxpt.z-minpt.z;
     if(IsRectangularMesh(myMeshArray[activeMeshId])) {
-      Nb_Vec3<OC_REAL4> celldim
+      Nb_Vec3<OC_REAL8> celldim
         = myMeshArray[activeMeshId]->GetApproximateCellDimensions();
       default_span = celldim.z;
       if(default_span<=0.0) default_span=1.0; // Safety
@@ -5308,7 +5421,7 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
         Oc_Snprintf(buf,sizeof(buf),
                     "Invalid plot_config(viewaxis) string : \"%s\"",
                     cptr);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return TCL_ERROR;
       }
     }
@@ -5316,7 +5429,7 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
       Oc_Snprintf(buf,sizeof(buf),
                   "Invalid viewaxis detected: %c; Check setting of"
                   " plot_config(viewaxis)",viewaxis);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
 
@@ -5328,7 +5441,7 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
         Oc_Snprintf(buf,sizeof(buf),
                     "Error processing plot_config(misc,centerpt): %s",
                     cptr);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return TCL_ERROR;
       }
       centerpt_set = 1;
@@ -5339,7 +5452,7 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
           Oc_Snprintf(buf,sizeof(buf),
                       "Error processing plot_config(misc,relcenterpt): %s",
                       cptr);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
         // Convert mesh range from viewaxis to standard coords
@@ -5355,14 +5468,14 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
 	  Tcl_DiscardInterpState(saved);
           Oc_Snprintf(buf,sizeof(buf),"Error processing minpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return error_code;
         }
         if(scmin.Set(Tcl_GetStringResult(interp))!=0) {
 	  Tcl_RestoreInterpState(interp, saved);
           Oc_Snprintf(buf,sizeof(buf),"Error reading minpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
         Oc_Snprintf(cmdbuf,sizeof(cmdbuf),
@@ -5375,14 +5488,14 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
 	  Tcl_DiscardInterpState(saved);
           Oc_Snprintf(buf,sizeof(buf),"Error processing maxpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return error_code;
         }
         if(scmax.Set(Tcl_GetStringResult(interp))!=0) {
 	  Tcl_RestoreInterpState(interp, saved);
           Oc_Snprintf(buf,sizeof(buf),"Error reading maxpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
 	Tcl_RestoreInterpState(interp, saved);
@@ -5412,14 +5525,14 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
 	Tcl_DiscardInterpState(saved);
         Oc_Snprintf(buf,sizeof(buf),"Error processing centerpt: %s",
                     cmdbuf);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return error_code;
       }
       if(centerpt.Set(Tcl_GetStringResult(interp))!=0) {
 	Tcl_RestoreInterpState(interp, saved);
         Oc_Snprintf(buf,sizeof(buf),"Error reading centerpt: %s",
                     cmdbuf);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return TCL_ERROR;
       }
       Tcl_RestoreInterpState(interp, saved);
@@ -5447,31 +5560,31 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
     // to better mimic mmDisp.  (Do we always want to mimic mmDisp?
     // Probably doesn't matter for rectangular grids, but may for
     // irregular grids.)
-    Nb_Vec3<OC_REAL4> temp_min,temp_max;
+    Nb_Vec3<OC_REAL8> temp_min,temp_max;
     Convert(minpt,temp_min);  Convert(maxpt,temp_max);
     myMeshArray[activeMeshId]->GetZslice(centerpt.z - arrowspan/2,
                                          centerpt.z + arrowspan/2,
                                          temp_min.z,temp_max.z);
-    Nb_BoundingBox<OC_REAL4> arrow_box(temp_min,temp_max);
+    Nb_BoundingBox<OC_REAL8> arrow_box(temp_min,temp_max);
     myMeshArray[activeMeshId]->GetZslice(centerpt.z - pixelspan/2,
                                          centerpt.z + pixelspan/2,
                                          temp_min.z,temp_max.z);
-    Nb_BoundingBox<OC_REAL4> pixel_box(temp_min,temp_max);
+    Nb_BoundingBox<OC_REAL8> pixel_box(temp_min,temp_max);
 
     // Setup bitmap
-    Nb_Vec3<OC_REAL4> disp_minpt,disp_maxpt;
-    Nb_BoundingBox<OC_REAL4> bbox;
+    Nb_Vec3<OC_REAL8> disp_minpt,disp_maxpt;
+    Nb_BoundingBox<OC_REAL8> bbox;
     bbox = myFrame.GetDisplayBox();
     bbox.GetExtremes(disp_minpt, disp_maxpt);
 
     // If centerpt is specified, then pan bitmap window
-    OC_REAL4 xadj=0.0,yadj=0.0;
+    OC_REAL8 xadj=0.0,yadj=0.0;
     if(centerpt_set) {
-      Nb_Vec3<OC_REAL4> view_center,display_center;
+      Nb_Vec3<OC_REAL8> view_center,display_center;
       Convert(centerpt,view_center);
-      display_center.x = static_cast<OC_REAL4>((minpt.x+maxpt.x)/2.);
-      display_center.y = static_cast<OC_REAL4>((minpt.y+maxpt.y)/2.);
-      display_center.z = static_cast<OC_REAL4>((minpt.z+maxpt.z)/2.);
+      display_center.x = (minpt.x+maxpt.x)/2.;
+      display_center.y = (minpt.y+maxpt.y)/2.;
+      display_center.z = (minpt.z+maxpt.z)/2.;
       myFrame.CoordinatePointTransform(CS_CALCULATION_STANDARD,
                                        myFrame.GetCoordinates(),
                                        view_center);
@@ -5524,14 +5637,14 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
       Oc_Snprintf(buf,sizeof(buf),
                   "wrong # args: should be \"%s Delete bitmapName\"",
                   argv[0]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     entryPtr = Tcl_FindHashEntry(tablePtr, argv[2]);
-    if (entryPtr == NULL) {
+    if (entryPtr == nullptr) {
       Oc_Snprintf(buf,sizeof(buf), "can't find bitmap \"%s\"",
                   argv[2]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     delete (OommfBitmap *) Tcl_GetHashValue(entryPtr);
@@ -5542,23 +5655,23 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
     if (argc != 5) {
       Oc_Snprintf(buf,sizeof(buf), "wrong # args: should be "
                   "\"%s Write bitmapName format channel\"", argv[0]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
-    if ((channel = Tcl_GetChannel(interp, argv[4], &mode)) == NULL) {
+    if ((channel = Tcl_GetChannel(interp, argv[4], &mode)) == nullptr) {
       return TCL_ERROR;
     }
     if (!(mode & TCL_WRITABLE)) {
       Oc_Snprintf(buf,sizeof(buf),
                   "%s is not a writable channel", argv[4]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     entryPtr = Tcl_FindHashEntry(tablePtr, argv[2]);
-    if (entryPtr == NULL) {
+    if (entryPtr == nullptr) {
       Oc_Snprintf(buf,sizeof(buf),
                   "can't find bitmap \"%s\"", argv[2]);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     bitmapPtr = (OommfBitmap *) Tcl_GetHashValue(entryPtr);
@@ -5576,13 +5689,13 @@ BitmapCmd(ClientData clientData, Tcl_Interp *interp,
     }
     Oc_Snprintf(buf,sizeof(buf),
                 "ERROR: Unknown file format request: %s\n",argv[3]);
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
   Oc_Snprintf(buf,sizeof(buf),
               "bad option \"%s\": must be Create, Delete, or Write",
               argv[1]);
-  Tcl_AppendResult(interp, buf, (char *) NULL);
+  Tcl_AppendResult(interp, buf, (char *) nullptr);
   return TCL_ERROR;
 }
 
@@ -5594,7 +5707,7 @@ BitmapDeleteProc(ClientData clientData)
   Tcl_HashSearch searchId;
   OommfBitmap *bitmapPtr;
   for (entryPtr = Tcl_FirstHashEntry(tablePtr, &searchId);
-       entryPtr != NULL; entryPtr = Tcl_NextHashEntry(&searchId)) {
+       entryPtr != nullptr; entryPtr = Tcl_NextHashEntry(&searchId)) {
     bitmapPtr = (OommfBitmap *) Tcl_GetHashValue(entryPtr);
     delete bitmapPtr;
   }
@@ -5602,33 +5715,45 @@ BitmapDeleteProc(ClientData clientData)
   delete tablePtr;
 }
 
-int PSWriteMesh(ClientData,Tcl_Interp *interp,
+int WriteMeshSV(ClientData,Tcl_Interp *interp,
                 int argc,const char** argv)
 {
   const char* cptr;
 
   Tcl_ResetResult(interp);
-  if(argc!=2) {
-    Oc_Snprintf(buf,sizeof(buf),"PSWriteMesh must be called with"
-            " 1 argument: channel"
+  if(argc!=3) {
+    Oc_Snprintf(buf,sizeof(buf),"WriteMeshSV must be called with"
+            " 2 arguments: channel filetype"
             " (%d arguments passed)",argc-1);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,(char *)nullptr);
     return TCL_ERROR;
   }
 
   int mode;
   Tcl_Channel channel;
-  if ((channel = Tcl_GetChannel(interp, argv[1], &mode)) == NULL) {
+  if ((channel = Tcl_GetChannel(interp, argv[1], &mode)) == nullptr) {
     return TCL_ERROR;
   }
   if (!(mode & TCL_WRITABLE)) {
     Oc_Snprintf(buf,sizeof(buf),
                 "%s is not a writable channel", argv[1]);
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
 
-  OC_CHAR cmdbuf[MY_BUF_SIZE];
+  DisplayFrame::FileFormat filetype;
+  if(Nb_StrCaseCmp(argv[2],"EPS")==0) {
+    filetype = DisplayFrame::FileFormat::EPS;
+  } else if(Nb_StrCaseCmp(argv[2],"SVG")==0) {
+    filetype = DisplayFrame::FileFormat::SVG;
+  } else {
+    Oc_Snprintf(buf,sizeof(buf),
+                "Invalid file type: \"%s\"; must be EPS or SVG", argv[1]);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
+    return TCL_ERROR;
+  }
+
+  char cmdbuf[MY_BUF_SIZE];
 
   int margin = atoi(Tcl_GetVar2(interp, "plot_config", "misc,margin", TCL_GLOBAL_ONLY));
   int width = atoi(Tcl_GetVar2(interp, "plot_config", "misc,width", TCL_GLOBAL_ONLY));
@@ -5760,7 +5885,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
   if(page_width<=0.0 || page_height<=0.0) {
     Oc_Snprintf(buf,sizeof(buf),
                 "Unrecognized paper request: %s",paper_type.GetStr());
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
 
@@ -5776,7 +5901,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Unrecognized orientation request: %s",
                 page_orientation.GetStr());
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
 
@@ -5813,7 +5938,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
                   "Invalid plot_config(misc,boundarypos) value:"
                   " \"%s\"; should be either \"front\" or \"back\"",
                   cptr);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
   }
@@ -5873,12 +5998,12 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
   // Mesh box
   Nb_Vec3<OC_REAL8> minpt, maxpt;
   Nb_BoundingBox<OC_REAL8> meshbox;
-  myMeshArray[activeMeshId]->GetPreciseRange(meshbox);
+  myMeshArray[activeMeshId]->GetRange(meshbox);
   meshbox.GetExtremes(minpt,maxpt);
 
   OC_REAL8 default_span = maxpt.z-minpt.z;
   if(IsRectangularMesh(myMeshArray[activeMeshId])) {
-    Nb_Vec3<OC_REAL4> celldim
+    Nb_Vec3<OC_REAL8> celldim
       = myMeshArray[activeMeshId]->GetApproximateCellDimensions();
     default_span = celldim.z;
     if(default_span<=0.0) default_span=1.0; // Safety
@@ -5911,7 +6036,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
       Oc_Snprintf(buf,sizeof(buf),
                   "Invalid plot_config(viewaxis) string : \"%s\"",
                   cptr);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
   }
@@ -5919,7 +6044,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
     Oc_Snprintf(buf,sizeof(buf),
                 "Invalid viewaxis detected: %c; Check setting of"
                 " plot_config(viewaxis)",viewaxis);
-    Tcl_AppendResult(interp, buf, (char *) NULL);
+    Tcl_AppendResult(interp, buf, (char *) nullptr);
     return TCL_ERROR;
   }
 
@@ -5932,7 +6057,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
         Oc_Snprintf(buf,sizeof(buf),
                     "Error processing plot_config(misc,centerpt): %s",
                     cptr);
-        Tcl_AppendResult(interp, buf, (char *) NULL);
+        Tcl_AppendResult(interp, buf, (char *) nullptr);
         return TCL_ERROR;
       }
       centerpt_set = 1;
@@ -5943,7 +6068,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
           Oc_Snprintf(buf,sizeof(buf),
                       "Error processing plot_config(misc,relcenterpt): %s",
                       cptr);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
         // Convert mesh range from viewaxis to standard coords
@@ -5959,14 +6084,14 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
           Tcl_DiscardInterpState(saved);
           Oc_Snprintf(buf,sizeof(buf),"Error processing minpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return error_code;
         }
         if(scmin.Set(Tcl_GetStringResult(interp))!=0) {
           Tcl_RestoreInterpState(interp, saved);
           Oc_Snprintf(buf,sizeof(buf),"Error reading minpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
         Oc_Snprintf(cmdbuf,sizeof(cmdbuf),
@@ -5979,14 +6104,14 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
           Tcl_DiscardInterpState(saved);
           Oc_Snprintf(buf,sizeof(buf),"Error processing maxpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return error_code;
         }
         if(scmax.Set(Tcl_GetStringResult(interp))!=0) {
           Tcl_RestoreInterpState(interp, saved);
           Oc_Snprintf(buf,sizeof(buf),"Error reading maxpt: %s",
                       cmdbuf);
-          Tcl_AppendResult(interp, buf, (char *) NULL);
+          Tcl_AppendResult(interp, buf, (char *) nullptr);
           return TCL_ERROR;
         }
         Tcl_RestoreInterpState(interp, saved);
@@ -6017,14 +6142,14 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
       Tcl_DiscardInterpState(saved);
       Oc_Snprintf(buf,sizeof(buf),"Error processing centerpt: %s",
                   cmdbuf);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return error_code;
     }
     if(centerpt.Set(Tcl_GetStringResult(interp))!=0) {
       Tcl_RestoreInterpState(interp, saved);
       Oc_Snprintf(buf,sizeof(buf),"Error reading centerpt: %s",
                   cmdbuf);
-      Tcl_AppendResult(interp, buf, (char *) NULL);
+      Tcl_AppendResult(interp, buf, (char *) nullptr);
       return TCL_ERROR;
     }
     Tcl_RestoreInterpState(interp, saved);
@@ -6049,19 +6174,19 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
   }
 
   // Setup image
-  Nb_Vec3<OC_REAL4> disp_minpt,disp_maxpt;
-  Nb_BoundingBox<OC_REAL4> bbox;
+  Nb_Vec3<OC_REAL8> disp_minpt,disp_maxpt;
+  Nb_BoundingBox<OC_REAL8> bbox;
   bbox = myFrame.GetDisplayBox();
   bbox.GetExtremes(disp_minpt, disp_maxpt);
 
   // If centerpt is specified, then pan display window
-  OC_REAL4 xadj=0.0,yadj=0.0;
+  OC_REAL8 xadj=0.0,yadj=0.0;
   if(centerpt_set) {
-    Nb_Vec3<OC_REAL4> view_center,display_center;
+    Nb_Vec3<OC_REAL8> view_center,display_center;
     Convert(centerpt,view_center);
-    display_center.x = static_cast<OC_REAL4>((minpt.x+maxpt.x)/2.);
-    display_center.y = static_cast<OC_REAL4>((minpt.y+maxpt.y)/2.);
-    display_center.z = static_cast<OC_REAL4>((minpt.z+maxpt.z)/2.);
+    display_center.x = (minpt.x+maxpt.x)/2.;
+    display_center.y = (minpt.y+maxpt.y)/2.;
+    display_center.z = (minpt.z+maxpt.z)/2.;
     myFrame.CoordinatePointTransform(CS_CALCULATION_STANDARD,
                                      myFrame.GetCoordinates(),
                                      view_center);
@@ -6108,10 +6233,8 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
 
   // Calculate bounding boxes, in mesh coords
   const OC_REAL8m arrowsize = myFrame.GetArrowSize();
-  Nb_Vec3<OC_REAL4> temp_min(static_cast<OC_REAL4>(xmin-arrowsize/2),
-                          static_cast<OC_REAL4>(ymin-arrowsize/2),0.0f);
-  Nb_Vec3<OC_REAL4> temp_max(static_cast<OC_REAL4>(xmax+arrowsize/2),
-                          static_cast<OC_REAL4>(ymax+arrowsize/2),0.0f);
+  Nb_Vec3<OC_REAL8> temp_min(xmin-arrowsize/2,ymin-arrowsize/2,0);
+  Nb_Vec3<OC_REAL8> temp_max(xmax+arrowsize/2,ymax+arrowsize/2,0);
   myFrame.CoordinatePointTransform(myFrame.GetCoordinates(),
                                    CS_CALCULATION_STANDARD,
                                    temp_min);
@@ -6119,10 +6242,10 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
                                    CS_CALCULATION_STANDARD,
                                    temp_max);
   if(temp_min.x>temp_max.x) {
-    OC_REAL4 tx = temp_min.x ; temp_min.x=temp_max.x; temp_max.x=tx;
+    OC_REAL8 tx = temp_min.x ; temp_min.x=temp_max.x; temp_max.x=tx;
   }
   if(temp_min.y>temp_max.y) {
-    OC_REAL4 ty = temp_min.y ; temp_min.y=temp_max.y; temp_max.y=ty;
+    OC_REAL8 ty = temp_min.y ; temp_min.y=temp_max.y; temp_max.y=ty;
   }
 
   // Compute zspan, using Zslice interface to better mimic mmDisp.
@@ -6131,13 +6254,11 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
   myMeshArray[activeMeshId]->GetZslice(centerpt.z - arrowspan/2,
                                        centerpt.z + arrowspan/2,
                                        temp_min.z,temp_max.z);
-  Nb_BoundingBox<OC_REAL4> arrow_box(temp_min,temp_max);
+  Nb_BoundingBox<OC_REAL8> arrow_box(temp_min,temp_max);
 
-  Nb_Vec3<OC_REAL4> pixelsize = myFrame.GetPixelDimensions();
-  temp_min.Set(static_cast<OC_REAL4>(xmin-pixelsize.x/2),
-               static_cast<OC_REAL4>(ymin-pixelsize.y/2),0.0f);
-  temp_max.Set(static_cast<OC_REAL4>(xmax+pixelsize.x/2),
-               static_cast<OC_REAL4>(ymax+pixelsize.y/2),0.0f);
+  Nb_Vec3<OC_REAL8> pixelsize = myFrame.GetPixelDimensions();
+  temp_min.Set(xmin-pixelsize.x/2,ymin-pixelsize.y/2,0);
+  temp_max.Set(xmax+pixelsize.x/2,ymax+pixelsize.y/2,0);
   myFrame.CoordinatePointTransform(myFrame.GetCoordinates(),
                                    CS_CALCULATION_STANDARD,
                                    temp_min);
@@ -6145,10 +6266,10 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
                                    CS_CALCULATION_STANDARD,
                                    temp_max);
   if(temp_min.x>temp_max.x) {
-    OC_REAL4 tx = temp_min.x ; temp_min.x=temp_max.x; temp_max.x=tx;
+    OC_REAL8 tx = temp_min.x ; temp_min.x=temp_max.x; temp_max.x=tx;
   }
   if(temp_min.y>temp_max.y) {
-    OC_REAL4 ty = temp_min.y ; temp_min.y=temp_max.y; temp_max.y=ty;
+    OC_REAL8 ty = temp_min.y ; temp_min.y=temp_max.y; temp_max.y=ty;
   }
 
   // Compute zspan, using Zslice interface to better mimic mmDisp.
@@ -6157,7 +6278,7 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
   myMeshArray[activeMeshId]->GetZslice(centerpt.z - pixelspan/2,
                                        centerpt.z + pixelspan/2,
                                        temp_min.z,temp_max.z);
-  Nb_BoundingBox<OC_REAL4> pixel_box(temp_min,temp_max);
+  Nb_BoundingBox<OC_REAL8> pixel_box(temp_min,temp_max);
 
   // Compute print offset
   OC_REAL8m pxoff, pyoff;
@@ -6191,10 +6312,11 @@ int PSWriteMesh(ClientData,Tcl_Interp *interp,
     }
   }
 
-  // Write PostScript
+  // Write scalable vector output (PostScript or SVG)
   pxoff = OC_ROUND(pxoff);
   pyoff = OC_ROUND(pyoff);
-  myFrame.PSDump(channel,
+  myFrame.ScalableVectorDump(channel,
+                 filetype,
                  pxoff,pyoff,
                  pwidth,pheight,
                  page_orientation.GetStr(),
@@ -6229,11 +6351,11 @@ static void Mmdispcmds_Cleanup
     info->bitmap_cmd_token = 0; // Safety
   }
 #endif
-  myFrame.SetMesh(NULL);
+  myFrame.SetMesh(nullptr);
   for(int i=0;i<MY_MESH_ARRAY_SIZE;i++) {
-    if (myMeshArray[i]!=NULL) {
+    if (myMeshArray[i]!=nullptr) {
       delete myMeshArray[i];
-      myMeshArray[i]=NULL;  // Safety
+      myMeshArray[i]=nullptr;  // Safety
     }
   }
   activeMeshId=0;  // Safety
@@ -6250,30 +6372,30 @@ int Mmdispcmds_Init(Tcl_Interp *interp)
 /*
  * Need at least Oc 1.1.1.2 to get Oc_Snprintf()
  */
-    if (Tcl_PkgRequire(interp, "Oc", "2", 0) == NULL) {
+    if (Tcl_PkgRequire(interp, "Oc", "2", 0) == nullptr) {
         Tcl_AppendResult(interp,
                 Oc_AutoBuf("\n\t(Mmdispcmds " MMDISPCMDS_VERSION
-                           " needs Oc 2)").GetStr(), NULL);
+                           " needs Oc 2)").GetStr(), nullptr);
         RETURN_TCL_ERROR;
     }
 
 /*
  * Need at least Nb 1.2.0.4 to get Nb_GetColor
  */
-    if (Tcl_PkgRequire(interp, "Nb", "2", 0) == NULL) {
+    if (Tcl_PkgRequire(interp, "Nb", "2", 0) == nullptr) {
         Tcl_AppendResult(interp,
                 Oc_AutoBuf("\n\t(Mmdispcmds " MMDISPCMDS_VERSION
-                           " needs Nb 2)").GetStr(), NULL);
+                           " needs Nb 2)").GetStr(), nullptr);
         RETURN_TCL_ERROR;
     }
 
 /*
  * Need at least Vf 1.2.0.4 to get WriteMesh routines that take Tcl_Channel
  */
-    if (Tcl_PkgRequire(interp, "Vf", "2", 0) == NULL) {
+    if (Tcl_PkgRequire(interp, "Vf", "2", 0) == nullptr) {
         Tcl_AppendResult(interp,
                 Oc_AutoBuf("\n\t(Mmdispcmds " MMDISPCMDS_VERSION
-                           " needs Vf 2)").GetStr(), NULL);
+                           " needs Vf 2)").GetStr(), nullptr);
         RETURN_TCL_ERROR;
     }
 
@@ -6281,7 +6403,7 @@ int Mmdispcmds_Init(Tcl_Interp *interp)
 
   // Initialize C++ data structures
   for(int id=0;id<MY_MESH_ARRAY_SIZE;id++) {
-    myMeshArray[id] = new Vf_EmptyMesh();
+    myMeshArray[id] = new Vf_EmptyMesh<OC_REAL8>();
   }
   activeMeshId=0;
   myFrame.SetTclInterp(interp);
@@ -6289,6 +6411,7 @@ int Mmdispcmds_Init(Tcl_Interp *interp)
 
   // Register C/C++ routines with interpreter
   Oc_RegisterCommand(interp,"ChangeMesh",ChangeMesh);
+  Oc_RegisterCommand(interp,"ComponentSelect",ComponentSelect);
   Oc_RegisterCommand(interp,"CopyMesh",CopyMesh);
   Oc_RegisterCommand(interp,"CrossProductMesh",CrossProductMesh);
   Oc_RegisterCommand(interp,"DifferenceMesh",DifferenceMesh);
@@ -6296,54 +6419,59 @@ int Mmdispcmds_Init(Tcl_Interp *interp)
   Oc_RegisterCommand(interp,"FindMeshVector",FindMeshVector);
   Oc_RegisterCommand(interp,"FreeMesh",FreeMesh);
   Oc_RegisterCommand(interp,"GetAutosamplingRates",GetAutosamplingRates);
-  Oc_RegisterCommand(interp,"GetDataValueUnit",GetDataValueUnit);
-  Oc_RegisterCommand(interp,"GetDataValueScaling",GetDataValueScaling);
-  Oc_RegisterCommand(interp,"GetDefaultColorMapList",GetDefaultColorMapList);
+  Oc_RegisterCommand(interp,"GetColorMapList",GetColorMapList);
+  Oc_RegisterCommand(interp,"GetDisplayCoordinates",GetDisplayCoordinates);
   Oc_RegisterCommand(interp,"GetFrameBox",GetFrameBox);
   Oc_RegisterCommand(interp,"GetFrameRotation",GetFrameRotation);
-  Oc_RegisterCommand(interp,"GetZoom",GetZoom);
-  Oc_RegisterCommand(interp,"GetMeshSize",GetMeshSize);
+  Oc_RegisterCommand(interp,"GetFrameValueLabels",GetFrameValueLabels);
+  Oc_RegisterCommand(interp,"GetFrameValueScaling",GetFrameValueScaling);
+  Oc_RegisterCommand(interp,"GetFrameValueUnits",GetFrameValueUnits);
   Oc_RegisterCommand(interp,"GetMeshCellSize",GetMeshCellSize);
   Oc_RegisterCommand(interp,"GetMeshCoordinates",GetMeshCoordinates);
-  Oc_RegisterCommand(interp,"GetDisplayCoordinates",GetDisplayCoordinates);
   Oc_RegisterCommand(interp,"GetMeshDescription",GetMeshDescription);
   Oc_RegisterCommand(interp,"GetMeshIncrement",GetMeshIncrement);
   Oc_RegisterCommand(interp,"GetMeshName",GetMeshName);
   Oc_RegisterCommand(interp,"GetMeshRange",GetMeshRange);
+  Oc_RegisterCommand(interp,"GetMeshSize",GetMeshSize);
   Oc_RegisterCommand(interp,"GetMeshSpatialUnitString",
-                     GetMeshSpatialUnitString);
+                             GetMeshSpatialUnitString);
   Oc_RegisterCommand(interp,"GetMeshStructureInfo",GetMeshStructureInfo);
   Oc_RegisterCommand(interp,"GetMeshTitle",GetMeshTitle);
   Oc_RegisterCommand(interp,"GetMeshType",GetMeshType);
+  Oc_RegisterCommand(interp,"GetMeshValueDimension",GetMeshValueDimension);
+  Oc_RegisterCommand(interp,"GetMeshValueL1",GetMeshValueL1);
+  Oc_RegisterCommand(interp,"GetMeshValueLabels",GetMeshValueLabels);
   Oc_RegisterCommand(interp,"GetMeshValueMagSpan",GetMeshValueMagSpan);
   Oc_RegisterCommand(interp,"GetMeshValueMean",GetMeshValueMean);
   Oc_RegisterCommand(interp,"GetMeshValueRMS",GetMeshValueRMS);
-  Oc_RegisterCommand(interp,"GetMeshValueL1",GetMeshValueL1);
-  Oc_RegisterCommand(interp,"GetMeshValueUnit",GetMeshValueUnit);
+  Oc_RegisterCommand(interp,"GetMeshValueUnits",GetMeshValueUnits);
   Oc_RegisterCommand(interp,"GetMeshZRange",GetMeshZRange);
   Oc_RegisterCommand(interp,"GetVecColor",GetVecColor);
+  Oc_RegisterCommand(interp,"GetZoom",GetZoom);
   Oc_RegisterCommand(interp,"GetZsliceCount",GetZsliceCount);
   Oc_RegisterCommand(interp,"GetZsliceLevels",GetZsliceLevels);
   Oc_RegisterCommand(interp,"IsRectangularMesh",IsRectangularMesh);
   Oc_RegisterCommand(interp,"PeriodicTranslate",PeriodicTranslate);
+  Oc_RegisterCommand(interp,"ReportActiveMesh",ReportActiveMesh);
   Oc_RegisterCommand(interp,"Resample",Resample);
   Oc_RegisterCommand(interp,"ResampleAverage",ResampleAverage);
-  Oc_RegisterCommand(interp,"PSWriteMesh",PSWriteMesh);
-  Oc_RegisterCommand(interp,"ReportActiveMesh",ReportActiveMesh);
+  Oc_RegisterCommand(interp,"ResetMeshBasePoint",ResetMeshBasePoint);
   Oc_RegisterCommand(interp,"SelectActiveMesh",SelectActiveMesh);
-  Oc_RegisterCommand(interp,"SetDataValueScaling",SetDataValueScaling);
   Oc_RegisterCommand(interp,"SetFrameRotation",SetFrameRotation);
-  Oc_RegisterCommand(interp,"SetZoom",SetZoom);
+  Oc_RegisterCommand(interp,"SetFrameValueScaling",SetFrameValueScaling);
   Oc_RegisterCommand(interp,"SetMeshTitle",SetMeshTitle);
+  Oc_RegisterCommand(interp,"SetZoom",SetZoom);
+  Oc_RegisterCommand(interp,"ShiftMeshBasePoint",ShiftMeshBasePoint);
   Oc_RegisterCommand(interp,"UpdatePlotConfiguration",
-                     UpdatePlotConfiguration);
+                             UpdatePlotConfiguration);
   Oc_RegisterCommand(interp,"WriteMesh",WriteMesh);
-  Oc_RegisterCommand(interp,"WriteMeshUsingDeprecatedVIOFormat",
-                     WriteMeshUsingDeprecatedVIOFormat);
-  Oc_RegisterCommand(interp,"WriteMeshOVF2",WriteMeshOVF2);
-  Oc_RegisterCommand(interp,"WriteMeshNPY",WriteMeshNPY);
-  Oc_RegisterCommand(interp,"WriteMeshMagnitudes",WriteMeshMagnitudes);
   Oc_RegisterCommand(interp,"WriteMeshAverages",WriteMeshAverages);
+  Oc_RegisterCommand(interp,"WriteMeshMagnitudes",WriteMeshMagnitudes);
+  Oc_RegisterCommand(interp,"WriteMeshNPY",WriteMeshNPY);
+  Oc_RegisterCommand(interp,"WriteMeshOVF2",WriteMeshOVF2);
+  Oc_RegisterCommand(interp,"WriteMeshSV",WriteMeshSV);
+  Oc_RegisterCommand(interp,"WriteMeshUsingDeprecatedVIOFormat",
+                             WriteMeshUsingDeprecatedVIOFormat);
 
   bitmapTablePtr = new Tcl_HashTable;
   Tcl_InitHashTable(bitmapTablePtr, TCL_STRING_KEYS);

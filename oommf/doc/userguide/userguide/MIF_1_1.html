@@ -1,0 +1,151 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>MIF 1.1</TITLE>
+<META NAME="description" CONTENT="MIF 1.1">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="MIF_1_2.html">
+<LINK REL="previous" HREF="Problem_Specification_File_.html">
+<LINK REL="next" HREF="Material_parameters.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Material_parameters.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html440"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Material_parameters.html">Material parameters</A>
+<B> Up:</B> <A
+ HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
+<B> Previous:</B> <A
+ HREF="Problem_Specification_File_.html">Problem Specification File Formats</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION101810000000000000000"></A><A ID="sec:mif1format"></A>
+<BR>
+MIF 1.1
+</H1>
+The MIF&nbsp;1.1 format is an older micromagnetic problem specification
+format used by the mmSolve 2D solvers.  It is not compatible with the
+MIF&nbsp;2.1 format used by the Oxs 3D solvers.  However, the command line tool
+<A HREF="mifconvert.html#sec:mifconvert"><SPAN  CLASS="textbf">mifconvert</SPAN></A> may be used as a conversion aid;
+<SPAN  CLASS="textbf">mifconvert</SPAN> is also called automatically by Oxs solvers when a
+MIF&nbsp;1.x file is input to them.
+A sample MIF&nbsp;1.1 file is <A HREF="Miscellaneous.html#fig:mif1sample">included below</A>.  The first line of a MIF file must be of the
+form &ldquo;<code>#</code> MIF x.y&rdquo;, where x.y represents the format revision
+number.  (The predecessor MIF&nbsp;1.0 format was not included in any
+released version of OOMMF.)
+
+<P>
+After the format identifier line, any line ending in a backslash,
+`<SPAN  CLASS="texttt">\</SPAN>', is joined to the succeeding line before any other processing
+is performed.  Lines beginning with a `<code>#</code>' character are comments
+and are ignored.  Blank lines are also ignored.
+
+<P>
+All other lines must consist of a <EM>Record Identifier</EM> followed by
+a parameter list.  The Record Identifier is separated from the
+parameter list by one or more `:' and/or `=' characters.  Whitespace
+and case is ignored in the Record Identifier field.
+
+<P>
+The parameter list must be a proper Tcl list<A ID="23774"></A>.  The
+parameters are parsed (broken into separate elements) following normal
+Tcl rules; in short, items are separated by whitespace, except as
+grouped by double quotes and curly braces.  Opening braces and quotes
+must be whitespace separated from the preceding text.  The grouping
+characters are removed during parsing.  Any `<SPAN  CLASS="texttt">#</SPAN>' character that is
+found outside of any grouping mechanism is interpreted as a comment
+start character.  The `<SPAN  CLASS="texttt">#</SPAN>' and all following characters on that line
+are interpreted as a comment.
+
+<P>
+Order of the records in a MIF&nbsp;1.1 file is unimportant, except as
+explicitly stated below.  If two or more lines contain the same Record
+Identifier<A ID="23775"></A>, then the last one takes precedence,
+with the exception of Field Range records, of which there may be several
+active.  All records are required unless listed as optional.  Some of
+these record types are not supported by <SPAN  CLASS="textbf">mmProbEd</SPAN>, however you
+may modify a MIF&nbsp;1.1 file using any plain text editor and supply it to
+<A HREF="2D_Micromagnetic_Interactiv.html#sec:mmsolve2d"
+ ID="23781"><SPAN  CLASS="textbf">mmSolve2D</SPAN></A>
+using
+<A HREF="Micromagnetic_Problem_File_.html#sec:filesource"
+ ID="23786"><SPAN  CLASS="textbf">FileSource</SPAN></A>.
+
+<P>
+For convenience, the Record Identifier tags are organized into several
+groups; these groups correspond to the top-level buttons presented by
+<SPAN  CLASS="textbf">mmProbEd</SPAN>.  We follow this convention below.
+
+<P>
+<BR><HR>
+<!--Table of Child-Links-->
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html442"
+  HREF="Material_parameters.html">Material parameters</A>
+<LI><A ID="tex2html443"
+  HREF="Demag_specification.html">Demag specification</A>
+<LI><A ID="tex2html444"
+  HREF="Part_geometry.html">Part geometry</A>
+<LI><A ID="tex2html445"
+  HREF="Initial_magnetization.html">Initial magnetization</A>
+<LI><A ID="tex2html446"
+  HREF="Experiment_parameters.html">Experiment parameters</A>
+<LI><A ID="tex2html447"
+  HREF="Output_specification.html">Output specification</A>
+<LI><A ID="tex2html448"
+  HREF="Miscellaneous.html">Miscellaneous</A>
+</UL>
+<!--End of Table of Child-Links-->
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Material_parameters.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Problem_Specification_File_.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html440"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

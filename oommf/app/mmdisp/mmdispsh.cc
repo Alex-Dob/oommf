@@ -9,45 +9,17 @@
 #include "vf.h"
 #include "mmdispcmds.h"
 
-/* End includes */ 
+/* End includes */
 
 int Tcl_AppInit(Tcl_Interp *interp)
 {
-    Oc_AutoBuf ab;
-    Tcl_DString buf;
-
     Oc_SetDefaultTkFlag(1);
-    if (Oc_Init(interp) == TCL_ERROR) {
-       return TCL_ERROR;
-    }
-    Tcl_StaticPackage(interp, ab("Oc"), Oc_Init, NULL);
+    if (Oc_Init(interp) != TCL_OK) { return TCL_ERROR; }
+    Tcl_StaticPackage(interp, "Oc", Oc_Init, NULL);
 
-    if (Nb_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("error")));
-        Tcl_DStringFree(&buf);
-    }
-    Tcl_StaticPackage(interp, ab("Nb"), Nb_Init, NULL);
-
-    if (Vf_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("error")));
-        Tcl_DStringFree(&buf);
-    }
-    Tcl_StaticPackage(interp, ab("Vf"), Vf_Init, NULL);
-
-    if (Mmdispcmds_Init(interp) == TCL_ERROR) {
-        Tcl_DStringInit(&buf);
-        Tcl_DStringAppend(&buf, ab("Oc_Log Log"), -1);
-        Tcl_DStringAppendElement(&buf, Tcl_GetStringResult(interp));
-        Tcl_Eval(interp, Tcl_DStringAppendElement(&buf, ab("error")));
-        Tcl_DStringFree(&buf);
-    }
-    Tcl_StaticPackage(interp, ab("Mmdispcmds"), Mmdispcmds_Init, NULL);
+    Oc_Utils::StaticPkgInit(interp,Nb_Init,"Nb");
+    Oc_Utils::StaticPkgInit(interp,Vf_Init,"Vf");
+    Oc_Utils::StaticPkgInit(interp,Mmdispcmds_Init,"Mmdispcmds");
 
     return TCL_OK;
 }

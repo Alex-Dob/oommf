@@ -46,6 +46,10 @@ if {([llength $argv] > 2) || ([llength $argv] == 0)} {
 global master
 set master(version) 0.1
 
+# Milliseconds to pause after host server launch failure
+# beore responding on requester ping channel
+set LAUNCHFAIL_PAUSE [expr {int(100*(1+rand()))}]
+
 # Set up for auto-loading
 set master(relhdir) [string trimright [file dirname [info script]] ./]
 set master(abshdir) [file join [pwd] $master(relhdir)]
@@ -137,7 +141,6 @@ if {$startError} {
     puts stderr "HOST SERVER ERROR:\
                  Can't start OOMMF host server on port $serviceport:\n  \
                  $master(msg)."
-    after 2000
 }
 
 if {[llength $argv] == 2} {
@@ -155,9 +158,13 @@ if {[llength $argv] == 2} {
     Oc_Log Log "Called back $port" status
     if {!$startError} {
        catch { puts $s [list OOMMF_HOSTPORT [$master(server) Port]] }
+    } else {
+       # On error, pause before reply ping
+       after $LAUNCHFAIL_PAUSE
     }
+
     catch { puts $s ""} ;# Seems to help close port
-                        ## on other side. -mjd 981009
+                        ## on other side. -mjd 19981009
     catch {close $s} msg
     if {[string length $msg]} {
 	return -code error "close error: $msg"

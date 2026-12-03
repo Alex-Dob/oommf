@@ -28,16 +28,25 @@
 // Wrapper for read-access Tcl channels
 class Nb_InputChannel {
 public:
+  Nb_InputChannel(Tcl_Interp* use_interp);
   Nb_InputChannel();
 
   ~Nb_InputChannel() { Close(); }
 
   void OpenFile(const char* filename,const char* translation);
+  void OpenFile(Tcl_Interp* use_interp,
+                const char* filename,const char* translation) {
+    interp = use_interp;   OpenFile(filename,translation);
+  }
 
   void AttachChannel(const Tcl_Channel& newchan,const char* description) {
     Close();
     chan = newchan;
     file_descriptor.Dup(description);
+  }
+  void AttachChannel(Tcl_Interp* use_interp,
+                     const Tcl_Channel& newchan,const char* description) {
+    interp = use_interp;   AttachChannel(newchan,description);
   }
 
   Tcl_Channel DetachChannel() {
@@ -57,16 +66,7 @@ public:
     return chancopy;
   }
 
-  int Close(Tcl_Interp* interp=NULL) {
-    int errcode = TCL_OK;
-    if(chan!=NULL) {
-      errcode = Tcl_Close(interp,chan);
-    }
-    chan=NULL;
-    buf_fillsize = buf_offset = 0;
-    file_descriptor.Dup("");
-    return errcode;
-  }
+  int Close(std::string* errorinfo=nullptr,std::string* tclresult=nullptr);
 
   int ReadChar() {
     if(buf_offset<buf_fillsize) {
@@ -82,6 +82,7 @@ public:
 
 private:
   Oc_AutoBuf file_descriptor;
+  Tcl_Interp* interp;
   Tcl_Channel chan;
   int buf_fillsize;
   int buf_offset;

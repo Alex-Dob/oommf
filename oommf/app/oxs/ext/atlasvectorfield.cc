@@ -18,8 +18,6 @@
 #include "atlasvectorfield.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_AtlasVectorField);
 
@@ -57,7 +55,7 @@ Oxs_AtlasVectorField::Oxs_AtlasVectorField(
 
   // Get and fill value vector with non-default values
   size_t i;
-  vector<String> params;
+  std::vector<std::string> params;
   FindRequiredInitValue("values",params);
   if(params.size()%2!=0) {
     char buf[1024];
@@ -68,7 +66,7 @@ Oxs_AtlasVectorField::Oxs_AtlasVectorField(
     throw Oxs_ExtError(this,buf);
   }
   for(i=0;i<params.size();i+=2) {
-    const String& region_name = params[i];
+    const std::string& region_name = params[i];
     OC_INDEX region_id = atlas_obj->GetRegionId(region_name);
     if(region_id<0) {
       char item[275];  // Safety
@@ -81,11 +79,11 @@ Oxs_AtlasVectorField::Oxs_AtlasVectorField(
                   " is not a known region in atlas \"%.1000s\"."
                   "  Known regions:",
                   item,atlas_obj->InstanceName());
-      String msg = String(buf);
-      vector<String> regions;
+      std::string msg = std::string(buf);
+      std::vector<std::string> regions;
       atlas_obj->GetRegionList(regions);
       for(unsigned int j=0;j<regions.size();++j) {
-        msg += String("\n ");
+        msg += std::string("\n ");
         msg += regions[j];
       }
       throw Oxs_ExtError(this,msg);
@@ -102,7 +100,7 @@ Oxs_AtlasVectorField::Oxs_AtlasVectorField(
       throw Oxs_ExtError(this,buf);
     }
     Nb_SplitList field_paramlist;
-    vector<String> field_params;
+    std::vector<std::string> field_params;
     field_paramlist.Split(params[i+1]);
     field_paramlist.FillParams(field_params);
     OXS_GET_EXT_OBJECT(field_params,Oxs_VectorField,
@@ -126,7 +124,7 @@ Oxs_AtlasVectorField::Value
   } else if(default_value.value_is_set) {
     default_value.field_init->Value(pt,export_value);
   } else {
-    String region_name;
+    std::string region_name;
     atlas->GetRegionName(id,region_name);
     char item[275];  // Safety
     item[250]='\0';

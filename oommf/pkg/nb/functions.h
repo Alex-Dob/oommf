@@ -92,7 +92,7 @@ double Nb_Atof(const char *nptr,OC_BOOL& error);
 // retaining full precision.  Note: std::to_string(floatType) uses a %f
 // format, so drops precision and rounds 5e-7 and smaller values to 0.0.
 template <typename floatType>
-String Nb_FloatToString(floatType val)
+std::string Nb_FloatToString(floatType val)
 { // Use C++ i/o to auto handle floating point variable type.
   // Output uses default float format, which is like %g
   std::stringbuf strbuf;
@@ -104,7 +104,7 @@ String Nb_FloatToString(floatType val)
 
 // Overload of preceding for case floatType == long double.  This
 // version appends an "L" suffix.
-String Nb_FloatToString(long double val);
+std::string Nb_FloatToString(long double val);
 
 // Atan2 inverse, in where import "angle" is specified in degrees
 void degcossin(double angle,double& cosine,double& sine);
@@ -138,6 +138,13 @@ OC_BOOL Nb_FileExists(const char *path);
 
 // C++ interface to the Tcl 'file join' command.
 Nb_DString Nb_TclFileJoin(const Nb_List<Nb_DString>& parts);
+std::string Nb_TclFileJoin(const std::vector<std::string>& parts);
+
+// C++ wrappers for Tcl_Merge() and Tcl_SplitList().
+// NB: Alternatively, the tclcommand.h header has Nb_MergeList
+//     functions and a Nb_SplitList class with similar functionality.
+std::string Nb_Merge(const std::vector<std::string>& elts);
+std::vector<std::string> Nb_Split(const std::string& str);
 
 // C++ interface to the Tcl 'glob' command.
 // Import "options" is a string of glob options (multiple options
@@ -154,9 +161,15 @@ Nb_DString Nb_TempName(const char* baseprefix = "_",
 		       const char* suffix = "",
 		       const char* basedir = "");
 
-// C++ interface to "Oc_Main GetOOMMFRootDir".  The return value is
-// a convenience pointer to the buffer area of required import ab.
-const char* Nb_GetOOMMFRootDir(Oc_AutoBuf& ab);
+// C++ interface to "Oc_Main GetOOMMFRootDir". In the Oc_AutoBuf version
+// the return value is a convenience pointer to the buffer area of
+// required import ab.
+std::string Nb_GetOOMMFRootDir();
+inline const char* Nb_GetOOMMFRootDir(Oc_AutoBuf& msg) {
+  msg = Nb_GetOOMMFRootDir();
+  return msg.GetStr();
+}
+
 
 // Versions of fopen, remove, and rename that pass file names through
 // Tcl_FSGetNativePath().  The macro NB_RENAMENOINTERP_IS_ATOMIC is 1

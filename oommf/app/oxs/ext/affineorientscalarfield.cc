@@ -33,7 +33,7 @@ Oxs_AffineOrientScalarField::Oxs_AffineOrientScalarField(
   offset = GetThreeVectorInitValue("offset",ThreeVector(0,0,0));
 
   // Get matrix M elements
-  vector<OC_REAL8m> M;
+  std::vector<OC_REAL8m> M;
   if(HasInitValue("M")) {
     GetGroupedRealListInitValue("M",M);
   }

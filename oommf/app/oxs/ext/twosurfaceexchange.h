@@ -19,9 +19,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 
 // MSC++ 5.0 doesn't like embedded classes used for
@@ -46,15 +43,18 @@ struct Oxs_TwoSurfaceExchangeLinkParams {
   /// where eps = 1 - 0.5*(m_i^2 + m_j^2) is presumably close to 0.
 };
 
+#if 0
 // The next 3 operators are defined so MSVC++ 5.0 will accept
-// vector<Oxs_RandomSiteExchangeLinkParams>, but are left undefined
+// std::vector<Oxs_RandomSiteExchangeLinkParams>, but are left undefined
 // because there is no meaningful way to define them.
+// NOTE: These may trip-up g++ optimization; enable iff necessary.
 OC_BOOL operator<(const Oxs_TwoSurfaceExchangeLinkParams&,
                const Oxs_TwoSurfaceExchangeLinkParams&);
 OC_BOOL operator>(const Oxs_TwoSurfaceExchangeLinkParams&,
                const Oxs_TwoSurfaceExchangeLinkParams&);
 OC_BOOL operator==(const Oxs_TwoSurfaceExchangeLinkParams&,
                 const Oxs_TwoSurfaceExchangeLinkParams&);
+#endif
 
 class Oxs_TwoSurfaceExchange:public Oxs_Energy {
 private:
@@ -62,15 +62,15 @@ private:
   OC_REAL8m init_sigma2; // Bi-quadratic exchange coefficient
 
   Oxs_OwnedPointer<Oxs_Atlas> atlas1,atlas2;
-  String region1,region2;
+  std::string region1,region2;
   Oxs_OwnedPointer<Oxs_ScalarField> bdry1,bdry2;
   OC_REAL8m bdry1_value,bdry2_value;
-  String bdry1_side,bdry2_side;
+  std::string bdry1_side,bdry2_side;
 
-  mutable vector<Oxs_TwoSurfaceExchangeLinkParams> links;
+  mutable std::vector<Oxs_TwoSurfaceExchangeLinkParams> links;
   void FillLinkList(const Oxs_Mesh* mesh) const;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   mutable OC_REAL8m energy_density_error_estimate; // Cached value,
   /// initialized when mesh changes.
@@ -81,18 +81,18 @@ private:
   Oxs_ScalarOutput<Oxs_TwoSurfaceExchange> stage_maxspinangle_output;
   Oxs_ScalarOutput<Oxs_TwoSurfaceExchange> run_maxspinangle_output;
   void UpdateDerivedOutputs(const Oxs_SimState& state);
-  String MaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string MaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Max Spin Angle";
     return dummy_name;
   }
-  String StageMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string StageMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Stage Max Spin Angle";
     return dummy_name;
   }
-  String RunMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string RunMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Run Max Spin Angle";
     return dummy_name;
   }

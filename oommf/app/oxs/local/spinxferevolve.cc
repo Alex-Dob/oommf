@@ -17,8 +17,6 @@
 #include "key.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_SpinXferEvolve);
 
@@ -129,9 +127,9 @@ Oxs_SpinXferEvolve::Oxs_SpinXferEvolve(
   // Moreover, in that context J_direction "+x" and "-x" (likewise +-y,
   // +-z) behave exactly the same.
   J_direction = JD_INVALID;
-  String default_Jdir = "-z";
+  std::string default_Jdir = "-z";
   if(mp_propagate) default_Jdir = "+x";
-  String J_direction_str = GetStringInitValue("J_direction",default_Jdir);
+  std::string J_direction_str = GetStringInitValue("J_direction",default_Jdir);
   Oxs_ToLower(J_direction_str);
   if(J_direction_str.compare("+x")==0) {
     J_direction = JD_X_POS;
@@ -162,7 +160,7 @@ Oxs_SpinXferEvolve::Oxs_SpinXferEvolve(
   // outlined in previous stanza.
   if(HasInitValue("J_profile")) {
     has_J_profile = 1;
-    String cmdoptreq = GetStringInitValue("J_profile_args",
+    std::string cmdoptreq = GetStringInitValue("J_profile_args",
                                           "stage stage_time total_time");
     J_profile_opts.push_back(Nb_TclCommandLineOption("stage",1));
     J_profile_opts.push_back(Nb_TclCommandLineOption("stage_time",1));
@@ -283,7 +281,7 @@ Oxs_SpinXferEvolve::Oxs_SpinXferEvolve(
   start_dm *= PI/180.; // Convert from deg to rad
 
   stage_init_step_control = SISC_AUTO;  // Safety
-  String stage_start = GetStringInitValue("stage_start","auto");
+  std::string stage_start = GetStringInitValue("stage_start","auto");
   Oxs_ToLower(stage_start);
   if(stage_start.compare("start_dm")==0) {
     stage_init_step_control = SISC_START_DM;
@@ -298,7 +296,7 @@ Oxs_SpinXferEvolve::Oxs_SpinXferEvolve(
                          " start_dm, continuous, or auto.");
   }
 
-  String method = GetStringInitValue("method","rkf54");
+  std::string method = GetStringInitValue("method","rkf54");
   Oxs_ToLower(method); // Do case insensitive match
   if(method.compare("rk2")==0) {
     rkstep_ptr = &Oxs_SpinXferEvolve::TakeRungeKuttaStep2;
@@ -400,7 +398,7 @@ void Oxs_SpinXferEvolve::UpdateMeshArrays(const Oxs_Mesh* mesh)
   const Oxs_RectangularMesh* rmesh
     = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
   if(rmesh==NULL) {
-    String msg="Import mesh to Oxs_SpinXferEvolve::UpdateMeshArrays"
+    std::string msg="Import mesh to Oxs_SpinXferEvolve::UpdateMeshArrays"
       " is not an Oxs_RectangularMesh object.";
     throw Oxs_ExtError(msg.c_str());
   }
@@ -532,7 +530,7 @@ Oxs_SpinXferEvolve::Propagate_mp
   const Oxs_RectangularMesh* rmesh
     = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
   if(rmesh==NULL) {
-    String msg="Import mesh to Oxs_SpinXferEvolve::Propagate_mp"
+    std::string msg="Import mesh to Oxs_SpinXferEvolve::Propagate_mp"
       " is not an Oxs_RectangularMesh object.";
     throw Oxs_ExtError(msg.c_str());
   }
@@ -780,8 +778,8 @@ OC_REAL8m Oxs_SpinXferEvolve::EvaluateJProfileScript
   J_profile_cmd.SaveInterpResult();
   J_profile_cmd.Eval();
   if(J_profile_cmd.GetResultListSize()!=1) {
-    String msg
-      = String("Return script value is not a single scalar: ")
+    std::string msg
+      = std::string("Return script value is not a single scalar: ")
       + J_profile_cmd.GetWholeResult();
     J_profile_cmd.RestoreInterpResult();
     throw Oxs_ExtError(this,msg.c_str());

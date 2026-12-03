@@ -1162,11 +1162,11 @@ int MI_AvfFile(int Nx,int Ny,MagElt** m,char** params)
   // Open file and load mesh.
   Vf_FileInput* vffi=Vf_FileInput::NewReader(params[0]);
   if(vffi==NULL) return 2;
-  Vf_Mesh* mesh=vffi->NewMesh();
+  Vf_Mesh<OC_REAL8>* mesh=vffi->NewMesh();
   if(mesh==NULL) return 3;
 
   // Get mesh extents
-  Nb_BoundingBox<OC_REAL8> range;  mesh->GetPreciseDataRange(range);
+  Nb_BoundingBox<OC_REAL8> range;  mesh->GetDataRange(range);
   Nb_Vec3<OC_REAL8> base;          range.GetMinPt(base);
   OC_REAL8 xstep=range.GetWidth()/OC_REAL8(Nx);
   OC_REAL8 ystep=range.GetHeight()/OC_REAL8(Ny);
@@ -1186,7 +1186,7 @@ int MI_AvfFile(int Nx,int Ny,MagElt** m,char** params)
       pos.y=base.y+j*ystep;
       for(int i=0;i<Nx;i++) {
 	pos.x=base.x+i*xstep;
-	mesh->FindPreciseClosest(pos,lv);
+	mesh->FindClosest(pos,lv);
 	m[i][j][0]=lv.value.x;
 	m[i][j][1]=lv.value.y;
 	m[i][j][2]=lv.value.z;

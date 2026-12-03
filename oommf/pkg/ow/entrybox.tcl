@@ -32,7 +32,11 @@ Oc_Class Ow_EntryBox {
     ## EntryBox will be used w/o a label; this removes some label
     ## padding.
     public variable callback = {}
-    const public variable valuewidth = 16
+    public variable valuewidth = 16 {
+       if {[winfo exists $winentry]} {
+          $winentry configure -width $valuewidth
+       }
+    }
     public variable value = {}  ;# Last committed value
 
     # Name of a global variable to

@@ -16,8 +16,6 @@
 #include "oxswarn.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_MinDriver);
 
@@ -79,24 +77,24 @@ OC_BOOL Oxs_MinDriver::Init()
     throw Oxs_ExtError(this,"PROGRAMMING ERROR: No evolver found?");
   }
 
-  String output_name = String(evolver->InstanceName());
-  output_name += String(":Max mxHxm");
+  std::string output_name = std::string(evolver->InstanceName());
+  output_name += std::string(":Max mxHxm");
   max_mxHxm_output_obj_ptr
     =  director->FindOutputObjectExact(output_name.c_str());
   if(max_mxHxm_output_obj_ptr==NULL) {
-    String msg = String("Unable to identify unique \"")
-      + output_name + String("\" object.");
+    std::string msg = std::string("Unable to identify unique \"")
+      + output_name + std::string("\" object.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
   // Get pointer to output object providing total energy
-  output_name = String(evolver->InstanceName());
-  output_name += String(":Total energy");
+  output_name = std::string(evolver->InstanceName());
+  output_name += std::string(":Total energy");
   total_energy_output_obj_ptr
     =  director->FindOutputObjectExact(output_name.c_str());
   if(total_energy_output_obj_ptr==NULL) {
-    String msg = String("Unable to identify unique \"")
-      + output_name + String("\" object.");
+    std::string msg = std::string("Unable to identify unique \"")
+      + output_name + std::string("\" object.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -129,21 +127,21 @@ Oxs_MinDriver::ChildIsStageDone(const Oxs_SimState& state) const
   Tcl_Interp* mif_interp = director->GetMifInterp();
   if(max_mxHxm_output_obj_ptr == NULL ||
      max_mxHxm_output_obj_ptr->Output(&state,mif_interp,0,NULL) != TCL_OK) {
-    String msg=String("Unable to obtain Max mxHxm output: ");
+    std::string msg=std::string("Unable to obtain Max mxHxm output: ");
     if(max_mxHxm_output_obj_ptr==NULL) {
-      msg += String("PROGRAMMING ERROR: max_mxHxm_output_obj_ptr not set."
+      msg += std::string("PROGRAMMING ERROR: max_mxHxm_output_obj_ptr not set."
 		    " Driver Init() probably not called.");
     } else {
-      msg += String(Tcl_GetStringResult(mif_interp));
+      msg += std::string(Tcl_GetStringResult(mif_interp));
     }
     throw Oxs_ExtError(this,msg.c_str());
   }
   OC_BOOL err;
   OC_REAL8m max_mxHxm = Nb_Atof(Tcl_GetStringResult(mif_interp),err);
   if(err) {
-    String msg=String("Error detected in StageDone method"
+    std::string msg=std::string("Error detected in StageDone method"
 		      " --- Invalid Max dm/dt output: ");
-    msg += String(Tcl_GetStringResult(mif_interp));
+    msg += std::string(Tcl_GetStringResult(mif_interp));
     throw Oxs_ExtError(this,msg.c_str());
   }
   OC_REAL8m stop_mxHxm=0.;
@@ -201,24 +199,24 @@ Oxs_MinDriver::GetTotalEnergy(const Oxs_SimState& tstate) const
     if(total_energy_output_obj_ptr == NULL ||
        total_energy_output_obj_ptr->Output(&tstate,mif_interp,0,NULL)
        != TCL_OK) {
-      String msg =
-	String("Error in Oxs_MinDriver::GetTotalEnergy:"
+      std::string msg =
+	std::string("Error in Oxs_MinDriver::GetTotalEnergy:"
 	       " Unable to obtain \"Total energy\" output: ");
       if(total_energy_output_obj_ptr==NULL) {
-	msg += String("PROGRAMMING ERROR:"
+	msg += std::string("PROGRAMMING ERROR:"
 		      " total_energy_output_obj_ptr not set."
 		      " Driver Init() probably not called.");
       } else {
-	msg += String(Tcl_GetStringResult(mif_interp));
+	msg += std::string(Tcl_GetStringResult(mif_interp));
       }
       throw Oxs_ExtError(this,msg.c_str());
     }
     OC_BOOL err;
     tenergy = Nb_Atof(Tcl_GetStringResult(mif_interp),err);
     if(err) {
-      String msg=String("Error detected in Oxs_MinDriver::GetTotalEnergy"
+      std::string msg=std::string("Error detected in Oxs_MinDriver::GetTotalEnergy"
 			" --- Invalid \"Total energy\" output: ");
-      msg += String(Tcl_GetStringResult(mif_interp));
+      msg += std::string(Tcl_GetStringResult(mif_interp));
       throw Oxs_ExtError(this,msg.c_str());
     }
   }

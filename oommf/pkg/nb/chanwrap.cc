@@ -33,12 +33,15 @@
 #define NB_INPUTCHANNEL_BUFSIZE 65536
 #define NB_INPUTCHANNEL_ERRBUFSIZE 4096
 
-Nb_InputChannel::Nb_InputChannel()
-  : chan(NULL),buf_fillsize(0),buf_offset(0)
+Nb_InputChannel::Nb_InputChannel(Tcl_Interp* use_interp)
+  : interp(use_interp), chan(nullptr),buf_fillsize(0),buf_offset(0)
 {
     assert(NB_INPUTCHANNEL_BUFSIZE>0);
     buf.SetLength(NB_INPUTCHANNEL_BUFSIZE);
 }
+
+Nb_InputChannel::Nb_InputChannel()
+  : Nb_InputChannel::Nb_InputChannel(nullptr) {}
 
 void Nb_InputChannel::OpenFile(const char* filename,
                                const char* translation)
@@ -47,8 +50,8 @@ void Nb_InputChannel::OpenFile(const char* filename,
 
   Oc_DirectPathname(filename,file_descriptor);
 
-  chan = Tcl_OpenFileChannel(NULL,file_descriptor.GetStr(), "r",0);
-  if(chan==NULL) {
+  chan = Tcl_OpenFileChannel(interp,file_descriptor.GetStr(), "r",0);
+  if(chan==nullptr) {
     // Unable to open file.
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_InputChannel","OpenFile",
                        NB_INPUTCHANNEL_ERRBUFSIZE+2000,
@@ -56,9 +59,9 @@ void Nb_InputChannel::OpenFile(const char* filename,
                        file_descriptor.GetStr()));
   }
 
-  if(Tcl_SetChannelOption(NULL,chan, "-translation", translation)!=TCL_OK ||
-     Tcl_SetChannelOption(NULL,chan, "-buffering", "full")!=TCL_OK ||
-     Tcl_SetChannelOption(NULL,chan,"-buffersize", OC_STRINGIFY(NB_INPUTCHANNEL_BUFSIZE))!=TCL_OK) {
+  if(Tcl_SetChannelOption(interp,chan, "-translation", translation)!=TCL_OK ||
+     Tcl_SetChannelOption(interp,chan, "-buffering", "full")!=TCL_OK ||
+     Tcl_SetChannelOption(interp,chan,"-buffersize", OC_STRINGIFY(NB_INPUTCHANNEL_BUFSIZE))!=TCL_OK) {
     // Channel configuration error.
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_InputChannel","OpenFile",
                        NB_INPUTCHANNEL_ERRBUFSIZE+2000,
@@ -69,10 +72,122 @@ void Nb_InputChannel::OpenFile(const char* filename,
   buf_fillsize = buf_offset = 0;
 }
 
+int Nb_InputChannel::Close
+(std::string* errorinfo,
+ std::string* tclresult)
+{ // Close channel.
+  // Returns 0 if no error occurred.
+  // If close returns an error, interp is set, and chan was a command pipeline, then
+  //    Nb_InputChannel::Close returns the command exit code.
+  // Otherwise returns 1.
+  int errcode = TCL_OK;
+  if(errorinfo) errorinfo->clear();
+  if(tclresult) tclresult->clear();
+  if(chan!=nullptr) {
+    errcode = Tcl_Close(interp,chan);
+  }
+  chan=nullptr;
+  buf_fillsize = buf_offset = 0; // Reset Nb_InputChannel
+  file_descriptor.Dup("");
+
+  // Fill tclresult, if requested
+  if(interp && tclresult) {
+    *tclresult = std::string(Tcl_GetStringResult(interp));
+  }
+
+  if(errcode == TCL_OK) {
+    return 0; // No error
+  }
+
+  int return_code = 1; // Default (error) return code
+  if(interp != nullptr && errcode == TCL_ERROR) {
+    // Error occurred.
+    // If requested, fill errorinfo.
+    // If channel was a command pipeline, then extract command exit code.
+
+    // Query interp for return code from close operation
+    Tcl_Obj *options = Tcl_GetReturnOptions(interp, TCL_ERROR);
+    Tcl_IncrRefCount(options); // Apparently optional (see DGP note
+                               // below), but shouldn't hurt.
+    if(errorinfo) {
+      // Extract errorinfo
+      Tcl_Obj* key = Tcl_NewStringObj("-errorinfo", -1); // dict key
+      Tcl_Obj* val;
+      Tcl_IncrRefCount(key);
+      int lookup = Tcl_DictObjGet(nullptr, options, key, &val);
+      Tcl_DecrRefCount(key);
+      if(lookup == TCL_OK) {
+        // The TCL_ERROR dictionary is guaranteed to contain an
+        // -errorinfo key, so lookup should always be TCL_OK.
+        *errorinfo = Tcl_GetString(val);
+      }
+      // Note on ref counts: The "key" obj is created here, and so needs
+      // to be released, hence the Tcl_DecrRefCount(key). The preceding
+      // Tcl_IncrRefCount(key) is probably optional, but doesn't hurt.
+      // The returned value "val" points to an obj maintained by the
+      // "options" dictionary. The pointer is valid as long as the
+      // dictionary is unchanged. Moreover, the dictionary is responsible
+      // for the lifetime of the *val, so the code here doesn't need to
+      // mess with its reference count.
+    }
+
+    {
+      // If the (TCL_ERROR guaranteed key) -errorcode is the 3 element
+      // list "CHILDSTATUS <pid> <exitcode>" then chan was a command
+      // channel, in which case use <exitcode> as the
+      // Nb_InputChannel::Close() return value.
+      Tcl_Obj *key = Tcl_NewStringObj("-errorcode", -1); // dict key
+      Tcl_Obj *ec_vals;
+      Tcl_IncrRefCount(key);
+      int lookup = Tcl_DictObjGet(nullptr, options, key, &ec_vals);
+      Tcl_DecrRefCount(key);
+      if(lookup == TCL_OK) { // Should be guaranteed OK
+        Tcl_Size code_count;
+        Tcl_Obj **code_objs;
+        Tcl_IncrRefCount(ec_vals);
+        if(Tcl_ListObjGetElements(interp, ec_vals, &code_count, &code_objs)
+           == TCL_OK && code_count>0) {
+          std::string chkcode = Tcl_GetString(code_objs[0]);
+          if(chkcode.compare("NONE")==0) {
+            // No error. In the case of a command pipeline Tcl_Close
+            // returns TCL_ERROR if the pipeline wrote to stderr, in which
+            // case errorinfo above holds the stderr output.
+            return_code = 0;
+          } else if(chkcode.compare("CHILDSTATUS")==0 && code_count == 3) {
+            // Non-zero command pipeline exit code
+            int tmp_code;
+            if(Tcl_GetIntFromObj(interp,code_objs[2],&tmp_code) == TCL_OK) {
+              return_code = tmp_code;
+            }
+          }
+        }
+        Tcl_DecrRefCount(ec_vals);
+      }
+    }
+
+    Tcl_DecrRefCount(options);
+    // WRT Tcl_DecrRefCount(options), DGP writes (15-Jul-2025):
+    //
+    // The advice in the 8.6 man page (for Tcl_GetReturnOptions) is
+    // correct.
+    //
+    // Tcl_GetReturnOptions() gives you an unshared *copy* of the
+    // dictionary stored in the interp.  You can alter it as you
+    // wish. When done, you should either free it with a decrement of
+    // the refCount, or use another Tcl routine to transfer ownership
+    // back to Tcl.  Often this will be a call to
+    //
+    //    Tcl_SetReturnOptions()
+  }
+
+  return return_code;
+}
+
 int Nb_InputChannel::FillBuf()
 {
   buf_offset=0;
-  buf_fillsize = Tcl_Read(chan,(char*)buf,NB_INPUTCHANNEL_BUFSIZE);
+  buf_fillsize = static_cast<int>(Tcl_Read(chan,(char*)buf,
+                                           NB_INPUTCHANNEL_BUFSIZE));
   if(buf_fillsize<0) {
     buf_fillsize = 0;
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_InputChannel","FillBuf",
@@ -108,12 +223,12 @@ void Nb_FileChannel::Open
   int new_errno=Tcl_GetErrno();
   Tcl_SetErrno(orig_errno);
 
-  if(chan==NULL) {
+  if(chan==nullptr) {
     // File open failure
-    String msg=String("Failure to open file \"") + String(filename_in)
-      + String("\" with mode %.8s permissions 0%o");
-    if(new_errno!=0) msg += String(": ") + String(Tcl_ErrnoMsg(new_errno));
-    else             msg += String(".");
+    std::string msg=std::string("Failure to open file \"") + std::string(filename_in)
+      + std::string("\" with mode %.8s permissions 0%o");
+    if(new_errno!=0) msg += std::string(": ") + std::string(Tcl_ErrnoMsg(new_errno));
+    else             msg += std::string(".");
     OC_THROW(Oc_Exception(__FILE__,__LINE__,
                           "Nb_FileChannel","Open",
                           msg.size()+256,msg.c_str(),mode,permissions));

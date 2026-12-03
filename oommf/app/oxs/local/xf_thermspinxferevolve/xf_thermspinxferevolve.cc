@@ -25,7 +25,7 @@
 #include "key.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Xf_ThermSpinXferEvolve);
@@ -77,9 +77,11 @@ Xf_ThermSpinXferEvolve::Xf_ThermSpinXferEvolve(
     max_step_increase_adj_ratio(1.9),
     reject_goal(0.05), reject_ratio(0.05),
     KBoltzmann(1.38062e-23),temperature(0.),
-    tmpStepsize(1e-17),has_tempscript(0),
+    tmpStepsize(1e-17),has_tempscript(0),gaus2_isset(0),
     energy_state_id(0),next_timestep(1e-27),
     rkstep_ptr(NULL)
+
+
 {
   // Process arguments
   if(HasInitValue("P")) {
@@ -331,7 +333,7 @@ Xf_ThermSpinXferEvolve::Xf_ThermSpinXferEvolve(
 								 cmdoptreq));
   }
   if(HasInitValue("uniform_seed")) {
-    srand(time(NULL));
+    srand(static_cast<unsigned int>(time(nullptr)));
     uniform_seed = GetIntInitValue("uniform_seed",(rand() % 65533 + 2)); // Default seed value is time dependent
     has_unifSeed = 1;
   } else {
@@ -390,23 +392,23 @@ Xf_ThermSpinXferEvolve::Xf_ThermSpinXferEvolve(
   VerifyAllInitArgsUsed();
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
-  temperature_output.Setup(this,InstanceName(),"Temperature","K",0,
+  temperature_output.Setup(this,InstanceName(),"Temperature","K",
      &Xf_ThermSpinXferEvolve::UpdateTemperatureOutputs);
-  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",0,
+  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",
      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &Xf_ThermSpinXferEvolve::UpdateDerivedOutputs);
-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","rad/s",0,
+  spin_torque_output.Setup(this,InstanceName(),"Spin torque","rad/s",
      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
-  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",0,
+  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",
      &Xf_ThermSpinXferEvolve::UpdateSpinTorqueOutputs);
 
   // Register outputs
@@ -666,7 +668,7 @@ Xf_ThermSpinXferEvolve::Propagate_mp
       }
     }
   } else if(J_direction == JD_Y_NEG || J_direction == JD_Y_POS) {
-    const OC_INT4m offset = rmesh->DimX();
+    const OC_INDEX offset = rmesh->DimX();
     OC_REAL8m multiplier = 0.5;
     if (J_direction == JD_Y_NEG) multiplier *= -1;
     OC_INDEX base = rmesh->Index(0,0,0);
@@ -727,7 +729,7 @@ Xf_ThermSpinXferEvolve::Propagate_mp
       }
     }
   } else if(J_direction == JD_Z_NEG || J_direction == JD_Z_POS) {
-    const OC_INT4m offset = rmesh->DimX()*rmesh->DimY();
+    const OC_INDEX offset = rmesh->DimX()*rmesh->DimY();
     OC_REAL8m multiplier = 0.5;
     if (J_direction == JD_Z_NEG) multiplier *= -1;
     OC_INDEX base = rmesh->Index(0,0,0);
@@ -2952,7 +2954,7 @@ OC_REAL8m Xf_ThermSpinXferEvolve::Gaussian_Random(const OC_REAL8m muGaus, const 
 // Box-Muller algorithm, see W.H. Press' "Numerical recipes" chapter7.2 for details
 // the above generator is found there also. Modified from original function within
 // thetaevolve class to use Oc_UnifRand instead
-OC_REAL8m R, gaus1, FAC;
+OC_REAL8m R, gaus1=0.0, FAC;
 
 	if (!gaus2_isset) {
 		R = 1.;

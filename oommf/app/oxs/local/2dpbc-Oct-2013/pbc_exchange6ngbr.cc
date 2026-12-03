@@ -21,7 +21,8 @@
 #include "pbc_exchange6ngbr.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using std::vector;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(PBC_Exchange6Ngbr_2D);
@@ -77,8 +78,8 @@ PBC_Exchange6Ngbr_2D::PBC_Exchange6Ngbr_2D(
       throw Oxs_Ext::Error(this,buf);
   }
   for(i=0;i<static_cast<OC_INDEX>(params.size());i+=3) {
-    OC_INT4m i1 = atlas->GetRegionId(params[i]);
-    OC_INT4m i2 = atlas->GetRegionId(params[i+1]);
+    OC_INDEX i1 = atlas->GetRegionId(params[i]);
+    OC_INDEX i2 = atlas->GetRegionId(params[i+1]);
     if(i1<0 || i2<0) {
       char buf[4096];
       char* cptr=buf;
@@ -144,7 +145,7 @@ void PBC_Exchange6Ngbr_2D::GetEnergy
  ) const
 {
   // See if mesh and/or atlas has changed.
-  if(static_cast<OC_UINDEX>(mesh_id) !=  state.mesh->Id()
+  if(mesh_id !=  state.mesh->Id()
      || !atlaskey.SameState()) {
     // Setup region mapping
     mesh_id = 0; // Safety

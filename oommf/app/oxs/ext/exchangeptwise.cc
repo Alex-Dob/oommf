@@ -23,8 +23,6 @@
 #include "exchangeptwise.h"
 #include "energy.h"     // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ExchangePtwise);
 
@@ -97,13 +95,13 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkInitialize
     const Oxs_CommonRectangularMesh* mesh
       = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
     if(mesh==NULL) {
-      String msg =
-        String("Import mesh (\"")
-        + String(state.mesh->InstanceName())
-        + String("\") to Oxs_ExchangePtwise::ComputeEnergyChunkInitialize()"
-                 " routine of object \"") + String(InstanceName())
-        + String("\" is not a rectangular mesh object.");
-      throw Oxs_ExtError(msg.c_str());
+      std::string msg =
+        std::string("Import mesh (\"")
+        + std::string(state.mesh->InstanceName())
+        + std::string("\") to Oxs_ExchangePtwise::ComputeEnergyChunkInitialize()"
+                 " routine of object \"") + std::string(InstanceName())
+        + std::string("\" is not a rectangular mesh object.");
+      throw Oxs_ExtError(this,msg.c_str(),__FILE__,__LINE__);
     }
 
     // If periodic, collect data for distance determination
@@ -159,20 +157,23 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkInitialize
             }
             if(j<0) continue; // Edge case; skip
             OC_REAL8m Aj=A[j];
-            if(fabs(Ai+Aj)<1.0
-               && fabs(Ai*Aj)>(DBL_MAX/2.)*(fabs(Ai+Aj))) {
-              char buf[2000];
-              Oc_Snprintf(buf,sizeof(buf),
-                          "Exchange coefficient A initialization in"
-                          " Oxs_ExchangePtwise::GetEnergy()"
-                          " routine of object %.1000s yields infinite value"
-                          " for A: A(%u,%u,%u)=%g, A(%u,%u,%u)=%g\n",
-                          InstanceName(),x,y,z,static_cast<double>(Ai),
-                          x2,y2,z2,static_cast<double>(Aj));
-              throw Oxs_ExtError(buf);
+            OC_REAL8m Aprod = fabs(Ai*Aj);
+            if(Aprod != 0.0) {
+              if(fabs(Ai+Aj)<1.0
+                 && Aprod>(DBL_MAX/2.)*(fabs(Ai+Aj))) {
+                char buf[2000];
+                Oc_Snprintf(buf,sizeof(buf),
+                            "Exchange coefficient A initialization in"
+                            " Oxs_ExchangePtwise::GetEnergy()"
+                            " routine of object %.1000s yields infinite value"
+                            " for A: A(%u,%u,%u)=%g, A(%u,%u,%u)=%g\n",
+                            InstanceName(),x,y,z,static_cast<double>(Ai),
+                            x2,y2,z2,static_cast<double>(Aj));
+                throw Oxs_ExtError(this,buf,__FILE__,__LINE__);
+              }
+              OC_REAL8m testA = fabs(2*Aprod*dir_wgt/(Ai+Aj));
+              if(testA>max_Aeff) max_Aeff = testA;
             }
-            OC_REAL8m testA = fabs(2*Ai*Aj*dir_wgt/(Ai+Aj));
-            if(testA>max_Aeff) max_Aeff = testA;
           }
         } // x++
       } // y++
@@ -182,7 +183,7 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkInitialize
     mesh_id = state.mesh->Id();
   } // mesh_id != state.mesh->Id()
 
-  if(maxdot.size() != (vector<OC_REAL8m>::size_type)number_of_threads) {
+  if(maxdot.size() != (std::vector<OC_REAL8m>::size_type)number_of_threads) {
     maxdot.resize(number_of_threads);
   }
   for(int i=0;i<number_of_threads;++i) {
@@ -208,7 +209,7 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkFinalize
   const OC_REAL8m maxang = ( arg >= 1.0 ? 180.0 : asin(arg)*(360.0/PI));
 
   OC_REAL8m dummy_value;
-  String msa_name = MaxSpinAngleStateName();
+  std::string msa_name = MaxSpinAngleStateName();
   if(state.GetDerivedData(msa_name,dummy_value)) {
     // Ideally, energy values would never be computed more than once
     // for any one state, but in practice it seems inevitable that
@@ -245,7 +246,7 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkFinalize
                   " two different values;"
                   " orig val=%#.17g, new val=%#.17g",
                   dummy_value,maxang);
-      throw Oxs_ExtError(this,errbuf);
+      throw Oxs_ExtError(this,errbuf,__FILE__,__LINE__);
     }
   } else {
     state.AddDerivedData(msa_name,maxang);
@@ -261,8 +262,8 @@ void Oxs_ExchangePtwise::ComputeEnergyChunkFinalize
   const Oxs_SimState* oldstate = NULL;
   OC_REAL8m stage_maxang = -1;
   OC_REAL8m run_maxang = -1;
-  String smsa_name = StageMaxSpinAngleStateName();
-  String rmsa_name = RunMaxSpinAngleStateName();
+  std::string smsa_name = StageMaxSpinAngleStateName();
+  std::string rmsa_name = RunMaxSpinAngleStateName();
   if(state.previous_state_id &&
      0 != (oldstate
       = director->FindExistingSimulationState(state.previous_state_id)) ) {
@@ -303,7 +304,8 @@ void Oxs_ExchangePtwise::ComputeEnergyChunk
 #ifndef NDEBUG
   if(node_stop>state.mesh->Size() || node_start>node_stop) {
     throw Oxs_ExtError(this,"Programming error:"
-                       " Invalid node_start/node_stop values");
+                       " Invalid node_start/node_stop values",
+                       __FILE__,__LINE__);
   }
 #endif
   const Oxs_MeshValue<OC_REAL8m>& Ms_inverse = *(state.Ms_inverse);
@@ -353,14 +355,14 @@ void Oxs_ExchangePtwise::ComputeEnergyChunk
     while(x<xstop) {
       ThreeVector base = spin[i];
       OC_REAL8m Msii = Ms_inverse[i];
-      if(0.0 == Msii) {
+      OC_REAL8m Ai = A[i];
+      if(0.0 == Msii || 0.0 == Ai) {
         if(ocedt.energy) (*ocedt.energy)[i] = 0.0;
         if(ocedt.H)      (*ocedt.H)[i].Set(0.,0.,0.);
         if(ocedt.mxH)    (*ocedt.mxH)[i].Set(0.,0.,0.);
         ++i;   ++x;
         continue;
       }
-      OC_REAL8m Ai = A[i];
       ThreeVector sum(0.,0.,0.);
       if(z>0 || zperiodic) {
         OC_INDEX j = i-xydim;
@@ -456,7 +458,7 @@ void Oxs_ExchangePtwise::UpdateDerivedOutputs(const Oxs_SimState& state)
     = run_maxspinangle_output.cache.state_id
     = 0;  // Mark change in progress
 
-  String dummy_name = MaxSpinAngleStateName();
+  std::string dummy_name = MaxSpinAngleStateName();
   if(!state.GetDerivedData(dummy_name.c_str(),
                            maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -464,7 +466,7 @@ void Oxs_ExchangePtwise::UpdateDerivedOutputs(const Oxs_SimState& state)
     maxspinangle_output.cache.value = -1.0;
   }
 
-  String stage_dummy_name = StageMaxSpinAngleStateName();
+  std::string stage_dummy_name = StageMaxSpinAngleStateName();
   if(!state.GetDerivedData(stage_dummy_name.c_str(),
                            stage_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -472,7 +474,7 @@ void Oxs_ExchangePtwise::UpdateDerivedOutputs(const Oxs_SimState& state)
     stage_maxspinangle_output.cache.value = -1.0;
   }
 
-  String run_dummy_name = RunMaxSpinAngleStateName();
+  std::string run_dummy_name = RunMaxSpinAngleStateName();
   if(!state.GetDerivedData(run_dummy_name.c_str(),
                            run_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to

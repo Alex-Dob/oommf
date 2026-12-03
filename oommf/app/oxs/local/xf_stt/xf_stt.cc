@@ -12,7 +12,7 @@
 #include "nb.h"
 #include "xf_stt.h"
 
-OC_USE_STRING;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Xf_STT);
@@ -26,7 +26,7 @@ Xf_STT::Xf_STT(
   Oxs_Director* newdtr, // App director
   const char* argstr)   // MIF input block parameters
   : Oxs_Energy(name,newdtr,argstr),
-    mesh_id(0), number_of_stages(0)
+    mesh_id(0), number_of_stages(0), has_J_profile(0)
 {
   // Process arguments
   number_of_stages = GetUIntInitValue("stage_count",0);
@@ -156,9 +156,9 @@ Xf_STT::Xf_STT(
   VerifyAllInitArgsUsed();
 
   // Set up outputs
-  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",0,
+  ave_J_output.Setup(this,InstanceName(),"average J","A/m^2",
      &Xf_STT::UpdateSpinTorqueOutputs);
-  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",0,
+  Jmp_output.Setup(this,InstanceName(),"J*mp","A/m^2",
      &Xf_STT::UpdateSpinTorqueOutputs);
 
   // Register outputs
@@ -405,7 +405,7 @@ Xf_STT::Propagate_mp
       }
     }
   } else if(J_direction == JD_Y_NEG || J_direction == JD_Y_POS) {
-    const OC_INT4m offset = rmesh->DimX();
+    const OC_INDEX offset = rmesh->DimX();
     OC_REAL8m multiplier = 0.5;
     if (J_direction == JD_Y_NEG) multiplier *= -1;
     OC_INDEX base = rmesh->Index(0,0,0);
@@ -466,7 +466,7 @@ Xf_STT::Propagate_mp
       }
     }
   } else if(J_direction == JD_Z_NEG || J_direction == JD_Z_POS) {
-    const OC_INT4m offset = rmesh->DimX()*rmesh->DimY();
+    const OC_INDEX offset = rmesh->DimX()*rmesh->DimY();
     OC_REAL8m multiplier = 0.5;
     if (J_direction == JD_Z_NEG) multiplier *= -1;
     OC_INDEX base = rmesh->Index(0,0,0);

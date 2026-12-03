@@ -239,7 +239,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string (regexp match):
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -308,13 +310,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/wintel.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -377,10 +373,10 @@ if {[string match cl $ccbasename]} {
    if {![info exists cl_version]} {
       set cl_version [GuessClVersion [lindex $compilestr 0]]
    }
-   if {![string match {} $cl_version] && [lindex $cl_version 0]<12} {
+   if {![string match {} $cl_version] && [lindex $cl_version 0]<14} {
       puts stderr "WARNING: This version of OOMMF requires\
-                   Visual C++ 12.0 (aka Visual Studio 2013)\
-                   or later (C++ 11 support)"
+                   Visual C++ 14.0 (aka Visual Studio 2015)\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetClBannerVersion  [lindex $compilestr 0]]
@@ -533,7 +529,7 @@ if {[string match cl $ccbasename]} {
    #
    # $config SetValue program_compiler_c++_option_debug {format "/MLd"}
    $config SetValue program_compiler_c++_option_debug {
-      format "/Zi /Fdwintel/"
+      format "/Z7"
    }
    $config SetValue program_compiler_c++_option_def {format "\"/D%s\""}
 
@@ -626,7 +622,7 @@ if {[string match cl $ccbasename]} {
 } elseif {[string match icl $ccbasename]} {
     # ... for Intel C++
 
-    set opts [list /QxHost /O3 /Qfp-speculation:fast /Qansi-alias /Qstd=c++11]
+    set opts [list /QxHost /O3 /Qfp-speculation:fast /Qansi-alias /Qstd=c++14]
     set valuesafeopts [concat $opts /fp:precise]
     lappend opts /fp:fast=2
 
@@ -693,9 +689,9 @@ if {[string match cl $ccbasename]} {
                           [lindex [$config GetValue program_compiler_c++] 0]]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++ 11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetGccBannerVersion  \
@@ -741,9 +737,10 @@ if {[string match cl $ccbasename]} {
    #
 
    # Include flag for support of requested sse_level, if necessary
+   set opts {}
    if {![catch {$config GetValue sse_level} sse_level] && $sse_level>=2} {
       if {![regexp -- {-m(sse|avx)} $opts]} {
-         append opts " -msse${sse_level}"
+         lappend opts " -msse${sse_level}"
       }
    }
 
@@ -861,8 +858,8 @@ if {[string match cl $ccbasename]} {
 
    # Some versions of MinGW g++ have broken headers.  A workaround
    # is to replace -std=c++11 with -std=gnu++11
-   regsub -all -- {-std=c\+\+11} $opts {-std=gnu++11} opts
-   regsub -all -- {-std=c\+\+11} $valuesafeopts {-std=gnu++11} valuesafeopts
+   #regsub -all -- {-std=c\+\+11} $opts {-std=gnu++11} opts
+   #regsub -all -- {-std=c\+\+11} $valuesafeopts {-std=gnu++11} valuesafeopts
 
    # Make user requested tweaks to compile line options
    set opts [LocalTweakOptFlags $config $opts]

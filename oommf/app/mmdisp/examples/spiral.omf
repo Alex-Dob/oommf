@@ -3,7 +3,8 @@
 # Begin: Segment
 # Begin: Header
 # Title: spiral.omf
-# Desc: Omf file created by hand
+# Desc: Omf file created by hand.
+# Desc: Multiline descriptions are supported.
 # meshunit:
 # xbase: 0
 # ybase: 0

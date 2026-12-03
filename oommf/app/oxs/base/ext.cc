@@ -15,6 +15,7 @@
 #include "ext.h"
 #include "labelvalue.h"
 #include "util.h"
+#include "scalarfield.h"
 #include "vectorfield.h"
 
 /* End includes */
@@ -30,36 +31,54 @@ OxsExtUserOutput::LookupSource
     // Source field lookup hasn't been performed yet;
     // Do it now, and increment source field cache
     // request.
-    String srcname = source_field_name; // Working copy
-    if(srcname.find(':')==String::npos) {
+    std::string srcname = source_field_name; // Working copy
+    if(srcname.find(':')==std::string::npos) {
       // Local reference; change to full name
       srcname.insert(0,":");
       srcname.insert(0,instance_name);
     }
-    Oxs_Output* outcheck =
+    source_field =
       director->FindOutputObjectExact(srcname.c_str());
-    if(outcheck==nullptr) {
+    if(source_field==nullptr) {
       // Exact match not found. Try regexp match on original
       // source_field_name (not srcname).
-      outcheck = director->FindOutputObject(source_field_name.c_str());
+      source_field = director->FindOutputObject(source_field_name.c_str());
     }
-    if(outcheck==nullptr) {
-      String msg = String("Unable to identify source field \"")
-        + source_field_name + String("\" for user output \"")
-        + name + String("\".");
+    if(source_field==nullptr) {
+      std::string msg = std::string("Unable to identify source field \"")
+        + source_field_name + std::string("\" for user output \"")
+        + name + std::string("\".");
       throw msg;
     }
-    source_field = dynamic_cast<Oxs_FieldOutput<ThreeVector>*>(outcheck);
-    if(source_field == nullptr ||
-       (dynamic_cast<Oxs_FieldOutputCacheControl<ThreeVector>*>
-          (source_field) == nullptr &&
-        dynamic_cast<Oxs_SimStateFieldOutputCacheControl<ThreeVector>*>
-          (source_field) == nullptr)) {
-      String msg= String("Source output \"")
+    source_field_scalar = nullptr;
+    source_field_threevector = nullptr;
+
+    Oxs_FieldOutput<OC_REAL8m>* chk1v
+      = dynamic_cast<Oxs_FieldOutput<OC_REAL8m>*>(source_field);
+    if(chk1v != nullptr &&
+       (dynamic_cast<Oxs_FieldOutputCacheControl<OC_REAL8m>*>
+        (chk1v) != nullptr ||
+        dynamic_cast<Oxs_SimStateFieldOutputCacheControl<OC_REAL8m>*>
+        (chk1v) != nullptr)) {
+      source_field_scalar = chk1v;
+    } else {
+      Oxs_FieldOutput<ThreeVector>* chk3v
+        = dynamic_cast<Oxs_FieldOutput<ThreeVector>*>(source_field);
+      if(chk3v != nullptr &&
+         (dynamic_cast<Oxs_FieldOutputCacheControl<ThreeVector>*>
+          (chk3v) != nullptr ||
+          dynamic_cast<Oxs_SimStateFieldOutputCacheControl<ThreeVector>*>
+          (chk3v) != nullptr)) {
+        source_field_threevector = chk3v;
+      }
+    }
+    if(source_field_scalar == nullptr
+       && source_field_threevector == nullptr) {
+      std::string msg= std::string("Source output \"")
         + source_field_name
-        + String("\" requested by user output \"")
+        + std::string("\" requested by user output \"")
         + name
-        + String("\" is not a vector field output object.");
+        + std::string("\" is not a field output object.");
       throw msg;
     }
 
@@ -72,7 +91,7 @@ OxsExtUserOutput::LookupSource
     // If output units were not specified by user, copy value
     // from source.
     if(!units_specified) {
-      String source_units = source_field->GetUnits();
+      std::string source_units = source_field->GetUnits();
       output.ChangeUnits(source_units);
     }
 
@@ -81,7 +100,7 @@ OxsExtUserOutput::LookupSource
 
 OxsExtUserOutput::~OxsExtUserOutput()
 {
-  if(director!=NULL && source_field!=NULL
+  if(director!=nullptr && source_field!=nullptr
      && director->IsRegisteredOutput(source_field)) {
     // source_field pointer is apparently still valid,
     // since Oxs_Output objects are contractually obligated
@@ -101,26 +120,26 @@ Oxs_Ext::~Oxs_Ext()
   // Some STL implementations (MVC++ 6.0 on Windows/Alpha) have a bug
   // that causes a hang if init_strings is destroyed when
   // empty.  To work around this, we just insert a dummy element.
-  init_strings[String("foo")] = String("bar");
+  init_strings[std::string("foo")] = std::string("bar");
 #endif
 }
 
 Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr)
   : instanceId(idname), director(dtr) {
-  director->GetAllMifOptions(mif_options); // Store MIF options snapshot
+  director->GetMifCurrentOptions(mif_options); // Store MIF options snapshot
 }
 
 // Helper function for extended constructor (see below)
 void Oxs_Ext::AddNewInitStringPair
-(const String& key,
- const String& value)
+(const std::string& key,
+ const std::string& value)
 { // If key is already in init_strings, throw an exception.
   // Otherwise, add key+value to init_strings.
-  map<String,String>::const_iterator it = init_strings.find(key);
+  std::map<std::string,std::string>::const_iterator it = init_strings.find(key);
   if(it!=init_strings.end()) {
-    String msg = String("Duplicate label field \"");
+    std::string msg = std::string("Duplicate label field \"");
     msg += key;
-    msg += String("\" in Specify block.");
+    msg += std::string("\" in Specify block.");
     throw Oxs_ExtError(this,msg.c_str());
   }
   init_strings[key] = value;
@@ -132,15 +151,25 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
   : instanceId(idname), director(dtr)
 {
   int i;
-  director->GetAllMifOptions(mif_options); // Store MIF options snapshot
+
+  // Store MIF options snapshot. Unset or empty "current"
+  // options fall back to the MIF default values.
+  director->GetMifDefaultOptions(mif_options);
+  std::map<std::string,std::string> newopts;
+  director->GetMifCurrentOptions(newopts);
+  for(auto const& opt : newopts) {
+    if(opt.second.size()>0) {
+      mif_options[opt.first] = opt.second;
+    }
+  }
 
   // Use Tcl_SplitList to break argstr into components
   Nb_SplitList arglist;
   if(arglist.Split(argstr)!=TCL_OK) {
     // Input string not a valid Tcl list; Throw exception
-    String msg = String("Format error in Specify block---"
+    std::string msg = std::string("Format error in Specify block---"
                         "block is not a valid Tcl list: ");
-    msg += String(argstr);
+    msg += std::string(argstr);
     throw Oxs_ExtError(this,msg.c_str());
   }
   if(arglist.Count()%2 != 0) {
@@ -151,7 +180,7 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
                 "block should be composed of label+value pairs,"
                 " but element count is %d, which is not even: ",
                 arglist.Count());
-    String msg=String(temp_buf) + String(argstr);
+    std::string msg=std::string(temp_buf) + std::string(argstr);
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -165,8 +194,8 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
 
   // Fill in init_strings key-value array
   for(i=0;i<arglist.Count();i+=2) {
-    String key = arglist[i];
-    String value = arglist[i+1];
+    std::string key = arglist[i];
+    std::string value = arglist[i+1];
 
     // Skip "comment" key-value pairs
     if(key.compare("comment")==0) continue;
@@ -176,23 +205,23 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
       Nb_SplitList split;
       if(split.Split(value.c_str())!=TCL_OK) {
         // Input string not a valid Tcl list; Throw exception
-        String msg = String("MIF input parameter value associated"
+        std::string msg = std::string("MIF input parameter value associated"
                             " with label \"");
         msg += key;
-        msg += String("\" is not a valid Tcl list: ");
+        msg += std::string("\" is not a valid Tcl list: ");
         msg += value;
         throw Oxs_ExtError(this,msg.c_str());
       }
-      vector<String> params;
+      std::vector<std::string> params;
       split.FillParams(params);
       Oxs_OwnedPointer<Oxs_LabelValue> attr;
       OXS_GET_EXT_OBJECT(params,Oxs_LabelValue,attr);
 
       // "attr" holds label-value pairs, which we now
       // place into init_strings.
-      vector<String> labels;
+      std::vector<std::string> labels;
       attr->GetLabels(labels);
-      vector<String>::const_iterator it = labels.begin();
+      std::vector<std::string>::const_iterator it = labels.begin();
       while(it != labels.end()) {
         AddNewInitStringPair(*it,attr->GetValue(*it));
         ++it;
@@ -203,10 +232,10 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
       Nb_SplitList pieces;
       if(pieces.Split(value.c_str())!=TCL_OK) {
         // Input string not a valid Tcl list; Throw exception
-        String msg = String("MIF input parameter value associated"
+        std::string msg = std::string("MIF input parameter value associated"
                             " with label \"");
         msg += key;
-        msg += String("\" is not a valid Tcl list: ");
+        msg += std::string("\" is not a valid Tcl list: ");
         msg += value;
         throw Oxs_ExtError(this,msg.c_str());
       }
@@ -244,7 +273,7 @@ Oxs_Ext::Oxs_Ext(const char* idname,Oxs_Director* dtr,
             char temp_buf[4096];
             strncpy(temp_buf,
                     "Format error in user_output subblock---"
-                    "vector field spec for selector is not a proper"
+                    "field spec for selector is not a proper"
                     " Tcl list: ",
                     sizeof(temp_buf)-1);
             temp_buf[sizeof(temp_buf)-1]='\0'; // Safety
@@ -376,7 +405,7 @@ OC_BOOL Oxs_Ext::PreInit()
   for(OC_INDEX index=0;index<user_output.GetSize();++index) {
     try {
       user_output[index].LookupSource(InstanceName());
-    } catch(String& msg) {
+    } catch(std::string& msg) {
       throw Oxs_ExtError(this,msg);
     }
   }
@@ -385,26 +414,26 @@ OC_BOOL Oxs_Ext::PreInit()
 }
 
 void
-Oxs_Ext::CheckInitValueParamCount(const String& key,OC_UINT4m count) const
+Oxs_Ext::CheckInitValueParamCount(const std::string& key,OC_UINT4m count) const
 { // Throws an exception if key is not in init_strings, or if the
   // associated value is not a valid Tcl list, or if the number
   // of parameters in the value is not exactly count.
-  map<String,String>::const_iterator it = init_strings.find(key);
+  std::map<std::string,std::string>::const_iterator it = init_strings.find(key);
   if(it==init_strings.end()) {
-    String msg =
-      String("MIF input block is missing specification for label \"");
+    std::string msg =
+      std::string("MIF input block is missing specification for label \"");
     msg += key;
-    msg += String("\"");
+    msg += std::string("\"");
     throw Oxs_ExtError(this,msg.c_str());
   }
-  const String& value = it->second;
+  const std::string& value = it->second;
   Nb_SplitList params;
   if(params.Split(value.c_str())!=TCL_OK) {
     // Input string not a valid Tcl list; Throw exception
-    String msg = String("MIF input parameter value associated "
+    std::string msg = std::string("MIF input parameter value associated "
                         "with label \"");
     msg += key;
-    msg += String("\" is not a valid Tcl list: ");
+    msg += std::string("\" is not a valid Tcl list: ");
     msg += value;
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -420,35 +449,35 @@ Oxs_Ext::CheckInitValueParamCount(const String& key,OC_UINT4m count) const
   }
 }
 
-OC_BOOL Oxs_Ext::HasInitValue(const String& key) const
+OC_BOOL Oxs_Ext::HasInitValue(const std::string& key) const
 {
-  map<String,String>::const_iterator it = init_strings.find(key);
+  std::map<std::string,std::string>::const_iterator it = init_strings.find(key);
   if(it==init_strings.end()) return 0;
   return 1;
 }
 
 
 
-OC_BOOL Oxs_Ext::FindInitValue(const String& key,String& value) const
+OC_BOOL Oxs_Ext::FindInitValue(const std::string& key,std::string& value) const
 {
-  map<String,String>::const_iterator it = init_strings.find(key);
+  std::map<std::string,std::string>::const_iterator it = init_strings.find(key);
   if(it==init_strings.end()) return 0;
   value = it->second;
   return 1;
 }
 
 OC_BOOL
-Oxs_Ext::FindInitValue(const String& key,vector<String>& params) const
+Oxs_Ext::FindInitValue(const std::string& key,std::vector<std::string>& params) const
 {
-  String value;
+  std::string value;
   if(!FindInitValue(key,value)) return 0;
   Nb_SplitList split;
   if(split.Split(value.c_str())!=TCL_OK) {
     // Input string not a valid Tcl list; Throw exception
-    String msg = String("MIF input parameter value associated"
+    std::string msg = std::string("MIF input parameter value associated"
                         " with label \"");
     msg += key;
-    msg += String("\" is not a valid Tcl list: ");
+    msg += std::string("\" is not a valid Tcl list: ");
     msg += value;
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -457,39 +486,39 @@ Oxs_Ext::FindInitValue(const String& key,vector<String>& params) const
 }
 
 void
-Oxs_Ext::FindRequiredInitValue(const String& key,String& value) const
+Oxs_Ext::FindRequiredInitValue(const std::string& key,std::string& value) const
 {
   if(!FindInitValue(key,value)) {
-    String msg = String("Missing required field \"");
+    std::string msg = std::string("Missing required field \"");
     msg += key;
-    msg += String("\" in Specify block.");
+    msg += std::string("\" in Specify block.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 }
 
 void
 Oxs_Ext::FindRequiredInitValue
-(const String& key,
- vector<String>& params) const
+(const std::string& key,
+ std::vector<std::string>& params) const
 {
   if(!FindInitValue(key,params)) {
-    String msg = String("Missing required field \"");
+    std::string msg = std::string("Missing required field \"");
     msg += key;
-    msg += String("\" in Specify block.");
+    msg += std::string("\" in Specify block.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 }
 
-OC_REAL8m Oxs_Ext::GetRealInitValue(const String& key)
+OC_REAL8m Oxs_Ext::GetRealInitValue(const std::string& key)
 {
-  String value;
+  std::string value;
   FindRequiredInitValue(key,value);
   OC_BOOL error;
   OC_REAL8m result = Nb_Atof(value.c_str(),error);
   if(error) {
-    String msg = String("Value associated with MIF input label \"");
+    std::string msg = std::string("Value associated with MIF input label \"");
     msg += key;
-    msg += String("\" is not a real number: ");
+    msg += std::string("\" is not a real number: ");
     msg += value;
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -497,16 +526,16 @@ OC_REAL8m Oxs_Ext::GetRealInitValue(const String& key)
   return result;
 }
 
-OC_REAL8m Oxs_Ext::GetRealInitValue(const String& key,
+OC_REAL8m Oxs_Ext::GetRealInitValue(const std::string& key,
                                  OC_REAL8m default_value)
 {
   if(!HasInitValue(key)) return default_value;
   return GetRealInitValue(key);
 }
 
-ThreeVector Oxs_Ext::GetThreeVectorInitValue(const String& key)
+ThreeVector Oxs_Ext::GetThreeVectorInitValue(const std::string& key)
 {
-  vector<String> value;
+  std::vector<std::string> value;
   FindRequiredInitValue(key,value);
   if(value.size()!=3) {
     char item[4000];
@@ -524,14 +553,14 @@ ThreeVector Oxs_Ext::GetThreeVectorInitValue(const String& key)
   vec.y=Nb_Atof(value[1].c_str(),err2);
   vec.z=Nb_Atof(value[2].c_str(),err3);
   if(err1 || err2 || err3) {
-    String msg = String("MIF input block value specification"
+    std::string msg = std::string("MIF input block value specification"
                         " associated with label \"");
     msg += key;
-    msg += String("\" is not a list of 3 real numbers: ");
+    msg += std::string("\" is not a list of 3 real numbers: ");
     msg += value[0];
-    msg += String(" ");
+    msg += std::string(" ");
     msg += value[1];
-    msg += String(" ");
+    msg += std::string(" ");
     msg += value[2];
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -540,23 +569,23 @@ ThreeVector Oxs_Ext::GetThreeVectorInitValue(const String& key)
 }
 
 ThreeVector
-Oxs_Ext::GetThreeVectorInitValue(const String& key,
+Oxs_Ext::GetThreeVectorInitValue(const std::string& key,
                                  const ThreeVector& default_value)
 {
   if(!HasInitValue(key)) return default_value;
   return GetThreeVectorInitValue(key);
 }
 
-OC_INT4m Oxs_Ext::GetIntInitValue(const String& key)
+OC_INT4m Oxs_Ext::GetIntInitValue(const std::string& key)
 {
-  String value;
+  std::string value;
   FindRequiredInitValue(key,value);
   char* endptr;
   long int result = strtol(value.c_str(),&endptr,10);
   if(value.empty() || *endptr!='\0') {
-    String msg = String("Value associated with MIF input label \"");
+    std::string msg = std::string("Value associated with MIF input label \"");
     msg += key;
-    msg += String("\" is not a integer: ");
+    msg += std::string("\" is not a integer: ");
     msg += value;
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -564,23 +593,23 @@ OC_INT4m Oxs_Ext::GetIntInitValue(const String& key)
   return static_cast<OC_INT4m>(result);
 }
 
-OC_INT4m Oxs_Ext::GetIntInitValue(const String& key,
+OC_INT4m Oxs_Ext::GetIntInitValue(const std::string& key,
                                OC_INT4m default_value)
 {
   if(!HasInitValue(key)) return default_value;
   return GetIntInitValue(key);
 }
 
-OC_UINT4m Oxs_Ext::GetUIntInitValue(const String& key)
+OC_UINT4m Oxs_Ext::GetUIntInitValue(const std::string& key)
 {
-  String value;
+  std::string value;
   FindRequiredInitValue(key,value);
   char* endptr;
   unsigned long int result = strtoul(value.c_str(),&endptr,10);
   if(value.empty() || *endptr!='\0') {
-    String msg = String("Value associated with MIF input label \"");
+    std::string msg = std::string("Value associated with MIF input label \"");
     msg += key;
-    msg += String("\" is not an unsigned integer: ");
+    msg += std::string("\" is not an unsigned integer: ");
     msg += value;
     throw Oxs_ExtError(this,msg.c_str());
   }
@@ -588,23 +617,23 @@ OC_UINT4m Oxs_Ext::GetUIntInitValue(const String& key)
   return static_cast<OC_UINT4m>(result);
 }
 
-OC_UINT4m Oxs_Ext::GetUIntInitValue(const String& key,
+OC_UINT4m Oxs_Ext::GetUIntInitValue(const std::string& key,
                                OC_UINT4m default_value)
 {
   if(!HasInitValue(key)) return default_value;
   return GetUIntInitValue(key);
 }
 
-String Oxs_Ext::GetStringInitValue(const String& key)
+std::string Oxs_Ext::GetStringInitValue(const std::string& key)
 {
-  String value;
+  std::string value;
   FindRequiredInitValue(key,value);
   DeleteInitValue(key);
   return value;
 }
 
-String Oxs_Ext::GetStringInitValue(const String& key,
-                                   const String& default_value)
+std::string Oxs_Ext::GetStringInitValue(const std::string& key,
+                                   const std::string& default_value)
 {
   if(!HasInitValue(key)) return default_value;
   return GetStringInitValue(key);
@@ -612,9 +641,40 @@ String Oxs_Ext::GetStringInitValue(const String& key,
 
 void
 Oxs_Ext::GetRealVectorInitValue
-(const String& key,
+(const std::string& key,
+ std::vector<OC_REAL8m>& values)
+{ // The value associated with key should be a list of real values.
+  // This function converts the value into a vector of OC_REAL8m's,
+  // stores the results in export values, and removes the key-value
+  // pair from init_strings.  Throws an exception if key in not in
+  // init_strings, of if the value cannot be completely converted to
+  // OC_REAL8m's.  Note: A blank or empty value string returns an
+  // empty values vector and is not considered an error.
+  std::vector<std::string> strvals;
+  FindRequiredInitValue(key,strvals);
+  values.clear();
+  std::vector<std::string>::const_iterator it = strvals.begin();
+  while(it != strvals.end()) {
+    OC_BOOL error;
+    values.push_back(Nb_Atof(it->c_str(),error));
+    if(error) {
+      std::string msg = std::string("Entry \"");
+      msg += *it;
+      msg += std::string("\" in value list for value \"");
+      msg += key;
+      msg += std::string("\" is not a REAL value.");
+      throw Oxs_ExtError(this,msg.c_str());
+    }
+    ++it;
+  }
+  DeleteInitValue(key);
+}
+
+void
+Oxs_Ext::GetRealVectorInitValue
+(const std::string& key,
  OC_UINT4m length,
- vector<OC_REAL8m>& values)
+ std::vector<OC_REAL8m>& values)
 { // The value associated with key should be a list of "length"
   // real values.  This function converts the value into a vector
   // of OC_REAL8m's, stores the results in export values, and
@@ -623,9 +683,8 @@ Oxs_Ext::GetRealVectorInitValue
   // values cannot be completely converted to a OC_REAL8m, or if the
   // parameter list associated with key does not have "length"
   // entries.
-  vector<String> strvals;
-  FindRequiredInitValue(key,strvals);
-  if(strvals.size()!=length) {
+  GetRealVectorInitValue(key,values);
+  if(values.size()!=length) {
     char item[4000];
     Oc_EllipsizeMessage(item,sizeof(item),key.c_str());
     char buf[5000];
@@ -633,35 +692,18 @@ Oxs_Ext::GetRealVectorInitValue
                 "Value for label \"%.4000s\" in Specify block"
                 " has wrong number of elements:"
                 " %u (should be %u)", item,
-                (unsigned int)strvals.size(),(unsigned int)length);
+                (unsigned int)values.size(),(unsigned int)length);
     throw Oxs_ExtError(this,buf);
   }
-
-  values.clear();
-  vector<String>::const_iterator it = strvals.begin();
-  while(it != strvals.end()) {
-    OC_BOOL error;
-    values.push_back(Nb_Atof(it->c_str(),error));
-    if(error) {
-      String msg = String("Entry \"");
-      msg += *it;
-      msg += String("\" in value list for value \"");
-      msg += key;
-      msg += String("\" is not a REAL value.");
-      throw Oxs_ExtError(this,msg.c_str());
-    }
-    ++it;
-  }
-
-  DeleteInitValue(key);
 }
+
 
 // Group expand/noexpand escape keys
 static const char* OXSEXT_EXPAND_KEY   = ":expand:";
 static const char* OXSEXT_NOEXPAND_KEY = ":noexpand:";
 
-static void ExpandList(const vector<String>& grouped_list,
-                       vector<String>& expanded_list) {
+static void ExpandList(const std::vector<std::string>& grouped_list,
+                       std::vector<std::string>& expanded_list) {
   // The grouped_list import to ExpandList must be a proper
   // grouped list, i.e., it must have at least 2 elements,
   // and the last element must be a positive integer.
@@ -676,16 +718,16 @@ static void ExpandList(const vector<String>& grouped_list,
 
   if(&grouped_list == &expanded_list) {
     OXS_THROW(Oxs_BadParameter,
-              String("Inputs to ExpandList must be "
-                     "distinct vector<String>'s"));
+              std::string("Inputs to ExpandList must be "
+                     "distinct std::vector<std::string>'s"));
   }
 
   // Check size of group_list
-  vector<String>::size_type size = grouped_list.size();
+  std::vector<std::string>::size_type size = grouped_list.size();
   if(size<2) {
-    String msg = String("Invalid grouped list in ExpandList(),"
+    std::string msg = std::string("Invalid grouped list in ExpandList(),"
                         " fewer than 2 elements: ");
-    if(size<1) msg += String("{<empty list>}");
+    if(size<1) msg += std::string("{<empty list>}");
     else       msg += grouped_list[0];
     OXS_THROW(Oxs_BadParameter,msg);
   }
@@ -695,24 +737,24 @@ static void ExpandList(const vector<String>& grouped_list,
   char* endptr;
   long int group_count = strtol(countstr,&endptr,10);
   if(countstr[0]=='\0' || *endptr!='\0' || group_count<1) {
-    String msg = String("Invalid group count in ExpandList(): ");
+    std::string msg = std::string("Invalid group count in ExpandList(): ");
     msg += Nb_MergeList(&grouped_list);
     OXS_THROW(Oxs_BadParameter,msg);
   }
 
   // Fill dummy_list with one copy of grouped_list
   Nb_SplitList check_list;
-  vector<String>::size_type index;
-  vector<String> subgroup;
-  vector<String> tmplist;
-  vector<String> dummy_list;
+  std::vector<std::string>::size_type index;
+  std::vector<std::string> subgroup;
+  std::vector<std::string> tmplist;
+  std::vector<std::string> dummy_list;
   for(index=0; index<size-1; index++) {
     if(check_list.Split(grouped_list[index].c_str())!=TCL_OK) {
-      String msg = String("Sublist is not a valid Tcl list: ");
+      std::string msg = std::string("Sublist is not a valid Tcl list: ");
       msg += grouped_list[index];
       OXS_THROW(Oxs_BadData,msg);
     }
-    int check_list_size = check_list.Count();
+    OC_INDEX check_list_size = check_list.Count();
     if(check_list_size<2) {
       // Single item
       dummy_list.push_back(grouped_list[index]);
@@ -721,7 +763,7 @@ static void ExpandList(const vector<String>& grouped_list,
       if(strcmp(lastitem,OXSEXT_NOEXPAND_KEY)==0) {
         // Escape out of recursion.  Throw out trailing
         // OXSEXT_NOEXPAND_KEY element.
-        for(int subindex=0;subindex<check_list_size-1;subindex++) {
+        for(OC_INDEX subindex=0;subindex<check_list_size-1;subindex++) {
           dummy_list.push_back(check_list[subindex]);
         }
       } else {
@@ -751,16 +793,15 @@ static void ExpandList(const vector<String>& grouped_list,
                          dummy_list.begin(),
                          dummy_list.end());
   }
-
 }
 
 void
 Oxs_Ext::GetGroupedStringListInitValue
-(const String& key,
- vector<String>& expanded_list)
+(const std::string& key,
+ std::vector<std::string>& expanded_list)
 {
   // The value associated with key should be a grouped list of strings.
-  // This function loads the strings into the export vector<string>
+  // This function loads the strings into the export std::vector<string>
   // expanded_list, and removes the key-value pair from init_strings.
   // An exception is thrown if key in not in init_strings, if the
   // associated value does not contain at least one element, of if there
@@ -797,12 +838,12 @@ Oxs_Ext::GetGroupedStringListInitValue
   // element in a flat list.  This is mainly useful in lists generated
   // by code from unknown input.
 
-  vector<String> strvals;
+  std::vector<std::string> strvals;
   FindRequiredInitValue(key,strvals);
   if(strvals.empty()) {
-    String msg = String("Value for label \"");
+    std::string msg = std::string("Value for label \"");
     msg += key;
-    msg += String("\" in Specify block is an empty list.");
+    msg += std::string("\" in Specify block is an empty list.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -816,17 +857,17 @@ Oxs_Ext::GetGroupedStringListInitValue
   } else {
     // Grouped list.  Replace OXSEXT_EXPAND_KEY keyword with the
     // implicit full string group count of 1.
-    strvals.back() = String("1");
+    strvals.back() = std::string("1");
 
     // Expand
     try {
       ExpandList(strvals,expanded_list);
     } catch (Oxs_Exception& errmsg) {
-      String msg = String("Error expanding group structure for label \"");
+      std::string msg = std::string("Error expanding group structure for label \"");
       msg += key;
-      msg += String("\": ");
-      msg += String(errmsg.MessageType());
-      msg += String(":\n");
+      msg += std::string("\": ");
+      msg += std::string(errmsg.MessageType());
+      msg += std::string(":\n");
       msg += errmsg.MessageText();
       throw Oxs_ExtError(this,msg.c_str());
     }
@@ -837,8 +878,8 @@ Oxs_Ext::GetGroupedStringListInitValue
 
 void
 Oxs_Ext::GetGroupedRealListInitValue
-(const String& key,
- vector<OC_REAL8m>& export_list)
+(const std::string& key,
+ std::vector<OC_REAL8m>& export_list)
 { // Analogous to GetGroupedStringListInitValue(), but the final
   // expanded list should consist entirely of OC_REAL8m values.  An
   // exception is thrown if key in not in init_strings, if the
@@ -847,16 +888,16 @@ Oxs_Ext::GetGroupedRealListInitValue
   // in the expanded_list cannot be completely converted to a OC_REAL8m
   // value. See notes in the GetGroupedStringListInitValue() function
   // for additional details.
-  vector<String> strvals;
+  std::vector<std::string> strvals;
   FindRequiredInitValue(key,strvals);
   if(strvals.empty()) {
-    String msg = String("Value for label \"");
+    std::string msg = std::string("Value for label \"");
     msg += key;
-    msg += String("\" in Specify block is an empty list.");
+    msg += std::string("\" in Specify block is an empty list.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
-  vector<String> expanded_list;
+  std::vector<std::string> expanded_list;
 
   // Is this a grouped list?
   if(strvals.size()<2 || strvals.back().compare(OXSEXT_EXPAND_KEY)!=0) {
@@ -868,31 +909,31 @@ Oxs_Ext::GetGroupedRealListInitValue
   } else {
     // Grouped list.  Replace OXSEXT_EXPAND_KEY keyword with the
     // implicit full string group count of 1.
-    strvals.back() = String("1");
+    strvals.back() = std::string("1");
     try {
       ExpandList(strvals,expanded_list);
     } catch (Oxs_Exception& errmsg) {
-      String msg = String("Error expanding group structure for label \"");
+      std::string msg = std::string("Error expanding group structure for label \"");
       msg += key;
-      msg += String("\": ");
-      msg += String(errmsg.MessageType());
-      msg += String(":\n");
+      msg += std::string("\": ");
+      msg += std::string(errmsg.MessageType());
+      msg += std::string(":\n");
       msg += errmsg.MessageText();
       throw Oxs_ExtError(this,msg.c_str());
     }
   }
 
   export_list.clear();
-  vector<String>::const_iterator it = expanded_list.begin();
+  std::vector<std::string>::const_iterator it = expanded_list.begin();
   while(it != expanded_list.end()) {
     OC_BOOL error;
     export_list.push_back(Nb_Atof(it->c_str(),error));
     if(error) {
-      String msg = String("Entry \"");
+      std::string msg = std::string("Entry \"");
       msg += *it;
-      msg += String("\" in value list for label \"");
+      msg += std::string("\" in value list for label \"");
       msg += key;
-      msg += String("\" is not a REAL value.");
+      msg += std::string("\" is not a REAL value.");
       throw Oxs_ExtError(this,msg.c_str());
     }
     ++it;
@@ -906,8 +947,8 @@ Oxs_Ext::GetGroupedRealListInitValue
 
 void
 Oxs_Ext::GetGroupedIntListInitValue
-(const String& key,
- vector<OC_INT4m>& export_list)
+(const std::string& key,
+ std::vector<OC_INT4m>& export_list)
 { // Analogous to GetGroupedStringListInitValue(), but the final
   // expanded list should consist entirely of OC_INT4m values.  An
   // exception is thrown if key in not in init_strings, if the
@@ -916,16 +957,16 @@ Oxs_Ext::GetGroupedIntListInitValue
   // in the expanded_list cannot be completely converted to an OC_INT4m
   // value. See notes in the GetGroupedStringListInitValue() function
   // for additional details.
-  vector<String> strvals;
+  std::vector<std::string> strvals;
   FindRequiredInitValue(key,strvals);
   if(strvals.empty()) {
-    String msg = String("Value for label \"");
+    std::string msg = std::string("Value for label \"");
     msg += key;
-    msg += String("\" in Specify block is an empty list.");
+    msg += std::string("\" in Specify block is an empty list.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
-  vector<String> expanded_list;
+  std::vector<std::string> expanded_list;
 
   // Is this a grouped list?
   if(strvals.size()<2 || strvals.back().compare(OXSEXT_EXPAND_KEY)!=0) {
@@ -937,33 +978,33 @@ Oxs_Ext::GetGroupedIntListInitValue
   } else {
     // Grouped list.  Replace OXSEXT_EXPAND_KEY keyword with the
     // implicit full string group count of 1.
-    strvals.back() = String("1");
+    strvals.back() = std::string("1");
     try {
       ExpandList(strvals,expanded_list);
     } catch (Oxs_Exception& errmsg) {
-      String msg = String("Error expanding group structure for label \"");
+      std::string msg = std::string("Error expanding group structure for label \"");
       msg += key;
-      msg += String("\": ");
-      msg += String(errmsg.MessageType());
-      msg += String(":\n");
+      msg += std::string("\": ");
+      msg += std::string(errmsg.MessageType());
+      msg += std::string(":\n");
       msg += errmsg.MessageText();
       throw Oxs_ExtError(this,msg.c_str());
     }
   }
 
   export_list.clear();
-  vector<String>::const_iterator it = expanded_list.begin();
+  std::vector<std::string>::const_iterator it = expanded_list.begin();
   while(it != expanded_list.end()) {
     char* endptr;
     const char* cptr=it->c_str();
     long int iresult = strtol(cptr,&endptr,10);
     if(cptr[0]=='\0' || *endptr!='\0') {
       // Error!
-      String msg = String("Entry \"");
+      std::string msg = std::string("Entry \"");
       msg += *it;
-      msg += String("\" in value list for label \"");
+      msg += std::string("\" in value list for label \"");
       msg += key;
-      msg += String("\" is not an INT value.");
+      msg += std::string("\" is not an INT value.");
       throw Oxs_ExtError(this,msg.c_str());
     } else {
       export_list.push_back(static_cast<OC_UINT4m>(iresult));
@@ -979,8 +1020,8 @@ Oxs_Ext::GetGroupedIntListInitValue
 
 void
 Oxs_Ext::GetGroupedUIntListInitValue
-(const String& key,
- vector<OC_UINT4m>& export_list)
+(const std::string& key,
+ std::vector<OC_UINT4m>& export_list)
 { // Analogous to GetGroupedStringListInitValue(), but the final
   // expanded list should consist entirely of OC_UINT4m values.  An
   // exception is thrown if key in not in init_strings, if the
@@ -989,16 +1030,16 @@ Oxs_Ext::GetGroupedUIntListInitValue
   // in the expanded_list cannot be completely converted to an OC_UINT4m
   // value. See notes in the GetGroupedStringListInitValue() function
   // for additional details.
-  vector<String> strvals;
+  std::vector<std::string> strvals;
   FindRequiredInitValue(key,strvals);
   if(strvals.empty()) {
-    String msg = String("Value for label \"");
+    std::string msg = std::string("Value for label \"");
     msg += key;
-    msg += String("\" in Specify block is an empty list.");
+    msg += std::string("\" in Specify block is an empty list.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
-  vector<String> expanded_list;
+  std::vector<std::string> expanded_list;
 
   // Is this a grouped list?
   if(strvals.size()<2 || strvals.back().compare(OXSEXT_EXPAND_KEY)!=0) {
@@ -1010,33 +1051,33 @@ Oxs_Ext::GetGroupedUIntListInitValue
   } else {
     // Grouped list.  Replace OXSEXT_EXPAND_KEY keyword with the
     // implicit full string group count of 1.
-    strvals.back() = String("1");
+    strvals.back() = std::string("1");
     try {
       ExpandList(strvals,expanded_list);
     } catch (Oxs_Exception& errmsg) {
-      String msg = String("Error expanding group structure for label \"");
+      std::string msg = std::string("Error expanding group structure for label \"");
       msg += key;
-      msg += String("\": ");
-      msg += String(errmsg.MessageType());
-      msg += String(":\n");
+      msg += std::string("\": ");
+      msg += std::string(errmsg.MessageType());
+      msg += std::string(":\n");
       msg += errmsg.MessageText();
       throw Oxs_ExtError(this,msg.c_str());
     }
   }
 
   export_list.clear();
-  vector<String>::const_iterator it = expanded_list.begin();
+  std::vector<std::string>::const_iterator it = expanded_list.begin();
   while(it != expanded_list.end()) {
     char* endptr;
     const char* cptr=it->c_str();
     unsigned long int uiresult = strtoul(cptr,&endptr,10);
     if(cptr[0]=='\0' || *endptr!='\0') {
       // Error!
-      String msg = String("Entry \"");
+      std::string msg = std::string("Entry \"");
       msg += *it;
-      msg += String("\" in value list for label \"");
+      msg += std::string("\" in value list for label \"");
       msg += key;
-      msg += String("\" is not an UINT value.");
+      msg += std::string("\" is not an UINT value.");
       throw Oxs_ExtError(this,msg.c_str());
     } else {
       export_list.push_back(static_cast<OC_UINT4m>(uiresult));
@@ -1051,13 +1092,13 @@ Oxs_Ext::GetGroupedUIntListInitValue
 }
 
 OC_BOOL
-Oxs_Ext::DeleteInitValue(const String& key)
+Oxs_Ext::DeleteInitValue(const std::string& key)
 { // Removes the specified key-value pair from init_strings.
   //  Returns 1 on success, 0 if key was not found in init_strings.
   // It seems that 'init_strings.erase(key)' should work here, but
   //  this produces a NULL-pointer de-reference under MVC++ 6.0 on
   //  Windows/Alpha.  So we just use find() and erase(it) instead.
-  map<String,String>::iterator it = init_strings.find(key);
+  std::map<std::string,std::string>::iterator it = init_strings.find(key);
   if(it==init_strings.end()) return 0;
   init_strings.erase(it);
   return 1;
@@ -1067,24 +1108,24 @@ Oxs_Ext::DeleteInitValue(const String& key)
 // Oxs_Ext::FindOrCreateObject.  The basic functionality
 // is pulled into this separate routine to make it available
 // outside of Oxs_Ext objects.
-//   On success, fills import obj.  On error, throws a String
+//   On success, fills import obj.  On error, throws a std::string
 // containing an error message.
 void Oxs_Ext::FindOrCreateObjectHelper
 (Oxs_Director* dtr,
- const vector<String>& params,
+ const std::vector<std::string>& params,
  Oxs_OwnedPointer<Oxs_Ext>& obj,
  const char* subtype)
 {
-  Oxs_Ext* objptr=NULL;
+  Oxs_Ext* objptr=nullptr;
   // Check for explicit reference to existing object
   OC_UINT4m match_count=0;
   if(params.size()==1 &&
-     (objptr = dtr->FindExtObject(params[0],match_count))!=NULL) {
+     (objptr = dtr->FindExtObject(params[0],match_count))!=nullptr) {
     obj.SetAsNonOwner(objptr);
     return;
   }
   if(match_count>1) {
-      String msg
+      std::string msg
         = "Multiple matches found for Oxs_Ext object identifier \"";
       msg += params[0];
       msg += "\"";
@@ -1092,30 +1133,30 @@ void Oxs_Ext::FindOrCreateObjectHelper
   }
 
   // Otherwise, try to create a new Oxs_Ext object
-  String object_type;
-  String object_initstring;
+  std::string object_type;
+  std::string object_initstring;
   if(params.size()==1) {
     OC_BOOL err;
     Nb_Atof(params[0].c_str(),err);
-    if(subtype==NULL || strcmp(subtype,"Oxs_ScalarField")!=0 || err) {
+    if(subtype==nullptr || strcmp(subtype,"Oxs_ScalarField")!=0 || err) {
       // See note below about Intel C++ 5 compiler
-      String msg = "Unable to find pre-existing Oxs_Ext object ";
+      std::string msg = "Unable to find pre-existing Oxs_Ext object ";
       msg += params[0];
       throw msg;
     }
     // Else, implicit Oxs_UniformScalarField object creation request
-    object_type = String("Oxs_UniformScalarField");
-    object_initstring = String("value ");
+    object_type = std::string("Oxs_UniformScalarField");
+    object_initstring = std::string("value ");
     object_initstring += params[0];
   } else if(params.size()==2) {
     // Explicit Oxs_Ext object creation request
     object_type = params[0];
     object_initstring = params[1];
-  } else if(params.size()==3 && subtype!=NULL &&
+  } else if(params.size()==3 && subtype!=nullptr &&
             strcmp(subtype,"Oxs_VectorField")==0) {
     // Implicit Oxs_UniformVectorField object creation request
-    object_type = String("Oxs_UniformVectorField");
-    vector<String> tmp_sublist;
+    object_type = std::string("Oxs_UniformVectorField");
+    std::vector<std::string> tmp_sublist;
     tmp_sublist.push_back("vector");
     tmp_sublist.push_back(Nb_MergeList(params));
     object_initstring = Nb_MergeList(tmp_sublist);
@@ -1125,12 +1166,12 @@ void Oxs_Ext::FindOrCreateObjectHelper
     // as a single statement with multiple +'s the Intel C++ 5
     // compiler deletes the string temporary associated with
     // InstanceName() too soon.
-    String msg = String("Invalid parameter string detected in "
+    std::string msg = std::string("Invalid parameter string detected in "
                         "Oxs_Ext reference-or-create sub-block; ");
-    if(subtype!=NULL && strcmp(subtype,"Oxs_VectorField")==0) {
-      msg += String("Wrong number of parameters (should be 1-3)");
+    if(subtype!=nullptr && strcmp(subtype,"Oxs_VectorField")==0) {
+      msg += std::string("Wrong number of parameters (should be 1-3)");
     } else {
-      msg += String("Wrong number of parameters (should be 1 or 2)");
+      msg += std::string("Wrong number of parameters (should be 1 or 2)");
     }
     throw msg;
   }
@@ -1143,12 +1184,12 @@ void Oxs_Ext::FindOrCreateObjectHelper
                      object_initstring.c_str());
   } catch (Oxs_ExtError& err) {
     // See note above about Intel C++ 5 compiler
-    String msg = "Unable to create inline Oxs_Ext object ";
+    std::string msg = "Unable to create inline Oxs_Ext object ";
     msg += params[0];
-    msg += String(" with args ");
+    msg += std::string(" with args ");
     msg += params[1];
-    msg += String(" --- \n");
-    msg += String(err);
+    msg += std::string(" --- \n");
+    msg += std::string(err);
     throw msg;
   }
   obj.SetAsOwner(objptr);
@@ -1156,16 +1197,16 @@ void Oxs_Ext::FindOrCreateObjectHelper
 
 void
 Oxs_Ext::FindOrCreateObject
-(const vector<String>& params,
+(const std::vector<std::string>& params,
  Oxs_OwnedPointer<Oxs_Ext>& obj,
  const char* subtype) const
 {
   try {
     FindOrCreateObjectHelper(director,params,obj,subtype);
-  } catch(String errmsg) {
-      String msg = "In Specify block for ";
-      msg += String(InstanceName());
-      msg += String(": ");
+  } catch(std::string errmsg) {
+      std::string msg = "In Specify block for ";
+      msg += std::string(InstanceName());
+      msg += std::string(": ");
       msg += errmsg;
       throw Oxs_ExtError(this,msg.c_str());
   }
@@ -1173,7 +1214,7 @@ Oxs_Ext::FindOrCreateObject
 
 void
 Oxs_Ext::FindOrCreateInitObject
-(const String& label,
+(const std::string& label,
  const char* subtype,
  Oxs_OwnedPointer<Oxs_Ext>& obj) const
 { // This routine is intended to be used in conjuction with the
@@ -1185,30 +1226,30 @@ Oxs_Ext::FindOrCreateInitObject
   // the problem is the try/catch blocks directly, or the string
   // template shenanigans.
   try {
-    vector<String> params;
+    std::vector<std::string> params;
     FindRequiredInitValue(label,params);
     FindOrCreateObject(params,obj,subtype);
   } catch (Oxs_ExtError& err) {
-    err.Prepend(String("Error processing label \"")
-                + label + String("\" --- "));
+    err.Prepend(std::string("Error processing label \"")
+                + label + std::string("\" --- "));
     throw;
   } catch (Oxs_Exception& err) {
-    err.Prepend(String("Error processing label \"")
-                + label + String("\" --- "));
+    err.Prepend(std::string("Error processing label \"")
+                + label + std::string("\" --- "));
     throw;
   } catch (Oc_Exception& err) {
-    String foomsg = String("Error processing label \"")
-                  + label + String("\" --- ");
+    std::string foomsg = std::string("Error processing label \"")
+                  + label + std::string("\" --- ");
     err.PrependMessage(foomsg.c_str());
     throw;
-  } catch (EXCEPTION& err) {
-    String msg
-      = String("System library error processing label \"")
-      + label + String("\" --- ") + String(err.what());
+  } catch (std::exception& err) {
+    std::string msg
+      = std::string("System library error processing label \"")
+      + label + std::string("\" --- ") + std::string(err.what());
     throw Oxs_ExtError(this,msg);
   } catch (...) {
-    String msg = String("Unrecognized error processing label \"")
-      + label + String("\".");
+    std::string msg = std::string("Unrecognized error processing label \"")
+      + label + std::string("\".");
     throw Oxs_ExtError(this,msg);
   }
 }
@@ -1219,11 +1260,11 @@ void Oxs_Ext::VerifyAllInitArgsUsed()
   // superfluous parameters.  This should be called in only the actual
   // instantiating class (not a parenting class).
   if(GetInitValueCount()!=0) {
-    String msg =  String("Specify block includes the following"
+    std::string msg =  std::string("Specify block includes the following"
                          " unrecognized or unused parameters:\n");
-    map<String,String>::const_iterator it = init_strings.begin();
+    std::map<std::string,std::string>::const_iterator it = init_strings.begin();
     while(it!=init_strings.end()) {
-      vector<String> paramline;
+      std::vector<std::string> paramline;
       paramline.push_back(it->first);
       paramline.push_back(it->second);
       msg += "   " + Nb_MergeList(&paramline) + "\n";
@@ -1233,21 +1274,21 @@ void Oxs_Ext::VerifyAllInitArgsUsed()
   }
 }
 
-String Oxs_Ext::ExtractClassName(const String& name)
+std::string Oxs_Ext::ExtractClassName(const std::string& name)
 {
-  String classname=name;
-  String::size_type endpt=classname.find(':');
-  if(endpt!=String::npos) {
+  std::string classname=name;
+  std::string::size_type endpt=classname.find(':');
+  if(endpt!=std::string::npos) {
     classname.resize(endpt); // colon found; truncate
   }
   return classname;
 }
 
-String Oxs_Ext::ExtractInstanceTail(const String& name)
+std::string Oxs_Ext::ExtractInstanceTail(const std::string& name)
 {
-  String::size_type index = name.find(':');
-  String tail; // Default instance tail is empty string
-  if(index!=String::npos) {
+  std::string::size_type index = name.find(':');
+  std::string tail; // Default instance tail is empty string
+  if(index!=std::string::npos) {
     tail = name.c_str()+index+1; // Copy tail
   }
   return tail;
@@ -1255,14 +1296,14 @@ String Oxs_Ext::ExtractInstanceTail(const String& name)
 
 OC_BOOL Oxs_Ext::ValidateIdStrings() const
 {
-  String classrequest=ExtractClassName(instanceId);
+  std::string classrequest=ExtractClassName(instanceId);
   if(classrequest.compare(ClassName())!=0) {
     // Error, wrong type!
-    String msg = String("Incorrect object type request (");
+    std::string msg = std::string("Incorrect object type request (");
     msg += classrequest;
-    msg += String(") in ");
-    msg += String(ClassName());
-    msg += String(" constructor.");
+    msg += std::string(") in ");
+    msg += std::string(ClassName());
+    msg += std::string(" constructor.");
     throw Oxs_ExtError(this,msg.c_str());
   }
   return 1;
@@ -1283,17 +1324,17 @@ Oxs_ExtRegistrationBlock::Oxs_ExtRegistrationBlock
 // the map is initialized before it is used, which would otherwise be
 // difficult, because Oxs_Ext child classes call Oxs_Ext::Register
 // during static initialization.  (See Section 9.4.1 of "The C++
-// Programming Lanuage," Bjarne Stroustrup, 3rd edition for a discussion
-// of nonlocal variable initialization order.)
-map<String,Oxs_ExtRegistrationBlock>& Oxs_Ext::RegClasses()
+// Programming Language," Bjarne Stroustrup, 3rd edition for a
+// discussion of nonlocal variable initialization order.)
+std::map<std::string,Oxs_ExtRegistrationBlock>& Oxs_Ext::RegClasses()
 {
-  static map<String,Oxs_ExtRegistrationBlock> regclasses;
+  static std::map<std::string,Oxs_ExtRegistrationBlock> regclasses;
   return regclasses;
 }
 
 void Oxs_Ext::Register(Oxs_ExtRegistrationBlock const& regblk)
 {
-  map<String,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
+  std::map<std::string,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
   regclasses[regblk.classid]=regblk;
 }
 
@@ -1302,17 +1343,17 @@ Oxs_Ext* Oxs_Ext::MakeNew
  Oxs_Director* dtr,    // App director
  const char* argstr)   // MIF input block params
 {
-  map<String,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
-  String classname(ExtractClassName(idstring));
-  map<String,Oxs_ExtRegistrationBlock>::iterator it =
+  std::map<std::string,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
+  std::string classname(ExtractClassName(idstring));
+  std::map<std::string,Oxs_ExtRegistrationBlock>::iterator it =
     regclasses.find(classname);
   if(it==regclasses.end()) {
-    String msg = String("In Oxs_Ext::MakeNew();"
+    std::string msg = std::string("In Oxs_Ext::MakeNew();"
                         " unrecognized object class: ");
     msg += classname;
     throw Oxs_ExtErrorUnregisteredType(msg.c_str());
   }
-  Oxs_Ext* obj=NULL;
+  Oxs_Ext* obj=nullptr;
   try {
     obj=it->second.construct(idstring,dtr,argstr);
     obj->ValidateIdStrings();  // Verify we got the right one! (Safety)
@@ -1323,11 +1364,11 @@ Oxs_Ext* Oxs_Ext::MakeNew
   return obj;
 }
 
-String Oxs_Ext::ListRegisteredChildClasses()
+std::string Oxs_Ext::ListRegisteredChildClasses()
 {
-  map<String,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
-  String result("Oxs Registration List ---");
-  map<String,Oxs_ExtRegistrationBlock>::iterator it;
+  std::map<std::string,Oxs_ExtRegistrationBlock>& regclasses=RegClasses();
+  std::string result("Oxs Registration List ---");
+  std::map<std::string,Oxs_ExtRegistrationBlock>::iterator it;
   for(it=regclasses.begin();it!=regclasses.end();++it) {
     result.append("\n ");
     result.append(it->first);
@@ -1372,16 +1413,21 @@ Oxs_Ext::Fill__user_outputs_init
       uo.LookupSource(InstanceName());
     }
 
-    // Initialize source field.  When chunk vector fields
-    // are coded, call their initializer instead.
-    uo.source_field->UpdateCache(&state);
+    if(uo.source_field_scalar) {
+      uo.source_field_scalar->UpdateCache(&state);
+    } else if(uo.source_field_threevector) {
+      uo.source_field_threevector->UpdateCache(&state);
+    }
 
     // Initialize selector and selector scaling
-    if(!uo.selector.CheckMesh(state.mesh)) {
-      Oxs_OwnedPointer<Oxs_VectorField> tmpinit; // Initializer
+    if(uo.source_field_scalar
+       && !uo.selector_scalar.CheckMesh(state.mesh)) {
+      // Initialize source scalar field.  When chunk vector fields
+      // are coded, call their initializer instead.
+      Oxs_OwnedPointer<Oxs_ScalarField> tmpinit; // Initializer
       OXS_GET_EXT_OBJECT(uo.selector_init,
-                         Oxs_VectorField,tmpinit);
-      tmpinit->FillMeshValue(state.mesh,uo.selector);
+                         Oxs_ScalarField,tmpinit);
+      tmpinit->FillMeshValue(state.mesh,uo.selector_scalar);
 
       OC_INDEX cell_count = size;
       if(uo.exclude_0_Ms) {
@@ -1389,7 +1435,7 @@ Oxs_Ext::Fill__user_outputs_init
         cell_count = 0;
         for(OC_INDEX j=0;j<size;++j) {
           if(0.0==Ms[j]) {
-            uo.selector[j].Set(0,0,0);
+            uo.selector_scalar[j] = 0.0;
           } else {
             ++cell_count;
           }
@@ -1400,14 +1446,46 @@ Oxs_Ext::Fill__user_outputs_init
       if(uo.normalize) {
         OC_REAL8m sum=0.0;
         for(OC_INDEX j=0;j<size;++j) {
-          sum += sqrt(uo.selector[j].MagSq());
+          sum += abs(uo.selector_scalar[j]);
         }
         if(sum>0.0) uo.scaling = 1.0/sum;
       } else {
         if(size>0.0) uo.scaling = 1.0/static_cast<OC_REAL8m>(cell_count);
       }
       uo.scaling *= uo.user_scaling;
+    } else if(uo.source_field_threevector
+              && !uo.selector_threevector.CheckMesh(state.mesh)) {
+      // Initialize source threevector field.  When chunk vector fields
+      // are coded, call their initializer instead.
+      Oxs_OwnedPointer<Oxs_VectorField> tmpinit; // Initializer
+      OXS_GET_EXT_OBJECT(uo.selector_init,
+                         Oxs_VectorField,tmpinit);
+      tmpinit->FillMeshValue(state.mesh,uo.selector_threevector);
 
+      OC_INDEX cell_count = size;
+      if(uo.exclude_0_Ms) {
+        const Oxs_MeshValue<OC_REAL8m>& Ms = *(state.Ms);
+        cell_count = 0;
+        for(OC_INDEX j=0;j<size;++j) {
+          if(0.0==Ms[j]) {
+            uo.selector_threevector[j].Set(0,0,0);
+          } else {
+            ++cell_count;
+          }
+        }
+      }
+
+      uo.scaling = 1.0; // safety
+      if(uo.normalize) {
+        OC_REAL8m sum=0.0;
+        for(OC_INDEX j=0;j<size;++j) {
+          sum += sqrt(uo.selector_threevector[j].MagSq());
+        }
+        if(sum>0.0) uo.scaling = 1.0/sum;
+      } else {
+        if(size>0.0) uo.scaling = 1.0/static_cast<OC_REAL8m>(cell_count);
+      }
+      uo.scaling *= uo.user_scaling;
     }
 
     // Set up thread results vector for each output.
@@ -1435,22 +1513,39 @@ Oxs_Ext::Fill__user_outputs
     if(output.cache.state_id != 0) {
       continue;
     }
-    const Oxs_MeshValue<ThreeVector>* sourceptr
-      = uo.source_field->GetCacheBuffer(&state);
-    if(sourceptr == nullptr) {
-      throw Oxs_ExtError(this,"Programming error;"
-                         " source field cache buffer not available.");
+    if(uo.source_field_scalar != nullptr) {
+      // Scalar fields
+      const Oxs_MeshValue<OC_REAL8m>* sourceptr
+        = uo.source_field_scalar->GetCacheBuffer(&state);
+      if(sourceptr == nullptr) {
+        throw Oxs_ExtError(this,"Programming error;"
+                           " source field cache buffer not available.");
+      }
+      const Oxs_MeshValue<OC_REAL8m>& source = *sourceptr;
+      const Oxs_MeshValue<OC_REAL8m>& selector = uo.selector_scalar;
+
+      OC_REAL8m sum=0.0;
+      for(OC_INDEX i=node_start;i<node_stop;++i) {
+        sum += (source[i]*selector[i]);
+      }
+      uo.chunk_storage[threadnumber] += sum;
+    } else {
+      // Threevector fields
+      const Oxs_MeshValue<ThreeVector>* sourceptr
+        = uo.source_field_threevector->GetCacheBuffer(&state);
+      if(sourceptr == nullptr) {
+        throw Oxs_ExtError(this,"Programming error;"
+                           " source field cache buffer not available.");
+      }
+      const Oxs_MeshValue<ThreeVector>& source = *sourceptr;
+      const Oxs_MeshValue<ThreeVector>& selector = uo.selector_threevector;
+
+      OC_REAL8m sum=0.0;
+      for(OC_INDEX i=node_start;i<node_stop;++i) {
+        sum += (source[i]*selector[i]);
+      }
+      uo.chunk_storage[threadnumber] += sum;
     }
-    const Oxs_MeshValue<ThreeVector>& source = *sourceptr;
-    const Oxs_MeshValue<ThreeVector>& selector = uo.selector;
-
-    OC_REAL8m sum=0.0;
-    for(OC_INDEX i=node_start;i<node_stop;++i) {
-      sum += (source[i]*selector[i]);
-    }
-
-    uo.chunk_storage[threadnumber] += sum;
-
   } // index<user_output.GetSize()
 }
 

@@ -23,8 +23,8 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
+using std::vector;
+using String = std::string;
 
 /* End includes */
 
@@ -99,7 +99,7 @@ private:
   mutable vector<MF_MagnetoResistanceLinkParams> links;
   void FillLinkList(const Oxs_RectangularMesh* mesh) const;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   // Supplied outputs, in addition to those provided by Oxs_Energy.
 

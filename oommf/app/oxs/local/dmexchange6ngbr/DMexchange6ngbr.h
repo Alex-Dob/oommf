@@ -25,12 +25,12 @@
 
 class Oxs_DMExchange6Ngbr:public Oxs_Energy {
 private:
-  OC_INT4m A_size;
+  OC_INDEX A_size;
   OC_REAL8m** D;
   Oxs_Key<Oxs_Atlas> atlaskey;  
   Oxs_OwnedPointer<Oxs_Atlas> atlas;
-  mutable OC_UINT4m mesh_id;
-  mutable Oxs_MeshValue<OC_INT4m> region_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
+  mutable Oxs_MeshValue<OC_INDEX> region_id;
 
 protected:
   virtual void GetEnergy(const Oxs_SimState& state,

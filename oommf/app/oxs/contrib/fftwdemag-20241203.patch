@@ -1,0 +1,365 @@
+diff -ru fftwdemag/fftwdemag.cc fftwdemag-new/fftwdemag.cc
+--- fftwdemag/fftwdemag.cc	2024-10-23 14:23:50.484034858 -0400
++++ fftwdemag-new/fftwdemag.cc	2024-12-03 01:05:29.000000000 -0500
+@@ -11,7 +11,7 @@
+  *
+  */
+ 
+-#include <limits.h>
++#include <climits>
+ #include <string>
+ 
+ #include "exterror.h"
+@@ -20,8 +20,6 @@
+ 
+ #include "fftwdemag.h"
+ 
+-OC_USE_STRING;
+-
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(FFTW_Demag);
+ 
+@@ -47,14 +45,14 @@
+     forward_plan(NULL),backward_plan(NULL),
+     initmem(0)
+ {
+-  String kernel_fill_routine
++  std::string kernel_fill_routine
+     = GetStringInitValue("kernel_fill_routine","fast");
+   if(kernel_fill_routine.compare("standard")==0) {
+     initmem = &FFTW_Demag::StandardInitializeMemory;
+   } else if(kernel_fill_routine.compare("fast")==0) {
+     initmem = &FFTW_Demag::FastInitializeMemory;
+   } else {
+-    String msg = String("Invalid kernel_fill_routine request: ");
++    std::string msg = std::string("Invalid kernel_fill_routine request: ");
+     msg += kernel_fill_routine;
+     throw Oxs_ExtError(this,msg);
+   }
+@@ -98,9 +96,9 @@
+   const Oxs_RectangularMesh* mesh
+     = dynamic_cast<const Oxs_RectangularMesh*>(genmesh);
+   if(mesh==NULL) {
+-    String msg=String("Object ")
+-      + String(genmesh->InstanceName())
+-      + String(" is not a rectangular mesh.");
++    std::string msg=std::string("Object ")
++      + std::string(genmesh->InstanceName())
++      + std::string(" is not a rectangular mesh.");
+     throw Oxs_ExtError(msg.c_str());
+   }
+ 
+@@ -138,8 +136,8 @@
+   vtotalsize = vzstride * vzdim;
+   if(vtotalsize < vxdim || vtotalsize < vydim || vtotalsize < vzdim) {
+     // Partial overflow check
+-    String msg = String("OC_INDEX overflow in ") + String(InstanceName())
+-      + String(": Product vxdim*vydim*vzdim too big"
++    std::string msg = std::string("OC_INDEX overflow in ") + std::string(InstanceName())
++      + std::string(": Product vxdim*vydim*vzdim too big"
+                " to fit in a OC_INDEX variable");
+     throw Oxs_ExtError(msg.c_str());
+   }
+@@ -229,14 +227,15 @@
+ 
+   // The FFTW routines don't include the DFT transform scaling,
+   // so throw the scaling into the demag coefs.
+-  OC_REALWIDE scale *= -1.0/static_cast<OC_REALWIDE>(lxdim*lydim*lzdim);
++  OC_REALWIDE scale = -1.0/static_cast<OC_REALWIDE>(lxdim*lydim*lzdim);
+ 
+   for(index=0;index<3*rvtotalsize;index++) rV1[index] = 0.0;
+   for(k=0;k<zdim;k++) for(j=0;j<ydim;j++) for(i=0;i<xdim;i++) {
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNxx(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef=scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNxx(x,y,z,dx,dy,dz).Hi());
+     rV1[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV1[(lxdim-i)+j*rvystride+k*rvzstride] = coef;
+     if(j>0) rV1[i+(lydim-j)*rvystride+k*rvzstride] = coef;
+@@ -254,7 +253,8 @@
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNyy(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef = scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNyy(x,y,z,dx,dy,dz).Hi());
+     rV2[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV2[(lxdim-i)+j*rvystride+k*rvzstride] = coef;
+     if(j>0) rV2[i+(lydim-j)*rvystride+k*rvzstride] = coef;
+@@ -272,7 +272,8 @@
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNzz(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef = scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNzz(x,y,z,dx,dy,dz).Hi());
+     rV3[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV3[(lxdim-i)+j*rvystride+k*rvzstride] = coef;
+     if(j>0) rV3[i+(lydim-j)*rvystride+k*rvzstride] = coef;
+@@ -303,7 +304,8 @@
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNxy(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef = scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNxy(x,y,z,dx,dy,dz).Hi());
+     rV1[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV1[(lxdim-i)+j*rvystride+k*rvzstride] = -coef;
+     if(j>0) rV1[i+(lydim-j)*rvystride+k*rvzstride] = -coef;
+@@ -321,7 +323,8 @@
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNxz(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef = scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNxz(x,y,z,dx,dy,dz).Hi());
+     rV2[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV2[(lxdim-i)+j*rvystride+k*rvzstride] = -coef;
+     if(j>0) rV2[i+(lydim-j)*rvystride+k*rvzstride] =  coef;
+@@ -339,7 +342,8 @@
+     OC_REALWIDE x = dx*i;
+     OC_REALWIDE y = dy*j;
+     OC_REALWIDE z = dz*k;
+-    OC_REALWIDE coef=scale*Oxs_CalculateNyz(x,y,z,dx,dy,dz);
++    OC_REALWIDE coef = scale
++      * static_cast<OC_REALWIDE>(Oxs_CalculateNyz(x,y,z,dx,dy,dz).Hi());
+     rV3[i+j*rvystride+k*rvzstride] = coef;
+     if(i>0) rV3[(lxdim-i)+j*rvystride+k*rvzstride] =  coef;
+     if(j>0) rV3[i+(lydim-j)*rvystride+k*rvzstride] = -coef;
+@@ -387,9 +391,9 @@
+   const Oxs_RectangularMesh* mesh
+     = dynamic_cast<const Oxs_RectangularMesh*>(genmesh);
+   if(mesh==NULL) {
+-    String msg=String("Object ")
+-      + String(genmesh->InstanceName())
+-      + String(" is not a rectangular mesh.");
++    std::string msg=std::string("Object ")
++      + std::string(genmesh->InstanceName())
++      + std::string(" is not a rectangular mesh.");
+     throw Oxs_ExtError(msg.c_str());
+   }
+ 
+@@ -427,8 +431,8 @@
+   vtotalsize = vzstride * vzdim;
+   if(vtotalsize < vxdim || vtotalsize < vydim || vtotalsize < vzdim) {
+     // Partial overflow check
+-    String msg = String("OC_INDEX overflow in ") + String(InstanceName())
+-      + String(": Product vxdim*vydim*vzdim too big"
++    std::string msg = std::string("OC_INDEX overflow in ") + std::string(InstanceName())
++      + std::string(": Product vxdim*vydim*vzdim too big"
+                " to fit in a OC_INDEX variable");
+     throw Oxs_ExtError(msg.c_str());
+   }
+@@ -528,7 +532,7 @@
+ 
+   // Also throw in FFT scaling.  This allows the "NoScale" FFT routines
+   // to be used.
+-  scale *= 1.0/(lxdim*lydim*lzdim);
++  scale *= 1.0/static_cast<OC_REALWIDE>(lxdim*lydim*lzdim);
+ 
+   for(index=0;index<3*rvtotalsize;++index) rV1[index]=0.0;
+ 
+@@ -552,16 +556,16 @@
+ 	index = i+jkindex;
+ #ifndef NDEBUG
+ 	if(index>=rvtotalsize) {
+-	  String msg = String("Programming error: array index out-of-bounds.");
++	  std::string msg = std::string("Programming error: array index out-of-bounds.");
+ 	  throw Oxs_ExtError(this,msg);
+ 	}
+ #endif // NDEBUG
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV1[index] = scale*Oxs_Newell_f(x,y,z);
+-	rV2[index] = scale*Oxs_Newell_f(y,x,z);
+-	rV3[index] = scale*Oxs_Newell_f(z,y,x);
++	rV1[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(x,y,z).Hi());
++	rV2[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(y,x,z).Hi());
++	rV3[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(z,y,x).Hi());
+       }
+     }
+   }
+@@ -579,11 +583,11 @@
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV1[index] -= scale*Oxs_Newell_f(x,y,0);
++	rV1[index] -= scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(x,y,0).Hi());
+ 	rV1[index] *= 2;
+-	rV2[index] -= scale*Oxs_Newell_f(y,x,0);
++	rV2[index] -= scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(y,x,0).Hi());
+ 	rV2[index] *= 2;
+-	rV3[index] -= scale*Oxs_Newell_f(0,y,x);
++	rV3[index] -= scale*static_cast<OC_REALWIDE>(Oxs_Newell_f(0,y,x).Hi());
+ 	rV3[index] *= 2;
+ 	/// f is even in z, so for example
+ 	/// f(x,y,-dz) - 2f(x,y,0) + f(x,y,dz)
+@@ -630,17 +634,20 @@
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV1[index] -= scale * 
+-	  ((Oxs_Newell_f(x,0,z-dz)+Oxs_Newell_f(x,0,z+dz))
+-           -2*Oxs_Newell_f(x,0,z));
++	rV1[index] -= scale
++          * static_cast<OC_REALWIDE>((Oxs_Newell_f(x,0,z-dz)
++                                      +Oxs_Newell_f(x,0,z+dz)
++                                      -2*Oxs_Newell_f(x,0,z)).Hi());
+ 	rV1[index] *= 2;
+-	rV2[index] -= scale * 
+-	  ((Oxs_Newell_f(0,x,z-dz)+Oxs_Newell_f(0,x,z+dz))
+-           -2*Oxs_Newell_f(0,x,z));
++	rV2[index] -= scale
++          * static_cast<OC_REALWIDE>((Oxs_Newell_f(0,x,z-dz)
++                                      +Oxs_Newell_f(0,x,z+dz)
++                                      -2*Oxs_Newell_f(0,x,z)).Hi());
+ 	rV2[index] *= 2;
+-	rV3[index] -= scale * 
+-	  ((Oxs_Newell_f(z-dz,0,x)+Oxs_Newell_f(z+dz,0,x))
+-           -2*Oxs_Newell_f(z,0,x));
++	rV3[index] -= scale
++          * static_cast<OC_REALWIDE>((Oxs_Newell_f(z-dz,0,x)
++                                      +Oxs_Newell_f(z+dz,0,x)
++                                      -2*Oxs_Newell_f(z,0,x)).Hi());
+ 	rV3[index] *= 2;
+ 	/// f is even in y
+       }
+@@ -683,26 +690,26 @@
+       for(j=0;j<ydim;j++) {
+ 	index = kindex + j*rvystride;
+ 	OC_REALWIDE y = dy*j;
+-	rV1[index] -= scale * 
+-	  ((4*Oxs_Newell_f(0,y,z)
+-	    +Oxs_Newell_f(0,y+dy,z+dz)+Oxs_Newell_f(0,y-dy,z+dz)
+-	    +Oxs_Newell_f(0,y+dy,z-dz)+Oxs_Newell_f(0,y-dy,z-dz))
+-	   -2*(Oxs_Newell_f(0,y+dy,z)+Oxs_Newell_f(0,y-dy,z)
+-	       +Oxs_Newell_f(0,y,z+dz)+Oxs_Newell_f(0,y,z-dz)));
++	rV1[index] -= scale * static_cast<OC_REALWIDE>
++          ((4*Oxs_Newell_f(0,y,z)
++            +Oxs_Newell_f(0,y+dy,z+dz)+Oxs_Newell_f(0,y-dy,z+dz)
++            +Oxs_Newell_f(0,y+dy,z-dz)+Oxs_Newell_f(0,y-dy,z-dz)
++            -2*(Oxs_Newell_f(0,y+dy,z)+Oxs_Newell_f(0,y-dy,z)
++                +Oxs_Newell_f(0,y,z+dz)+Oxs_Newell_f(0,y,z-dz))).Hi());
+ 	rV1[index] *= 2;
+-	rV2[index] -= scale * 
+-	  ((4*Oxs_Newell_f(y,0,z)
++	rV2[index] -= scale * static_cast<OC_REALWIDE>
++          ((4*Oxs_Newell_f(y,0,z)
+ 	    +Oxs_Newell_f(y+dy,0,z+dz)+Oxs_Newell_f(y-dy,0,z+dz)
+-	    +Oxs_Newell_f(y+dy,0,z-dz)+Oxs_Newell_f(y-dy,0,z-dz))
+-	   -2*(Oxs_Newell_f(y+dy,0,z)+Oxs_Newell_f(y-dy,0,z)
+-	       +Oxs_Newell_f(y,0,z+dz)+Oxs_Newell_f(y,0,z-dz)));
++	    +Oxs_Newell_f(y+dy,0,z-dz)+Oxs_Newell_f(y-dy,0,z-dz)
++            -2*(Oxs_Newell_f(y+dy,0,z)+Oxs_Newell_f(y-dy,0,z)
++                +Oxs_Newell_f(y,0,z+dz)+Oxs_Newell_f(y,0,z-dz))).Hi());
+ 	rV2[index] *= 2;
+-	rV3[index] -= scale * 
+-	  ((4*Oxs_Newell_f(z,y,0)
+-	    +Oxs_Newell_f(z+dz,y+dy,0)+Oxs_Newell_f(z+dz,y-dy,0)
+-	    +Oxs_Newell_f(z-dz,y+dy,0)+Oxs_Newell_f(z-dz,y-dy,0))
+-	   -2*(Oxs_Newell_f(z,y+dy,0)+Oxs_Newell_f(z,y-dy,0)
+-	       +Oxs_Newell_f(z+dz,y,0)+Oxs_Newell_f(z-dz,y,0)));
++	rV3[index] -= scale * static_cast<OC_REALWIDE>
++          ((4*Oxs_Newell_f(z,y,0)
++            +Oxs_Newell_f(z+dz,y+dy,0)+Oxs_Newell_f(z+dz,y-dy,0)
++            +Oxs_Newell_f(z-dz,y+dy,0)+Oxs_Newell_f(z-dz,y-dy,0)
++            -2*(Oxs_Newell_f(z,y+dy,0)+Oxs_Newell_f(z,y-dy,0)
++                +Oxs_Newell_f(z+dz,y,0)+Oxs_Newell_f(z-dz,y,0))).Hi());
+ 	rV3[index] *= 2;
+ 	/// f is even in x.
+       }
+@@ -794,9 +801,12 @@
+   }
+ 
+   // Special "SelfDemag" code may be more accurate at index 0,0,0
+- rV1[0] = -Oxs_SelfDemagNx(dx,dy,dz)/static_cast<double>(lxdim*lydim*lzdim);
+- rV2[0] = -Oxs_SelfDemagNy(dx,dy,dz)/static_cast<double>(lxdim*lydim*lzdim);
+- rV3[0] = -Oxs_SelfDemagNz(dx,dy,dz)/static_cast<double>(lxdim*lydim*lzdim);
++  rV1[0] = -static_cast<double>(Oxs_SelfDemagNx(dx,dy,dz).Hi())
++    / static_cast<double>(lxdim*lydim*lzdim);
++  rV2[0] = -static_cast<double>(Oxs_SelfDemagNy(dx,dy,dz).Hi())
++    / static_cast<double>(lxdim*lydim*lzdim);
++  rV3[0] = -static_cast<double>(Oxs_SelfDemagNz(dx,dy,dz).Hi())
++    / static_cast<double>(lxdim*lydim*lzdim);
+ 
+   // Step 4: Transform into frequency domain.
+   fftw_execute(forward_plan);
+@@ -830,9 +840,9 @@
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV1[index] = scale*Oxs_Newell_g(x,y,z);
+-	rV2[index] = scale*Oxs_Newell_g(x,z,y);
+-	rV3[index] = scale*Oxs_Newell_g(y,z,x);
++	rV1[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_g(x,y,z).Hi());
++	rV2[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_g(x,z,y).Hi());
++	rV3[index] = scale*static_cast<OC_REALWIDE>(Oxs_Newell_g(y,z,x).Hi());
+       }
+     }
+   }
+@@ -850,7 +860,7 @@
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV1[index] -= scale*Oxs_Newell_g(x,y,0);
++	rV1[index] -= scale*static_cast<OC_REALWIDE>(Oxs_Newell_g(x,y,0).Hi());
+ 	rV1[index] *= 2;
+ 	// NOTE: g is even in z.
+ 	// If zdim==1, then Nxz and Nyz are identically zero.
+@@ -896,9 +906,9 @@
+ 	OC_REALWIDE x = 0.0;
+ 	if(i==0) x = -dx;
+ 	else if(i>1) x = dx*(i-1);
+-	rV2[index] -= scale * 
+-	  ((Oxs_Newell_g(x,z-dz,0)+Oxs_Newell_g(x,z+dz,0))
+-           -2*Oxs_Newell_g(x,z,0));
++	rV2[index] -= scale * static_cast<OC_REALWIDE>
++          ((Oxs_Newell_g(x,z-dz,0)+Oxs_Newell_g(x,z+dz,0)
++            -2*Oxs_Newell_g(x,z,0)).Hi());
+ 	rV2[index] *= 2;
+ 	// Note: g is even in its third argument.
+ 	// If ydim==1, then Nxy and Nyz are identically zero.
+@@ -942,12 +952,12 @@
+       for(j=0;j<ydim;j++) {
+ 	index = kindex + j*rvystride;
+ 	OC_REALWIDE y = dy*j;
+-	rV3[index] -= scale * 
+-	  ((4*Oxs_Newell_g(y,z,0)
+-	    +Oxs_Newell_g(y+dy,z+dz,0)+Oxs_Newell_g(y-dy,z+dz,0)
+-	    +Oxs_Newell_g(y+dy,z-dz,0)+Oxs_Newell_g(y-dy,z-dz,0))
+-	   -2*(Oxs_Newell_g(y+dy,z,0)+Oxs_Newell_g(y-dy,z,0)
+-	       +Oxs_Newell_g(y,z+dz,0)+Oxs_Newell_g(y,z-dz,0)));
++	rV3[index] -= scale * static_cast<OC_REALWIDE>
++          ((4*Oxs_Newell_g(y,z,0)
++            +Oxs_Newell_g(y+dy,z+dz,0)+Oxs_Newell_g(y-dy,z+dz,0)
++            +Oxs_Newell_g(y+dy,z-dz,0)+Oxs_Newell_g(y-dy,z-dz,0)
++            -2*(Oxs_Newell_g(y+dy,z,0).Hi()+Oxs_Newell_g(y-dy,z,0)
++                +Oxs_Newell_g(y,z+dz,0).Hi()+Oxs_Newell_g(y,z-dz,0))).Hi());
+ 	rV3[index] *= 2;
+ 	// Note: g is even in its third argument.
+ 	// If xdim==1, then Nxy and Nxz are identically zero.
+@@ -1193,7 +1203,7 @@
+ 
+   // Calculate pointwise energy density: -0.5*MU0*<M,H>
+   OC_REAL8m mult = -0.5 * MU0;
+-  OC_REAL8m totalsize = xdim*ydim*zdim;
++  OC_INDEX totalsize = xdim*ydim*zdim;
+   for(index=0;index<totalsize;index++) {
+     energy[index] = mult * Ms[index] * (spin[index]*field[index]);
+   }
+diff -ru fftwdemag/fftwdemag.h fftwdemag-new/fftwdemag.h
+--- fftwdemag/fftwdemag.h	2024-07-01 15:57:46.285133971 -0400
++++ fftwdemag-new/fftwdemag.h	2024-12-02 18:09:53.000000000 -0500
+@@ -40,7 +40,7 @@
+   mutable OC_INDEX rvtotalsize;
+   mutable OC_INDEX aystride;  mutable OC_INDEX azstride;
+   mutable OC_INDEX atotalsize;
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   // The A## arrays hold demag coefficients, transformed into
+   // frequency domain.  These are held long term.  Vx, Vy, Vz
+Only in fftwdemag: README

@@ -1,4 +1,4 @@
- FILE: lintel.tcl
+# FILE: lintel.tcl
 #
 # Configuration feature definitions for the configuration 'lintel'
 #
@@ -230,7 +230,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string (regexp match):
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -299,13 +301,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/lintel.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -384,9 +380,9 @@ if {[string match *g++* $ccbasename]} {
       set gcc_version [GuessGccVersion $gccexec]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetGccBannerVersion  \
@@ -688,10 +684,10 @@ if {[string match *g++* $ccbasename]} {
          set gcc_bad 1
       }
    }
-   if {[lindex $icpc_version]<14 || $gcc_bad} {
+   if {[lindex $icpc_version]<2024 || $gcc_bad} {
       puts stderr "WARNING: This version of OOMMF requires\
-                   Intel icpc version 14 or later and g++ 4.8\
-                   or later (C++ 11 support)"
+                   Intel oneAPI C++ 2024 or later and g++ 4.9\
+                   or later (C++ 14 support)"
    }
 
    # NOTES on program_compiler_c++_option_opt:
@@ -887,10 +883,74 @@ $config SetValue script_filename_executable {format %s}
 # an object file on this platform
 $config SetValue script_filename_object {format %s.o}
 
-# A partial Tcl command (or script) which when completed by lappending
-# a file name stem and evaluated returns the corresponding file name for
-# a static library on this platform
-$config SetValue script_filename_static_library {format lib%s.a}
+# Library identification support routines: At program link time, g++ is
+# called with a list of compiled object modules (*.o) and library stems
+# identified with the "-l" flag. These are passed to the "ld" linker.
+# The linker searches for libraries matching the stem names, where, on
+# the Linux platform, for say stem "foo", the static library
+# would be libfoo.a, and shared (dynamic) libraries would have the form
+# libfoo.so, libfoo.so.2, or libfoo.so.2.3.1, where "2" and
+# "2.3.1" specify particular library versions.
+#
+# The following script_filename_* features are Tcl scripts that provide
+# link operation introspection capability to the OOMMF build process.
+# Each of these takes a library stem, e.g., fubar, and returns the
+# corresponding library filename or glob pattern. For example:
+#
+#   Feature                                     Import     Export
+#   script_filename_static_library              fu         libfu.a
+#   script_filename_shared_library              fu         libfu.so
+#            ""                                 fu 2       libfu.so.2
+#            ""                                 fu 2 3 1   libfu.so.2.3.1
+#   script_filename_shared_library_glob         fu         libfu.so*
+#   script_filename_shared_library_version_stem fu 4 3 7   :libfu.so.4.3.7
+#
+# Note 1: The script_filename_shared_library_version_stem script returns
+#    a value suitable for attaching to a "-l" linker option.
+#
+# Note 1.5: On Linux, the linker interprets library stems with a leading
+#    colon as being pre-decorated; e.g., "-l:libfubar.so" links the same
+#    as "-lfubar".
+#
+# Note 2: The script_filename_*library* scripts are implemented using
+#    anonymous functions via the Tcl "apply" command. This allows the
+#    script to treat the appended values as proc arguments, without
+#    defining a proc that can be difficult to access from makerules.tcl
+#    and extension.rules files.
+#
+$config SetValue script_filename_static_library \
+   [list apply { stem {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib $stem .a] {}
+      }
+   }}]
+$config SetValue script_filename_shared_library \
+   [list apply { {stem args} {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib${stem} so {*}$args] .
+      }
+   }}]
+$config SetValue script_filename_shared_library_glob \
+   [list apply { stem {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib $stem .so *] {}
+      }
+   }}]
+$config SetValue script_filename_shared_library_version_stem \
+   [list apply { {stem version} {
+      if {[string match :* $stem]} {
+         set $stem
+      } else {
+         join [list :lib${stem} so {*}$version] .
+      }
+   }}]
+
 
 ########################################################################
 # If we're linking to the Tcl and Tk shared libraries, we don't need to

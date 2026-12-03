@@ -52,7 +52,7 @@ typedef long OC_INDEX;
 typedef unsigned long OC_UINDEX;
 typedef double OC_REAL8m;
 typedef double OC_REALWIDE;
-typedef std::string String;
+typedef std::string std::string;
 
 #define OXS_THROW(x,buf) throw(buf)
 
@@ -154,9 +154,9 @@ OC_INDEX Oxs_FFT1DThreeVector::GetNextPowerOfTwo(OC_INDEX n,OC_INT4m& logsize)
       char msgbuf[1024];
       Oc_Snprintf(msgbuf,sizeof(msgbuf),
                   ": Import n=%ld too big",static_cast<long int>(n));
-      String msg =
-        String("OC_INDEX overflow in Oxs_FFT1DThreeVector::GetNextPowerOfTwo")
-        + String(msgbuf);
+      std::string msg =
+        std::string("OC_INDEX overflow in Oxs_FFT1DThreeVector::GetNextPowerOfTwo")
+        + std::string(msgbuf);
       OXS_THROW(Oxs_BadParameter,msg);
     }
   }
@@ -8675,9 +8675,9 @@ OC_INDEX Oxs_FFTStrided::GetNextPowerOfTwo(OC_INDEX n,OC_INT4m& logsize)
       char msgbuf[1024];
       Oc_Snprintf(msgbuf,sizeof(msgbuf),
                   ": Import n=%ld too big",static_cast<long int>(n));
-      String msg =
-        String("OC_INDEX overflow in Oxs_FFTStrided::GetNextPowerOfTwo")
-        + String(msgbuf);
+      std::string msg =
+        std::string("OC_INDEX overflow in Oxs_FFTStrided::GetNextPowerOfTwo")
+        + std::string(msgbuf);
       OXS_THROW(Oxs_BadParameter,msg);
     }
   }
@@ -9114,7 +9114,7 @@ void Oxs_FFTStrided::AdjustInputDimensions
                 "Invalid Oxs_FFTStrided::AdjustInputDimensions() call:"
                 " new_csize_base (=%d) > csize_zp (=%d).",
                 new_csize_base,fftsize);
-    OXS_THROW(Oxs_BadParameter,String(buf));
+    OXS_THROW(Oxs_BadParameter,std::string(buf));
   }
 
   csize_base = new_csize_base;

@@ -28,8 +28,8 @@ private:
   /// 4-byte ints, which may be smaller than OC_INDEX.
   OC_INT4m ReadHeader(); // Assumes fptr is correctly positioned
 public:
-  Vf_VioFile(void) { fptr=(FILE *)NULL; width=height=depth=0; }
-  ~Vf_VioFile(void) { CloseFile(); }
+  Vf_VioFile() { fptr=(FILE *)NULL; width=height=depth=0; }
+  ~Vf_VioFile() { CloseFile(); }
 
   OC_INT4m OpenFileForInput(const char *filename);
 
@@ -43,7 +43,7 @@ public:
     return width*height*depth;
   }
 
-  OC_INT4m FillArray(Vf_GridVec3f &grid);
+  OC_INT4m FillArray(Vf_GridVec<OC_REAL8> &grid);
   // Reads magnetization vector array; Assumes fptr is correctly positioned
 
   void CloseFile();

@@ -57,33 +57,33 @@ Oxs_TwoSurfaceExchange::Oxs_TwoSurfaceExchange(
   //                      >= respectively) are accepted for backwards
   //                      compatibility.
   CheckInitValueParamCount("surface1",10);
-  vector<String> surface1;
+  std::vector<std::string> surface1;
   FindRequiredInitValue("surface1",surface1);
   OC_BOOL badinput1=0;
-  String error1;
+  std::string error1;
   if(surface1[0].compare("atlas")!=0) {
     badinput1 = 1;
-    error1 = String("Bad name \"") + surface1[0]
-      + String("\"; should be \"atlas\"");
+    error1 = std::string("Bad name \"") + surface1[0]
+      + std::string("\"; should be \"atlas\"");
   } else if(surface1[2].compare("region")      != 0) {
     badinput1 = 1;
-    error1 = String("Bad name \"") + surface1[2]
-      + String("\"; should be \"region\"");
+    error1 = std::string("Bad name \"") + surface1[2]
+      + std::string("\"; should be \"region\"");
   } else if(surface1[4].compare("scalarfield") != 0) {
     badinput1 = 1;
-    error1 = String("Bad name \"") + surface1[4]
-      + String("\"; should be \"scalarfield\"");
+    error1 = std::string("Bad name \"") + surface1[4]
+      + std::string("\"; should be \"scalarfield\"");
   } else if(surface1[6].compare("scalarvalue") != 0) {
     badinput1 = 1;
-    error1 = String("Bad name \"") + surface1[6]
-      + String("\"; should be \"scalarvalue\"");
+    error1 = std::string("Bad name \"") + surface1[6]
+      + std::string("\"; should be \"scalarvalue\"");
   } else if(surface1[8].compare("scalarside")  != 0) {
     badinput1 = 1;
-    error1 = String("Bad name \"") + surface1[8]
-      + String("\"; should be \"scalarside\"");
+    error1 = std::string("Bad name \"") + surface1[8]
+      + std::string("\"; should be \"scalarside\"");
   } else {
     Nb_SplitList param_strings;
-    vector<String> params;
+    std::vector<std::string> params;
     param_strings.Split(surface1[1].c_str());
     param_strings.FillParams(params);
     OXS_GET_EXT_OBJECT(params,Oxs_Atlas,atlas1);
@@ -95,14 +95,14 @@ Oxs_TwoSurfaceExchange::Oxs_TwoSurfaceExchange(
     bdry1_side = surface1[9];
     if(atlas1->GetRegionId(region1) == -1) {
       badinput1 = 1;
-      error1 = String("Unrecognized region \"")
-        + region1 + String("\"");
+      error1 = std::string("Unrecognized region \"")
+        + region1 + std::string("\"");
     } else if(bdry1_side.compare("<")!=0 && bdry1_side.compare("<=")!=0
            && bdry1_side.compare(">")!=0 && bdry1_side.compare(">=")!=0
            && bdry1_side.compare("+")!=0 && bdry1_side.compare("-")!=0) {
       badinput1 = 1;
-      error1 = String("Bad scalarside string \"")
-        + bdry1_side + String("\"; should be one of <, <=, >=, >");
+      error1 = std::string("Bad scalarside string \"")
+        + bdry1_side + std::string("\"; should be one of <, <=, >=, >");
     }
   }
   DeleteInitValue("surface1");
@@ -110,33 +110,33 @@ Oxs_TwoSurfaceExchange::Oxs_TwoSurfaceExchange(
   // Second boundary.  Import parameter string same format
   // as for first boundary.
   CheckInitValueParamCount("surface2",10);
-  vector<String> surface2;
+  std::vector<std::string> surface2;
   FindRequiredInitValue("surface2",surface2);
   OC_BOOL badinput2=0;
-  String error2;
+  std::string error2;
   if(surface2[0].compare("atlas")!=0) {
     badinput2 = 1;
-    error2 = String("Bad name \"") + surface2[0]
-      + String("\"; should be \"atlas\"");
+    error2 = std::string("Bad name \"") + surface2[0]
+      + std::string("\"; should be \"atlas\"");
   } else if(surface2[2].compare("region")      != 0) {
     badinput2 = 1;
-    error2 = String("Bad name \"") + surface2[2]
-      + String("\"; should be \"region\"");
+    error2 = std::string("Bad name \"") + surface2[2]
+      + std::string("\"; should be \"region\"");
   } else if(surface2[4].compare("scalarfield") != 0) {
     badinput2 = 1;
-    error2 = String("Bad name \"") + surface2[4]
-      + String("\"; should be \"scalarfield\"");
+    error2 = std::string("Bad name \"") + surface2[4]
+      + std::string("\"; should be \"scalarfield\"");
   } else if(surface2[6].compare("scalarvalue") != 0) {
     badinput2 = 1;
-    error2 = String("Bad name \"") + surface2[6]
-      + String("\"; should be \"scalarvalue\"");
+    error2 = std::string("Bad name \"") + surface2[6]
+      + std::string("\"; should be \"scalarvalue\"");
   } else if(surface2[8].compare("scalarside")  != 0) {
     badinput2 = 1;
-    error2 = String("Bad name \"") + surface2[8]
-      + String("\"; should be \"scalarside\"");
+    error2 = std::string("Bad name \"") + surface2[8]
+      + std::string("\"; should be \"scalarside\"");
   } else {
     Nb_SplitList param_strings;
-    vector<String> params;
+    std::vector<std::string> params;
     param_strings.Split(surface2[1].c_str());
     param_strings.FillParams(params);
     OXS_GET_EXT_OBJECT(params,Oxs_Atlas,atlas2);
@@ -148,27 +148,27 @@ Oxs_TwoSurfaceExchange::Oxs_TwoSurfaceExchange(
     bdry2_side = surface2[9];
     if(atlas2->GetRegionId(region2) == -1) {
       badinput2 = 1;
-      error2 = String("Unrecognized region \"")
-        + region2 + String("\"");
+      error2 = std::string("Unrecognized region \"")
+        + region2 + std::string("\"");
     } else if(bdry2_side.compare("<")!=0 && bdry2_side.compare("<=")!=0
            && bdry2_side.compare(">")!=0 && bdry2_side.compare(">=")!=0
            && bdry2_side.compare("+")!=0 && bdry2_side.compare("-")!=0) {
       badinput2 = 1;
-      error2 = String("Bad scalarside string \"")
-        + bdry2_side + String("\"; should be one of <, <=, >=, >");
+      error2 = std::string("Bad scalarside string \"")
+        + bdry2_side + std::string("\"; should be one of <, <=, >=, >");
     }
   }
   DeleteInitValue("surface2");
 
   if(badinput1 || badinput2) {
-    String msg=
-      String("Bad surface parameter block, inside "
+    std::string msg=
+      std::string("Bad surface parameter block, inside "
              "Oxs_TwoSurfaceExchange mif Specify block for object ")
-      +  String(InstanceName()) + String(":");
-    if(badinput1) msg += String(" surface1 block is bad: ") + error1;
-    if(badinput1 && badinput2) msg += String(", ");
-    if(badinput2) msg += String(" surface2 block is bad: ") + error2;
-    msg += String(".");
+      +  std::string(InstanceName()) + std::string(":");
+    if(badinput1) msg += std::string(" surface1 block is bad: ") + error1;
+    if(badinput1 && badinput2) msg += std::string(", ");
+    if(badinput2) msg += std::string(" surface2 block is bad: ") + error2;
+    msg += std::string(".");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -251,12 +251,12 @@ void Oxs_TwoSurfaceExchange::FillLinkList
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(gmesh);
   if(mesh==NULL) {
-    String msg =
-      String("Import mesh (\"")
-      + String(gmesh->InstanceName())
-      + String("\") to Oxs_TwoSurfaceExchange::FillLinkList()"
-             " routine of object \"") + String(InstanceName())
-      + String("\" is not a rectangular mesh object.");
+    std::string msg =
+      std::string("Import mesh (\"")
+      + std::string(gmesh->InstanceName())
+      + std::string("\") to Oxs_TwoSurfaceExchange::FillLinkList()"
+             " routine of object \"") + std::string(InstanceName())
+      + std::string("\" is not a rectangular mesh object.");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -273,16 +273,16 @@ void Oxs_TwoSurfaceExchange::FillLinkList
   }
 
   // Get cell lists for each surface
-  vector<OC_INDEX> bdry1_cells,bdry2_cells;
+  std::vector<OC_INDEX> bdry1_cells,bdry2_cells;
   mesh->BoundaryList(*atlas1,region1,*bdry1,bdry1_value,bdry1_side,
                      bdry1_cells);
   mesh->BoundaryList(*atlas2,region2,*bdry2,bdry2_value,bdry2_side,
                      bdry2_cells);
   if(bdry1_cells.empty() || bdry2_cells.empty()) {
-    String msg =
-      String("Empty bdry/surface list with current mesh"
+    std::string msg =
+      std::string("Empty bdry/surface list with current mesh"
              " detected in Oxs_TwoSurfaceExchange::FillLinkList()"
-             " routine of object ") + String(InstanceName());
+             " routine of object ") + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -290,11 +290,11 @@ void Oxs_TwoSurfaceExchange::FillLinkList
   // and store this pair in "links".
   OC_REAL8m max_Awork = 0.0;
   links.clear();  // Throw away previous links, if any.
-  vector<OC_INDEX>::iterator it1 = bdry1_cells.begin();
+  std::vector<OC_INDEX>::iterator it1 = bdry1_cells.begin();
   while(it1!=bdry1_cells.end()) {
     ThreeVector cell1;
     mesh->Center(*it1,cell1);
-    vector<OC_INDEX>::iterator it2 = bdry2_cells.begin();
+    std::vector<OC_INDEX>::iterator it2 = bdry2_cells.begin();
     ThreeVector vtemp;
     mesh->Center(*it2,vtemp);
     vtemp -= cell1;
@@ -401,7 +401,7 @@ void Oxs_TwoSurfaceExchange::ComputeEnergy
   OC_REAL8m maxdot = 0;
   OC_REAL8m hcoef = 2.0/MU0;
   Oxs_Energy::SUMTYPE esum = 0.0;
-  vector<Oxs_TwoSurfaceExchangeLinkParams>::const_iterator it
+  std::vector<Oxs_TwoSurfaceExchangeLinkParams>::const_iterator it
     = links.begin();
   for(it=links.begin();it!=links.end();++it) {
     OC_INDEX i = it->index1;
@@ -465,7 +465,7 @@ void Oxs_TwoSurfaceExchange::ComputeEnergy
   const OC_REAL8m maxang = ( arg >= 1.0 ? 180.0 : asin(arg)*(360.0/PI));
 
   OC_REAL8m dummy_value;
-  String msa_name = MaxSpinAngleStateName();
+  std::string msa_name = MaxSpinAngleStateName();
   if(state.GetDerivedData(msa_name,dummy_value)) {
     // Ideally, energy values would never be computed more than once
     // for any one state, but in practice it seems inevitable that
@@ -518,8 +518,8 @@ void Oxs_TwoSurfaceExchange::ComputeEnergy
   const Oxs_SimState* oldstate = NULL;
   OC_REAL8m stage_maxang = -1;
   OC_REAL8m run_maxang = -1;
-  String smsa_name = StageMaxSpinAngleStateName();
-  String rmsa_name = RunMaxSpinAngleStateName();
+  std::string smsa_name = StageMaxSpinAngleStateName();
+  std::string rmsa_name = RunMaxSpinAngleStateName();
   if(state.previous_state_id &&
      0 != (oldstate
       = director->FindExistingSimulationState(state.previous_state_id)) ) {
@@ -555,7 +555,7 @@ void Oxs_TwoSurfaceExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     = run_maxspinangle_output.cache.state_id
     = 0;  // Mark change in progress
 
-  String dummy_name = MaxSpinAngleStateName();
+  std::string dummy_name = MaxSpinAngleStateName();
   if(!state.GetDerivedData(dummy_name.c_str(),
                            maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -563,7 +563,7 @@ void Oxs_TwoSurfaceExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     maxspinangle_output.cache.value = -1.0;
   }
 
-  String stage_dummy_name = StageMaxSpinAngleStateName();
+  std::string stage_dummy_name = StageMaxSpinAngleStateName();
   if(!state.GetDerivedData(stage_dummy_name.c_str(),
                            stage_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -571,7 +571,7 @@ void Oxs_TwoSurfaceExchange::UpdateDerivedOutputs(const Oxs_SimState& state)
     stage_maxspinangle_output.cache.value = -1.0;
   }
 
-  String run_dummy_name = RunMaxSpinAngleStateName();
+  std::string run_dummy_name = RunMaxSpinAngleStateName();
   if(!state.GetDerivedData(run_dummy_name.c_str(),
                            run_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to

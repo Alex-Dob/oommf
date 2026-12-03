@@ -1,5 +1,7 @@
 # FILE: counter.tcl
 
+package require Oc
+
 Oc_Class Counter {
 
   public variable 	type = integer {

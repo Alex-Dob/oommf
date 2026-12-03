@@ -17,7 +17,7 @@
 /* End includes */
 
 // Fixed spin helper functions
-void Oxs_Evolver::InitFixedRegions(const vector<String> &names)
+void Oxs_Evolver::InitFixedRegions(const std::vector<std::string> &names)
 { // The first element of the names vector should be the name
   // of the atlas to use; the remaining fields are regions in
   // which the spins are fixed.  This function should be called
@@ -31,7 +31,7 @@ void Oxs_Evolver::InitFixedRegions(const vector<String> &names)
     return;
   }
 
-  vector<String> atlas_list;
+  std::vector<std::string> atlas_list;
   Nb_SplitList atlas_splitlist;
   atlas_splitlist.Split(names[0].c_str());
   atlas_splitlist.FillParams(atlas_list);
@@ -53,11 +53,11 @@ void Oxs_Evolver::InitFixedRegions(const vector<String> &names)
                   " is not a known region in atlas \"%.1000s\".  "
                   "Known regions:",
                   InstanceName(),item,atlas->InstanceName());
-      String msg = String(buf);
-      vector<String> regions;
+      std::string msg = std::string(buf);
+      std::vector<std::string> regions;
       atlas->GetRegionList(regions);
       for(unsigned int j=0;j<regions.size();++j) {
-        msg += String("\n ");
+        msg += std::string("\n ");
         msg += regions[j];
       }
       throw Oxs_ExtError(msg);
@@ -125,7 +125,7 @@ Oxs_Evolver::Oxs_Evolver
   ) : Oxs_Ext(name,newdtr,argstr), mesh_id(0)
 {
   // Initialized fixed spin data structures.
-  vector<String> fspins;
+  std::vector<std::string> fspins;
   if(FindInitValue("fixed_spins",fspins)) {
     // Fixed spin request
     InitFixedRegions(fspins);

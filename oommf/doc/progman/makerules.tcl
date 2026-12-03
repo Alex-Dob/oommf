@@ -12,40 +12,73 @@ if {[llength [info commands MakeRule]] == 0} {
 # Notes on LaTeX .aux files:
 #
 # Both latex and pdflatex create and use .aux files when run.  Both will
-# fail if run with an existing progman.aux from the other, so it is
-# safest to delete the .aux files before starting a build with either
-# latex or pdflatex.
+# fail if run with an existing .aux files from the other. This would be
+# a particular issue if latex and pdflatex were run in parallel with
+# both writing into the same directory. Also, latex2html uses these .aux
+# files. Versions 2018.2 and earlier require latex-style .aux
+# files. Versions 2018.3 and later expect pdflatex-style .aux file
+# unless the -nouse_pdftex option is specified. Beware too that the
+# various TeX-ish programs support different command line options and
+# behavior between the Linux TeX Live and Windows MiKTeX
+# distributions. The approach implemented in this makerules.tcl script
+# is
 #
-# The build process consists of three runs of latex or pdflatex, with
-# bibtex run between the first and second, and makeindex between the
-# second and third. The progman.aux file changes with each run of
-# latex. Interestingly, the progman.aux file created by the first run of
-# pdflatex has its timestamp updated by each subsequent run of pdflatex,
-# but the contents don't change.  I don't know if this is true for any
-# .tex input, or if the current state of progman is special.
+#  (0) LaTeX2HTML 2018.2 and earlier versions use use latex, not
+#      pdflatex.  The default latex2html-init HTML_VERSION setting is
+#      4.0 in LaTeX2HTML 2018.2; this seems to be the case at least as
+#      far back as LaTeX2HTML 2015. For LaTeX2HTML 2018.3 and later
+#      pdflatex is used by default instead of latex, and the default
+#      latex2html-init HTML_VERSION setting is 5.0 through at least
+#      version 2024.
 #
-# LaTeX2HTML reads the progman.aux file, and if not found complains with:
+#  (1) All .tex files live in the toplevel progman directory.
 #
-#  The progman.aux file was not found, so sections will not be numbered
-#  and cross-references will be shown as icons.
+#  (2) LaTeX2HTML uses progman/progman as its workspace and final
+#      destination. The required .aux files are written here as well.
+#      latex2html requires the -rootdir option to find the .aux files
+#      when they are not next to the .tex sources. (There is an
+#      "-external_file" option to latex2html that allows the user to
+#      specify a specific .aux file, but AFAICT only one file may be
+#      specified this way, and latex and pdflatex drop separate .aux
+#      files for each section.)
 #
-# The sections aren't numbered in our LaTeX2HTML output, but figures are
-# numbered and references to the figures are unnumbered if the build is
-# missing any of the relevant *.aux files. Also, latex2html has some
-# difficulty parsing the pdflatex *.aux files, so it is probably best to
-# use *.aux built by latex. In practice, the latex2html rule below tries
-# to check that progman.aux was built by latex, and if so assumes that
-# all the other *.aux files exist and were built by latex.
+#  (3) For LaTeX2HTML 2018.2 and earlier:
 #
-# As a side note, latex2html also uses the bibliography file
-# progman.bbl, which is created by bibtex via progman.aux.
+#    (3.1) progman/progman is used as the workspace for latex .dvi. The
+#      progman.dvi build script moves the completed progman.dvi up to
+#      progman/, which is where dvips is run to build the :ps target.
 #
-# One other issue concerning latex2html. It complains a little if given
-# a progman.aux from pdflatex, but it complains a lot if given a
-# progman.aux file built with \usepackage{hyperref}, from either latex
-# or pdflatex. Incidentally, some notes online recommend making
-# \usepackage{hyperref} the last or nearly last \usepackage, presumably
-# because of command collisions.
+#    (3.2) The subdirectory progman/progman-pdf/ is used as the build
+#      area for :pdflatex, and when complete progman.pdf is moved from
+#      progman/progman-pdf/ to progman/.
+#
+#    (3.3) progman/progman-dvi is not created.
+#
+#  (4) For LaTeX2HTML 2018.3 and later:
+#
+#    (4.1) progman/progman is used as the workspace for pdflatex. The
+#      build script moves the completed progman.pdf up to progman/.
+#
+#    (4.2) The subdirectory progman/progman-dvi/ is used as the build
+#      area for progman.dvi, but when progman.dvi is complete the build
+#      script moves it up to progman/. The dvips program is run in
+#      progman/ to build the :ps target.
+#
+#    (4.3) progman/progman-pdf is not created.
+#
+#  (5) A commit to the LaTeX2HTML github repo on 21-Apr-2022 opens files
+#      in binary mode; this breaks L2H on Windows. This is fixed in the
+#      1-Jan-2026 release tagged v2026. A commit on 16-Sep-2024 broke
+#      the L2H -rootdir option. This is also fixed in v2026. The result
+#      of these commits is that v2022.2 - v2025 are broken on Windows,
+#      and v2024.2 - v2025 are broken on all platforms.  A consequence
+#      of the -rootdir patch is that L2H output files are pushed down an
+#      additional sub-directory level; following this patch the root
+#      .html files are
+#
+#         oommf/doc/progman/progman/progman/progman.html
+# and
+#         oommf/doc/userguide/userguide/userguide/userguide.html
 #
 
 ########################################################################
@@ -53,14 +86,122 @@ if {[llength [info commands MakeRule]] == 0} {
 # Phony targets: doc maintainer-clean distclean clean upgrade
 #                 :pdf :ps :latex2html :latexml
 
+# MAKERULES.TCL scripting notes:
+#
+# (1) Each makerules.tcl script is run in its own namespace; this
+# protects makerules.tcl scripts from stepping on one another. In
+# particular, if you define a proc inside a makerules.tcl script and
+# want to alias it inside a child interpreter, then you need to resolve
+# the namespace in the assignment, like so:
+#
+#   proc Foo {} { puts Hi }
+#   interp alias $slave Bar {} [namespace current]::Foo
+#
+# (2) The MakeRule -script argument is passed off to proc Build in
+# app/pimake/makerule.tcl, where variables defined in the makerules.tcl
+# script aren't directly in scope. The simplest workaround is usually to
+# wrap the -script argument inside a [subst -nocommands { ... }],
+# although beware of embedded spaces and other abnormalities in the
+# interpolated variable value. Also remember to backslash quote any '$'
+# that are meant to be interpolated inside the script evaluation, e.g.,
+# loop variables.
+#
+# (3) Variables defined in makerules.tcl scripts are typically deleted
+# at the end of the script, as they are in this script.  So any variable
+# values that are needed following the end of the evaluation of a
+# makerules.tcl need to be retained separately, i.e., you can't access
+# variable [namespace current]::fubar after the end of its makerules.tcl
+# file evaluation.
+
 # Make all
 MakeRule Define {
    -targets            doc
    -dependencies       [list :pdf :ps :latex2html :latexml]
 }
-## Note: :latex2html requires .aux from the latex run, so it is best if
-##       :latex2html immediately follows :ps on the above dependencies
+## Note: :latex2html requires .aux from a pdflatex or latex run
+##       (depending on the latex2html version), so it is maybe best if
+##       :latex2html follows :pdf and :ps on the above dependencies
 ##       list.
+
+# BibTeX command: The Windows MiKTeX-BibTeX 4.1 (MiKTeX 23.4) version of
+# bibtex doesn't include the auxfile directory in the search path, so
+# for example
+#    bibtex progman-pdf/progman
+# chokes on lines in progman-pdf/progman that look like
+#    \@input{overview-body.aux}
+# where overview-body.aux lives in progman/progman-pdf/ rather than next
+# to progman.tex in progman/. We can work around this by using the
+# -include-directory option to MiKTeX-BibTeX, but this option is not
+# supported in the TeX Live 2022 version of bibtex on Linux. So provide
+# an installation specific workaround:
+proc GetBibtexCmd { dir } {
+   if {![info exists use_bibtex_incdir]} { ;# Check for cached value
+      set tmpchk 0
+      if {[string compare $::tcl_platform(platform) windows] == 0} {
+         # Running on Windows.
+         if {![catch {eval exec bibtex -help} _]} {
+            # Note: Use exec rather than "Oc_Exec Foreground" because
+            # the latter forces redirection of stdout instead of
+            # capturing it.
+            if {[regexp -lineanchor -- {^\s+-include-directory} $_]} {
+               set tmpchk 1
+            }
+         }
+      }
+      set use_bibtex_incdir $tmpchk
+   }
+   if {$use_bibtex_incdir} {
+      return [list bibtex -include-directory $dir]
+   }
+   return bibtex
+}
+
+
+# LaTeX2HTML version-specific behavior
+# Shortcut target for latex2html build. Check existence and version.
+# Note: Whitespace in the *auxdir variable values will break
+#    interpolation in MakeRule '-script [subst ...]' code below.
+#    avoid or adjust accordingly.
+set dviauxdir progman-dvi    ;# Default if no latex2html
+set pdfauxdir progman
+if {![llength [auto_execok latex2html]] \
+       || ![regexp {LaTeX2HTML Version +([0-9.]+)} \
+               [exec -ignorestderr latex2html -version 2>@1] \
+               _ l2hversion] \
+       || $l2hversion < 2018 \
+       || ([string compare $::tcl_platform(platform) windows] == 0 \
+              && 2022 < $l2hversion && $l2hversion < 2026) \
+       || ([string compare $::tcl_platform(platform) windows] != 0 \
+              && 2024 < $l2hversion && $l2hversion < 2026)} {
+   # Bad or missing latex2html.
+   # Note: On    unix, v2024 is OK, v2024.2 is broken.
+   #       On Windows, v2022 is OK, v2022.2 is broken.
+   set good_latex2html 0
+} else {
+   # Presumably good latex2html
+   set good_latex2html 1
+   if { $l2hversion < 2019 } {
+      # LaTeX2HTML versions prior to 2019 require latex, not pdflatex
+      set dviauxdir progman
+      set pdfauxdir progman-pdf
+      set l2hdeps [list progman.dvi]
+   } else {
+      set dviauxdir progman-dvi
+      set pdfauxdir progman
+      set l2hdeps [list progman.pdf]
+      # latex2html github commit 8212840 in Sep 2024 broke the
+      # -rootdir option. This was fixed with commit faa4d7e in Dec
+      # 2025, but moved the output from progman/progman.html to
+      # progman/progman/progman.html. Brilliant. The first tagged
+      # release with this fix is labeled v2026, released 1-Jan-2026.
+      if { $l2hversion < 2026 } {
+         set l2hdir progman
+      } else {
+         set l2hdir [file join progman progman]
+      }
+   }
+}
+
 
 # PDF target. Note: Two passes of pdflatex may be needed after makeindex
 # to get Index included in the table of contents. Also, on at least some
@@ -72,18 +213,23 @@ MakeRule Define {
    -targets            progman.pdf
    -dependencies       [glob -nocomplain *.tex *.bib \
                            [file join .. common *.tex]]
-   -script             {
-      DeleteFiles {*}[glob -nocomplain *.aux]
-      DeleteFiles {*}[glob -nocomplain *.bbl]
-      DeleteFiles {*}[glob -nocomplain *.ind]
-      DeleteFiles {*}[glob -nocomplain *.toc]
-      Oc_Exec Foreground pdflatex progman
-      Oc_Exec Foreground bibtex progman
-      Oc_Exec Foreground pdflatex progman
-      Oc_Exec Foreground makeindex progman.idx
-      Oc_Exec Foreground pdflatex progman
-      Oc_Exec Foreground pdflatex progman
-   }
+   -script [subst -nocommand {
+      DeleteFiles $pdfauxdir
+      MakeDirectory $pdfauxdir
+      foreach fn [glob -nocomplain *.tex] {
+         set fn [regsub {tex$} \$fn aux]
+         close [open [file join $pdfauxdir \$fn] a]
+      }
+      Oc_Exec Foreground pdflatex -output-directory=$pdfauxdir progman.tex
+      Oc_Exec Foreground {*}[GetBibtexCmd $pdfauxdir] \
+         [file join $pdfauxdir progman]
+      Oc_Exec Foreground pdflatex -output-directory=$pdfauxdir progman.tex
+      Oc_Exec Foreground makeindex [file join $pdfauxdir progman.idx]
+      Oc_Exec Foreground pdflatex -output-directory=$pdfauxdir progman.tex
+      Oc_Exec Foreground pdflatex -output-directory=$pdfauxdir progman.tex
+      RenameFile [file join $pdfauxdir progman.pdf] progman.pdf
+      puts "Target progman.pdf complete."
+   }]
 }
 
 MakeRule Define {
@@ -103,26 +249,29 @@ MakeRule Define {
    -dependencies       progman.dvi
    -script     {
       DeleteFiles progman.ps
-      Oc_Exec Foreground dvips -Ppdf -f progman.dvi > progman.ps
+      Oc_Exec Foreground dvips -Ppdf -f progman.dvi -o progman.ps
+      puts "Target progman.ps complete."
    }
 }
 
 MakeRule Define {
-   -targets            progman.dvi
-   -dependencies       [glob -nocomplain *.tex *.bib \
-                           [file join .. common *.tex]]
-   -script             {
-      DeleteFiles {*}[glob -nocomplain *.aux]
-      DeleteFiles {*}[glob -nocomplain *.bbl]
-      DeleteFiles {*}[glob -nocomplain *.ind]
-      DeleteFiles {*}[glob -nocomplain *.toc]
-      Oc_Exec Foreground latex progman
-      Oc_Exec Foreground bibtex progman
-      Oc_Exec Foreground latex progman
-      Oc_Exec Foreground makeindex progman.idx
-      Oc_Exec Foreground latex progman
-      Oc_Exec Foreground latex progman
-   }
+   -targets       progman.dvi
+   -dependencies  [glob -nocomplain *.tex *.bib \
+                      [file join .. common *.tex]]
+   -script        [subst -nocommand {
+      # An alternative to complete deletion of progman/ is
+      # to delete only progman/*.{aux,bbl,ind,toc}
+      DeleteFiles $dviauxdir
+      MakeDirectory $dviauxdir
+      Oc_Exec Foreground latex -output-directory=$dviauxdir progman.tex
+      Oc_Exec Foreground {*}[GetBibtexCmd $dviauxdir] \
+         [file join $dviauxdir progman]
+      Oc_Exec Foreground latex -output-directory=$dviauxdir progman.tex
+      Oc_Exec Foreground makeindex [file join $dviauxdir progman.idx]
+      Oc_Exec Foreground latex -output-directory=$dviauxdir progman.tex
+      Oc_Exec Foreground latex -output-directory=$dviauxdir progman.tex
+      RenameFile [file join $dviauxdir progman.dvi] progman.dvi
+   }]
 }
 
 MakeRule Define {
@@ -132,82 +281,65 @@ MakeRule Define {
 
 
 # LaTeX2HTML target
-MakeRule Define {
-   -targets         [file join progman progman.html]
-   -dependencies    [glob -nocomplain *.tex [file join .. common *.tex]]
-   -script      {
-      # latex2html needs the *.aux files, and prefers the version
-      # created by latex, not pdflatex. Rebuild progman.dvi if necessary
-      # to get good builds of *.aux. (Check progman.aux, and assume all
-      # other *.aux files are the same vintage.)
-      set f progman
-      set auxtime [set dvitime [set pdftime 0]]
-      if [file exists $f.aux] { set auxtime [file mtime $f.aux] }
-      if [file exists $f.dvi] { set dvitime [file mtime $f.dvi] }
-      if [file exists $f.pdf] { set pdftime [file mtime $f.pdf] }
-      if { $dvitime < $auxtime || $auxtime <= $pdftime } {
-         # Rebuild .aux files
-         # Note: Rebuild cases include when .aux exists but
-         #       neither .dvi nor .pdf do.
-         # Note: The rebuilding process relies on the FindRule proc and
-         #       Invoke method of MakeRule, which are perhaps not
-         #       expected to be used outside of the pimake application.
-         #       Changes to the behavior of those routines could break
-         #       this code.
-         puts "*** Rebuilding $f.aux ***"
-         DeleteFiles $f.dvi
-         set targetpath [Oc_DirectPathname $f.dvi]
-         if {![catch {MakeRule FindRule $targetpath} rule] \
-                && ![string match {} $rule]} {
-            if {![catch {$rule Invoke $targetpath}]} {
-               # .ps will now test as out-of-date, so rebuild it too.
-               DeleteFiles $f.ps ;# Invoke compares current time of
-               ## target to cached times of dependencies. If we don't
-               ## delete .ps then Invoke .ps may not run.
-               set targetpath [Oc_DirectPathname $f.ps]
-               if {![catch {MakeRule FindRule $targetpath} rule] \
-                      && ![string match {} $rule]} {
-                  catch {$rule Invoke $targetpath} ;# Rebuild .ps
-               }
-            }
-         }
-      }
-      # latex2html also needs the progman.bbl bibliography file. This
-      # can be constructed by bibtex provided progman.aux is available.
-      if {![file exists $f.bbl]} {
-         Oc_Exec Foreground bibtex progman
-      }
-
-      DeleteFiles {*}[glob -nocomplain [file join progman img*]]
-      Oc_Exec Foreground latex2html \
-         -init_file latex2html-init progman.tex
-      file copy -force ../common/contents.gif progman
-      file copy -force ../common/oommficon.gif progman
-   }
-}
-
-
-# Shortcut target for latex2html build. Check existence and version.
-if {![llength [auto_execok latex2html]] \
-       || ![regexp {LaTeX2HTML Version +([0-9]+)} \
-               [exec -ignorestderr latex2html -version 2>@1] \
-               _ version] \
-       || $version < 2018} {
-   # Bad or missing latex2html
+if {!$good_latex2html} {
+   # LaTeX2HTML version not supported
    MakeRule Define {
       -targets         :latex2html
       -dependencies    {}
       -script {
-         puts stderr \
-            "\n*** Skipping target :latex2html\
-             (bad or missing executable) ***\n"
+         puts stdout "*** Skipping target :latex2html\
+             (bad or missing executable) ***"
       }
    }
 } else {
-   # Presumably good latex2html
+   # Supported LaTeX2HTML version
+   #
+   # Note: The latex2html call produces a series of progman.html
+   # files, with the index page docindex.html only created near the very
+   # end. In particular, if latex2html crashes part way through it can
+   # leave behind an invalid progman.html file with a recent timestamp.
+   # Thus is it better to tie the :latex2html target to docindex.html,
+   # which should only exist with a recent timestamp on success, than to
+   # progman.html.
+   MakeRule Define {
+      -targets         [list [file join $l2hdir docindex.html]]
+      -dependencies    $l2hdeps
+      -script      [subst -nocommands {
+         # Note: latex2html needs the *.aux files as created by
+         # pdflatex or latex (depending on the latex2html version) and
+         # the associated progman.bbl from bibtex. Throw an error if
+         # these appear to be missing.
+         if {![file exists [file join progman progman.aux]] \
+                || ![file exists [file join progman progman.bbl]]} {
+            puts stdout \
+               "\n*** Skipping target :latex2html\n*** --> Missing LaTeX\
+               .aux files; run 'pimake maintainer-clean' and retry\n"
+            ### NB: For some reason stderr output, but not stdout, is
+            ### lost in parallel, but not serial, pimake builds.
+            error ":latex2html target skipped --- LaTeX .aux files missing"
+         }
+
+         # Run latex2html
+         DeleteFiles {*}[glob -nocomplain [file join \$l2hdir img*]]
+         set destimgdir [file join \$l2hdir images]
+         file delete -force -- \$destimgdir
+         Oc_Exec Foreground latex2html -init_file latex2html-init \
+            -rootdir progman progman.tex
+         file mkdir \$destimgdir
+         foreach f [glob -nocomplain -directory images *.png *.svg] {
+            file copy -force \$f \$destimgdir
+         }
+         file copy -force \
+            [file join .. common images oommficon.png] \$destimgdir
+         file copy -force \
+            [file join .. common images oommficon.svg] \$destimgdir
+         unset destimgdir f
+         puts "Target [file join \$l2hdir progman.html] complete."
+      }]
+   }
    MakeRule Define {
       -targets         :latex2html
-      -dependencies    [file join progman progman.html]
+      -dependencies    [list [file join $l2hdir docindex.html]]
    }
 }
 
@@ -222,7 +354,7 @@ MakeRule Define {
    -dependencies       [glob -nocomplain *.tex [file join .. common *.tex] \
                            [file join .. common xmlextras *.ltxml]]
    -script      {
-       Oc_Exec Foreground latexml \
+      Oc_Exec Foreground latexml \
           --path=../common/xmlextras --dest=progman.xml progman
    }
 }
@@ -236,7 +368,7 @@ MakeRule Define {
 }
 
 MakeRule Define {
-   -targets        [file join progmanxml progman.html]
+   -targets        [list [file join progman-xml index.html]]
    -dependencies   [concat  progman.xml pmbiblio.bib.xml \
                        [glob -nocomplain \
                            [file join .. common xmlextras css *.css] \
@@ -255,22 +387,25 @@ MakeRule Define {
          --javascript=../common/xmlextras/js/LaTeXML-maybeMathjax.js \
          --timestamp=0 \
          --stylesheet=../common/xmlextras/xslt/oommf-html5.xsl \
-         --dest=progmanxml/progman.html progman.xml
+         --dest=progman-xml/progman.html progman.xml
+      puts "Target [file join progman-xml progman.html] complete."
    }
 }
 
-# Shortcut target for latexml-based html build
+# Shortcut target for latexml-based html build. Similar to latex2html,
+# the last file created is index.html, so bind the :latexml target to
+# that.
 if {[llength [auto_execok latexml]]} {
    MakeRule Define {
       -targets            :latexml
-      -dependencies       [file join progmanxml progman.html]
+      -dependencies       [list [file join progman-xml index.html]]
    }
 } else {
    MakeRule Define {
       -targets            :latexml
       -dependencies       {}
       -script {
-         puts stderr "\n*** Skipping target :latexml (missing executable) ***\n"
+         puts stdout "*** Skipping target :latexml (missing executable) ***"
       }
    }
 }
@@ -282,8 +417,8 @@ MakeRule Define {
    -targets            maintainer-clean
    -dependencies       distclean
    -script             {
-      DeleteFiles progman progman.ps progman.pdf
-      DeleteFiles progmanxml progman.xml pmbiblio.bib.xml
+      DeleteFiles progman progman.dvi progman.ps progman.pdf
+      DeleteFiles progman-xml progman.xml pmbiblio.bib.xml
    }
 }
 
@@ -292,7 +427,9 @@ MakeRule Define {
    -targets            distclean
    -dependencies       clean
    -script             {
-      DeleteFiles {*}[glob -nocomplain *.aux *.bbl *.dvi *.xml]
+      foreach sfx {aux bbl dvi xml} {
+         DeleteFiles {*}[glob -nocomplain [file join progman *.$sfx]]
+      }
    }
 }
 
@@ -303,20 +440,28 @@ MakeRule Define {
    -dependencies       {}
    -script             {
       # Keep *.{aux,bbl,dvi} for latex2html
-      DeleteFiles {*}[glob -nocomplain *.blg]
-      DeleteFiles {*}[glob -nocomplain *.idx]
-      DeleteFiles {*}[glob -nocomplain *.ilg]
-      DeleteFiles {*}[glob -nocomplain *.ind]
-      DeleteFiles {*}[glob -nocomplain *.log]
-      DeleteFiles {*}[glob -nocomplain *.out]
-      DeleteFiles {*}[glob -nocomplain *.toc]
+      foreach sfx {blg idx ilg ind log out toc} {
+         DeleteFiles {*}[glob -nocomplain *.$sfx]
+         DeleteFiles {*}[glob -nocomplain [file join progman *.$sfx]]
+      }
+      unset sfx
       DeleteFiles {*}[glob -nocomplain [file join progman images.*]]
+      DeleteFiles {*}[glob -nocomplain [file join progman-xml *.cache]]
+      DeleteFiles progman-pdf
+      DeleteFiles progman-dvi
    }
 }
 
+# WARNING: upgrade target has not been maintained for a very long time...
+### MakeRule Define {
+###    -targets            upgrade
+###    -script             {DeleteFiles biblio.tex}
+### }
 MakeRule Define {
    -targets            upgrade
-   -script             {DeleteFiles biblio.tex}
+   -script             {
+      error "Progman upgrade target not currently supported."
+   }
 }
 
 # NOTES:
@@ -383,3 +528,7 @@ MakeRule Define {
 #      resources added by the binding files; This includes CSS,
 #      javascript or other files. This does not affect resources
 #      explicitly requested by the --css or --javascript options.
+
+
+unset -nocomplain l2hversion l2hdeps dviauxdir pdfauxdir \
+   good_latex2html use_bibtex_incdir

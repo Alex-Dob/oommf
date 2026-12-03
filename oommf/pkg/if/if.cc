@@ -21,7 +21,6 @@
 #include <ostream>
 #include <vector>
 
-//#define USE_OLD_IMAGE
 #include "oc.h"
 #include "if.h"
 
@@ -55,7 +54,7 @@ int If_RGBQuad::MSFill32(Tcl_Channel chan)
 { // Note: MS RGBQuad's are ordered "Blue Green Red Reserved"
   //       Assumes 8-8-8 RGB bit-mask.
   char carr[4];
-  int count=Tcl_Read(chan,carr,4);
+  int count = static_cast<int>(Tcl_Read(chan,carr,4));
   if(count!=4) return 0;
   Blue=static_cast<OC_BYTE>(carr[0]);    Green=static_cast<OC_BYTE>(carr[1]);
   Red =static_cast<OC_BYTE>(carr[2]); Reserved=static_cast<OC_BYTE>(carr[3]);
@@ -1427,7 +1426,7 @@ int If_PPM::PhotoFill
   std::string errheader = std::string("Data from");
   if(fileName) {
     // Fill from file
-    errheader += std::string(" file ") + string(fileName);
+    errheader += std::string(" file ") + std::string(fileName);
   } else {
     // Fill from string
     errheader += std::string(" string");
@@ -1895,7 +1894,7 @@ ppmStringMatchProcWrap(Tcl_Obj* data,
 		   int* heightPtr,
 		   Tcl_Interp * /* interp */)
 {
-  return ppmStringMatchProc(Tcl_GetByteArrayFromObj(data,(int *)nullptr),
+  return ppmStringMatchProc(Tcl_GetByteArrayFromObj(data,(Tcl_Size *)nullptr),
                             nullptr, widthPtr, heightPtr);
 }
 
@@ -1922,7 +1921,7 @@ ppmStringReadProcWrap(Tcl_Interp *interp,
 		  int width, int height,
 		  int srcX,  int srcY)
 {
-  return ppmStringReadProc(interp, Tcl_GetByteArrayFromObj(data,(int *)nullptr),
+  return ppmStringReadProc(interp, Tcl_GetByteArrayFromObj(data,(Tcl_Size *)nullptr),
                            nullptr, imageHandle,
                            destX, destY, width, height, srcX, srcY);
 }

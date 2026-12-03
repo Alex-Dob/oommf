@@ -23,7 +23,8 @@
 #include "DMexchange6ngbr.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using std::vector;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_DMExchange6Ngbr);
@@ -79,8 +80,8 @@ Oxs_DMExchange6Ngbr::Oxs_DMExchange6Ngbr(
       throw Oxs_Ext::Error(this,buf);
   }
   for(i=0;i<static_cast<OC_INDEX>(params.size());i+=3) {
-    OC_INT4m i1 = atlas->GetRegionId(params[i]);
-    OC_INT4m i2 = atlas->GetRegionId(params[i+1]);
+    OC_INDEX i1 = atlas->GetRegionId(params[i]);
+    OC_INDEX i2 = atlas->GetRegionId(params[i+1]);
     if(i1<0 || i2<0) {
       char buf[4096];
       char* cptr=buf;

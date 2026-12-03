@@ -5,10 +5,12 @@
 # Last modified on: $Date: 2015/02/18 02:39:47 $
 # Last modified by: $Author: donahue $
 
+package require Oc
+
 Oc_CheckTclIndex Oxs
 
 # NOTE: version number below must match that in ./oxs.h
-package require -exact Oxs 2.1a0
+package require -exact Oxs 2.1a4
 
 # Bind any events from "source" Oxs to the tag "Oxs"
 Oc_EventHandler Bindtags Oxs [list Oxs]

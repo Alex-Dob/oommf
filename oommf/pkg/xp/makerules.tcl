@@ -81,6 +81,7 @@ if {![catch \
       check]} {
    set XP_USE_FMA $check
 }
+unset -nocomplain check
 
 if {$XP_USE_ALT} {
    set objects {
@@ -94,7 +95,7 @@ if {$XP_USE_ALT} {
 lappend objects xp xpcommon
 
 set alldeps [concat configure \
-                [Platform StaticLibrary xp] \
+                [Platform PlatformLibrary xp] \
                 [Platform Executables ddtest]]
 if {[catch {$xpconfig \
                 GetValue program_pimake_xp_doubledouble_disable_test} _] \
@@ -120,8 +121,10 @@ set mathlib {}
 if {![catch {$xpconfig GetValue TCL_LIBS} _]} {
     foreach _ [split $_] {
        if {[string match -lm $_]} {
-          set mathlib {-lm}
+          set mathlib {-lib m}
           break
+          # Note: If -lm is in TCL_LIBS then '-lib tcl' will
+          #       include get libm with libtcl.
        }
     }
 }
@@ -193,24 +196,26 @@ MakeRule Define {
 }
 
 # Build xp library
-foreach o [concat $objects] {
+foreach o $objects {
    MakeRule Define {
     -targets        [Platform Objects $o]
     -dependencies   [concat [list [Platform Name]] \
                         [[CSourceFile New _ $o.cc] Dependencies]]
     -script         [format {Platform Compile C++ -valuesafeopt 1 \
+                            -def {XP_PRECISE_FP=1} \
                             -inc [[CSourceFile New _ %s.cc] DepPath] \
                             -out %s -src %s.cc
                     } $o $o $o]
    }
-   # Q: Do all files in this package need "-valuesageopt 1"?  Does it matter?
+   # Q: Do all files in this package need "-valuesafeopt 1"?  Does it matter?
 }
+unset -nocomplain o
 
 MakeRule Define {
-    -targets        [Platform StaticLibrary xp]
+    -targets        [Platform PlatformLibrary xp]
     -dependencies   [concat tclIndex [Platform Objects $objects]]
     -script         [format {
-                        eval DeleteFiles [Platform StaticLibrary xp]
+                        eval DeleteFiles [Platform PlatformLibrary xp]
                         Platform MakeLibrary -out xp -obj {%s}
                         Platform IndexLibrary xp
                     } $objects]
@@ -229,11 +234,12 @@ MakeRule Define {
 MakeRule Define {
  -targets           [Platform Executables ddtest]
  -dependencies      [concat [Platform Objects ddtest] \
-                        [Platform StaticLibraries {xp oc}]]
+                        [Platform FindLibraries {xp oc}]]
  -script            [subst -nocommands {Platform Link \
                         -obj ddtest -lib {xp oc tk tcl} -sub CONSOLE \
-                        $mathlib -out ddtest}]
+                        -out ddtest}]
 }
+# Note: If -lm is in TCL_LIBS then it will be loaded w/ -lib {... tcl}
 
 proc Xp_RunTest { testpgm args } {
    puts "---------------------------------------"
@@ -271,14 +277,12 @@ proc Xp_RunTest { testpgm args } {
    puts $outdump
    puts "--- Xp_DoubleDouble build looks OK. ---"
    puts "---------------------------------------"
-
 }
 
 MakeRule Define {
    -targets         test
    -dependencies    [Platform Executables ddtest]
-   -script          [subst -nocommands {Xp_RunTest \
-                    [Platform Executables ddtest] basetest}]
+   -script          {Xp_RunTest [Platform Executables ddtest] basetest}
 }
 
 MakeRule Define {
@@ -309,9 +313,8 @@ MakeRule Define {
 MakeRule Define {
     -targets        mostlyclean
     -dependencies   objclean
-    -script         {eval DeleteFiles [Platform StaticLibrary xp]
-                     DeleteFiles tclIndex
-                    }
+    -script         {eval DeleteFiles [concat tclIndex \
+                            [Platform PlatformLibrary xp]]}
 }
 
 MakeRule Define {
@@ -323,9 +326,6 @@ MakeRule Define {
                    } $objects]
 }
 
-foreach _ { xpconfig xpconfig XP_USE_ALT XP_RANGECHECK XP_FLOATTYPE \
-            objects shared_scripts alldeps mathlib \
-            XP_MANTDIGS XP_USE_MPFR XP_USE_FMA \
-            extra_libs compilecmd } {
-   unset -nocomplain -- $_
-}
+unset -nocomplain xpconfig xpconfig objects shared_scripts alldeps \
+   mathlib extralibs compilecmd XP_USE_ALT XP_RANGECHECK XP_FLOATTYPE \
+   XP_MANTDIGS XP_USE_MPFR XP_USE_FMA

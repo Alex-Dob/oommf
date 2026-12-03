@@ -26,8 +26,6 @@
 #include <iostream>
 #endif
 
-OC_USE_STRING;
-
 /* End includes */
 
 // Oxs_Ext registration support
@@ -72,13 +70,13 @@ YY_TransformStageMEL::YY_TransformStageMEL(
   }
 
   // Initialize outputs.
-  B_MEL_output.Setup(this, InstanceName(), "B max", "mT", 1,
+  B_MEL_output.Setup(this, InstanceName(), "B max", "mT",
     &YY_TransformStageMEL::Fill__B_MEL_output);
-  B_MELx_output.Setup(this, InstanceName(), "Bx max", "mT", 1,
+  B_MELx_output.Setup(this, InstanceName(), "Bx max", "mT",
     &YY_TransformStageMEL::Fill__B_MEL_output);
-  B_MELy_output.Setup(this, InstanceName(), "By max", "mT", 1,
+  B_MELy_output.Setup(this, InstanceName(), "By max", "mT",
     &YY_TransformStageMEL::Fill__B_MEL_output);
-  B_MELz_output.Setup(this, InstanceName(), "Bz max", "mT", 1,
+  B_MELz_output.Setup(this, InstanceName(), "Bz max", "mT",
     &YY_TransformStageMEL::Fill__B_MEL_output);
 
   // Register outputs.

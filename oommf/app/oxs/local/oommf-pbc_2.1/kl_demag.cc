@@ -41,8 +41,6 @@
 #include "fft.h"
 #include "kl_pbc_util.h"        // KL(m) file with PBC utilities
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Klm_Demag_PBC);
 
@@ -104,7 +102,7 @@ Klm_Demag_PBC::Klm_Demag_PBC(
   OC_INT4m i_tmp;
   // Repetition distance for z-direction. In meters.
   // Value of zero will be later replaced by the z-dimension.
-  zPeriod_param = GetRealInitValue("z_period",0.0);
+  zPeriod_param = static_cast<OC_REAL4m>(GetRealInitValue("z_period",0.0));
   if(zPeriod_param<0.0) {
     char buf[4096];
     Oc_Snprintf(buf,sizeof(buf),
@@ -118,10 +116,10 @@ Klm_Demag_PBC::Klm_Demag_PBC(
   //      A * r^p
   // You should put a value here basing on previous results analysis.
   // Different values for diagonal (like nXX) and off-diag elements (like nYZ)
-  error_A_img_diag    = GetRealInitValue("error_A_img_diag",    2.2e-17);
-  error_A_dip_diag    = GetRealInitValue("error_A_dip_diag",    2.3e-2);
-  error_A_img_OFFdiag = GetRealInitValue("error_A_img_OFFdiag", 1.2e-17);
-  error_A_dip_OFFdiag = GetRealInitValue("error_A_dip_OFFdiag", 1.1e-2);
+  error_A_img_diag    = static_cast<OC_REAL4m>(GetRealInitValue("error_A_img_diag",    2.2e-17));
+  error_A_dip_diag    = static_cast<OC_REAL4m>(GetRealInitValue("error_A_dip_diag",    2.3e-2));
+  error_A_img_OFFdiag = static_cast<OC_REAL4m>(GetRealInitValue("error_A_img_OFFdiag", 1.2e-17));
+  error_A_dip_OFFdiag = static_cast<OC_REAL4m>(GetRealInitValue("error_A_dip_OFFdiag", 1.1e-2));
   if(error_A_img_diag    <= 0.0 ||
      error_A_dip_diag    <= 0.0 ||
      error_A_img_OFFdiag <= 0.0 ||
@@ -143,7 +141,7 @@ Klm_Demag_PBC::Klm_Demag_PBC(
   // The summation will be done until the *cont* error is below a certain 
   // fraction of the actual tensor value:
   //     error_inf_tail < err_ratio_cont_to_N * N
-  err_ratio_cont_to_N = GetRealInitValue("fidelity_level",1e-10);  
+  err_ratio_cont_to_N = static_cast<OC_REAL4m>(GetRealInitValue("fidelity_level",1e-10));  
   if(err_ratio_cont_to_N<=0.0) {
     char buf[4096];
     Oc_Snprintf(buf,sizeof(buf),

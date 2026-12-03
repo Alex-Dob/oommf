@@ -24,9 +24,9 @@ Oxs_ScriptAtlas::Oxs_ScriptAtlas
   ) : Oxs_Atlas(name,newdtr,argstr)
 {
   // Process arguments.
-  vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
-  vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
-  vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
+  std::vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
+  std::vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
+  std::vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
   if(!bounding_box.CheckOrderSet(xrange[0],xrange[1],
 				 yrange[0],yrange[1],
 				 zrange[0],zrange[1])) {
@@ -37,7 +37,7 @@ Oxs_ScriptAtlas::Oxs_ScriptAtlas
     throw Oxs_ExtError(this,"Atlas bounding box has zero volume.");
   }
 
-  vector<String> regionlist;
+  std::vector<std::string> regionlist;
   FindRequiredInitValue("regions",regionlist);
   if(regionlist.empty()) {
     throw Oxs_ExtError(this,"Empty region list");
@@ -45,7 +45,7 @@ Oxs_ScriptAtlas::Oxs_ScriptAtlas
   // Copy regions list into region_name_list, setting special
   // "universe" region at id 0;
   region_name_list.push_back("universe");
-  vector<String>::const_iterator it = regionlist.begin();
+  std::vector<std::string>::const_iterator it = regionlist.begin();
   while(it != regionlist.end()) {
     if(it->compare("universe")==0) {
       throw Oxs_ExtError(this,
@@ -69,14 +69,14 @@ Oxs_ScriptAtlas::Oxs_ScriptAtlas
   if(span.z<=0) scale.z = 1.0;
   else          scale.z = 1.0/span.z;
 
-  String cmdoptreq = GetStringInitValue("script_args","relpt");
+  std::string cmdoptreq = GetStringInitValue("script_args","relpt");
   command_options.push_back(Nb_TclCommandLineOption("minpt",3));
   command_options.push_back(Nb_TclCommandLineOption("maxpt",3));
   command_options.push_back(Nb_TclCommandLineOption("span",3));
   command_options.push_back(Nb_TclCommandLineOption("rawpt",3));
   command_options.push_back(Nb_TclCommandLineOption("relpt",3));
 
-  String runscript = GetStringInitValue("script");
+  std::string runscript = GetStringInitValue("script");
 
   VerifyAllInitArgsUsed();
 
@@ -157,8 +157,8 @@ OC_INDEX Oxs_ScriptAtlas::GetRegionId(const ThreeVector& point) const
   cmd.Eval();
 
   if(cmd.GetResultListSize()!=1) {
-    String msg
-      = String("Return script value is not a single integer: ")
+    std::string msg
+      = std::string("Return script value is not a single integer: ")
       + cmd.GetWholeResult();
     cmd.RestoreInterpResult();
     throw Oxs_ExtError(this,msg.c_str());
@@ -177,7 +177,7 @@ OC_INDEX Oxs_ScriptAtlas::GetRegionId(const ThreeVector& point) const
   return id;
 }
 
-OC_INDEX Oxs_ScriptAtlas::GetRegionId(const String& name) const
+OC_INDEX Oxs_ScriptAtlas::GetRegionId(const std::string& name) const
 { // Given a region id string (name), returns
   // the corresponding region id index.  If
   // "name" is not included in the atlas, then
@@ -190,7 +190,7 @@ OC_INDEX Oxs_ScriptAtlas::GetRegionId(const String& name) const
   return -1;
 }
 
-OC_BOOL Oxs_ScriptAtlas::GetRegionName(OC_INDEX id,String& name) const
+OC_BOOL Oxs_ScriptAtlas::GetRegionName(OC_INDEX id,std::string& name) const
 { // Given an id number, fills in "name" with
   // the corresponding region id string.  Returns
   // 1 on success, 0 if id is invalid.  If id is 0,

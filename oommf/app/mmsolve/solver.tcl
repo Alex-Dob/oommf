@@ -3,6 +3,8 @@
 # Class for controlling micromagnetic solver
 #
 
+package require Oc
+
 Oc_Class mms_solver {
     private variable mif
     private variable grid

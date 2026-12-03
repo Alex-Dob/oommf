@@ -15,13 +15,11 @@
 #include "chunkenergy.h"
 #include "energy.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_ScriptUZeeman:public Oxs_ChunkEnergy {
 private:
-  vector<Nb_TclCommandLineOption> command_options;
+  std::vector<Nb_TclCommandLineOption> command_options;
   Nb_TclCommand cmd;
 
   OC_REAL8m hscale;

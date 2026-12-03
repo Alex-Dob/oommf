@@ -13,7 +13,7 @@
 # Oc_Log SetLogHandler Oc_DefaultLogMessage status
 # Oc_Log SetLogHandler Oc_DefaultLogMessage debug
 # or
-#  Oc_FileLogger SetFile \
+#  Oc_FileLogger SetLogFile \
 #    [format "C:/Users/donahue/oommf/account-[clock seconds]-%05d.log" [pid]]
 #  Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
 #  Oc_Log SetLogHandler [list Oc_FileLogger Log] error
@@ -282,6 +282,31 @@ proc LostConnection {oid} {
     }
     # No service is alive.  Clear away data for presumed dead process
     FreeOid $oid
+}
+
+proc BroadcastTellMessage { msg oidpats } {
+   # Sends msg, via Tell, to all registered applications matching one or
+   # more elements of the oidpats list. The return is a two element
+   # list, suitable for passing back as a protocol message response.
+   # On success the payload portion of the response contains a list
+   # of all oids matching oidpats. (Note: This is intended as a support
+   # routine for protocol message scripts. The clients should ensure
+   # that "$msg" is a recognized message.)
+   global info
+   set oidlist {}
+   foreach pat $oidpats {
+      set oidlist [concat $oidlist [array names info $pat]]
+   }
+   if {[llength $oidlist]==0} {
+      return [list start [list 1 \
+                   "No processes match OID pattern(s) \"$oidpats\""]]
+   }
+   set oidlist [lsort -integer -unique $oidlist]
+   foreach oid  $oidlist {
+      set oidconn [lindex $info($oid) 1]
+      $oidconn Tell private $msg
+   }
+   return [list start [concat 0 $oidlist]]
 }
 
 # Multiple connections share one protocol, and one set of globals
@@ -653,7 +678,7 @@ $master(protocol) AddMessage start tickle {oid detail args} {
 }
 
 $master(protocol) AddMessage start kill {oidpats args} {
-   # Given a list of glob-style oid patterns (probably either a single
+   # Given a list of glob-style oid patterns (usually either a single
    # oid or "*"), does a tell "die" on each account server connection.
    # This requests each app to shutdown. (Note: An alternative way to
    # kill an application having a Net_Server is to connect to the
@@ -666,34 +691,32 @@ $master(protocol) AddMessage start kill {oidpats args} {
    # mmLaunch that way. The account server "kill" message on the other
    # hand can terminate any OOMMF application connected to the account
    # server.)
-   set appname 0
    if {[llength $args]} {
-      set option [lindex $args 0]
-      if {[llength $args] > 1} {
+      return [list start [list -1 \
+         "wrong # args: should be \"kill oidpats ?-appname?\""]]
+   }
+   return [BroadcastTellMessage die $oidpats]
+}
+
+###$master(protocol) AddMessage start raise {oidpats args} {
+###   if {[llength $args]} {
+###      return [list start [list -1 \
+###         "wrong # args: should be \"raise oidpats ?-appname?\""]]
+###   }
+###   return [BroadcastTellMessage raise $oidpats]
+###}
+
+foreach msg [list raise lower] {
+   # Sends a request (via Tell) to each oid matching oidpats to change
+   # the display status of its main window. These requests will be
+   # ignored by applications with no Tk windows.
+   $master(protocol) AddMessage start $msg {oidpats args} [subst -nocommands {
+      if {[llength \$args]} {
          return [list start [list -1 \
-                "wrong # args: should be \"kill oidpats ?-appname?\""]]
+           "wrong # args: should be \"$msg oidpats ?-appname?\""]]
       }
-      # check for the -appname switch
-      if {[string compare $option -appname]} {
-         return [list start [list -1 "invalid argument \"$option\""]]
-      }
-      set appname 1
-   }
-   global info
-   set oidlist {}
-   foreach pat $oidpats {
-      set oidlist [concat $oidlist [array names info $pat]]
-   }
-   if {[llength $oidlist]==0} {
-      return [list start [list 1 \
-                   "No processes match OID pattern(s) \"$oidpats\""]]
-   }
-   set oidlist [lsort -integer -unique $oidlist]
-   foreach oid  $oidlist {
-      set oidconn [lindex $info($oid) 1]
-      $oidconn Tell private die
-   }
-   return [list start [concat 0 $oidlist]]
+      return [BroadcastTellMessage $msg \$oidpats]
+   }]
 }
 
 $master(protocol) AddMessage start threads {} {
@@ -974,7 +997,7 @@ if {0} {
    # Debug logging
    global logfile
    set logfile account.log
-   Oc_FileLogger SetFile [file join [Oc_Main GetOOMMFRootDir] $logfile]
+   Oc_FileLogger SetLogFile [file join [Oc_Main GetOOMMFRootDir] $logfile]
    Oc_Log SetDefaultHandler [list Oc_FileLogger Log]
    Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
    Oc_Log SetLogHandler [list Oc_FileLogger Log] error

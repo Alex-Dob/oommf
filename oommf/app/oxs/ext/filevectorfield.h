@@ -15,7 +15,7 @@
 
 class Oxs_FileVectorField:public Oxs_VectorField {
 private:
-  Vf_Mesh* file_mesh;
+  Vf_Mesh<OC_REAL8>* file_mesh;
   Nb_BoundingBox<OC_REAL8> file_box;  // mesh range
   OC_BOOL set_norm;
   OC_REAL8m norm;

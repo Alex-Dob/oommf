@@ -8,18 +8,21 @@
 set INSTALLDIR [file join .. local]
 
 # Directory names to exclude from package search
-set EXCLUDEPKG [list .git new newcontrib tmp]
+set EXCLUDEPKG [list .git new newcontrib tmp extra_patches]
 
 # Glob strings for package readme file search.  This is used in both
 # EXCLUDEFILES and in program package README report.  In the latter,
 # only the first matching file is reported.
 set READMEGLOB [list README* readme* Readme* ReadMe* READ.ME *README.*]
 
+# Version files
+set VERSIONGLOB versdate.txt
+
 # Glob string for package .rules file search. Used in the FindRequires proc.
 set RULESGLOB [list *.rules]
 
 # Files to exclude from package list (glob-style match)
-set EXCLUDEFILES [list versdate.txt copying.txt {*}$READMEGLOB]
+set EXCLUDEFILES [list {*}$VERSIONGLOB {*}$READMEGLOB]
 
 # Select patch program. The OOMMF simplepatch.tcl is a portable but not
 # feature complete Tcl implementation of the unix "patch" utility. If
@@ -159,18 +162,32 @@ proc ListFiles { pkg } {
 }
 
 proc Readme { pkg } {
-   global READMEGLOB
-   set files [glob -nocomplain -directory $pkg -types f {*}$READMEGLOB]
-   if {[llength $files]>=1} {
-      puts "README for package \"$pkg\" ---"
-      set chan [open [lindex $files 0]]
+   global VERSIONGLOB READMEGLOB
+   set version_files [glob -nocomplain -directory $pkg -types f {*}$VERSIONGLOB]
+   set versinfo {}
+   foreach file $version_files {
+      set chan [open $file]
+      while {[gets $chan line]>=0} {
+         append versinfo " $line"
+      }
+      close $chan
+      set versinfo [string trim $versinfo]
+      if {[string length $versinfo]>0} {
+         set versinfo "version $versinfo"
+      }
+   }
+
+   set readme_files [glob -nocomplain -directory $pkg -types f {*}$READMEGLOB]
+   if {[llength $readme_files]>=1} {
+      puts "README for package \"$pkg\" $versinfo ---"
+      set chan [open [lindex $readme_files 0]]
       while {[gets $chan line]>=0} {
          puts $line
       }
       close $chan
       puts "-------------------------------"
    } else {
-      puts "No README for package \"$pkg\""
+      puts "No README for package \"$pkg\" $versinfo"
    }
 }
 

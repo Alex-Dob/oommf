@@ -60,7 +60,7 @@ class Oxs_Energy:public Oxs_Ext {
 private:
   // Track count of number of times GetEnergy() has been
   // called in current problem run.
-  OC_UINT4m calc_count;
+  OC_UINT8m calc_count;
 #ifdef EXPORT_CALC_COUNT
   // Make calc_count available for output.
   Oxs_ScalarOutput<Oxs_Energy> calc_count_output;
@@ -281,7 +281,7 @@ public:
   // exit to point to the same place as on entry.
 
   // For development:
-  OC_UINT4m GetEnergyEvalCount() const { return calc_count; }
+  OC_UINT8m GetEnergyEvalCount() const { return calc_count; }
 };
 
 
@@ -340,7 +340,8 @@ void Oxs_ComputeEnergies
 ////////////////////////////////////////////////////////////////////////
 struct Oxs_EnergyData {
 public:
-  const OC_UINT4m state_id;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  const ID_TYPE state_id;
 
   // Buffer space that the Oxs_Energy client object is allowed to use.
   // Oxs_Energy::GetEnergyData() sets the size to match the mesh prior
@@ -377,7 +378,8 @@ struct Oxs_ComputeEnergyData {
   // Oxs_ComputeEnergiesChunkThread, defined in chunkenergy.cc.  Changes
   // to this struct should be reflected there.
 public:
-  OC_UINT4m state_id;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  ID_TYPE state_id;
 
   // "scratch_*" are import scratch space.  Must be set non-null on
   // import.  Oxs_Energy client should automatically resize as needed.
@@ -474,7 +476,7 @@ public:
   /// vector here, and in any case the energies vector shouldn't be very
   /// long.
 
-  const vector<OC_INDEX>* fixed_spin_list; // Sorted list of fixed spins.
+  const std::vector<OC_INDEX>* fixed_spin_list; // Sorted list of fixed spins.
   /// The torque values (mxH, mxH_accum, and mxHxm) are zeroed at
   /// these locations.  Set fixed_spin_list to zero to disable this
   /// functionality.
@@ -490,7 +492,7 @@ public:
 
   struct AttachRequests {
     OC_BOOL attach_H;
-    String attach_H_name;
+    std::string attach_H_name;
     // Add additional quantities as needed
     AttachRequests() : attach_H(0) {}
   };
@@ -499,7 +501,7 @@ public:
   (const Oxs_Director& idirector,
    const Oxs_SimState& istate,
    const std::vector<Oxs_Energy*>& ienergies,
-   const vector<OC_INDEX>* ifixed_spin_list,
+   const std::vector<OC_INDEX>* ifixed_spin_list,
    Oxs_MeshValue<OC_REAL8m>* iscratch_energy,
    Oxs_MeshValue<ThreeVector>* iscratch_H)
     : director(idirector),

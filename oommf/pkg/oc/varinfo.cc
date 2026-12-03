@@ -37,9 +37,21 @@
 # define BUILD_MAC_OSX
 # include <sys/types.h>
 # include <sys/sysctl.h>
-#ifndef CHECKQUICKEXIT
+// Some older versions of clang++ break on the quick_exit/at_quick_exit
+// SFINAE tests below. If that happens then quick_exit is probably not
+// available anyway, so just set CHECKQUICKEXIT to 0 to disable the
+// test.
+// Note: My clang++ version
+//    Apple clang version 16.0.0 (clang-1600.0.26.3)
+//    Target: arm64-apple-darwin23.6.0
+// on Darwin 23.6.0 (macOS Sonoma Version 14.7) supports the SFINAE
+// tests, has quick_exit and at_quick_exit declared, and builds
+// fine. But at runtime fails with
+//    dyld[54074]: Symbol not found: _at_quick_exit
+// So for now (Oct 2024) simply disable quick_exit support on macOS.
+# if 1 || __clang_major__ < 16
 #  define CHECKQUICKEXIT 0
-#endif
+# endif
 #endif
 
 #if defined(__unix) || defined(_AIX) || defined(BUILD_MAC_OSX)
@@ -49,9 +61,11 @@
 
 #ifdef _WIN32
 # define BUILD_WINDOWS
+# define NOMINMAX  // Protect std::max, etc.
 # define WIN32_LEAN_AND_MEAN
 # include <windows.h>
 # undef WIN32_LEAN_AND_MEAN
+# undef NOMINMAX
 # if defined(__MINGW_GCC) || defined(__MINGW32__)
 /* If MinGW gcc uses the Microsoft C run-time libraries,
  * then the "long double" (e.g., Lg) format type is not
@@ -430,10 +444,22 @@ using namespace std;
 template <typename T>
 auto CheckQuickExit(T val,int& chk,int) -> decltype(quick_exit(val)) {
   chk = 1;
-  std::cout << val; // Quiet compiler "val set but not used" warning
+  if(val) {
+    std::cout << val; // Quiet compiler "val set but not used" warning
+  }
 }
 template <typename T>
 auto CheckQuickExit(T,int& chk,double)  -> void {
+  chk = 0;
+}
+// Use SFINAE to determine if at_quick_exit() is available
+template <typename T>
+auto CheckAtQuickExit(T val,int& chk,int) -> decltype(at_quick_exit(val)) {
+  chk = 1;
+  return at_quick_exit(val);
+}
+template <typename T>
+auto CheckAtQuickExit(T,int& chk,double)  -> void {
   chk = 0;
 }
 #endif // CHECKQUICKEXIT
@@ -1008,10 +1034,11 @@ int main(int argc,char** argv)
 
 #if CHECKQUICKEXIT
   {
-    int chk;
-    CheckQuickExit(0,chk,0);
-    if(chk) puts("\nquick_exit is supported.");
-    else    puts("\nquick_exit is not supported.");
+    int chk1,chk2;
+    CheckQuickExit(0,chk1,0);
+    CheckAtQuickExit([]{},chk2,0);
+    if(chk1 && chk2) puts("\nquick_exit is supported.");
+    else             puts("\nquick_exit is not supported.");
   }
 #endif // CHECKQUICKEXIT
 

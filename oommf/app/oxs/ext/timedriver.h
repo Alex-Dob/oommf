@@ -14,8 +14,6 @@
 #include "driver.h"
 #include "timeevolver.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_TimeDriver:public Oxs_Driver {
@@ -23,8 +21,8 @@ private:
   Oxs_OwnedPointer<Oxs_TimeEvolver> evolver_obj; // Evolver basket
   Oxs_Key<Oxs_TimeEvolver> evolver_key;
 
-  vector<OC_REAL8m> stopping_time;  // Seconds
-  vector<OC_REAL8m> stopping_dm_dt; // deg/ns
+  std::vector<OC_REAL8m> stopping_time;  // Seconds
+  std::vector<OC_REAL8m> stopping_dm_dt; // deg/ns
 
   Oxs_Output* max_dm_dt_obj_ptr; // Pointer to object providing
   /// max dm/dt data.  This is needed to determine StageDone events.

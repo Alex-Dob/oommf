@@ -27,6 +27,8 @@
 
 #include "timeevolver.h"
 
+using std::vector;
+
 /* End includes */
 
 //////////////////////////////////////////////////////////////////
@@ -53,7 +55,7 @@ typedef Oxs_SplitList Nb_SplitList;
 
 class Xf_ThermSpinXferEvolve:public Oxs_TimeEvolver {
 private:
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   // Spin-transfer polarization field data structures
   Oxs_OwnedPointer<Oxs_ScalarField> P_fixed_init;
@@ -208,7 +210,7 @@ private:
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 

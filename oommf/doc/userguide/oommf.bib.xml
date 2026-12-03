@@ -1,0 +1,989 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?latexml searchpaths="/home/dgp/craft/oommf/doc/userguide"?>
+<?latexml RelaxNGSchema="LaTeXML"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML">
+  <resource src="LaTeXML.css" type="text/css"/>
+  <bibliography citestyle="numbers" xml:id="bib">
+    <title/>
+    <biblist>
+      <bibentry key="aharoni1996" type="book" xml:id="bib.bib1">
+        <bib-name role="author">
+          <surname>Aharoni</surname>
+          <givenname>A.</givenname>
+        </bib-name>
+        <bib-title>Introduction to the theory of ferromagnetism</bib-title>
+        <bib-publisher>Oxford</bib-publisher>
+        <bib-place>New York</bib-place>
+        <bib-date role="publication">1996</bib-date>
+        <bib-data role="self" type="BibTeX">@book{aharoni1996,
+    author = {A. Aharoni},
+     title = {Introduction to the Theory of Ferromagnetism},
+ publisher = {Oxford},
+   address = {New York},
+      year = {1996}}
+</bib-data>
+      </bibentry>
+      <bibentry key="aharoni1998" type="article" xml:id="bib.bib2">
+        <bib-name role="author">
+          <surname>Aharoni</surname>
+          <givenname>A.</givenname>
+        </bib-name>
+        <bib-title>Demagnetizing factors for rectangular ferromagnetic prisms</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. App. Phys.</bib-title>
+        </bib-related>
+        <bib-part role="volume">83</bib-part>
+        <bib-part role="pages">3432–3434</bib-part>
+        <bib-date role="publication">1998</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1063/1.367113" id="10.1063/1.367113" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{aharoni1998,
+    author = {A. Aharoni},
+     title = {Demagnetizing Factors for Rectangular Ferromagnetic Prisms},
+   journal = {J.\ App.\ Phys.},
+    volume = {83},
+     pages = {3432–3434},
+      year = {1998},
+       doi = {10.1063/1.367113}}
+</bib-data>
+      </bibentry>
+      <bibentry key="berkov1993" type="article" xml:id="bib.bib3">
+        <bib-name role="author">
+          <surname>Berkov</surname>
+          <givenname>D. V.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Ramstöck</surname>
+          <givenname>K.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Hubert</surname>
+          <givenname>A.</givenname>
+        </bib-name>
+        <bib-title>Solving micromagnetic problems: towards an optimal numerical method</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Phys. Stat. Sol. (a)</bib-title>
+        </bib-related>
+        <bib-part role="volume">137</bib-part>
+        <bib-part role="pages">207–222</bib-part>
+        <bib-date role="publication">1993</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1002/PSSA.2211370118" id="10.1002/PSSA.2211370118" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{berkov1993,
+    author = {D. V. Berkov and K. Ramst\"{o}ck and A. Hubert},
+     title = {Solving Micromagnetic Problems: Towards an Optimal Numerical
+         Method},
+   journal = {Phys.\ Stat.\ Sol.\ (a)},
+    volume = {137},
+     pages = {207–222},
+      year = {1993},
+       doi = {10.1002/PSSA.2211370118}}
+</bib-data>
+      </bibentry>
+      <bibentry key="brown1963" type="book" xml:id="bib.bib4">
+        <bib-name role="author">
+          <surname>Brown</surname>
+          <givenname>William Fuller</givenname>
+          <lineage>Jr.</lineage>
+        </bib-name>
+        <bib-title>Micromagnetics</bib-title>
+        <bib-publisher>J. Wiley</bib-publisher>
+        <bib-place>New York</bib-place>
+        <bib-date role="publication">1963</bib-date>
+        <bib-data role="self" type="BibTeX">@book{brown1963,
+    author = {Brown, Jr., William Fuller},
+     title = {Micromagnetics},
+ publisher = {J. Wiley},
+   address = {New York},
+      year = {1963}}
+</bib-data>
+      </bibentry>
+      <bibentry key="donahue1997" type="article" xml:id="bib.bib5">
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>McMichael</surname>
+          <givenname>R. D.</givenname>
+        </bib-name>
+        <bib-title>Exchange energy representations in computational micromagnetics</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Physica B</bib-title>
+        </bib-related>
+        <bib-part role="volume">233</bib-part>
+        <bib-part role="pages">272–278</bib-part>
+        <bib-date role="publication">1997</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1016/S0921-4526%2897%2900310-4" id="10.1016/S0921-4526(97)00310-4" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{donahue1997,
+    author = {M. J. Donahue and R. D. McMichael},
+     title = {Exchange Energy Representations in Computational
+         Micromagnetics},
+   journal = {Physica B},
+    volume = {233},
+     pages = {272–278},
+      year = {1997},
+       doi = {10.1016/S0921-4526(97)00310-4}}
+</bib-data>
+      </bibentry>
+      <bibentry key="donahue1999" type="report" xml:id="bib.bib6">
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Porter</surname>
+          <givenname>D. G.</givenname>
+        </bib-name>
+        <bib-title>OOMMF user’s guide, version 1.0</bib-title>
+        <bib-organization>National Institute of Standards and Technology</bib-organization>
+        <bib-part role="number">NISTIR 6376</bib-part>
+        <bib-place>Gaithersburg, MD</bib-place>
+        <bib-date role="publication">1999</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.6028/NIST.IR.6376" id="10.6028/NIST.IR.6376" scheme="doi">Document</bib-identifier>
+        <bib-type>Technical report</bib-type>
+        <bib-data role="self" type="BibTeX">@techreport{donahue1999,
+    author = {M. J. Donahue and D. G. Porter},
+     title = {{OOMMF} User's Guide, Version 1.0},
+ institution = {National Institute of Standards and Technology},
+    number = {NISTIR 6376},
+   address = {Gaithersburg, MD},
+      year = {1999},
+       doi = {10.6028/NIST.IR.6376}}
+</bib-data>
+      </bibentry>
+      <bibentry key="dormand1980" type="article" xml:id="bib.bib7">
+        <bib-name role="author">
+          <surname>Dormand</surname>
+          <givenname>J. R.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Prince</surname>
+          <givenname>P. J.</givenname>
+        </bib-name>
+        <bib-title>A family of embedded Runge-Kutta formulae</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Comp. Appl. Math.</bib-title>
+        </bib-related>
+        <bib-part role="volume">6</bib-part>
+        <bib-part role="pages">19–26</bib-part>
+        <bib-date role="publication">1980</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1016/0771-050X%2880%2990013-3" id="10.1016/0771-050X(80)90013-3" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{dormand1980,
+    author = {J. R. Dormand and P. J. Prince},
+     title = {A Family of Embedded {R}unge-{K}utta Formulae},
+   journal = {J. Comp.\ Appl.\ Math.},
+    volume = {6},
+     pages = {19–26},
+      year = {1980},
+       doi = {10.1016/0771-050X(80)90013-3}}
+</bib-data>
+      </bibentry>
+      <bibentry key="dormand1986" type="article" xml:id="bib.bib8">
+        <bib-name role="author">
+          <surname>Dormand</surname>
+          <givenname>J. R.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Prince</surname>
+          <givenname>P. J.</givenname>
+        </bib-name>
+        <bib-title>A reconsideration of some embedded Runge-Kutta formulae</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Comp. Appl. Math.</bib-title>
+        </bib-related>
+        <bib-part role="volume">15</bib-part>
+        <bib-part role="pages">203–211</bib-part>
+        <bib-date role="publication">1986</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1016/0377-0427%2886%2990027-0" id="10.1016/0377-0427(86)90027-0" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{dormand1986,
+    author = {J. R. Dormand and P. J. Prince},
+     title = {A Reconsideration of Some Embedded {R}unge-{K}utta Formulae},
+   journal = {J. Comp.\ Appl.\ Math.},
+    volume = {15},
+     pages = {203–211},
+      year = {1986},
+       doi = {10.1016/0377-0427(86)90027-0}}
+</bib-data>
+      </bibentry>
+      <bibentry key="fidler2000" type="article" xml:id="bib.bib9">
+        <bib-name role="author">
+          <surname>Fidler</surname>
+          <givenname>J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Schrefl</surname>
+          <givenname>T.</givenname>
+        </bib-name>
+        <bib-title>Micromagnetic modelling — the current state of the art</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Phys. D: Appl. Phys.</bib-title>
+        </bib-related>
+        <bib-part role="volume">33</bib-part>
+        <bib-part role="pages">R135–R156</bib-part>
+        <bib-date role="publication">2000</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1088/0022-3727/33/15/201" id="10.1088/0022-3727/33/15/201" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{fidler2000,
+    author = {J. Fidler and T. Schrefl},
+     title = {Micromagnetic modelling — the current state of the art},
+   journal = {J. Phys.\ D: Appl.\ Phys.},
+    volume = {33},
+     pages = {R135–R156},
+      year = {2000},
+       doi = {10.1088/0022-3727/33/15/201}}
+</bib-data>
+      </bibentry>
+      <bibentry key="fukushima1998" type="article" xml:id="bib.bib10">
+        <bib-name role="author">
+          <surname>Fukushima</surname>
+          <givenname>H.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Nakatani</surname>
+          <givenname>Y.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Hayashi</surname>
+          <givenname>N.</givenname>
+        </bib-name>
+        <bib-title>Volume average demagnetizing tensor of rectangular prisms</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>IEEE Trans. Magn.</bib-title>
+        </bib-related>
+        <bib-part role="volume">34</bib-part>
+        <bib-part role="pages">193–198</bib-part>
+        <bib-date role="publication">1998</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1109/20.650225" id="10.1109/20.650225" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{fukushima1998,
+    author = {H. Fukushima and Y. Nakatani and N. Hayashi},
+     title = {Volume average demagnetizing tensor of rectangular prisms},
+   journal = {IEEE Trans.\ Magn.},
+    volume = {34},
+     pages = {193–198},
+      year = {1998},
+       doi = {10.1109/20.650225}}
+</bib-data>
+      </bibentry>
+      <bibentry key="gilbert1955" type="article" xml:id="bib.bib11">
+        <bib-name role="author">
+          <surname>Gilbert</surname>
+          <givenname>T. L.</givenname>
+        </bib-name>
+        <bib-title>A Lagrangian formulation of the gyromagnetic equation of the magnetization field</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Phys. Rev.</bib-title>
+        </bib-related>
+        <bib-part role="volume">100</bib-part>
+        <bib-part role="pages">1243</bib-part>
+        <bib-date role="publication">1955</bib-date>
+        <bib-data role="self" type="BibTeX">@article{gilbert1955,
+    author = {T. L. Gilbert},
+     title = {A {Lagrangian} Formulation of the Gyromagnetic Equation of the
+         Magnetization Field},
+   journal = {Phys.\ Rev.},
+    volume = {100},
+     pages = {1243},
+      year = {1955}}
+</bib-data>
+      </bibentry>
+      <bibentry key="gillette1958" type="article" xml:id="bib.bib12">
+        <bib-name role="author">
+          <surname>Gillette</surname>
+          <givenname>P. R.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Oshima</surname>
+          <givenname>K.</givenname>
+        </bib-name>
+        <bib-title>Magnetization reversal by rotation</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Appl. Phys.</bib-title>
+        </bib-related>
+        <bib-part role="volume">29</bib-part>
+        <bib-part role="pages">529–531</bib-part>
+        <bib-date role="publication">1958</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1063/1.1723211" id="10.1063/1.1723211" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{gillette1958,
+    author = {P. R. Gillette and K. Oshima},
+     title = {Magnetization Reversal by Rotation},
+   journal = {J.\ Appl.\ Phys.},
+    volume = {29},
+     pages = {529–531},
+      year = {1958},
+       doi = {10.1063/1.1723211}}
+</bib-data>
+      </bibentry>
+      <bibentry key="landau1935" type="article" xml:id="bib.bib13">
+        <bib-name role="author">
+          <surname>Landau</surname>
+          <givenname>L.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Lifshitz</surname>
+          <givenname>E.</givenname>
+        </bib-name>
+        <bib-title>On the theory of the dispersion of magnetic permeability in ferromagnetic bodies</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Physik. Z. Sowjetunion</bib-title>
+        </bib-related>
+        <bib-part role="volume">8</bib-part>
+        <bib-part role="pages">153–169</bib-part>
+        <bib-date role="publication">1935</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1016/B978-0-08-036364-6.50008-9" id="10.1016/B978-0-08-036364-6.50008-9" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{landau1935,
+    author = {L. Landau and E. Lifshitz},
+     title = {On the Theory of the Dispersion of Magnetic Permeability in
+         Ferromagnetic Bodies},
+   journal = {Physik.\ Z.\ Sowjetunion},
+    volume = {8},
+     pages = {153–169},
+      year = {1935},
+       doi = {10.1016/B978-0-08-036364-6.50008-9}}
+</bib-data>
+      </bibentry>
+      <bibentry key="lau2009" type="article" xml:id="bib.bib14">
+        <bib-name role="author">
+          <surname>Lau</surname>
+          <givenname>J. W.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>McMichael</surname>
+          <givenname>R. D.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-title>Implementation of two-dimensional polycrystalline grains in object oriented micromagnetic framework</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Journal of Research of the National Institute of Standards and Technology</bib-title>
+        </bib-related>
+        <bib-part role="volume">114</bib-part>
+        <bib-part role="pages">57–67</bib-part>
+        <bib-date role="publication">2009</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.6028/jres.114.005" id="10.6028/jres.114.005" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{lau2009,
+    author = {J. W. Lau and R. D. McMichael and M. J. Donahue},
+     title = {Implementation of Two-Dimensional Polycrystalline Grains in
+                  Object Oriented Micromagnetic Framework},
+   journal = {Journal of Research of the National Institute of Standards and Technology},
+    volume = {114},
+     pages = {57–67},
+      year = {2009},
+       doi = {10.6028/jres.114.005}}
+</bib-data>
+      </bibentry>
+      <bibentry key="lebecki2008" type="article" xml:id="bib.bib15">
+        <bib-name role="author">
+          <surname>Lebecki</surname>
+          <givenname>K. M.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Gutowski</surname>
+          <givenname>M. W.</givenname>
+        </bib-name>
+        <bib-title>Periodic boundary conditions for demagnetization interactions in micromagnetic simulations</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Phys. D: Appl. Phys.</bib-title>
+        </bib-related>
+        <bib-part role="volume">41</bib-part>
+        <bib-part role="pages">175005</bib-part>
+        <bib-date role="publication">2008</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1088/0022-3727/41/17/175005" id="10.1088/0022-3727/41/17/175005" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{lebecki2008,
+    author = {K. M. Lebecki and M. J. Donahue and M. W. Gutowski},
+     title = {Periodic boundary conditions for demagnetization interactions
+  in micromagnetic simulations},
+   journal = {J. Phys.\ D: Appl.\ Phys.},
+    volume = {41},
+     pages = {175005},
+      year = {2008},
+       doi = {10.1088/0022-3727/41/17/175005}}
+</bib-data>
+      </bibentry>
+      <bibentry key="mcmichael1997" type="article" xml:id="bib.bib16">
+        <bib-name role="author">
+          <surname>McMichael</surname>
+          <givenname>R. D.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-title>Head to head domain wall structures in thin magnetic strips</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>IEEE Trans. Magn.</bib-title>
+        </bib-related>
+        <bib-part role="volume">33</bib-part>
+        <bib-part role="pages">4167–4169</bib-part>
+        <bib-date role="publication">1997</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1109/20.619698" id="10.1109/20.619698" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{mcmichael1997,
+    author = {R. D. McMichael and M. J. Donahue},
+     title = {Head to Head Domain Wall Structures in Thin Magnetic Strips},
+   journal = {IEEE Trans.\ Magn.},
+    volume = {33},
+     pages = {4167–4169},
+      year = {1997},
+       doi = {10.1109/20.619698}}
+</bib-data>
+      </bibentry>
+      <bibentry key="neel1955" type="article" xml:id="bib.bib17">
+        <bib-name role="author">
+          <surname>Néel</surname>
+          <givenname>L.</givenname>
+        </bib-name>
+        <bib-title>Some theoretical aspects of rock magnetism</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Adv. Phys.</bib-title>
+        </bib-related>
+        <bib-part role="volume">4</bib-part>
+        <bib-part role="pages">191–242</bib-part>
+        <bib-date role="publication">1955</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1080/00018735500101204" id="10.1080/00018735500101204" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{neel1955,
+    author = {L. N\'eel},
+     title = {Some Theoretical Aspects of Rock Magnetism},
+   journal = {Adv.\ Phys.},
+    volume = {4},
+     pages = {191–242},
+      year = {1955},
+       doi = {10.1080/00018735500101204}}
+</bib-data>
+      </bibentry>
+      <bibentry key="newell1993" type="article" xml:id="bib.bib18">
+        <bib-name role="author">
+          <surname>Newell</surname>
+          <givenname>A. J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Williams</surname>
+          <givenname>W.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Dunlop</surname>
+          <givenname>D. J.</givenname>
+        </bib-name>
+        <bib-title>A generalization of the demagnetizing tensor for nonuniform magnetization</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>J. Geophysical Research - Solid Earth</bib-title>
+        </bib-related>
+        <bib-part role="volume">98</bib-part>
+        <bib-part role="pages">9551–9555</bib-part>
+        <bib-date role="publication">1993</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1029/93JB00694" id="10.1029/93JB00694" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{newell1993,
+    author = {A. J. Newell and W. Williams and D. J. Dunlop},
+     title = {A Generalization of the Demagnetizing Tensor for Nonuniform
+         Magnetization},
+   journal = {J. Geophysical Research - Solid Earth},
+    volume = {98},
+     pages = {9551–9555},
+      year = {1993},
+       doi = {10.1029/93JB00694}}
+</bib-data>
+      </bibentry>
+      <bibentry key="porter2001" type="article" xml:id="bib.bib19">
+        <bib-name role="author">
+          <surname>Porter</surname>
+          <givenname>D. G.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Donahue</surname>
+          <givenname>M. J.</givenname>
+        </bib-name>
+        <bib-title>Generalization of a two-dimensional micromagnetic model to non-uniform thickness</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Journal of Applied Physics</bib-title>
+        </bib-related>
+        <bib-part role="volume">89</bib-part>
+        <bib-part role="pages">7257–7259</bib-part>
+        <bib-date role="publication">2001</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1063/1.1363606" id="10.1063/1.1363606" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{porter2001,
+    author = {D. G. Porter and M. J. Donahue},
+     title = {Generalization of a Two-Dimensional Micromagnetic Model to
+         Non-Uniform Thickness},
+   journal = {Journal of Applied Physics},
+    volume = {89},
+     pages = {7257–7259},
+      year = {2001},
+       doi = {10.1063/1.1363606}}
+</bib-data>
+      </bibentry>
+      <bibentry key="scheinfein1991" type="article" xml:id="bib.bib20">
+        <bib-name role="author">
+          <surname>Scheinfein</surname>
+          <givenname>M. R.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Unguris</surname>
+          <givenname>J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Blue</surname>
+          <givenname>J. L.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Coakley</surname>
+          <givenname>K. J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Pierce</surname>
+          <givenname>D. T.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Celotta</surname>
+          <givenname>R. J.</givenname>
+        </bib-name>
+        <bib-title>Micromagnetics of domain walls at surfaces</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Phys. Rev. B</bib-title>
+        </bib-related>
+        <bib-part role="volume">43</bib-part>
+        <bib-part role="pages">3395–3422</bib-part>
+        <bib-date role="publication">1991</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1103/PhysRevB.43.3395" id="10.1103/PhysRevB.43.3395" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{scheinfein1991,
+    author = {M. R. Scheinfein and J. Unguris and J. L. Blue and
+          K. J. Coakley and D. T. Pierce and R. J. Celotta},
+     title = {Micromagnetics of Domain Walls at Surfaces},
+   journal = {Phys.\ Rev.\ B},
+    volume = {43},
+     pages = {3395–3422},
+      year = {1991},
+       doi = {10.1103/PhysRevB.43.3395}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stoer1993" type="book" xml:id="bib.bib21">
+        <bib-name role="author">
+          <surname>Stoer</surname>
+          <givenname>J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Bulirsch</surname>
+          <givenname>R.</givenname>
+        </bib-name>
+        <bib-title>Introduction to numerical analysis</bib-title>
+        <bib-edition>2nd</bib-edition>
+        <bib-publisher>Springer</bib-publisher>
+        <bib-place>New York</bib-place>
+        <bib-date role="publication">1993</bib-date>
+        <bib-data role="self" type="BibTeX">@book{stoer1993,
+    author = {J. Stoer and R. Bulirsch},
+     title = {Introduction to Numerical Analysis},
+   edition = {2nd},
+ publisher = {Springer},
+   address = {New York},
+      year = {1993}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stoner1948" type="article" xml:id="bib.bib22">
+        <bib-name role="author">
+          <surname>Stoner</surname>
+          <givenname>E. C.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Wohlfarth</surname>
+          <givenname>E. P.</givenname>
+        </bib-name>
+        <bib-title>A mechanism of magnetic hysteresis in heterogeneous alloys</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Phil. Trans. Royal Soc. London</bib-title>
+        </bib-related>
+        <bib-part role="volume">A240</bib-part>
+        <bib-part role="pages">599–642</bib-part>
+        <bib-date role="publication">1948</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1098/rsta.1948.0007" id="10.1098/rsta.1948.0007" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{stoner1948,
+    author = {E. C. Stoner and E. P. Wohlfarth},
+     title = {A Mechanism of Magnetic Hysteresis in Heterogeneous Alloys},
+   journal = {Phil.\ Trans.\ Royal Soc.\ London},
+    volume = {A240},
+     pages = {599–642},
+      year = {1948},
+       doi = {10.1098/rsta.1948.0007}}
+</bib-data>
+      </bibentry>
+      <bibentry key="xiao2004" type="article" xml:id="bib.bib23">
+        <bib-name role="author">
+          <surname>Xiao</surname>
+          <givenname>J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Zangwill</surname>
+          <givenname>A.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Stiles</surname>
+          <givenname>M. D.</givenname>
+        </bib-name>
+        <bib-title>Boltzmann test of Slonczewski’s theory of spin-transfer torque</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Phys. Rev. B</bib-title>
+        </bib-related>
+        <bib-part role="volume">70</bib-part>
+        <bib-part role="pages">172405</bib-part>
+        <bib-data role="eid">172405</bib-data>
+        <bib-data role="numpages">4</bib-data>
+        <bib-date role="publication">2004</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1103/PhysRevB.70.172405" id="10.1103/PhysRevB.70.172405" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{xiao2004,
+    author = {J. Xiao and A. Zangwill and M. D. Stiles},
+     title = {{Boltzmann} test of {Slonczewski's} theory of spin-transfer torque},
+   journal = {Phys.\ Rev.\ B},
+    volume = {70},
+     pages = {172405},
+       eid = {172405},
+  numpages = {4},
+      year = {2004},
+       doi = {10.1103/PhysRevB.70.172405}}
+</bib-data>
+      </bibentry>
+<!--  %**** String Line 25 **** -->      <bibentry key="welch2000" type="book" xml:id="bib.bib24">
+        <bib-name role="author">
+          <surname>Welch</surname>
+          <givenname>Brent B.</givenname>
+        </bib-name>
+        <bib-title>Practical programming in Tcl and Tk</bib-title>
+        <bib-publisher>Prentice Hall</bib-publisher>
+        <bib-edition>3rd</bib-edition>
+        <bib-place>Upper Saddle River, New Jersey USA</bib-place>
+        <bib-date role="publication">2000</bib-date>
+        <bib-data role="self" type="BibTeX">@book{welch2000,
+    author = {Brent B. Welch},
+     title = {Practical Programming in {Tcl} and {Tk}},
+ publisher = {Prentice Hall},
+   edition = {3rd},
+   address = {Upper Saddle River, New Jersey USA},
+      year = {2000}}
+</bib-data>
+      </bibentry>
+      <bibentry key="zhang2004" type="article" xml:id="bib.bib25">
+        <bib-name role="author">
+          <surname>Zhang</surname>
+          <givenname>S.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Li</surname>
+          <givenname>Z.</givenname>
+        </bib-name>
+        <bib-title>Roles of nonequilibrium conduction electrons on the magnetization dynamics of ferromagnets</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>PhysṘev. Lett.</bib-title>
+        </bib-related>
+        <bib-part role="volume">93</bib-part>
+        <bib-part role="pages">127204</bib-part>
+        <bib-data role="numpages">4</bib-data>
+        <bib-date role="publication">2004</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1103/PhysRevLett.93.127204" id="10.1103/PhysRevLett.93.127204" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{zhang2004,
+    author = {S. Zhang and Z. Li},
+     title = {Roles of nonequilibrium conduction electrons on the magnetization dynamics of ferromagnets},
+   journal = {Phys\. Rev.\ Lett.},
+    volume = {93},
+     pages = {127204},
+  numpages = {4},
+      year = {2004},
+       doi = {10.1103/PhysRevLett.93.127204}}
+</bib-data>
+      </bibentry>
+      <bibentry key="thiaville2005" type="article" xml:id="bib.bib26">
+        <bib-name role="author">
+          <surname>Thiaville</surname>
+          <givenname>A.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Nakatani</surname>
+          <givenname>Y.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Miltat</surname>
+          <givenname>J.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Suzuki</surname>
+          <givenname>Y.</givenname>
+        </bib-name>
+        <bib-title>Micromagnetic understanding of current-driven domain wall motion in patterned nanowires</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Europhys. Lett.</bib-title>
+        </bib-related>
+        <bib-part role="volume">69</bib-part>
+        <bib-part role="pages">990–996</bib-part>
+        <bib-date role="publication">2005</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1209/epl/i2004-10452-6" id="10.1209/epl/i2004-10452-6" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{thiaville2005,
+    author = {A. Thiaville and Y. Nakatani and J. Miltat and Y. Suzuki},
+     title = {Micromagnetic understanding of current-driven domain wall motion in patterned nanowires},
+   journal = {Europhys.\ Lett.},
+    volume = {69},
+     pages = {990–996},
+      year = {2005},
+       doi = {10.1209/epl/i2004-10452-6}}
+</bib-data>
+      </bibentry>
+      <bibentry key="thiaville2012" type="article" xml:id="bib.bib27">
+        <bib-name role="author">
+          <surname>Thiaville</surname>
+          <givenname>André</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Rohart</surname>
+          <givenname>Stanislas</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Jué</surname>
+          <givenname>Émilie</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Cros</surname>
+          <givenname>Vincent</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Fert</surname>
+          <givenname>Albert</givenname>
+        </bib-name>
+        <bib-title>Dynamics of Dzyaloshinskii domain walls in ultrathin magnetic films</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Europhys. Lett.</bib-title>
+        </bib-related>
+        <bib-part role="volume">100</bib-part>
+        <bib-part role="pages">57002</bib-part>
+        <bib-data role="numpages">6</bib-data>
+        <bib-date role="publication">2012</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1209/0295-5075/100/57002" id="10.1209/0295-5075/100/57002" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{thiaville2012,
+    author = {Andr{\'{e}} Thiaville and Stanislas Rohart and {\'{E}}milie Ju{\'{e}} and Vincent Cros and Albert Fert},
+     title = {Dynamics of {Dzyaloshinskii} domain walls in ultrathin magnetic films},
+   journal = {Europhys.\ Lett.},
+    volume = {100},
+     pages = {57002},
+  numpages = {6},
+      year = {2012},
+       doi = {10.1209/0295-5075/100/57002}}
+</bib-data>
+      </bibentry>
+      <bibentry key="weiss1906" type="article" xml:id="bib.bib28">
+        <bib-name role="author">
+          <surname>Weiss</surname>
+          <givenname>Pierre-Ernest</givenname>
+        </bib-name>
+        <bib-title>La variation du ferro-magnétisme avec la température</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Comptes Rendus</bib-title>
+        </bib-related>
+        <bib-part role="volume">143</bib-part>
+        <bib-part role="pages">1136–1149</bib-part>
+        <bib-date role="publication">1906</bib-date>
+        <bib-data role="self" type="BibTeX">@article{weiss1906,
+    author = {Pierre-Ernest Weiss},
+     title = {La Variation du Ferro-Magn\'etisme avec la Temp\'erature},
+   journal = {Comptes Rendus},
+    volume = {143},
+     pages = {1136–1149},
+      year = {1906}}
+</bib-data>
+      </bibentry>
+      <bibentry key="labonte1969" type="article" xml:id="bib.bib29">
+        <bib-name role="author">
+          <surname>LaBonte</surname>
+          <givenname>A. E.</givenname>
+        </bib-name>
+        <bib-title>Two‐dimensional Bloch‐type domain walls in ferromagnetic films</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Journal of Applied Physics</bib-title>
+        </bib-related>
+        <bib-part role="volume">40</bib-part>
+        <bib-part role="pages">2450–2458</bib-part>
+        <bib-date role="publication">1969</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1063/1.1658014" id="10.1063/1.1658014" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{labonte1969,
+    author = {A. E. LaBonte},
+     title = {Two‐Dimensional {B}loch‐Type Domain Walls in Ferromagnetic Films},
+   journal = {Journal of Applied Physics},
+    volume = {40},
+     pages = {2450–2458},
+      year = {1969},
+       doi = {10.1063/1.1658014}}
+</bib-data>
+      </bibentry>
+      <bibentry key="brown1940" type="article" xml:id="bib.bib30">
+        <bib-name role="author">
+          <surname>Brown</surname>
+          <givenname>William Fuller</givenname>
+          <lineage>Jr.</lineage>
+        </bib-name>
+        <bib-title>Theory of the approach to magnetic saturation</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Physical Review</bib-title>
+        </bib-related>
+        <bib-part role="volume">58</bib-part>
+        <bib-part role="pages">736–743</bib-part>
+        <bib-date role="publication">1940</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1103/PhysRev.58.736" id="10.1103/PhysRev.58.736" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{brown1940,
+    author = {Brown, Jr., William Fuller},
+     title = {Theory of the Approach to Magnetic Saturation},
+   journal = {Physical Review},
+    volume = {58},
+     pages = {736–743},
+      year = {1940},
+       doi = {10.1103/PhysRev.58.736}}
+</bib-data>
+      </bibentry>
+      <bibentry key="slonczewski1996" type="article" xml:id="bib.bib31">
+        <bib-name role="author">
+          <surname>Slonczewski</surname>
+          <givenname>John C.</givenname>
+        </bib-name>
+        <bib-title>Current-driven excitation of magnetic multilayers</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Journal of Magnetism and Magnetic Materials</bib-title>
+        </bib-related>
+        <bib-part role="volume">159</bib-part>
+        <bib-part role="pages">L1–L2</bib-part>
+        <bib-date role="publication">1996</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1016/0304-8853%2896%2900062-5" id="10.1016/0304-8853(96)00062-5" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{slonczewski1996,
+    author = {Slonczewski, John C.},
+     title = {Current-Driven Excitation of Magnetic Multilayers},
+   journal = {Journal of Magnetism and Magnetic Materials},
+    volume = {159},
+     pages = {L1–L2},
+      year = {1996},
+       doi = {10.1016/0304-8853(96)00062-5}}
+</bib-data>
+      </bibentry>
+      <bibentry key="garciapalacios1998" type="article" xml:id="bib.bib32">
+        <bib-name role="author">
+          <surname>Garcia-Palacios</surname>
+          <givenname>L.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Lazaro</surname>
+          <givenname>F.J.</givenname>
+        </bib-name>
+        <bib-title>Langevin-dynamics study of the dynamical properties of small magnetic particles</bib-title>
+        <bib-related role="host" type="journal">
+          <bib-title>Physical Review B</bib-title>
+        </bib-related>
+        <bib-part role="volume">58</bib-part>
+        <bib-part role="pages">14937–14958</bib-part>
+        <bib-date role="publication">1998</bib-date>
+        <bib-identifier href="https://dx.doi.org/10.1103/PhysRevB.58.14937" id="10.1103/PhysRevB.58.14937" scheme="doi">Document</bib-identifier>
+        <bib-data role="self" type="BibTeX">@article{garciapalacios1998,
+    author = {L. Garcia-Palacios and F.J. Lazaro},
+     title = {Langevin-Dynamics Study of the Dynamical Properties of Small Magnetic Particles},
+   journal = {Physical Review B},
+    volume = {58},
+     pages = {14937–14958},
+      year = {1998},
+       doi = {10.1103/PhysRevB.58.14937}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stdprob2mumag1998" type="misc" xml:id="bib.bib33">
+        <bib-name role="author">
+          <surname>Koehler</surname>
+          <givenname>Tom</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Bertram</surname>
+          <givenname>H. Neal</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Liu</surname>
+          <givenname>Alfred</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Seberino</surname>
+          <givenname>Chris</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>McMichael</surname>
+          <givenname>Robert D.</givenname>
+        </bib-name>
+        <bib-title>muMAG standard problem no. 2</bib-title>
+        <bib-date role="publication">1998</bib-date>
+        <bib-url href="https://www.ctcms.nist.gov/~rdm/std2/results.html">Link</bib-url>
+        <bib-note role="annotation">[Online; accessed 17-Oct-2023]</bib-note>
+        <bib-data role="self" type="BibTeX">@misc{stdprob2mumag1998,
+    author = {Tom Koehler and H. Neal Bertram and Alfred Liu and Chris Seberino and Robert D. McMichael},
+     title = {{muMAG} Standard Problem No.\ 2},
+      year = {1998},
+       url = {https://www.ctcms.nist.gov/~rdm/std2/results.html},
+      note = {[Online; accessed 17-Oct-2023]}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stdprob3mumag1998" type="misc" xml:id="bib.bib34">
+        <bib-name role="author">
+          <surname>Hubert</surname>
+          <givenname>Alex</givenname>
+        </bib-name>
+        <bib-title>muMAG standard problem no. 3</bib-title>
+        <bib-date role="publication">1998</bib-date>
+        <bib-url href="https://www.ctcms.nist.gov/~rdm/results3.html">Link</bib-url>
+        <bib-note role="annotation">[Online; accessed 17-Oct-2023]</bib-note>
+        <bib-data role="self" type="BibTeX">@misc{stdprob3mumag1998,
+    author = {Alex Hubert},
+     title = {{muMAG} Standard Problem No.\ 3},
+      year = {1998},
+       url = {https://www.ctcms.nist.gov/~rdm/results3.html},
+      note = {[Online; accessed 17-Oct-2023]}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stdprob4mumag2000" type="misc" xml:id="bib.bib35">
+        <bib-name role="author">
+          <surname>McMichael</surname>
+          <givenname>Robert D.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Koch</surname>
+          <givenname>Roger</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Schrefl</surname>
+          <givenname>Thomas</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Eicke</surname>
+          <givenname>Jason</givenname>
+        </bib-name>
+        <bib-title>muMAG standard problem no. 4</bib-title>
+        <bib-date role="publication">2000</bib-date>
+        <bib-url href="https://www.ctcms.nist.gov/~rdm/std4/results.html">Link</bib-url>
+        <bib-note role="annotation">[Online; accessed 17-Oct-2023]</bib-note>
+        <bib-data role="self" type="BibTeX">@misc{stdprob4mumag2000,
+    author = {Robert D. McMichael and Roger Koch and Thomas Schrefl and Jason Eicke},
+     title = {{muMAG} Standard Problem No.\ 4},
+      year = {2000},
+       url = {https://www.ctcms.nist.gov/~rdm/std4/results.html},
+      note = {[Online; accessed 17-Oct-2023]}}
+</bib-data>
+      </bibentry>
+      <bibentry key="stdprob5mumag2014" type="misc" xml:id="bib.bib36">
+        <bib-name role="author">
+          <surname>Najafi</surname>
+          <givenname>M.</givenname>
+        </bib-name>
+        <bib-name role="author">
+          <surname>Porter</surname>
+          <givenname>D. G.</givenname>
+        </bib-name>
+        <bib-title>muMAG standard problem no. 5</bib-title>
+        <bib-date role="publication">2014</bib-date>
+        <bib-url href="https://www.ctcms.nist.gov/~rdm/std5/results.html">Link</bib-url>
+        <bib-note role="annotation">[Online; accessed 17-Oct-2023]</bib-note>
+        <bib-data role="self" type="BibTeX">@misc{stdprob5mumag2014,
+    author = {M. Najafi and D. G. Porter},
+     title = {{muMAG} Standard Problem No.\ 5},
+      year = {2014},
+       url = {https://www.ctcms.nist.gov/~rdm/std5/results.html},
+      note = {[Online; accessed 17-Oct-2023]}}
+</bib-data>
+      </bibentry>
+    </biblist>
+  </bibliography>
+</document>

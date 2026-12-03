@@ -23,9 +23,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 
 //////////////////////////////////////////////////////////////////
@@ -59,7 +56,7 @@ typedef Oxs_SplitList Nb_SplitList;
 class MF_Y_MagCut:public Oxs_Energy {
 private:
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   // Supplied outputs, in addition to those provided by Oxs_Energy.
 

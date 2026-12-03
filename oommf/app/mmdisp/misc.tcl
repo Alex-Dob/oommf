@@ -17,6 +17,8 @@ if {![string match [package provide Tk] {}]} {
 # which doesn't load Tk, the bind commands are moved behind a check
 # for Tk. (-mjd, 4-Feb-2002)
 
+package require Oc
+
 # Converts width, height, xcenter & ycenter across rotations
 proc OMF_RotateDimensions { angle widthname heightname \
         xcentername ycentername } {
@@ -147,7 +149,7 @@ proc WaitVisible { win {timeout 1000} {timecheck 100}} {
         set WaitVisibleCheckFlag 0
         after $timecheck { set WaitVisibleCheckFlag 1 }
 	vwait WaitVisibleCheckFlag
-	if { [winfo viewable $win] } { 
+	if { [winfo viewable $win] } {
 	    set WaitVisibleFlag "Viewable"
 	}
     }

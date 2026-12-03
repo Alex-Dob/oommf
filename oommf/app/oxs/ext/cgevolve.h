@@ -7,9 +7,11 @@
 #ifndef _OXS_CGEVOLVE
 #define _OXS_CGEVOLVE
 
+#include "xp.h"
 #include "energy.h"
 #include "minevolver.h"
 #include "key.h"
+#include "simstate.h"
 #include "output.h"
 
 /* End includes */
@@ -90,7 +92,7 @@ private:
   // Internal data structures
   struct Basept_Data {
     OC_BOOL valid; // Set this to zero to mark data invalid
-    OC_UINT4m id;
+    Oxs_SimState::ID_TYPE id;
     OC_UINT4m stage;
     OC_REAL8m total_energy;
     Oxs_MeshValue<ThreeVector> direction;
@@ -207,7 +209,7 @@ private:
   } bracket;
 
   struct Best_Point {
-    OC_UINT4m state_id;
+    Oxs_SimState::ID_TYPE state_id;
     const Bracket* bracket;
     OC_BOOL is_line_minimum;
     void Init() {
@@ -229,7 +231,7 @@ private:
   Oxs_MeshValue<ThreeVector> preconditioner_Ms_V;   // C^-2 * Ms * V
   Oxs_MeshValue<ThreeVector> preconditioner_Ms2_V2; // C^-2 * Ms^2 * V^2
   Oxs_MeshValue<OC_REAL8m> Ms_V;                    // Ms * V
-  OC_UINT4m preconditioner_mesh_id;
+  Oxs_SimState::ID_TYPE preconditioner_mesh_id;
   OC_REAL8m sum_error_estimate;  // OC_REAL8m_EPSILON*sqrt(# of cells)
   void InitializePreconditioner(const Oxs_SimState* state);
   // The above arrays, preconditioner_Ms_V, preconditioner_Ms2_V2, and
@@ -319,12 +321,12 @@ private:
 			   Oxs_Key<Oxs_SimState>& statekey);
 
   void AdjustDirection(const Oxs_SimState* cstate,OC_REAL8m gamma,
-                       OC_REAL8m& maxmagsq,Nb_Xpfloat& work_normsumsq,
-                       Nb_Xpfloat& work_gradsumsq,Nb_Xpfloat& work_Ep);
+                       OC_REAL8m& maxmagsq,Xp_DoubleDouble& work_normsumsq,
+                       Xp_DoubleDouble& work_gradsumsq,Xp_DoubleDouble& work_Ep);
 
   void KludgeDirection(const Oxs_SimState* cstate,OC_REAL8m kludge,
-                       OC_REAL8m& maxmagsq,Nb_Xpfloat& work_normsumsq,
-                       Nb_Xpfloat& work_gradsumsq,Nb_Xpfloat& work_Ep);
+                       OC_REAL8m& maxmagsq,Xp_DoubleDouble& work_normsumsq,
+                       Xp_DoubleDouble& work_gradsumsq,Xp_DoubleDouble& work_Ep);
 
   void SetBasePoint(Oxs_ConstKey<Oxs_SimState> cstate_key);
 

@@ -34,7 +34,7 @@ private:
   OC_REAL8m max_abscoef;
   mutable Oxs_Key<Oxs_Atlas> atlaskey;
   Oxs_OwnedPointer<Oxs_Atlas> atlas;
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Oxs_MeshValue<OC_INDEX> region_id;
 
   // Support for threaded maxang calculations
@@ -61,18 +61,18 @@ private:
   Oxs_ScalarOutput<Oxs_Exchange6Ngbr> stage_maxspinangle_output;
   Oxs_ScalarOutput<Oxs_Exchange6Ngbr> run_maxspinangle_output;
   void UpdateDerivedOutputs(const Oxs_SimState& state);
-  String MaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string MaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Max Spin Angle";
     return dummy_name;
   }
-  String StageMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string StageMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Stage Max Spin Angle";
     return dummy_name;
   }
-  String RunMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string RunMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Run Max Spin Angle";
     return dummy_name;
   }

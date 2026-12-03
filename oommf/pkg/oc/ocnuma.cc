@@ -12,6 +12,7 @@
  * Last modified by: $Author: donahue $
  */
 
+#include <atomic>
 #include <cassert>
 #include <cerrno>
 
@@ -28,7 +29,7 @@ void Oc_StrError(int errnum,char* buf,size_t buflen);  // From oc.cc
 
 /* End includes */     /* Optional directive to pimake */
 
-void Oc_NumaNodemaskBinaryStringRep(std::vector<int>& imask,String& bits)
+void Oc_NumaNodemaskBinaryStringRep(std::vector<int>& imask,std::string& bits)
 { // Converts a vector<int> representing a NUMA interleave
   // mask to a binary string representation. (Same for both
   // OC_USE_NUMA and !OC_USE_NUMA.)
@@ -196,7 +197,7 @@ void Oc_FreeThreadLocal(void* start,size_t /* size */)
 */ 
 
 static std::vector<int> nodeselect;
-static int numa_ready = 0;  // Set to 1 by Oc_NumaInit.
+static std::atomic<int> numa_ready{0};  // Set to 1 by Oc_NumaInit.
 
 void Oc_NumaDisable() {
   numa_ready = 0;
@@ -743,7 +744,7 @@ OcNumaInit(ClientData,Tcl_Interp *interp,int argc,const char** argv)
   int nodecount = Oc_NumaGetNodeCount();
 
   std::vector<int> nodes;
-  int node_argc;
+  Tcl_Size node_argc;
   const char** node_argv;
   if(TCL_OK != Tcl_SplitList(interp, argv[2], &node_argc, &node_argv)) {
     Oc_Snprintf(buf,sizeof(buf),"Import node_list to Oc_NumaInit"

@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Managing OOMMF Platform Names</TITLE>
 <META NAME="description" CONTENT="Managing OOMMF Platform Names">
@@ -9,64 +9,66 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="previous" HREF="Parallelization.html">
-<LINK REL="up" HREF="Advanced_Installation.html">
 <LINK REL="next" HREF="Platform_Specific_Installat.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html368"
-  HREF="Platform_Specific_Installat.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html364"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html360"
-  HREF="Parallelization.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html366"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Platform_Specific_Installat.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Parallelization.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html220"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html369"
-  HREF="Platform_Specific_Installat.html">Platform Specific Installation Issues</A>
-<B> Up:</B> <A NAME="tex2html365"
-  HREF="Advanced_Installation.html">Advanced Installation</A>
-<B> Previous:</B> <A NAME="tex2html361"
-  HREF="Parallelization.html">Parallelization</A>
+<B> Next:</B> <A
+ HREF="Platform_Specific_Installat.html">Platform Specific Installation Issues</A>
+<B> Up:</B> <A
+ HREF="Advanced_Installation.html">Advanced Installation</A>
+<B> Previous:</B> <A
+ HREF="Parallelization.html">Parallelization</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html370"
-  HREF="Managing_OOMMF_Platform_Nam.html#SECTION00335100000000000000">Changing the name OOMMF assigns to your platform</A>
-<LI><A NAME="tex2html371"
-  HREF="Managing_OOMMF_Platform_Nam.html#SECTION00335200000000000000">Adding a new platform type</A>
-<LI><A NAME="tex2html372"
-  HREF="Managing_OOMMF_Platform_Nam.html#SECTION00335300000000000000">Resolving platform name conflicts</A>
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html222"
+  HREF="Managing_OOMMF_Platform_Nam.html#SECTION10335100000000000000">Changing the name OOMMF assigns to your platform</A>
+<LI><A ID="tex2html223"
+  HREF="Managing_OOMMF_Platform_Nam.html#SECTION10335200000000000000">Adding a new platform type</A>
+<LI><A ID="tex2html224"
+  HREF="Managing_OOMMF_Platform_Nam.html#SECTION10335300000000000000">Resolving platform name conflicts</A>
 </UL>
 <!--End of Table of Child-Links-->
 <HR>
 
-<H2><A NAME="SECTION00335000000000000000"></A><A NAME="sec:install.platformnames"></A><A NAME="1510"></A>
+<H2><A ID="SECTION10335000000000000000"></A><A ID="sec:install.platformnames"></A><A ID="1604"></A>
 <BR>
 Managing OOMMF Platform Names
 </H2>
 
 <P>
 OOMMF software classifies computing platforms into different types
-using the scripts in the directory <TT><B>config/names</B></TT> relative to the
+using the scripts in the directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names</SPAN></SPAN> relative to the
 root directory of the OOMMF distribution.
 Each type of computing platform is assigned a unique name.
 These names are used as directory names
@@ -84,30 +86,30 @@ in the OOMMF root directory.
 
 <P>
 
-<H3><A NAME="SECTION00335100000000000000">
+<H3><A ID="SECTION10335100000000000000">
 Changing the name OOMMF assigns to your platform</A>
 </H3>
 First, use
 <A HREF="Platform_Independent_Make_p.html#sec:pimake">pimake</A>
-to build the target <TT>distclean</TT> to
+to build the target <SPAN  CLASS="texttt">distclean</SPAN> to
 clear away any compiled executables built using the old platform
 name.
 <PRE>
 tclsh oommf.tcl pimake distclean
 </PRE>
 Then, to change the name OOMMF software uses to describe your platform from
-<TT>foo</TT> to <TT>bar</TT>, simply rename the file
+<SPAN  CLASS="texttt">foo</SPAN> to <SPAN  CLASS="texttt">bar</SPAN>, simply rename the file
 <BLOCKQUOTE>
-<TT><B>config/names/foo.tcl</B></TT>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/foo.tcl</SPAN></SPAN>
   to  
-<TT><B>config/names/bar.tcl</B></TT>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/bar.tcl</SPAN></SPAN>
 
 </BLOCKQUOTE>
 and
 <BLOCKQUOTE>
-<TT><B>config/platforms/foo.tcl</B></TT>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/foo.tcl</SPAN></SPAN>
   to  
-<TT><B>config/platforms/bar.tcl</B></TT>.
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/bar.tcl</SPAN></SPAN>.
 
 </BLOCKQUOTE>
 After renaming your platform type, you should recompile your executables
@@ -115,19 +117,19 @@ using the new platform name.
 
 <P>
 
-<H3><A NAME="SECTION00335200000000000000">
+<H3><A ID="SECTION10335200000000000000">
 Adding a new platform type</A>
 </H3>
-If <TT>oommf.tcl +platform</TT> reports the platform name
-<TT>unknown</TT>, then none of the scripts in <TT><B>config/names/</B></TT>
+If <SPAN  CLASS="texttt">oommf.tcl +platform</SPAN> reports the platform name
+<SPAN  CLASS="texttt">unknown</SPAN>, then none of the scripts in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/</SPAN></SPAN>
 recognizes your platform type.  As an example, to add the platform
-name <TT>foo</TT> to OOMMF's vocabulary of platform names, create the
-file <TT><B>config/names/foo.tcl</B></TT>.  The simplest way to proceed is to
-copy an existing file in the directory <TT><B>config/names</B></TT> and edit it
+name <SPAN  CLASS="texttt">foo</SPAN> to OOMMF's vocabulary of platform names, create the
+file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/foo.tcl</SPAN></SPAN>.  The simplest way to proceed is to
+copy an existing file in the directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names</SPAN></SPAN> and edit it
 to recognize your platform.
 
 <P>
-The files in <TT><B>config/names</B></TT> include Tcl code like this:
+The files in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names</SPAN></SPAN> include Tcl code like this:
 
 <P>
 <PRE>
@@ -147,10 +149,10 @@ The files in <TT><B>config/names</B></TT> include Tcl code like this:
 </PRE>
 
 <P>
-After creating the new platform name file <TT><B>config/names/foo.tcl</B></TT>, you
-also need to create a new platform file <TT><B>config/platforms/foo.tcl</B></TT>.
+After creating the new platform name file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/foo.tcl</SPAN></SPAN>, you
+also need to create a new platform file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/foo.tcl</SPAN></SPAN>.
 A reasonable starting point is to copy the file
-<TT><B>config/platforms/unknown.tcl</B></TT> for editing.  Contact the OOMMF developers for assistance.
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/platforms/unknown.tcl</SPAN></SPAN> for editing.  Contact the OOMMF developers for assistance.
 
 <P>
 Please consider contributing your new platform recognition and
@@ -159,19 +161,19 @@ future releases of OOMMF software.
 
 <P>
 
-<H3><A NAME="SECTION00335300000000000000">
+<H3><A ID="SECTION10335300000000000000">
 Resolving platform name conflicts</A>
 </H3>
-If the script <TT>oommf.tcl +platform</TT> reports ``Multiple platform names are
-compatible with your computer'', then there are multiple files in the
-directory <TT><B>config/names/</B></TT> that return 1 when run on your computer.
+If the script <SPAN  CLASS="texttt">oommf.tcl +platform</SPAN> reports &ldquo;Multiple platform names are
+compatible with your computer&rdquo;, then there are multiple files in the
+directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/</SPAN></SPAN> that return 1 when run on your computer.
 For each compatible platform name reported, edit the corresponding
-file in <TT><B>config/names/</B></TT> so that only one of them returns 1.
-Experimenting using <TT><B>tclsh</B></TT> to probe the Tcl variable
-<TT>tcl_platform</TT> should assist you in this task.  If that fails, you
+file in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">config/names/</SPAN></SPAN> so that only one of them returns 1.
+Experimenting using <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclsh</SPAN></SPAN> to probe the Tcl variable
+<SPAN  CLASS="texttt">tcl_platform</SPAN> should assist you in this task.  If that fails, you
 can explicitly assign a platform type corresponding to your computing
 platform by matching its hostname.  For example, if your machine's
-host name is <TT>foo.bar.net</TT>:
+host name is <SPAN style="font-family:monospace">foo.bar.net</SPAN>:
 <PRE>
   Oc_Config New _ \
     [string tolower [file rootname [file tail [info script]]]] {
@@ -184,26 +186,27 @@ host name is <TT>foo.bar.net</TT>:
 
 <P>
 Contact the OOMMF developers if you need further assistance.
-<A NAME="1558"></A>
+<A ID="1652"></A>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html368"
-  HREF="Platform_Specific_Installat.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html364"
-  HREF="Advanced_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html360"
-  HREF="Parallelization.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html366"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Platform_Specific_Installat.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Advanced_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Parallelization.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html220"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

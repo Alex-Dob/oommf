@@ -4,7 +4,7 @@
 #
 # The input file should look like
 #
-#       # MIF 2.1
+#       # MIF 2.2
 #       Specify Energy:UniformExchange: {
 #           A 21e-12
 #       }
@@ -15,9 +15,10 @@
 #       }
 #
 # This is evaluated inside a slave interpreter, where "unsafe" commands
-# are likely not available (depending upon the setting of the "MIFinterp
-# safety" config option).
+# are likely not available, depending upon the setting of the "MIFinterp
+# safety" config option (cf. oommf/config/options.tcl).
 #
+package require Oc
 Oc_Class Oxs_Mif {
     # regression_test_level defaults to 0, which means not a regression
     # test. Level 1 indicates a load test, level 2 or higher is a debug
@@ -34,28 +35,31 @@ Oc_Class Oxs_Mif {
     private variable destkeys = {}   ;# Ordered list of Destination keys (tags)
     private array variable dest      ;# Maps dest keys to app launch info
     private variable destextra       ;# Destination cmd args (dict of dicts)
+
     private array variable assign    ;# Maps dest keys to OIDs
     private array variable assigned  ;# Maps OIDs to keys keys
     private array variable schedule
     private array variable oid_wait  ;# PIDs awaiting OID assignment
 
+    # ------------------ DESTINATION ASSIGNMENT PROCESS ------------------
     # The following notes describe the destination assignment process. The
     # account server is involved in resolving oid and nickname identities,
     # which necessitates going through the event loop. Account server
     # replies are handled using the Oc_EventHandler class.
     #
     # 0) (Oxsii/Boxsi) After setup, the bottom of the oxsii.tcl and
-    #    boxsi.tcl scripts create a Net_Account link and wait for a Ready
-    #    message from the account server. Once Ready, a request is sent to
-    #    the account server for a list of services. An Oxs_Destination
-    #    object is created for each service. This occurs through the event
-    #    loop, so the ordering is uncertain, but typically this finishes
-    #    before the MIF file reading (step 1), which is processed via an
-    #    'after idle' command. In other words, Oxs_Destination objects are
-    #    typically created for pre-existing services before the MIF file
-    #    is read in step 1. In particular, problem basename is not
-    #    available for these Oxs_Destination objects at construction time
-    #    but must be added in at a later point (see Step Z).
+    #    boxsi.tcl scripts create a Net_Account link and wait for a
+    #    Ready message from the account server. Once Ready, a request is
+    #    sent to the account server for a list of services. An
+    #    Oxs_Destination object is created for each service. This occurs
+    #    through the event loop, so the ordering is uncertain, but
+    #    typically this finishes before the MIF file reading (step 1),
+    #    which is processed via an 'after idle' command. In other words,
+    #    Oxs_Destination objects are typically created for pre-existing
+    #    services before the MIF file is read in step 1. In particular,
+    #    problem basename and other options are not available for these
+    #    Oxs_Destination objects at construction time but must be added
+    #    in at a later point (see Step Z).
     #
     # 1) (Oxsii/Boxsi) Oxsii and Boxsi load a MIF file through the
     #    Oxs_Director::ProbInit C++ member function. In this call each MIF
@@ -80,7 +84,7 @@ Oc_Class Oxs_Mif {
     #      destextra($key) : $args
     #    where the <0|1> in the second item is 1 if "new" is specified,
     #    otherwise 0. The $args is a list of label+value pairs, with
-    #    the first character of each label a hypen, e.g., "-basename".
+    #    the first character of each label a hyphen, e.g., "-basename".
     #
     # 2) (Oxs_Mif SetupSchedule) Upon return from Oxs_Director::ProbInit,
     #    the oxsii/boxsi.tcl scripts call the Oxs_Mif SetupSchedule
@@ -126,13 +130,118 @@ Oc_Class Oxs_Mif {
     #    be Oxs_Destinations from Step 0 that existed prior to the loading
     #    of the MIF file. Then a <DestinationTagsAssigned> event is
     #    raised, which instigates the Oxs_Mif CreateSchedule method.
-    #
+    # --------------------------------------------------------------------
 
-    # mif_interp is slave interpreter in which the MIF file is
+    # ----------------- MIF OUTPUT OPTION PROCESSING ---------------------
+    #
+    # Beginning in MIF 2.2, MIF files support the SetOption command that
+    # allow user control of various control settings, and in particular
+    # control over output filenames and formats. The effects of the
+    # SetOption command are file-position dependent, allowing different
+    # option values to hold sway across different portions of the MIF
+    # file.
+    #
+    # Each output involves a source Oxs_Output object, consisting of both
+    # C++ and Tcl components, and a target destination represented in the
+    # Oxs simulation by a Tcl Oxs_Destination object. Sources are
+    # generated and "owned" by Oxs_Ext objects created by MIF Specify
+    # commands. Oxs_Ext object constructors query the Oxs_Mif object for
+    # its default and current Option settings, and store the result in the
+    # Oxs_Ext's mif_option std::map<std::string,std::string>
+    # variable. TAKE NOTE: The current Option settings take precedence,
+    # but any *unset or empty* settings are backfilled by the Oxs_Mif
+    # default settings. Oxs_Output objects obtain their option settings
+    # from their Oxs_Ext owner.
+    #
+    # Each Oxs_Destination object is the Oxs representation of an OOMMF
+    # server object accepting connections on TCP/IP ports registered with
+    # the OOMMF Account Server application. The servers may exist prior to
+    # the start of a simulation, launched as a consequence of Destination
+    # commands inside the MIF file, or launched subsequently via
+    # interactive or programmatic action outside the Oxs simulation
+    # control. Oxs_Destination objects are created via a poll of the
+    # Account Server prior to MIF problem loading (see Step (0) in the
+    # DESTINATION ASSIGNMENT PROCESS description above), and subsequently
+    # in response to Account Server "NewService" Tell messages by
+    # oxsii/boxsi.
+    #
+    # An important point is that Oxs_Destination objects are created off
+    # of the event loop with uncertain timings, and, moreover, are NOT
+    # created directly by MIF Destination commands. Instead, Destination
+    # command simply record the current MIF Options settings augmented
+    # with any Destination command trailing options in the Oxs_Mif
+    # destextra dictionary. TAKE NOTE: The Oxs_Mif default option
+    # settings are *not* referenced, so unset or empty settings
+    # remain unset or empty.
+    #
+    # Refer to the aforementioned DESTINATION ASSIGNMENT PROCESS
+    # description above for details on destination launching. But,
+    # regardless, Oxs_Destination objects set their options during
+    # construction by querying Oxs_Mif Options. If this occurs after the
+    # MIF destination assignment process is complete (as signaled by
+    # Oxs_Mif FinalizeAssign), then those are the Oxs_Destination final
+    # options. Otherwise, if the Oxs_Destination is matched up with a MIF
+    # Destination command, then the Oxs_Destination options are changed to
+    # in FinalizeAssign to match the MIF Options at the point of the
+    # Destination command, as saved in the Oxs_Mif destextra dictionary.
+    #
+    # With that background, here is how scalar/vector field output
+    # options are assigned for MIF 2.2+ files:
+    #
+    # 1) Apply options from the Oxs_Destination object.
+    #
+    # 2) Any unset or empty settings are filled in from the Oxs_Output
+    #    object.
+    #
+    # In particular, the Oxs_Destination options may have missing or empty
+    # settings that denote deference to Oxs_Output settings, which should
+    # always be complete (i.e., no empty or missing settings),
+    #
+    # The effect of this process is a 4-fold priority hierarchy:
+    #
+    # A) MIF Destination command trailing options have highest priority.
+    #
+    # B) Non-empty MIF Options settings current at the point of the MIF
+    #    Destination have second priority
+    #
+    # C) Non-empty MIF Options settings current at the point of the Oxs_Ext
+    #    Specify block owning the output come third.
+    #
+    # D) MIF default option settings, as specified by the Oxs_Mif method
+    #    GetAllDefaultOptions, have lowest priority
+    #
+    # For Oxs_Destination objects not associated with a MIF Destination
+    # command, the option priority chain starts at step (B) using the
+    # MIF Option setting at the bottom of the MIF file as the "current"
+    # Option settings.
+    #
+    # For MIF 2.1- files, the MIF SetOptions command is not supported, and
+    # output options are set from inside Oxs_*Driver Specify blocks.
+    # Specify blocks in MIF 2.1 files are not order dependent, so to
+    # simulate MIF 2.1 behavior in a manner compatible with MIF 2.2+
+    # processing, for MIF 2.1 files the MIF Destination command saves only
+    # Destination command trailing options into the Oxs_Mif destextra
+    # dictionary. Then in FinalizeAssign the current (i.e., final) MIF Options
+    # are combined with the MIF default options and the destextra settings,
+    #
+    #    MIF default options < current MIF options < destextra
+    #
+    # to produce a full set of options that are stored in the
+    # Oxs_Destination object.
+    #
+    # The DataTable scalar outputs are a little different, because the
+    # source comes from multiple Oxs_Ext objects. So, at least at this
+    # time, the Oxs_Ext settings are ignored and formatting is taken
+    # solely from the Oxs_Destination objects (i.e., A + B above).
+    #
+    # --------------------------------------------------------------------
+
+
+    # mif_interp is a slave interpreter in which the MIF file is
     # eval'ed.  Normally this slave is deleted along with Oxs_Mif
     # object deletion, but there are some cases where errors occurring
     # inside the slave lead to destruction of the Oxs_Mif object,
-    # but we don't won't to delete the slave while it is inside
+    # but we don't want to delete the slave while it is inside
     # an eval.  The mif_interp_nodelete variable protects against
     # this.
     const public variable mif_interp
@@ -159,8 +268,8 @@ Oc_Class Oxs_Mif {
         set speckeys {}
         set dictextra [dict create]
         foreach odi [Oxs_Destination Instances] {
-           $odi Configure -basename {}  ;# Reset basename in any
-                      ## pre-existing Oxs_Destination instances.
+           $odi ClearOutputOptions  ;# Reset options in any pre-existing
+                                    ## Oxs_Destination instances.
         }
 
         # Setup slave interpreter
@@ -217,6 +326,7 @@ Oc_Class Oxs_Mif {
         interp alias $mif_interp GetAtlasRegions {} Oxs_GetAtlasRegions
         interp alias $mif_interp GetAtlasRegionByPosition {} \
            Oxs_GetAtlasRegionByPosition
+        interp alias $mif_interp GetAtlasExtent {} Oxs_GetAtlasExtent
         interp alias $mif_interp ExitHandler {} $this RegisterCleanupHandler
         if {![string match safe $safety_level]} {
             # Add extras to "custom" and "unsafe" interpreters
@@ -274,6 +384,31 @@ Oc_Class Oxs_Mif {
 
     callback method Status {m} {
        Oc_Log Log $m info $class
+       if {![info exists ::quiet] || $::quiet<2} {
+          puts stdout "\[[Oc_FileLogger TimeStamp]\] $m"
+       }
+    }
+
+    method GetAllDefaultOptions {} {
+       set allopts [dict create \
+          scalar_output_format                "%.17g"         \
+          scalar_field_output_format          "binary 8"      \
+          scalar_field_output_meshtype        "rectangular"   \
+          scalar_field_output_filename_script {}              \
+          scalar_field_output_writeheaders    "1"             \
+          vector_field_output_format          "binary 8"      \
+          vector_field_output_meshtype        "rectangular"   \
+          vector_field_output_filename_script {}              \
+          vector_field_output_writeheaders    "1"
+       ]
+
+       if {[string match {} $mif_filename]} {
+          set fn oxs
+       } else {
+          set fn [file rootname [file tail $mif_filename]]
+       }
+       dict set allopts basename [Oxs_Mif MakeFullPath $fn]
+       return $allopts
     }
 
     method SetDefaultOptions { glob } {
@@ -291,39 +426,8 @@ Oc_Class Oxs_Mif {
        ##    support raw output, in which case output.tcl can be
        ##    modified to query this value and adjust its output stream
        ##    accordingly.
-       if {[string match $glob basename]} {
-          if {[string match {} $mif_filename]} {
-             set options(basename) oxs
-          } else {
-             set options(basename) [file rootname [file tail $mif_filename]]
-          }
-       }
-       if {[string match $glob scalar_output_format]} {
-          set options(scalar_output_format) "%.17g"
-       }
-       if {[string match $glob scalar_field_output_format]} {
-          set options(scalar_field_output_format) "binary 8"
-       }
-       if {[string match $glob scalar_field_output_meshtype]} {
-          set options(scalar_field_output_meshtype) rectangular
-       }
-       if {[string match $glob scalar_field_output_filename_script]} {
-          set options(scalar_field_output_filename_script) {}
-       }
-       if {[string match $glob scalar_field_output_writeheaders]} {
-          set options(scalar_field_output_writeheaders) 1
-       }
-       if {[string match $glob vector_field_output_format]} {
-          set options(vector_field_output_format) "binary 8"
-       }
-       if {[string match $glob vector_field_output_meshtype]} {
-          set options(vector_field_output_meshtype) rectangular
-       }
-       if {[string match $glob vector_field_output_filename_script]} {
-          set options(vector_field_output_filename_script) {}
-       }
-       if {[string match $glob vector_field_output_writeheaders]} {
-          set options(vector_field_output_writeheaders) 1
+       foreach {key val} [dict filter [$this GetAllDefaultOptions] key $glob] {
+          set options($key) $val
        }
     }
 
@@ -335,49 +439,83 @@ Oc_Class Oxs_Mif {
        # where $app is the name of a program, and $name is an identifier
        # for the particular instance.
 
+       # Set up output options. For MIF files 2.2 and later the default
+       # options are read from the "options" variable (cf. Oxs_Mif method
+       # SetOptions) current at the point of the Destination command in
+       # the MIF file. For MIF files 2.1 the default options are left
+       # blank until Oxs_Mif method FinalizeAssign is run after the full
+       # MIF file has been processed, which effectively sets the default
+       # destination options to the final setting in the MIF file. (This
+       # allows Specify blocks in the MIF 2.1 file to be position
+       # independent, contrary to MIF 2.2+ behavior.)
+       #
+       # In both cases MIF Destination command trailing options (e.g.
+       # -basename) override default settings. To be consistent with the
+       # version-specific behavior described above, for MIF 2.2+ files
+       # read in the current option settings, override them with the
+       # Destination command options, and then in FinalizeAssign only
+       # change unset options. For MIF 2.1 files set the command options
+       # only, ignoring the current option settings, and then as before
+       # FinalizeAssign changes only unset options, which in the MIF 2.1
+       # case will be all options except those set in the Destination
+       # command.
+
+       if {$mif_major_version==2 && $mif_minor_version<2} {
+          set argdict [dict create] ;# Defaults handled in FinalizeAssign
+       } else {
+          set argdict [dict create {*}[$this GetAllOptions]]
+       }
+
        # $args is a list of 2*N + M arguments, where N is the number of
        # name-value pairs holding optional extra arguments, and M is 0 or
        # 1 depending on the presence of a "new" argument.
        set new {}
-       set argdict [dict create -basename [$this GetOption basename]]
        for {set i 0} {$i<[llength $args]} {incr i} {
           set label [lindex $args $i]
           if {[string compare $label "new"] == 0} {
              set new $label
           } else {
-             if {$i+1 >= [llength $args]} {
+             if {![string match "-*" $label] || $i+1 >= [llength $args]} {
                 return -code error "Invalid Destination args: \"$args\""
              }
-             dict set argdict $label [lindex $args $i+1]
+             # Note: Strip leading "-" from option label before storing
+             # in option dictionary
+             dict set argdict [string range $label 1 end] [lindex $args $i+1]
              incr i
           }
-        }
+       }
+       # Ensure basename is an absolute path
+       if {[dict exists $argdict basename]} {
+          dict set argdict basename \
+             [Oxs_Mif MakeFullPath [dict get $argdict basename]]
+       }
+       dict set destextra $tag $argdict
 
-        if {[lsearch -exact $destkeys $tag] != -1} {
-            return -code error "Duplicate definition of Destination \"$tag\""
-        }
-        set parts [split $instance :]
-        if {[llength $parts] == 0} {
-            return -code error "No application for Destination \"$tag\""
-        }
-        set app [lindex $parts 0]
-        if {[catch {Oc_Application CommandLine $app}]} {
-            # NOTE: this tests what programs we know how to launch,
-            # which might not necessarily be the same as what programs
-            # are registered with the account server, but assume the same
-            # for now.
-            return -code error "Unknown application \"$app\" for\
-                    Destination \"$tag\""
-        }
-        set name [join [lrange $parts 1 end] :]
-        if {[string match new $new] && [regexp {^[0-9]+$} $name]} {
-           return -code error \
-              "Destination nicknames must contain non-numeric character;\
-               Invalid nickname: $name"
-        }
-        lappend destkeys $tag
-        set dest($tag) [list $app $name [string match new $new]]
-        dict set destextra $tag $argdict
+       # Set up dest($tag) array entry
+       if {[lsearch -exact $destkeys $tag] != -1} {
+          return -code error "Duplicate definition of Destination \"$tag\""
+       }
+       set parts [split $instance :]
+       if {[llength $parts] == 0} {
+          return -code error "No application for Destination \"$tag\""
+       }
+       set app [lindex $parts 0]
+       if {[catch {Oc_Application CommandLine $app}]} {
+          # NOTE: this tests what programs we know how to launch,
+          # which might not necessarily be the same as what programs
+          # are registered with the account server, but assume the same
+          # for now.
+          return -code error "Unknown application \"$app\" for\
+                           Destination \"$tag\""
+       }
+       set name [join [lrange $parts 1 end] :]
+       if {[string match new $new] && [regexp {^[0-9]+$} $name]} {
+          return -code error \
+             "Destination nicknames must contain non-numeric character;\
+                            Invalid nickname: $name"
+       }
+       lappend destkeys $tag
+       set dest($tag) [list $app $name [string match new $new]]
     }
 
     method Schedule {o d e {filter_freq {}} {filter_script {}}} {
@@ -385,6 +523,13 @@ Oc_Class Oxs_Mif {
        # destination with tag $d on the event $e with optional filter
        # frequency and script.  This amounts to setting up for the
        # creation of an Oxs_Schedule instance.
+
+       # NOTE: The 'filter_script' option is undocumented as of 22-Sep-2025,
+       #       although the example file yoyo.mif provides an example use.
+       #       I'm (mjd) holding off on documentation because I think perhaps
+       #       a more general-purpose filter might be more useful than the
+       #       current implementation that filters only on the event count
+       #       field.
 
        # Would like to check for unknown outputs, but we don't know them
        # yet.  They will appear during problem reset.
@@ -480,7 +625,6 @@ Oc_Class Oxs_Mif {
              } else {
                 set d [Oxs_Destination Find $oid [$output Protocol]]
              }
-             [Oxs_Destination Lookup $d] Store [dict get $destextra $tag]
           }]} {
              # A destination could not be found; wait until another
              # destination is created and try again.
@@ -643,27 +787,95 @@ Oc_Class Oxs_Mif {
        # Fill any uninitialized basename fields in Oxs_Destination
        # objects. (These will include destinations existing before
        # loading of the MIF file.)
-       set default_basename [Oxs_Mif MakeFullPath \
-                                [$this GetOption basename]]
-       foreach di [Oxs_Destination Instances] {
-          if {[string match {} [$di Cget -basename]]} {
-             set name [$di Cget -name]
-             if {![regexp {<([0-9]+):[0-9]+>} $name _ oid]} {
-                return -code error "Invalid Oxs_Destination name: $name"
+
+       # Make certain the basename stored in options is an absolute path.
+       # The SetOptions method should already ensure this, so this is just
+       # a fallback against misguided code tinkering.
+       if {[$this HaveOption basename]} {
+          set tmpname [$this GetOption basename]
+          if {[string length $tmpname]>0} {
+             $this SetOptions basename [Oxs_Mif MakeFullPath $tmpname]
+          }
+       }
+
+       # Construct a "base_options" set from the current (i.e., final)
+       # options array. For MIF 2.2+ files this may include unset or
+       # empty settings. For MIF 2.1- files this is augmented with the
+       # default options so that all settings are set.
+       set base_options [$this GetAllOptions]
+       if {$mif_major_version==2 && $mif_minor_version<2} {
+          set dftopts [$this GetAllDefaultOptions]
+          dict for {key value} $dftopts {
+             set chkval {}
+             if {[dict exists $base_options $key]} {
+                set chkval [dict get $base_options $key]
              }
-             if {[info exists assigned($oid)]} {
-                set tag $assigned($oid)
-                if {[dict exists $destextra $tag -basename]} {
-                   set dibasename [Oxs_Mif MakeFullPath \
-                                      [dict get $destextra $tag -basename]]
-                } else {
-                   set dibasename $default_basename
-                }
-                $di Configure -basename $dibasename
-             } else {
-                $di Configure -basename $default_basename
+             if {[string length $chkval] == 0} {
+                dict set base_options $key $value
              }
           }
+          $this SetOptions $base_options
+       }
+
+       # For MIF 2.2+ files, if an Oxs_Destination instance appears in the
+       # destextra dictionary, then set its options from its destextra
+       # value. Oxs_Destination instances not in the destextra dictionary
+       # have their options set using base_options.
+       #
+       # For MIF 2.1- files, each Oxs_Destination instance has its options
+       # set from the base_options, with overrides from the destextra
+       # dictionary for Oxs_Destinations appearing in destextra.
+       #
+       # Note: Some destinations, for example mmArchive, have multiple
+       #  Oxs_Destination objects, one for each server (DataTable,
+       #  ScalarField, VectorField). The di_opts should be the same for
+       #  each.
+       #
+       # Oxs_Destination objects are created off the event loop whenever
+       # the boxsi.tcl/oxsii.tcl received a NewService event. This will
+       # lag behind destination assignments in this class, so that at
+       # this point in the code flow the destination tag list may
+       # reference Oxs_Destination objects that don't yet exist. (Note
+       # too that a separate Oxs_Destination object is created for each
+       # service offered by an oid, e.g. DataTable, ScalarField,
+       # VectorField, so the mapping from destination tags to
+       # Oxs_Destination objects is one to many.)
+       #
+       # The strategy below is to update the destextra dictionary into
+       # its final form, and then make a pass updating the option
+       # settings for each existing Oxs_Destination instance. Assigned
+       # but not constructed Oxs_Destination objects will pick up the
+       # proper option settings when they call $this_mif GetOptionsByOid
+       # from their Constructor.
+
+       foreach { oid tag } [array get assigned] {
+          set di_opts [dict get $destextra $tag]
+          if {$mif_major_version==2 && $mif_minor_version<2} {
+             # Adjust for MIF 2.1- files; no adjustment for MIM 2.2+
+             set di_opts [dict merge $base_options $di_opts]
+          }
+          # Ensure basename is an absolute path
+          if {[dict exists $di_opts basename]} {
+             set tmpname [dict get $di_opts basename]
+             if {[string length $tmpname]>0} {
+                dict set di_opts basename [Oxs_Mif MakeFullPath $tmpname]
+             }
+          }
+          dict set destextra $tag $di_opts
+       }
+
+       foreach di [Oxs_Destination Instances] {
+          set name [$di Cget -name]
+          if {![regexp {<([0-9]+):[0-9]+>} $name _ oid]} {
+             return -code error "Invalid Oxs_Destination name: $name"
+          }
+          if {[info exists assigned($oid)]} {
+             set tag $assigned($oid)
+             set di_opts [dict get $destextra $tag]
+          } else {
+             set di_opts $base_options
+          }
+          $di SetOutputOptions $di_opts
        }
 
        # Signal tag assignment completion
@@ -928,7 +1140,7 @@ Oc_Class Oxs_Mif {
         $this UnsetSpec {}
     }
 
-   method CreateExtObject { spec_key spec_init_str } {
+    method CreateExtObject { spec_key spec_init_str } {
       # Stores the key and init string in this' speckeys list and spec
       # array, and, for MIF version 2.2 files, creates a new Oxs_Ext
       # object.  The new Oxs_Ext object is stored and registered with
@@ -963,7 +1175,7 @@ Oc_Class Oxs_Mif {
       # support procs) in the MIF file, but on the other hand means that
       # Oxs_ExtScalar/VectorFields cannot be accessed outside of Specify
       # blocks.
-      #    BTW, because of the way v2.2 files are processed, the MIF
+      #    Also, because of the way v2.2 files are processed, the MIF
       # SetOptions command can be called multiple times inside a MIF 2.2
       # file, and each Specify block will read whatever options were
       # last set before it.
@@ -992,16 +1204,7 @@ Oc_Class Oxs_Mif {
                set striplist {}
                set optlist {}
 
-               # For Tcl 8.4 and later, the following stanza
-               # can be replaced with
-               #  set matchlist [lsearch -exact -all $initstr $label]
-               set matchlist {}
-               set tmplist $initstr
-               while {[set i [lsearch -exact $tmplist $label]]>=0} {
-                  lappend matchlist $i
-                  set tmplist [lrange $tmplist [incr i] end]
-               }
-
+               set matchlist [lsearch -exact -all $initstr $label]
                foreach i $matchlist {
                   if {$i%2 == 0} {
                      set striplist [linsert $striplist 0 $i]
@@ -1197,7 +1400,8 @@ Oc_Class Oxs_Mif {
 
     method NotHere { cmdname args } {
        return -code error "MIF command \"$cmdname\" not available in\
-                  MIF ${mif_major_version}.${mif_minor_version} format"
+                  MIF ${mif_major_version}.${mif_minor_version} format\
+                  (try MIF 2.2)"
     }
 
     method ReadMif { filename params } {
@@ -1227,20 +1431,71 @@ Oc_Class Oxs_Mif {
 
        # Read file into a string.  Hopefully this isn't too big.
        set chan [open $filename]
-       fconfigure $chan -encoding utf-8
+       if {[package vsatisfies [package provide Tcl] 9.0-]} {
+          fconfigure $chan -profile tcl8
+       } else {
+          fconfigure $chan -encoding utf-8
+       }
        set filestr [read $chan]
        close $chan
 
        # Check that file is in MIF format
-       set ws "\[ \t\n\r\]"   ;# White space
+       set ws "\[ \t\]"   ;# Horizontal white space (no newlines)
+       set mifpat \
+          "^#$ws*MIF$ws*(|/$ws*(Tcl|Python))$ws*(\[0-9\]+)\\.(\[0-9\]+)$ws*"
+       set miftclpat \
+          "^#$ws*MIF$ws*(|/$ws*(Tcl))$ws*(\[0-9\]+)\\.(\[0-9\]+)$ws*"
        set major 0
        set minor 0
-       if {![regexp -- "^#$ws*MIF$ws*(\[0-9\]+)\\.(\[0-9\]+)$ws*" \
-                $filestr dummy major minor]} {
+       if {[regexp -nocase -- $mifpat $filestr dum0 dum1 \
+               langtype major minor]} {
+          switch -nocase -exact $langtype {
+             {} -
+             Tcl { set miflang tcl }
+             Python { set miflang python }
+             default {
+                return -code error "Unrecognized MIF language format\
+                                    (\"$langtype\") in file \"$filename\""
+             }
+          }
+       } else {
           return -code error \
              "Input file \"$filename\" not in any MIF format"
        }
-       if {$major!=2 || $minor<1} {
+       if {[string equal python $miflang]} {
+          if {[info exists ::env(OOMMF_NO_PYTHON)] && $::env(OOMMF_NO_PYTHON)} {
+             return -code error "Input file \"$filename\" is in PyMIF format,\
+                                 but OOMMF Python support is disabled."
+          }
+          # PyMif format.  Try to convert with mifpy2tcl.
+          if {[catch {
+             Oc_Application CommandLine mifpy2tcl
+          } cmdLine]} {
+             return -code error "Can't find mifpy2tcl program to\
+                    convert input file $filename to MIF/Tcl format. ($cmdLine)"
+          }
+          set cmdLine [linsert $cmdLine 0 |]
+          if {[array size tmp_params]>0} {
+             lappend cmdLine --parameters {*}[array get tmp_params]
+          }
+          lappend cmdLine "<<" $filestr
+          set chan [open $cmdLine r]
+          set filestr [read $chan]
+          if {[catch {close $chan} errmsg]} {
+             return -code error "Error reading processing file $filename\
+                               ---\n$errmsg"
+          }
+          array unset tmp_params  ;# mifpy2tcl should eat all command line
+          ## parameters and throw an error if any are unrecognized.
+
+          # Safety check
+          if {![regexp -nocase -- $miftclpat $filestr dum0 dum1 \
+                   langtype major minor] || $major!=2 || $minor<1} {
+             return -code error "Input file \"$filename\"\
+                   not in or convertible to MIF/Tcl 2.1 format"
+          }
+
+       } elseif {$major!=2 || $minor<1} {
           # MIF 1.x or 2.0 format.  Try to convert with mifconvert.
           if {[catch {
              Oc_Application CommandLine mifconvert \
@@ -1262,9 +1517,8 @@ Oc_Class Oxs_Mif {
           }
 
           # Safety check
-          if {![regexp -- "^#$ws*MIF$ws*(\[0-9\]+)\\.(\[0-9\]+)$ws*" \
-                   $filestr dummy major minor] \
-                 || $major!=2 || $minor<1} {
+          if {![regexp -nocase -- $miftclpat $filestr dum0 dum1 \
+                   langtype major minor] || $major!=2 || $minor<1} {
              return -code error "Input file \"$filename\"\
                    not in or convertible to MIF 2.1 format"
           }
@@ -1288,6 +1542,8 @@ Oc_Class Oxs_Mif {
              $this NotHere GetAtlasRegions
           interp alias $mif_interp GetAtlasRegionByPosition {} \
              $this NotHere GetAtlasRegionByPosition
+          interp alias $mif_interp GetAtlasExtent {} \
+             $this NotHere GetAtlasRegionByPosition
           interp alias $mif_interp GetMifFilename {} \
              $this NotHere GetMifFilename
           interp alias $mif_interp GetMifParameters {} \
@@ -1296,6 +1552,12 @@ Oc_Class Oxs_Mif {
 
        # Compute the CRC
        set mif_crc [Nb_ComputeCRCBuffer filestr]
+
+       # Error source details
+       set error_prefix "MIF processing error ---"
+       append error_prefix "\nMIF File: \"$mif_filename\""
+       append error_prefix "\nMIF CRC: [lindex $mif_crc 0], [lindex $mif_crc 1] bytes"
+       append error_prefix "\nMIF Parameters: [list [array get tmp_params]]"
 
        # Source filestr
        set mif_interp_nodelete 1
@@ -1321,8 +1583,11 @@ Oc_Class Oxs_Mif {
              return -code $code $msg
           }
        }}
+
+       # Source MIF file script
        set errcode [catch [list $mif_interp_local_copy \
                               eval [list {} $filestr]] errmsg]
+
        if {[info exists mif_interp_nodelete]} {
           set mif_interp_nodelete 0
        } else {
@@ -1336,6 +1601,7 @@ Oc_Class Oxs_Mif {
           lassign [list $errorInfo $errorCode] ei ec
           catch {$this Clear}  ;# Clear out partial problem spec
           set ei [string map [list %FILE% $filename] $ei]
+          set errmsg "$error_prefix $errmsg"
           return -code error -errorinfo $ei -errorcode $ec $errmsg
        }
 
@@ -1381,22 +1647,29 @@ Oc_Class Oxs_Mif {
        set unrecognized {}
        foreach {label value} $initstr {
           switch -exact $label {
-             basename -
+             basename {
+                if {$regression_test_level<1} {
+                   # Ignore basename request when regression testing.
+                   if {[string match {} $value]} {
+                      $this SetDefaultOptions $label
+                   } else {
+                      set options(basename) [Oxs_Mif MakeFullPath $value]
+                   }
+                }
+             }
 
              scalar_output_format -
 
              scalar_field_output_format -
              scalar_field_output_meshtype -
              scalar_field_output_filename_script -
+             scalar_field_output_writeheaders -
 
              vector_field_output_format -
              vector_field_output_meshtype -
-             vector_field_output_filename_script  {
-                if {[string match {} $value]} {
-                   $this SetDefaultOptions $label
-                } else {
-                   set options($label) $value
-                }
+             vector_field_output_filename_script -
+             vector_field_output_writeheaders {
+                set options($label) $value
              }
              comment {}
              default {
@@ -1408,6 +1681,10 @@ Oc_Class Oxs_Mif {
           return -code error "Unrecognized option label(s) in\
                       Oxs_Mif SetOptions method: $unrecognized"
        }
+    }
+
+    method HaveOption { label } {
+       return [info exists options($label)]
     }
 
     method GetOption { label } {
@@ -1423,6 +1700,22 @@ Oc_Class Oxs_Mif {
                         \"GetOptions\""
        }
        return [array get options]
+    }
+
+    method GetOptionsByOid { oid protocol } {
+       # Retuns options array modified by destextra settings for the
+       # oid, if any. Provides behavior similar to method FinalizeAssign
+       # but for Oxs_Destination objects constructed after
+       # FinalizeAssign has finished.
+       # Note: "protocol" argument reserved for future use (not used
+       #       at this time).
+       if {[info exists assigned($oid)]} {
+          set tag $assigned($oid)
+          set di_opts [dict get $destextra $tag]
+       } else {
+          set di_opts [array get options]
+       }
+       return $di_opts
     }
 
     method GetDestExtra { oid } {

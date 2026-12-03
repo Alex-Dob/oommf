@@ -21,8 +21,6 @@
 #include <cassert>
 #include <string>
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ArrayScalarField);
 
@@ -40,7 +38,7 @@ Oxs_ArrayScalarField::Oxs_ArrayScalarField(
 {
   // Process arguments.
 
-  vector<String> params;
+  std::vector<std::string> params;
   if(FindInitValue("exterior",params)) {
     OC_BOOL badparams = 0;
     if(params.size()!=1) {
@@ -55,11 +53,11 @@ Oxs_ArrayScalarField::Oxs_ArrayScalarField(
     }
 
     if(badparams) {
-      String initstr;
+      std::string initstr;
       FindInitValue("exterior",initstr);
-      String msg = String("Invalid exterior init string: \"")
+      std::string msg = std::string("Invalid exterior init string: \"")
         + initstr
-        + String("\"; should be error, boundary, or a single numeric value.");
+        + std::string("\"; should be error, boundary, or a single numeric value.");
       throw Oxs_ExtError(this,msg.c_str());
     }
   }

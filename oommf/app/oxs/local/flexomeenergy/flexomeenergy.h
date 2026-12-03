@@ -23,7 +23,7 @@ private:
   OC_REAL8m b1;  // константа b1
   OC_REAL8m b2;  // константа b2
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_Lock::ID_TYPE mesh_id;
   bool use_cuda = false;
   bool profile = false;
   bool share_spins = false;
@@ -32,7 +32,7 @@ private:
   mutable unsigned long long summed_output_calls = 0;
   mutable double cuda_seconds = 0.0;
   mutable unsigned long long cuda_calls = 0;
-  mutable OC_UINT4m polarization_state = 0;
+  mutable Oxs_Lock::ID_TYPE polarization_state = 0;
   mutable std::shared_ptr<FlexoMECuda> cuda_plan;
   void PrepareCuda(const Oxs_SimState&, const Oxs_ComputeEnergyDataThreaded&) const;
   void CopyCudaRange(Oxs_ComputeEnergyDataThreaded&, OC_INDEX, OC_INDEX) const;

@@ -1,0 +1,132 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Sample PyMIF&nbsp;1.0 File</TITLE>
+<META NAME="description" CONTENT="Sample PyMIF&nbsp;1.0 File">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="previous" HREF="Introduction_to_PyMIF_1_0.html">
+<LINK REL="next" HREF="Data_Table_File_Format_ODT.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Data_Table_File_Format_ODT.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="PyMIF_1_0.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Introduction_to_PyMIF_1_0.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html501"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Data_Table_File_Format_ODT.html">Data Table File Format</A>
+<B> Up:</B> <A
+ HREF="PyMIF_1_0.html">PyMIF 1.0</A>
+<B> Previous:</B> <A
+ HREF="Introduction_to_PyMIF_1_0.html">Introduction to PyMIF 1.0</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H2><A ID="SECTION101862000000000000000"></A><A ID="sec:pymif10sample"></A>
+<BR>
+Sample PyMIF&nbsp;1.0 File
+</H2>
+Note: The first line of a PyMIF&nbsp;1.0 file must be
+&ldquo;<code>#</code> MIF/Python 1.0&rdquo;.
+
+<P>
+<A ID="fig:pymif10sample"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# MIF/Python 1.0
+# MIF Example File: sample.mif
+# Description: Hysteresis loop using Runge-Kutta evolver
+#     and time driver.
+
+from math import pi
+mu0 = 4*pi*1e-7
+
+RandomSeed(1)
+
+Parameter('cellsize', 5e-9)
+
+Specify({'class' : 'Oxs_BoxAtlas', 'instance' : 'atlas',
+   'xrange' : [0, 200e-9],
+   'yrange' : [0, 100e-9],
+   'zrange' : [0, 20e-9]
+})
+
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+
+Specify({'class' : 'Oxs_CubicAnisotropy',
+   'K1' : -4.5e3,
+   'axis1' : [1, 0, 0],
+   'axis2' : [0, 1, 0]
+})
+
+Specify({'class' : 'Oxs_UniformExchange',
+   'A' : 9e-12,
+   'comment' : "In the line above 'A' is a single scalar, not a scalar field"
+})
+
+Specify({'class' : 'Oxs_UZeeman',
+   'multiplier' : 0.001/mu0,
+   'Hrange' : [[  0,  0,  0,  100,   1,   0,  2],
+               [100,  1,  0, -100,   0,   0,  2],
+               [  0,  0,  0,    0, 100,   0,  4],
+               [ 10, 10, 10,   50,  50,  50,  0]]
+})
+
+Specify({'class' : 'Oxs_Demag'})
+
+Specify({'class' : 'Oxs_RungeKuttaEvolve', 'instance' : 'evolve'})
+
+SetOptions({'basename' : 'sample'})
+
+Specify({'class' : 'Oxs_TimeDriver',
+   'evolver' : ':evolve',
+   'stopping_dm_dt' : 0.1,
+   'mesh' : ':mesh',
+   'Ms' : 490e3,
+   'm0' : [1, 0.02, 0.01]
+})
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">17</SPAN>.<SPAN CLASS="arabic">4</SPAN>:
+    Example PyMIF&nbsp;1.0
+  file.
+    <A HREF="PyMIF_1_0.html#sec:pymif10format">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

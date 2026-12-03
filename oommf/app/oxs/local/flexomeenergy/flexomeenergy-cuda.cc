@@ -1,3 +1,4 @@
+#include <string>
 #include "flexomeenergy.h"
 #include "rectangularmesh.h"
 
@@ -9,8 +10,6 @@
 #include <climits>
 #include <cstddef>
 #include <type_traits>
-
-OC_USE_STRING;
 
 class FlexoMECuda {
 public:
@@ -43,14 +42,14 @@ void FlexoMEEnergy::PrepareCuda(const Oxs_SimState& state,
   if(!cuda_plan) {
     auto candidate = std::make_shared<FlexoMECuda>(
         cells,static_cast<const Oxs_MeshValue<ThreeVector>&>(E_cached).GetPtr(),error,sizeof(error));
-    if(!candidate->plan) throw Oxs_ExtError(this,String("CUDA FlexoMEEnergy initialization failed: ") + error);
+    if(!candidate->plan) throw Oxs_ExtError(this,std::string("CUDA FlexoMEEnergy initialization failed: ") + error);
     cuda_plan = std::move(candidate);
   }
   auto& cuda = *cuda_plan;
   if(cuda.ms != state.Ms || cuda.inverse != state.Ms_inverse) {
     if(!FlexoMECudaSetMaterial(cuda.plan.get(),state.Ms->GetPtr(),state.Ms_inverse->GetPtr(),
                                error,sizeof(error))) {
-      throw Oxs_ExtError(this,String("CUDA FlexoMEEnergy failed: ") + error);
+      throw Oxs_ExtError(this,std::string("CUDA FlexoMEEnergy failed: ") + error);
     }
     cuda.ms = state.Ms;
     cuda.inverse = state.Ms_inverse;
@@ -72,7 +71,7 @@ void FlexoMEEnergy::PrepareCuda(const Oxs_SimState& state,
   bool reused = false;
   cuda.output = FlexoMECudaApply(cuda.plan.get(),state.spin.GetPtr(),view.spins,view.device,
                                 reused,sum_output,partials.device,cuda.deferred,grid,cuda.layout,error,sizeof(error));
-  if(!cuda.output) throw Oxs_ExtError(this,String("CUDA FlexoMEEnergy failed: ") + error);
+  if(!cuda.output) throw Oxs_ExtError(this,std::string("CUDA FlexoMEEnergy failed: ") + error);
   if(partials.device && !cuda.deferred) Oxs_CudaSpinScope::CancelPartials(state,partial_count);
   cuda.partials = cuda.deferred && partials.host ? partials.host : cuda.output+cuda.layout.partial;
   if(share_spins) {

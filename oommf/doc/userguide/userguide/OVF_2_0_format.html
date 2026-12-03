@@ -1,0 +1,222 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>The OVF 2.0 format</TITLE>
+<META NAME="description" CONTENT="The OVF 2.0 format">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="previous" HREF="OVF_1_0_format.html">
+<LINK REL="next" HREF="Integer_Field_File_Format_O.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Integer_Field_File_Format_O.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_OV.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Data_block.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html522"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Integer_Field_File_Format_O.html">Integer Field File Format</A>
+<B> Up:</B> <A
+ HREF="Vector_Field_File_Format_OV.html">Vector Field File Format</A>
+<B> Previous:</B> <A
+ HREF="Data_block.html">Data block</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION102030000000000000000"></A><A ID="sec:ovf20format"></A>
+<BR>
+The OVF 2.0 format
+</H1>
+The OVF&nbsp;2.0 format is a modification to the OVF&nbsp;1.0 format that also
+supports fields across three spatial dimensions but having values of
+arbitrary (but fixed) dimension.  In the OVF&nbsp;2.0 format:
+
+<OL>
+<LI>The first line reads: <code># OOMMF OVF 2.0</code> for both
+regular and irregular meshes.
+</LI>
+<LI>In the Segment Header block, the new record <SPAN  CLASS="texttt">valuedim</SPAN> is
+required.  This must specify an integer value, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN>, bigger or equal to
+one.
+</LI>
+<LI>In the Segment Header block, the new <SPAN  CLASS="texttt">valueunits</SPAN> record
+replaces the <SPAN  CLASS="texttt">valueunit</SPAN> record of OVF&nbsp;1.0.  Instead of a single
+unit value, <SPAN  CLASS="texttt">valueunits</SPAN> should be a (Tcl) list of value units, each
+treated as an unparsed label.  The list should either have length <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN>
+(as specified by <SPAN  CLASS="texttt">valuedim</SPAN>), in which case each element denotes
+the units for the corresponding dimension index, or else the list
+should have length one, in which case the single element is applied to
+all dimension indexes.  The old <SPAN  CLASS="texttt">valueunit</SPAN> record is not allowed
+in OVF&nbsp;2.0 files.
+</LI>
+<LI>In the Segment Header block, the new <SPAN  CLASS="texttt">valuelabels</SPAN> record is
+required.  This should be an <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN>-item (Tcl) list of value labels, one
+for each value dimension.  The labels identify the quantity in each
+dimension.  For example, in an energy density file, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN> would be 1,
+<SPAN  CLASS="texttt">valueunits</SPAN> could be J/m<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img41.svg"
+ ALT="${}^3$"></B></SPAN>, and <SPAN  CLASS="texttt">valuelabels</SPAN> might be
+&ldquo;Exchange energy density&rdquo;.
+</LI>
+<LI>In the Segment Header block, the <SPAN  CLASS="texttt">valuemultiplier</SPAN>,
+<SPAN  CLASS="texttt">boundary</SPAN>, <SPAN  CLASS="texttt">ValueRangeMaxMag</SPAN> and <SPAN  CLASS="texttt">ValueRangeMinMag</SPAN>
+records of the OVF&nbsp;1.0 format are not supported.
+</LI>
+<LI>In the Data block, for regular meshes each record consists of
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN> values, where <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img8.svg"
+ ALT="$N$"></B></SPAN> is the value dimension as specified by the
+<SPAN  CLASS="texttt">valuedim</SPAN> record in the Segment Header.  The node ordering is
+the same as for the OVF&nbsp;1.0 format.  For irregular meshes, each
+record consists of <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.15ex; vertical-align: -0.28ex; " SRC="img312.svg"
+ ALT="$N+3$"></B></SPAN> values, where the first three values are the
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN> components of the node position.  For data blocks
+using text representation with <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img310.svg"
+ ALT="$N=3$"></B></SPAN>, the Data block in
+OVF&nbsp;1.0 and OVF&nbsp;2.0 files are exactly the same.
+</LI>
+<LI>The data layout for data blocks using binary representation is
+also the same as in OVF&nbsp;1.0 files, except that all binary values are
+written in a little endian (LSB) order, as compared to the MSB order
+used in the OVF&nbsp;1.0 format.  This includes the initial check value
+(IEEE floating point value 1234567.0 for 4-byte format, corresponding
+to the LSB hex byte sequence 38 B4 96 49, and 123456789012345.0 for
+8-byte format, corresponding to the LSB hex byte sequence 40 DE 77 83
+21 12 DC 42) as well as the subsequent data records.
+</LI>
+</OL>
+In all other respects, the OVF&nbsp;1.0 and OVF&nbsp;2.0 are the same.  An
+example<A ID="PTovf20format"></A> OVF&nbsp;2.0 file for an irregular mesh
+with <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img313.svg"
+ ALT="$N=2$"></B></SPAN> <A HREF="#fig:ovf20sample">follows</A>.
+
+<P>
+<A ID="fig:ovf20sample"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# OOMMF OVF 2.0
+#
+# Segment count: 1
+#
+# Begin: Segment
+# Begin: Header
+#
+# Title: Long filename or title goes here
+#
+# Desc: Optional description line 1.
+# Desc: Optional description line 2.
+# Desc: ...
+#
+## Fundamental mesh measurement unit.  Treated as a label:
+# meshunit: nm
+#
+# meshtype: irregular
+# pointcount: 5      ## Number of nodes in mesh
+#
+# xmin:    0.    ## Corner points defining mesh bounding box in
+# ymin:    0.    ## 'meshunit'.  Floating point values.
+# zmin:    0.
+# xmax:   10.
+# ymax:    5.
+# zmax:    1.
+#
+# valuedim: 2    ## Value dimension
+#
+## Fundamental field value units, treated as labels (i.e., unparsed).
+## In general, there should be one label for each value dimension.
+# valueunits:  J/m^3  A/m
+# valuelabels: "Zeeman energy density"  "Anisotropy field"
+#
+# End: Header
+#
+## Each data records consists of N+3 values: the (x,y,z) node
+## location, followed by the N value components.  In this example,
+## N+3 = 5, the two value components are in units of J/m^3 and A/m,
+## corresponding to Zeeman energy density and a magneto-crystalline
+## anisotropy field, respectively.
+#
+# Begin: data text
+0.5 0.5 0.5  500.  4e4
+9.5 0.5 0.5  300.  5e3
+0.5 4.5 0.5  400.  4e4
+9.5 4.5 0.5  200.  5e3
+5.0 2.5 0.5  350.  2.1e4
+# End: data text
+# End: segment
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">19</SPAN>.<SPAN CLASS="arabic">3</SPAN>:
+    Commented OVF&nbsp;2.0 sample
+  file.
+    <A HREF="#PTovf20format">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Integer_Field_File_Format_O.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_OV.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Data_block.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html522"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

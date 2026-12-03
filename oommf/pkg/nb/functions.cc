@@ -11,9 +11,10 @@
 #include <cassert>
 #include <cctype>
 #include <climits>
+#include <cmath>
 #include <cstring>
 #include <cstdarg>
-
+#include <cstdlib>
 #include <string>
 
 #include "oc.h"
@@ -27,9 +28,11 @@
    * Nb_GetPidUserName functions below.  If OC_SYSTEM_TYPE is OC_WINDOWS,
    * then this is already #include'd by ocport.h
    */
+#  define NOMINMAX  // Protect std::max, etc.
 #  define WIN32_LEAN_AND_MEAN
 #  include <windows.h>
 #  undef WIN32_LEAN_AND_MEAN
+#  undef NOMINMAX
 # endif
 #endif
 
@@ -46,11 +49,6 @@
 # include <sys/types.h> // Header files for _stat
 # include <sys/stat.h>
 #endif
-
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// This insures standard math functions like floor, ceil, sqrt
-/// are available.
 
 /* End includes */
 
@@ -166,7 +164,7 @@ void Nb_RatApprox(double x,int steps,int &num,int &denom)
   if(a<0) { a*=-1; b*=-1; }
   int div=1;
   if(a!=0 && b!=0) {
-    div=Nb_Gcd(a,abs(b));
+    div=Nb_Gcd(a,std::abs(b));
   }
   num=xsign*b/div;  denom=a/div;
   delete[] coef;
@@ -206,9 +204,8 @@ int Nb_FindRatApprox
  OC_REALWIDE& p,OC_REALWIDE& q)
 { // Uses Euclid's algorithm to find rational approximation p/q to x/y
 
-  int sign = 1;
-  if(x<0) { x *= -1;  sign *= -1; }
-  if(y<0) { y *= -1;  sign *= -1; }
+  if(x<0) { x *= -1; }
+  if(y<0) { y *= -1; }
 
   int swap = 0;
   if(x<y) { OC_REALWIDE t = x; x = y; y = t; swap = 1; }
@@ -252,7 +249,7 @@ bool Nb_StringToBoolean(const char* cstr) {
     std::string str;
     const char* cptr = cstr;
     while(*cptr != '\0') {
-      str += std::tolower(*cptr++);
+      str += static_cast<char>(std::tolower(*cptr++));
     }
     std::istringstream(str) >> std::boolalpha >> result;
   }
@@ -344,7 +341,7 @@ double Nb_Strtod(const unsigned char *nptr,unsigned char **endptr)
 // is set true if an error occurred, false otherwise.
 double Nb_Atof(const char *nptr,OC_BOOL& error)
 {
-  if(nptr==NULL) { error=1; return 0.0; } // Null pointer check.
+  if(nptr==nullptr) { error=1; return 0.0; } // Null pointer check.
   /// Note that the Nb_Atof(const char*) function above fails
   /// if nptr==NULL.
 
@@ -365,7 +362,7 @@ double Nb_Atof(const char *nptr,OC_BOOL& error)
 
 // Overload of Nb_FloatToString template for long double case.  This
 // version appends an "L" to the value.
-String Nb_FloatToString(long double val)
+std::string Nb_FloatToString(long double val)
 { // Output uses default float format, which is like %g
   std::stringbuf strbuf;
   std::ostream ostrbuf(&strbuf);
@@ -416,13 +413,11 @@ void degcossin(double angle,double& cosine,double& sine)
 }
 
 //////////////////////////////////////////////////////////////////////////
-// Routines to detect IEEE floating point NAN's and infinities.
-// Note: The C99 spec includes an isfinite() function --- part of
-//       the fpclassify package --- that can be used instead.
-//       However, some compiler vendors have been slow to comply,
-//       and anyway C99 is not C++.  So, for portability, we define
-//       our own.
-//       Of course, the code below ONLY WORKS FOR IEEE FLOATING POINT!
+// Routines to detect IEEE floating point NAN's and infinities.  Note:
+// The C++11 spec includes a std::isfinite() function, but this may be
+// undefined in code compiled with "fast math" type options that assume
+// finite math. Of course, the code below ONLY WORKS FOR IEEE FLOATING
+// POINT! An alternative is the Xp_IsFinite routine in pkg/xp.
 int Nb_IsFinite(OC_REAL4 x)
 {
   // Inf's and nan's are indicated by all exponent bits (8) being set.
@@ -765,6 +760,94 @@ Nb_DString Nb_TclFileJoin(const Nb_List<Nb_DString>& parts)
   return result;
 }
 
+std::string Nb_TclFileJoin(const std::vector<std::string>& parts)
+{
+  std::vector<std::string> cmdvec{ "file", "join" };
+  cmdvec.insert(cmdvec.end(), parts.begin(), parts.end());
+  std::string cmd = Nb_Merge(cmdvec);
+  Tcl_Interp* interp=Oc_GlobalInterpreter();
+  if(interp==nullptr) {
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,nullptr,
+                          "Nb_TclFileJoin(const std::vector<std::string>&)",
+                          NB_FUNCTIONS_ERRBUFSIZE,
+                          "No Tcl interpreter available"));
+  }
+  Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
+  if(Tcl_Eval(interp,cmd.c_str()) != TCL_OK) {
+    Oc_Exception foo(__FILE__,__LINE__,nullptr,
+                     "Nb_TclFileJoin(const std::vector<std::string>&)",
+                     2001,"%.2000s",Tcl_GetStringResult(interp));
+    Tcl_DiscardInterpState(saved);
+    OC_THROW(foo);
+  }
+  std::string result = Tcl_GetStringResult(interp);
+  Tcl_RestoreInterpState(interp, saved);
+  return result;
+}
+
+// C++ wrappers for Tcl_Merge() and Tcl_SplitList()
+std::string Nb_Merge(const std::vector<std::string>& elts)
+{ // NB: See also Nb_MergeList in tclcommand.{h,cc}
+  std::string result;
+  std::vector<const char*> argv;
+  for(const std::string& item : elts) {
+    // NB: Make certain item is a reference into elts,
+    //     not a transient copy!
+    argv.push_back(item.c_str());
+  }
+  char* cptr = Tcl_Merge(static_cast<int>(argv.size()),argv.data());
+  if(cptr == nullptr) {
+    OC_THROWTEXT("Tcl_Merge error");
+  } else {
+    result = cptr; // Copy
+    Tcl_Free(cptr);
+  }
+  return result;
+}
+
+std::vector<std::string> Nb_Split(const std::string& str)
+{ // Note: The Tcl 8.5 docs list the second argument to Tcl_SplitList as
+  // type "char *", Tcl 8.6 and later docs specify "const char *".  The
+  // Tcl 8.5 headers actually say "CONST char *", which should mostly?
+  // be "const char *". If const issues arrive for anyone, simply copy
+  // the import str to a temporary non-const std::string.
+  // NB: See also class Nb_SplitList in tclcommand.{h,cc}
+  Tcl_Size argc;
+  const char ** argv;
+  int errcode = Tcl_SplitList(nullptr,str.c_str(),&argc,&argv);
+  if(errcode != TCL_OK) {
+    std::string errmsg;
+    if(errcode == TCL_ERROR) {
+      errmsg = "Import string \"" + str + "\" is not a proper Tcl list.";
+      // Docs say argv is not allocated in this case
+    } else {
+      // Otherwise presumably argv was allocated?
+      errmsg = "Unrecognized error in Nb_SplitList with import string \""
+        + str + "\"";
+      try {
+        Tcl_Free((char *)argv);
+      } catch(...) {
+        errmsg += "; also Tcl_Free error!";
+      }
+    }
+    Oc_Exception foo(__FILE__,__LINE__,nullptr,
+                     "Nb_SplitList(const std::string&)",errmsg);
+    OC_THROW(foo);
+  }
+  std::vector<std::string> result;
+  try {
+    for(int i=0;i<argc;++i) {
+      result.push_back(argv[i]);
+    }
+  } catch(...) {
+    Tcl_Free((char *)argv);
+    throw;
+  }
+  Tcl_Free((char *)argv);
+  return result;
+}
+
+
 // C++ interface to the Tcl 'glob' command.
 // Import "options" is a string of glob options (multiple options
 // allowed), and globstr is the glob string.  Option -nocomplain is
@@ -837,29 +920,28 @@ Nb_DString Nb_TempName
   return result;
 }
 
-// C++ interface to "Oc_Main GetOOMMFRootDir".  The return value is
-// a convenience pointer to the buffer area of required import ab.
-const char* Nb_GetOOMMFRootDir(Oc_AutoBuf& ab)
+// C++ interface to "Oc_Main GetOOMMFRootDir".
+std::string Nb_GetOOMMFRootDir()
 {
   Tcl_Interp* interp=Oc_GlobalInterpreter();
-  if(interp==NULL) {
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,NULL,
+  if(interp==nullptr) {
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,nullptr,
                           "Nb_GetOOMMFRootDir",NB_FUNCTIONS_ERRBUFSIZE,
                           "No Tcl interpreter available"));
   }
-
   Tcl_InterpState saved = Tcl_SaveInterpState(interp, TCL_OK);
   if(Tcl_Eval(interp,"Oc_Main GetOOMMFRootDir") != TCL_OK) {
-    Oc_Exception foo(__FILE__,__LINE__,NULL,
+    Oc_Exception foo(__FILE__,__LINE__,nullptr,
                      "Nb_GetOOMMFRootDir",2001,
                      "%.2000s",Tcl_GetStringResult(interp));
     Tcl_DiscardInterpState(saved);
     OC_THROW(foo);
   }
-  ab.Dup(Tcl_GetStringResult(interp));
+  std::string result = Tcl_GetStringResult(interp);
   Tcl_RestoreInterpState(interp, saved);
-  return ab.GetStr();
+  return result;
 }
+
 
 // Utility template. Returns the OS native name for an import const
 // char*, as either std::wstring (Windows) or std::string (everything
@@ -870,6 +952,12 @@ void Nb_GetNativeName
  std::basic_string<T>& nativename) // Export native name
 {
   // Get normalized (absolute path) filename as a Tcl_Obj.
+  if(filename[0] == '\0') {
+    Oc_Exception foo(__FILE__,__LINE__,NULL,
+                     "Nb_GetNativeName",1200,
+                     "Error: Invalid filename: <empty_string>");
+    OC_THROW(foo);
+  }
   Tcl_Obj* fileobj = Tcl_NewStringObj(filename,-1);
   Tcl_IncrRefCount(fileobj);
   Tcl_Obj* normalized = Tcl_FSGetNormalizedPath(NULL,fileobj);
@@ -1018,10 +1106,10 @@ void Nb_RenameNoInterp
                             | MOVEFILE_REPLACE_EXISTING
                             | (sync ? MOVEFILE_WRITE_THROUGH : 0));
   if(result == 0) { // Error
-    String winerr = Oc_WinStrError(GetLastError());
-    String errmsg = String("Error moving file ")
-      + String(oldpath) + String(" to " )
-      + String(newpath) + String(": " )
+    std::string winerr = Oc_WinStrError(GetLastError());
+    std::string errmsg = std::string("Error moving file ")
+      + std::string(oldpath) + std::string(" to " )
+      + std::string(newpath) + std::string(": " )
       + winerr;
     Oc_Exception foo(__FILE__,__LINE__,NULL,
                      "Nb_RenameNoInterp",errmsg.c_str());
@@ -1117,12 +1205,29 @@ void Nb_RenameNoInterp
 // be NULL terminated, and everything up to the NULL byte is
 // output.  The return value is the number of bytes written;
 // An Oc_Exception is thrown on error.
+//
+// Note, 19-May-2024: The Tcl_Write below produces gibberish if directed to
+//  the Windows command console. A workaround is to redirect stdout through
+//  a pipeline, e.g. '| cat'.  The issue appears to involve Tcl's unicode
+//  character encoding mechanism. Replacing Tcl_Write with Tcl_WriteChars
+//  may fix this problem, but more testing is needed. (BTW, note that
+//  because of character conversions, the return value from Tcl_WriteChars
+//  may correctly be different than the bytes-to-write request. Instead an
+//  error is indicated by a return value of -1.)
+//
+// Note, 3-Aug-2026: The avf2odt machinery in app/mmdisp/mmdispcmds.cc
+// includes the note
+//
+//     Tcl_Write to stdout is broken in Tcl 8.5 and 8.6.  Use Obj
+//     interface instead.
+//
+// referring to 'Tcl_WriteObj'. This requires a Windows box to test.
 OC_INDEX
 Nb_WriteChannel(Tcl_Channel channel,const char* buf,OC_INDEX bytecount)
 {
   if(bytecount<0) { // Special case
     bytecount = static_cast<OC_INDEX>(Tcl_Write(channel,
-                                                const_cast<char*>(buf),-1));
+                                      const_cast<char*>(buf),-1));
   } else {
     // According to the docs, the type specifier for the byte count
     // to Tcl_Write is an "int".  Handle case where import bytecount
@@ -1133,7 +1238,8 @@ Nb_WriteChannel(Tcl_Channel channel,const char* buf,OC_INDEX bytecount)
       if(bytecount - bytes_out < OC_INDEX(attempt_size)) {
         attempt_size = int(bytecount-bytes_out);
       }
-      int result = Tcl_Write(channel,const_cast<char*>(buf),attempt_size);
+      int result = static_cast<int>(Tcl_Write(channel,const_cast<char*>(buf),
+                                              attempt_size));
       if (attempt_size != result) {
         bytecount = -1;
         break;
@@ -1157,20 +1263,11 @@ Nb_WriteChannel(Tcl_Channel channel,const char* buf,OC_INDEX bytecount)
 OC_INDEX
 Nb_FprintfChannel(Tcl_Channel channel,char* buf,OC_INDEX bufsize,
 		      const char* format, ...)
-{ // NOTE: This code is not re-entrant if buf==NULL.
-  // If buf==NULL, then use local buffer.
-  static char* localbuf=NULL;
-  static OC_INDEX localbuf_size=0;
-  if(buf==NULL) {
-    OC_INDEX worksize=bufsize;
-    if(worksize<1024) worksize=1024; // Min localbuf size
-    if(worksize>localbuf_size) {
-      // Allocate new buffer
-      if(localbuf!=NULL) delete[] localbuf;
-      localbuf_size=worksize;
-      localbuf = new char[size_t(localbuf_size)];
-    }
-    buf=localbuf;
+{ // Note: Creates a temporary buffer If buf==nullptr.
+  std::vector<char> tmpbuf;
+  if(buf == nullptr) {
+    tmpbuf.resize(bufsize);
+    buf=tmpbuf.data();
   }
 
   // Fill buf with formatted string

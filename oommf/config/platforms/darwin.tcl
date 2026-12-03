@@ -131,9 +131,9 @@ $config SetValue program_compiler_c++ {clang++ -c}
 ########################################################################
 # SUPPORT PROCEDURES
 #
-# Load routines to guess the CPU using /procs/cpuinfo, determine
-# compiler version, and provide appropriate cpu-specific and compiler
-# version-specific optimization flags.
+# Load routines to guess the CPU, determine compiler version, and provide
+# appropriate cpu-specific and compiler version-specific optimization
+# flags.
 source [file join [file dirname [Oc_DirectPathname [info script]]]  \
          cpuguess-darwin.tcl]
 
@@ -242,7 +242,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string (regexp match):
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -311,13 +313,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/lintel.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 set auto_max 8 ;# Arbitrarily limit maximum number of "auto" threads.
 if {[catch {$config GetValue thread_count}]} {
@@ -386,6 +382,10 @@ if {[string match g++ $compiler]} {
    # ...for GNU g++ C++ compiler
    if {![info exists gcc_is_clang]} {
       set gcc_is_clang 0
+      set banner [GetGccBannerVersion $compilercmd]
+      if {[string match -nocase *clang* $banner]} {
+         set gcc_is_clang 1
+      }
    }
    if {![info exists gcc_version]} {
       set gcc_version [GuessGccVersion $compilercmd]
@@ -396,15 +396,23 @@ if {[string match g++ $compiler]} {
    }
    if {!$gcc_is_clang} {
       if {[lindex $gcc_version 0]<4 ||
-          ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<5)} {
-         puts stderr "WARNING: This version of OOMMF requires g++ 4.5\
-                   or later (C++ 11 support)"
+          ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+         puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
       }
       $config SetValue program_compiler_c++_banner_cmd \
 	 [list GetGccBannerVersion $compilercmd]
+      $config SetValue program_compiler_c++_includedirs_cmd \
+         [list GetGccIncludeDirs $compilercmd]
+      $config SetValue program_compiler_c++_libdirs_cmd \
+         [list GetGccLibDirs $compilercmd]
    } else {
       $config SetValue program_compiler_c++_banner_cmd \
 	 [list GetClangBannerVersion $compilercmd]
+      $config SetValue program_compiler_c++_includedirs_cmd \
+         [list GetClangIncludeDirs $compilercmd]
+      $config SetValue program_compiler_c++_libdirs_cmd \
+         [list GetClangLibDirs $compilercmd]
    }
 
    # Optimization options
@@ -520,6 +528,12 @@ if {[string match g++ $compiler]} {
       set optlevel 2 ;# Default
    }
 
+   # Colorized diagnostic message request (requires g++ 4.8 or later)
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend opts "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
+
    # Aggressive optimization flags, some of which are specific to
    # particular gcc versions, but are all processor agnostic.
    if {!$gcc_is_clang} {
@@ -602,7 +616,11 @@ if {[string match g++ $compiler]} {
       set clang_version [GuessClangVersion $compilercmd]
    }
    $config SetValue program_compiler_c++_banner_cmd \
-      [list GetClangBannerVersion  $compilercmd]
+      [list GetClangBannerVersion $compilercmd]
+   $config SetValue program_compiler_c++_includedirs_cmd \
+      [list GetClangIncludeDirs $compilercmd]
+   $config SetValue program_compiler_c++_libdirs_cmd \
+      [list GetClangLibDirs $compilercmd]
 
    # Optimization options
    # CPU model architecture specific options.  To override, set value
@@ -686,6 +704,12 @@ if {[string match g++ $compiler]} {
       set optlevel 2 ;# Default
    }
 
+   # Colorized diagnostic message request
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend opts "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
+
    # Aggressive optimization flags, some of which are specific to
    # particular clang versions, but are all processor agnostic.
    set valuesafeopts \
@@ -709,6 +733,14 @@ if {[string match g++ $compiler]} {
    $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
    $config SetValue program_compiler_c++_option_debug {format "-g"}
    $config SetValue program_compiler_c++_option_def {format "\"-D%s\""}
+
+
+   # Compiler warnings:
+   $config SetValue program_compiler_c++_option_warn {format "-Wall \
+        -W -Wpointer-arith -Wwrite-strings \
+        -Woverloaded-virtual -Wsynth -Werror \
+        -Wno-unused-function"}
+
 
    # Widest natively support floating point type.
    # The x86_64 architecture provides 8-byte floating point registers in
@@ -756,6 +788,11 @@ if {[string match g++ $compiler]} {
 	   }
        }
    }
+   # Colorized diagnostic message request (requires g++ 4.8 or later)
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend linkcmdline "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
    $config SetValue program_linker $linkcmdline
    unset linkcmdline
    $config SetValue program_linker_option_obj {format \"%s\"}
@@ -779,6 +816,11 @@ if {[string match g++ $compiler]} {
 	   }
        }
    }
+   # Colorized diagnostic message request
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend linkcmdline "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
    $config SetValue program_linker $linkcmdline
    unset linkcmdline
    $config SetValue program_linker_option_obj {format \"%s\"}
@@ -810,10 +852,51 @@ $config SetValue script_filename_executable {format %s}
 # an object file on this platform
 $config SetValue script_filename_object {format %s.o}
 
-# A partial Tcl command (or script) which when completed by lappending
-# a file name stem and evaluated returns the corresponding file name for
-# a static library on this platform
+# Library identification support routines: At program link time, clang++
+# or g++ is called with a list of compiled object modules (*.o) and
+# library stems identified with the "-l" flag. These are passed to the
+# "ld" linker. The linker searches for libraries matching the stem names,
+# where, on the Darwin (macOS) platform, for say stem "foo", the static
+# library would be libfoo.a, and shared (dynamic) libraries would have the
+# form libfoo.dylib, libfoo.2.dylib, or libfoo.2.3.1.dylib, where "2" and
+# "2.3.1" specify particular library versions.
+#
+# The following script_filename_* features are Tcl scripts that provide
+# link operation introspection capability to the OOMMF build process.
+# Each of these takes a library stem, e.g., fubar, and returns the
+# corresponding library filename or glob pattern. For example:
+#
+#   Feature                                     Import     Export
+#   script_filename_static_library              fu         libfu.a
+#   script_filename_shared_library              fu         libfu.dylib
+#            ""                                 fu 2       libfu.2.dylib
+#            ""                                 fu 2 3 1   libfu.2.3.1.dylib
+#   script_filename_shared_library_glob         fu         libfu.*dylib
+#   script_filename_shared_library_version_stem fu 4 3 7   fu.4.3.7
+#
+# Note 1: The script_filename_shared_library_version_stem script returns
+#    a value suitable for attaching to a "-l" linker option.
+#
+# Note 2: A couple of these scripts are implemented using anonymous
+#    functions via the Tcl "apply" command. This allows the script to
+#    treat the appended values as proc arguments, without defining a
+#    proc that can be difficult to access from makerules.tcl and
+#    extension.rules files.
+#
 $config SetValue script_filename_static_library {format lib%s.a}
+
+$config SetValue script_filename_shared_library \
+   [list apply { {stem args} {
+      join [list lib${stem} {*}$args dylib] .
+   }}]
+
+$config SetValue script_filename_shared_library_glob {format lib%s.*dylib}
+
+$config SetValue script_filename_shared_library_version_stem \
+   [list apply { {stem args} {
+      join [list $stem {*}$args] .
+   }}]
+
 
 ########################################################################
 

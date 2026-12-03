@@ -40,7 +40,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ExchangeAndDMI_Dn_12ngbrs);
@@ -95,8 +94,8 @@ Oxs_ExchangeAndDMI_Dn_12ngbrs::Oxs_ExchangeAndDMI_Dn_12ngbrs(
   const Oxs_CommonRectangularMesh *mesh =
       dynamic_cast<const Oxs_CommonRectangularMesh *>(mesh_obj.GetPtr());
   if (mesh == NULL) {
-    String msg = String("Object ") + String(mesh_obj->InstanceName()) +
-                 String(" is not a rectangular mesh.");
+    std::string msg = std::string("Object ") + std::string(mesh_obj->InstanceName()) +
+                 std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this, msg);
   }
 
@@ -116,8 +115,8 @@ Oxs_ExchangeAndDMI_Dn_12ngbrs::Oxs_ExchangeAndDMI_Dn_12ngbrs(
     yperiodic = 0;
     zperiodic = 0;
   } else {
-    String msg =
-        String("Unknown mesh type: \"") + String(ClassName()) + String("\".");
+    std::string msg =
+        std::string("Unknown mesh type: \"") + std::string(ClassName()) + std::string("\".");
     throw Oxs_ExtError(this, msg.c_str());
   }
 

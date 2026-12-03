@@ -47,11 +47,11 @@ Oxs_VectorField::FillMeshValueOrthogonal
 {
   FillMeshValue(mesh,array);
   if(!orth_array.CheckMesh(mesh) || !array.CheckMesh(mesh)) {
-    String msg=
-      String("Mesh size incompatibility detected in"
+    std::string msg=
+      std::string("Mesh size incompatibility detected in"
 	     " Oxs_VectorField::FillMeshValueOrthogonal()"
 	     " method of instance ")
-      + String(InstanceName());
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
   OC_INDEX i,size=mesh->Size();
@@ -60,12 +60,12 @@ Oxs_VectorField::FillMeshValueOrthogonal
     OC_REAL8m dot = orth_array[i]*array[i];
     OC_REAL8m comp = eps_sq*orth_array[i].MagSq()*array[i].MagSq();
     if(dot*dot >= comp) {
-      String msg= String("Orthogonality requirement failed in"
+      std::string msg= std::string("Orthogonality requirement failed in"
                          " Oxs_VectorField::FillMeshValueOrthogonal()"
                          " method of instance ")
-	+ String(InstanceName());
+	+ std::string(InstanceName());
       if(strcmp("Oxs_RandomVectorField",ClassName())==0) {
-        msg += String(".\nTry using Oxs_PlaneRandomVectorField instead.");
+        msg += std::string(".\nTry using Oxs_PlaneRandomVectorField instead.");
       }
       throw Oxs_ExtError(msg.c_str());
     }

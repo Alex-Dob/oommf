@@ -8,7 +8,7 @@ sub custom_title_hook {
     # Return is filename to associate with section "$title". Use
     # return ""; to get the default, which is of the form nodeN.html
 
-    $cth_count++;
+    $title =~ s/<[^>]*>//g;
     if ($title eq "OOMMF Documentation") {
         $title = "userguide";
     } elsif ($title eq "Quick Start: Example OOMMF Session") {
@@ -27,14 +27,11 @@ sub custom_title_hook {
         $title = "docindex";
     } else {
         my $small_words = "a|an|and|of|on|the|";
-        my $to_underscore = '\s+|~|:|/|\(|\)|<|>';
-        $title =~ s/<b>|<\/b>//gio;
-        $title =~ s/-/ /gio;
-        $title =~ s/\b($small_words)\b//gio;
-        $title =~ s/$to_underscore/_/go;
-        $title =~ s/_+/_/go;
-        $title =~ s/(^_|_$)//go;
-#       $title = "N${cth_count}_$title";
+        $title =~ s/-/ /g;
+        $title =~ s/\b($small_words)\b//gi;
+        $title =~ s/\W+/_/g;
+        $title =~ s/_+/_/g;
+        $title =~ s/(^_|_$)//g;
     }
 
     return "$title";

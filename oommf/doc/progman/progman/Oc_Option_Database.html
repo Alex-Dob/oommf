@@ -1,0 +1,194 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Oc_Option Database</TITLE>
+<META NAME="description" CONTENT="Oc_Option Database">
+<META NAME="keywords" CONTENT="progman">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="progman.css">
+
+<LINK REL="next" HREF="OOMMF_Variable_Types_Macros.html">
+<LINK REL="previous" HREF="Platform_Independent_Make_O.html">
+<LINK REL="next" HREF="OOMMF_Variable_Types_Macros.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_Variable_Types_Macros.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="MakeRule_command.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html63"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="OOMMF_Variable_Types_Macros.html">OOMMF Variable Types and</A>
+<B> Up:</B> <A
+ HREF="progman.html">OOMMF Programming Manual</A>
+<B> Previous:</B> <A
+ HREF="MakeRule_command.html">The MakeRule command</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION10400000000000000000"></A><A ID="sec:ocoption"></A>
+<BR>
+Oc<SPAN  CLASS="texttt">_</SPAN>Option Database
+</H1>
+The <SPAN  CLASS="texttt">Oc_Option</SPAN> database provides run-time configuration data to
+OOMMF applications. The design was inspired by the Tk option
+database and Tk command <SPAN  CLASS="texttt">option</SPAN>. Key-value pairs are set via the
+<SPAN  CLASS="texttt">Oc_Option</SPAN> command from the <SPAN  CLASS="texttt">Oc</SPAN> package (cf. <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg/oc/options.tcl</SPAN></SPAN>), with syntax<BLOCKQUOTE>
+<DIV class="LEFT"><SPAN  CLASS="texttt">Oc_Option Add app_pat class_name option value</SPAN>
+
+</DIV></BLOCKQUOTE>
+The <SPAN  CLASS="texttt">app_pat</SPAN> parameter is a case-insensitive glob-pattern
+specifying which applications the value is available to. The application
+name is set during application initialization, typically by either
+<SPAN  CLASS="texttt">tk appname</SPAN> or else constructed from the Tcl script filename (cf. <SPAN  CLASS="texttt">Oc_Main GetAppName</SPAN> in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oc/main.tcl</SPAN></SPAN>).
+
+<P>
+The <SPAN  CLASS="texttt">class_name</SPAN> parameter refers to either an <SPAN  CLASS="texttt">Oc_Class</SPAN> (cf. <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oc/class.tcl</SPAN></SPAN>) or is a general descriptor. The <SPAN  CLASS="texttt">option</SPAN>
+parameter is the name of the option and <SPAN  CLASS="texttt">value</SPAN> is the value to
+associate with the option.
+
+<P>
+In principle the <SPAN  CLASS="texttt">Oc_Option Add</SPAN> command can be called at any time,
+but primarily it is used in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/options.tcl</SPAN></SPAN> and
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/local/options.tcl</SPAN></SPAN> files read during application
+initialization. As an example,<BLOCKQUOTE>
+<DIV class="LEFT"><SPAN  CLASS="texttt">Oc_Option Add * Menu show_console_option 1</SPAN>
+
+</DIV></BLOCKQUOTE>
+sets the <SPAN  CLASS="texttt">Menu&nbsp;+&nbsp;show_console_option</SPAN> to 1 in any application
+that queries the <SPAN  CLASS="texttt">Oc_Option</SPAN> database for this value. The query is
+made with the <SPAN  CLASS="texttt">Oc_Option Get</SPAN> or <SPAN  CLASS="texttt">Oc_Option GetValue</SPAN>
+commands. The latter simply returns the value, i.e.,<BLOCKQUOTE>
+<DIV class="LEFT"><SPAN  CLASS="texttt">set foo [Oc_Option GetValue Menu show_console_option]</SPAN>
+
+</DIV></BLOCKQUOTE>
+would set <SPAN  CLASS="texttt">foo</SPAN> to 1, or throw an error if
+<SPAN  CLASS="texttt">Menu show_console_option</SPAN> had not been declared. The
+<SPAN  CLASS="texttt">Oc_Option Get</SPAN> command supports more general interrogation of the
+database:
+
+<UL>
+<LI><SPAN  CLASS="texttt">Oc_Option Get pat</SPAN>
+<BR>
+returns a list of all &ldquo;class_name&rdquo; in the database matching the
+  glob-pattern <SPAN  CLASS="texttt">pat</SPAN>.
+</LI>
+<LI><SPAN  CLASS="texttt">Oc_Option Get class_name pat</SPAN>
+<BR>
+returns a list of all options for <SPAN  CLASS="texttt">class_name</SPAN> matching the
+  glob-pattern <SPAN  CLASS="texttt">pat</SPAN>.
+</LI>
+<LI><SPAN  CLASS="texttt">Oc_Option Get class_name option varname</SPAN>
+<BR>
+fills the variable <SPAN  CLASS="texttt">varname</SPAN> with the value, if any, associated
+  with <SPAN  CLASS="texttt">class_name&nbsp;+&nbsp;option</SPAN>. The return value is 0 if <SPAN  CLASS="texttt">varname</SPAN>
+  was set, or 1 if <SPAN  CLASS="texttt">class_name&nbsp;+&nbsp;option</SPAN> is not defined.
+</LI>
+</UL>
+Note that such queries are made from inside a running application, so
+only records with an <SPAN  CLASS="texttt">app_pat</SPAN> specification matching the application
+name are considered.
+
+<P>
+In the above example <SPAN  CLASS="texttt">Menu</SPAN> is a general descriptor, not an
+<SPAN  CLASS="texttt">Oc_Class</SPAN>, and so the <SPAN  CLASS="texttt">Menu</SPAN> options are only accessible via
+<SPAN  CLASS="texttt">Oc_Option Get</SPAN> or <SPAN  CLASS="texttt">Oc_Option GetValue</SPAN> calls. On the other hand,
+when the class constructor of an <SPAN  CLASS="texttt">Oc_Class</SPAN> is run it
+interrogates the <SPAN  CLASS="texttt">Oc_Option</SPAN> database and automatically sets any
+matching class common variables to values from the database. For
+example, if<BLOCKQUOTE>
+<DIV class="LEFT"><SPAN  CLASS="texttt">Oc_Option Add * Oc_LockFile wait_time 20</SPAN>
+
+</DIV></BLOCKQUOTE>
+appears in <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/local/options.tcl</SPAN></SPAN>, then the
+<SPAN  CLASS="texttt">Oc_LockFile wait_time</SPAN> class common variable &ldquo;<SPAN  CLASS="texttt">wait_time</SPAN>&rdquo;
+would be automatically set to 20, overriding the default value 10
+declared in the <SPAN  CLASS="texttt">Oc_LockFile</SPAN> definition.
+
+<P>
+As a more complex example, suppose <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/local/options.tcl</SPAN></SPAN>
+contains<PRE>
+Oc_Option Add   *   Oc_LockFile wait_time 20
+Oc_Option Add boxsi Oc_LockFile wait_time 30
+Oc_Option Add oxsii Oc_LockFile wait_time 40
+</PRE>
+Then <SPAN  CLASS="texttt">Oc_LockFile wait_time</SPAN> would be set to 30 inside the
+<SPAN  CLASS="texttt">boxsi</SPAN> application, 40 inside <SPAN  CLASS="texttt">oxsii</SPAN>, and 20 elsewhere.  If the
+<SPAN  CLASS="texttt">*</SPAN> pattern were not included then <SPAN  CLASS="texttt">Oc_LockFile wait_time</SPAN>
+database entry would be undefined in any application other than
+<SPAN  CLASS="texttt">boxsi</SPAN> or <SPAN  CLASS="texttt">oxsii</SPAN>. Moreover, the statement order is important.
+As the <SPAN  CLASS="texttt">Add</SPAN> statements are processed only those passing the
+<SPAN  CLASS="texttt">app_pat</SPAN> check are entered into the database. So in the above
+<SPAN  CLASS="texttt">Oc_LockFile&nbsp;+&nbsp;wait_time</SPAN> is first set to 20 regardless of the
+application. Next the <SPAN  CLASS="texttt">Add boxsi</SPAN> line sets the value to 30 if the
+application is <SPAN  CLASS="texttt">boxsi</SPAN>, but is otherwise ignored. The <SPAN  CLASS="texttt">Add oxsii</SPAN>
+line is treated in like manner. If the <SPAN  CLASS="texttt">Add *</SPAN> line were instead last
+then it would overwrite any earlier settings for
+<SPAN  CLASS="texttt">Oc_LockFile&nbsp;+&nbsp;wait_time</SPAN>, in which case the value would be 20 in
+all applications.
+
+<P>
+As a final note, although the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/options.tcl</SPAN></SPAN> and
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">local/options.tcl</SPAN></SPAN> files are intended primarily for
+platform-agnostic configuration, in contrast to the platform-specific files under
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/platforms/</SPAN></SPAN>, the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> files are
+nonetheless Tcl scripts, and so Tcl introspection commands can be
+use to adjust <SPAN  CLASS="texttt">Oc_Option</SPAN> database settings based on any number of
+factors. For example, if you wanted to control debug builds via an
+environment variable, you could place a stanza like<PRE>
+if {[info exists env(OOMMF_DEBUG)] &amp;&amp; $env(OOMMF_DEBUG)} {
+   # Debug build
+   Oc_Option Add * Platform cflags {-warn 1 -debug 1}
+} else {
+   # Normal build
+   Oc_Option Add * Platform cflags {-def NDEBUG}
+}
+</PRE>
+inside <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/local/options.tcl</SPAN></SPAN>.  In a similar vein one could
+query <SPAN  CLASS="texttt">[info hostname]</SPAN> to affect behavior based on the machine name.
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_Variable_Types_Macros.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="MakeRule_command.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html63"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

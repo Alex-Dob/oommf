@@ -10,7 +10,7 @@
 #    v--Edit here if necessary \
 exec tclsh "$0" ${1+"$@"}
 
-package require Tcl 8.4
+package require Tcl 8.4 9
 
 proc Usage {} {
    puts stderr {Usage: tclsh odtcalc.tcl [-h] [-supfile file.tcl]\

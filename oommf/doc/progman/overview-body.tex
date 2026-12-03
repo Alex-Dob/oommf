@@ -9,20 +9,16 @@ Technology}{https://www.nist.gov/} (NIST) is intended to develop a
 portable, extensible public domain micromagnetic program and associated
 tools.  This manual aims to document the programming interfaces to
 \OOMMF\ at the source code level.  The main developers of this code are
-\psonly{\htmladdnormallinkfoot{Mike Donahue}{https://math.nist.gov/\%7EMDonahue}}
-\notpsonly{\htmladdnormallink{Mike Donahue}{https://math.nist.gov/\%7EMDonahue}}
+\htmladdspecialfootlink{Mike Donahue}{\mjdlink}{\mjdurl}
 and
-\psonly{\htmladdnormallinkfoot{Don Porter}{https://math.nist.gov/\%7EDPorter}.}
-\notpsonly{\htmladdnormallink{Don Porter}{https://math.nist.gov/\%7EDPorter}.}
+\htmladdspecialfootlink{Don Porter}{\dgplink}{\dgpurl}.
 
 The underlying numerical engine for \OOMMF\ is written in \Cplusplus,
 which provides a reasonable compromise with respect to efficiency,
 functionality, availability and portability.  The interface and glue
 code is written primarily in \Tcl/\Tk, which hides most platform
-specific issues. \Tcl\ and \Tk\ are available for free
-\htmladdnormallinkfoot{download}{http://purl.org/tcl/home/software/tcltk/choose.html}
-from the
-\htmladdnormallinkfoot{Tcl Developer Xchange}{http://purl.org/tcl/home/}.
+specific issues. \Tcl\ and \Tk\ are available from the
+\htmladdnormallinkfoot{Tcl Developer Xchange}{https://www.tcl-lang.org/}.
 
 The code may actually be modified at 3 distinct levels.  At the top
 level, individual programs interact via well-defined protocols across

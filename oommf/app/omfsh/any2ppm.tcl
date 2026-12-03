@@ -14,7 +14,7 @@ package require If 2
 Oc_ForceStderrDefaultMessage
 
 Oc_Main SetAppName any2ppm
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 

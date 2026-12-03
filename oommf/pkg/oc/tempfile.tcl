@@ -162,10 +162,8 @@ Oc_Class Oc_TempFile {
        }
 
        set base [file join $absoluteDir $stem-[info hostname]-[pid]]
-       foreach {fileHandle absoluteName unique} \
-          [Oc_OpenUniqueFile -sfx $extension -start $unique \
-              -pfx $base] \
-          break
+       lassign [Oc_OpenUniqueFile -sfx $extension -start $unique -pfx $base] \
+          fileHandle absoluteName unique
 
        # Set up so that temp files get cleaned up on exit, unless
        # claimed by some caller.

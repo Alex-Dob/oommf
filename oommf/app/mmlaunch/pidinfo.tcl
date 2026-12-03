@@ -9,6 +9,7 @@
 # unadorned tclsh
 set chkpath [file join [file dirname [file dirname [file dirname \
              [info script]]]] pkg]
+set netdir [file join $chkpath net]
 if {[lsearch -exact $auto_path $chkpath]<0} {
    lappend auto_path $chkpath
 }
@@ -183,7 +184,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName pidinfo
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 # Remove a bunch of inapplicable default options from -help message
 Oc_CommandLine Option console {} {}
@@ -196,6 +197,14 @@ Oc_CommandLine Option geometry {} {}
 Oc_CommandLine Option colormap {} {}
 Oc_CommandLine Option display {} {}
 Oc_CommandLine Option use {} {}
+Oc_CommandLine Option cwd {} {}
+
+# Remove '-tk 0' from command line to handle case where filtersh is not
+# available so the altmachine Tcl is used (q.v. appindex.tcl)
+set tkcheck [lsearch -exact $argv -tk]
+if {$tkcheck>=0} {
+   set argv [lreplace $argv $tkcheck $tkcheck+1]
+}
 
 set acctname [DefaultAccountName]
 Oc_CommandLine Option account {
@@ -273,8 +282,13 @@ set oidlist "all"
 Oc_CommandLine Parse $argv
 
 if {[catch {package require Net} netloadmsg]} {
-   puts stderr "ERROR: $netloadmsg"
-   exit 86
+   if {[catch {Oc_MakeTclIndex $netdir} indexmsg]} {
+      puts stderr "ERROR: $indexmsg --- $netloadmsg"
+      exit 86
+   } elseif {[catch {package require Net} netloadmsg]} {
+      puts stderr "ERROR: $netloadmsg"
+      exit 86
+   }
 }
 
 # Only accounts on localhost currently supported

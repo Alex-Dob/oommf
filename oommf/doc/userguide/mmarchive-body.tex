@@ -37,8 +37,15 @@ command in a
 (Sec.~}{)}{sec:mif2format}}\index{Destination~command~(MIF)},
 or from the command line via
 \begin{verbatim}
-tclsh oommf.tcl mmArchive [standard options]
+tclsh oommf.tcl mmArchive [standard options] [-detach]
 \end{verbatim}
+
+\begin{description}
+\item[\optkey{-detach}]
+  Causes \app{mmArchive} to close its stdio channels during
+  startup. This may allow a parent process to exit without waiting on
+  \app{mmArchive}.
+\end{description}
 
 When the \btn{mmArchive} button of \app{mmLaunch} is invoked,
 \app{mmArchive} is launched with the {{\tt -tk 0}} option.
@@ -48,8 +55,8 @@ only for enabling the {{\tt -console}} option for debugging.
 
 As noted above, \app{mmArchive} depends upon
 \app{mmLaunch}\index{mmLaunch~user~interface} to provide an interface.
-The entry for an instance of \app{mmArchive} in the
-\btn{Threads} column of any running copy of \app{mmLaunch} has a
+The entry for an instance of \app{mmArchive} in the \btn{Running
+  Applications} column of any running copy of \app{mmLaunch} has a
 checkbutton next to it.  This button toggles the presence of a user
 interface window through which the user may control that instance of
 \app{mmArchive}.
@@ -72,7 +79,7 @@ session are sandwiched between ``Table Start'' and ``Table End''
 records.  See the \hyperrefhtml{ODT format documentation}{ODT format
 documentation (Ch.~}{)}{sec:odtformat}\index{file!data~table} for
 explanation of the data table file structure.  It is the
-responsibility of the user to insure that multiple data streams are
+responsibility of the user to ensure that multiple data streams are
 not directed to the same data table file at the same time.
 
 For vector field output, if the output file already exists then the
@@ -104,7 +111,7 @@ the size of the font used in the log display area.
 \starsechead{Known Bugs}
 \app{mmArchive} appends data table output to the file specified by the
 source client application (e.g., a running solver).  If, at the same
-time, more than one source specifies the same file, or if the the same
+time, more than one source specifies the same file, or if the same
 source sends data table output to more than one instance of
 \app{mmArchive}, then concurrent writes to the same file may corrupt the
 data in that file.  It is the responsibility of the user to ensure this

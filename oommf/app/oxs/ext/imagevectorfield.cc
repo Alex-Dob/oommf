@@ -17,8 +17,6 @@
 #include "imagevectorfield.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ImageVectorField);
 
@@ -50,7 +48,7 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
       throw Oxs_ExtError(this,"Can't determine scaling and/or offset;"
                            " Please specify atlas or x/y/zrange.");
     }
-    vector<OC_REAL8m> xrange,yrange,zrange;
+    std::vector<OC_REAL8m> xrange,yrange,zrange;
     GetRealVectorInitValue("xrange",2,xrange);
     GetRealVectorInitValue("yrange",2,yrange);
     GetRealVectorInitValue("zrange",2,zrange);
@@ -62,18 +60,18 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
   }
 
   // Viewplane
-  String viewstr = GetStringInitValue("viewplane","xy");
+  std::string viewstr = GetStringInitValue("viewplane","xy");
   if(viewstr.compare("xy")==0)      view = xy;
   else if(viewstr.compare("zx")==0) view = zx;
   else if(viewstr.compare("yz")==0) view = yz;
   else {
-    String msg = String("Invalid viewplane init string: ")
-      + viewstr + String("; should be one of xy, zx or yz.");
+    std::string msg = std::string("Invalid viewplane init string: ")
+      + viewstr + std::string("; should be one of xy, zx or yz.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
   // Input file
-  String image_filename = GetStringInitValue("image");
+  std::string image_filename = GetStringInitValue("image");
 
   // Value scaling and offset
   OC_REAL8m xmult=1.0,ymult=1.0,zmult=1.0;
@@ -97,7 +95,7 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
   }
 
   // Exterior handling
-  vector<String> params;
+  std::vector<std::string> params;
   if(FindInitValue("exterior",params)) {
     if(params.size()==1) {
       if(params[0].compare("error")==0) {
@@ -105,11 +103,11 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
       } else if(params[0].compare("boundary")==0) {
         exterior = EXTERIOR_BOUNDARY;
       } else {
-        String initstr;
+        std::string initstr;
         FindInitValue("exterior",initstr);
-        String msg = String("Invalid exterior init string: ")
+        std::string msg = std::string("Invalid exterior init string: ")
           + initstr
-          + String("; should be error, boundary, or a three vector.");
+          + std::string("; should be error, boundary, or a three vector.");
         throw Oxs_ExtError(this,msg.c_str());
       }
       DeleteInitValue("exterior");
@@ -130,14 +128,14 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
   image_height = image.Height();
   OC_INT4m maxvalue = image.MaxValue();
   if(maxvalue<1) {
-    String msg = String("Invalid image file: \"")
-      + image_filename + String("\"");
+    std::string msg = std::string("Invalid image file: \"")
+      + image_filename + std::string("\"");
     throw Oxs_ExtError(this,msg);
   }
   OC_REAL8m pix_scale = 1.0/static_cast<OC_REAL8m>(maxvalue);
   if(image_width<1 || image_height<1) {
-    String msg = String("Input image file ")
-      + String(image_filename) + String(" is an empty image");
+    std::string msg = std::string("Input image file ")
+      + std::string(image_filename) + std::string(" is an empty image");
     throw Oxs_ExtError(this,msg.c_str());
   }
   for(OC_INT4m i=0;i<image_height;++i) {
@@ -164,16 +162,16 @@ Oxs_ImageVectorField::Oxs_ImageVectorField(
   default_value.z *= zmult;
   default_value += voff;
 
-  const vector<ThreeVector>::size_type image_size = value_array.size();
+  const std::vector<ThreeVector>::size_type image_size = value_array.size();
   if(view == zx) { // Transform values to view
-    for(vector<ThreeVector>::size_type index=0;index<image_size;index++) {
+    for(std::vector<ThreeVector>::size_type index=0;index<image_size;index++) {
       ThreeVector temp = value_array[index];
       value_array[index].Set(temp.y,temp.z,temp.x);
     }
     ThreeVector temp = default_value;
     default_value.Set(temp.y,temp.z,temp.x);
   } else if(view == yz) {
-    for(vector<ThreeVector>::size_type index=0;index<image_size;index++) {
+    for(std::vector<ThreeVector>::size_type index=0;index<image_size;index++) {
       ThreeVector temp = value_array[index];
       value_array[index].Set(temp.z,temp.x,temp.y);
     }

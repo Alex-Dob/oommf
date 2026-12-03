@@ -76,7 +76,9 @@ T Xp_UnsplitBigFloat
   return val;
 }
 
-// NaN/Infinity/sign checks
+// NaN/Infinity/sign checks. These are implemented in code
+// compiled with "precise floating point" compiler flags, so
+// can be used even in code compiled assuming finite math.
 OC_BOOL Xp_IsFinite(XP_DDFLOAT_TYPE x);
 OC_BOOL Xp_IsPosInf(XP_DDFLOAT_TYPE x);
 OC_BOOL Xp_IsNegInf(XP_DDFLOAT_TYPE x);

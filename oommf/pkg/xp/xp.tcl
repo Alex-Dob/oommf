@@ -9,7 +9,7 @@
 # has been initialized
 #
 # NOTE: version number below must match that in ./xp.h
-package require -exact Xp 2.1a0
+package require -exact Xp 2.1a4
 
 Oc_CheckTclIndex Xp
 

@@ -29,9 +29,6 @@
 #include "threevector.h"
 #include "util.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
-
 /* End includes */
 
 // Support for deprecated cache_support option to Oxs_Output::Setup().
@@ -51,7 +48,8 @@ template<class T> struct Oxs_OutputCache {
 public:
   Oxs_OutputCache() : state_id(0) {}
   T value;
-  OC_UINT4m state_id;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  ID_TYPE state_id;
 };
 
 //////////////////////////////////////////////////////////////////
@@ -64,7 +62,7 @@ public:
 // can only be downcast to if the template type is known).
 class Oxs_BaseScalarOutput : public Oxs_Output {
 protected:
-  String output_format; // Default is "%.17g"
+  std::string output_format; // Default is "%.17g"
 
 private:
   // Disable copy constructor and assignment operator by declaring
@@ -92,12 +90,12 @@ public:
   // calculation code, and adjust the cache as needed.
   Oxs_OutputCache<OC_REAL8m> cache;
 
-  virtual void GetNames(vector<String>& label_value_names) const {
+  virtual void GetNames(std::vector<std::string>& label_value_names) const {
     GetBaseNames(label_value_names);
   }
 
-  int SetOutputFormat(const String& format);
-  String GetOutputFormat() const { return output_format; }
+  int SetOutputFormat(const std::string& format);
+  std::string GetOutputFormat() const { return output_format; }
 
   virtual OC_REAL8m GetValue(const Oxs_SimState* state) =0;
 };
@@ -138,6 +136,23 @@ public:
              const GetScalar member_function)
   { // Interface for backward compatibility; the cache_support option
     // is ignored and deprecated.
+    // Used in OOMMF extensions:
+    //  anv_spintevolve_spintevolve
+    //  MF_extensions_MF_CurrentFlowEvolver
+    //  MF_extensions_MF_MagnetoResistance
+    //  MF_extensions_MF_X_MagCut
+    //  MF_extensions_MF_Y_MagCut
+    //  MF_extensions_MF_Z_MagCut
+    //  oommf-mel_yy_stagemel
+    //  oommf-mel_yy_transformstagemel
+    //  sttevolve_CYY_STTEvolve
+    //  thetaevolve_thetaevolve
+    //  tuw_cvodeevolve_tuw_cvodeevolve
+    //  xf_stt_xf_stt
+    //  xf_thermheunevolve_xf_thermheunevolve
+    //  xf_thermspinxferevolve_xf_thermspinxferevolve
+    std::cerr << "WARNING: 6-parameter version of"
+      " Oxs_ScalarOutput::Setup() is DEPRECATED" << std::endl;
     Setup(owner_,owner_name_,output_name_,output_units_,member_function);
   }
 #endif // SUPPORT_DEPRECATED_CACHE_SUPPORT
@@ -146,7 +161,7 @@ public:
   {
     Oxs_Output::Register(director_,priority_);
     if(GetDirector()!=NULL) {
-      String value;
+      std::string value;
       if(GetMifOption("scalar_output_format",value)) {
         SetOutputFormat(value);
       }
@@ -288,6 +303,8 @@ public:
              const GetScalarChunkShareList member_function_shares_)
   { // Interface for backward compatibility; the cache_support option
     // is ignored and deprecated.
+    std::cerr << "WARNING: 6-parameter version of"
+      " Oxs_ChunkScalarOutput::Setup() is DEPRECATED" << std::endl;
     Setup(owner_,owner_name_,output_name_,output_units_,
           member_function_init_,member_function_,
           member_function_fini_,member_function_shares_);
@@ -298,7 +315,7 @@ public:
   {
     Oxs_Output::Register(director_,priority_);
     if(GetDirector()!=NULL) {
-      String value;
+      std::string value;
       if(GetMifOption("scalar_output_format",value)) {
         SetOutputFormat(value);
       }
@@ -322,7 +339,7 @@ public:
 //////////////////////////////////////////////////////////////
 // Oxs_BaseScalarOutput implementation
 inline int Oxs_BaseScalarOutput::SetOutputFormat
-(const String& format)
+(const std::string& format)
 {
   if(format.length()==0) return 1;
   output_format = format;
@@ -370,7 +387,7 @@ int Oxs_ScalarOutput<U>::Output
   }
   if(state==NULL || state->Id()==0) {
     Tcl_AppendResult(interp,"Invalid state passed to output object",
-                     (char *)NULL);
+                     (char *)nullptr);
     return TCL_ERROR;
   }
 
@@ -379,7 +396,7 @@ int Oxs_ScalarOutput<U>::Output
               static_cast<double>(GetValue(state)));
 
   Tcl_ResetResult(interp); // Protection against badly behaved Oxs_Ext's.
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,(char *)nullptr);
   return TCL_OK;
 }
 
@@ -454,14 +471,36 @@ void Oxs_ChunkScalarOutput<U>::ChunkScalarOutputFinalize
 // Generic owner-agnostic output base class.
 template<class T>
 class Oxs_FieldOutput : public Oxs_Output {
-private:
-  OC_BOOL output_format_writeheaders; // Default is 1
-
-  String output_format_meshtype;   // Default is "rectangular"
-  String output_format_datatype;   // Default is "binary"
-  String output_format_precision;  // Default is "8"
-
 protected:
+  // Output control options. These settings are obtained by calling the
+  // Oxs_Ext owner's GetExtMifOption() routine during output
+  // registration and setup. The owner's MIF option table is set by the
+  // Oxs_Ext object from the Oxs_Mif's option database when the
+  // Oxs_Ext's Specify block in the .mif file is processed.
+  //
+  // First priority on output is given to the Oxs_Destination settings;
+  // each Oxs_FieldOutput setting is only only used if corresponding the
+  // Oxs_Destination one is empty.  If both scripts are empty then the
+  // default class setting is used.
+  //
+  // Note 1: Take care that following variables are only used from
+  //         thread 0, as otherwise race conditions may ensue. In
+  //         particular, don't access from "Throwaway Threads"
+  //         (Oxs_ThreadThrowaway).
+  //
+  //         The safer alternative is to pass this information as args
+  //         to the ::Output command.
+  //
+  // Note 2: The default values are overwritten by Oxs_Mif SetOptions
+  //         settings from Oxs_Ext owner in child ::Setup().
+  //         Ditto output_filename_script.
+  std::string output_format_basename;     // Defaults to ""
+  std::string output_format_meshtype;     // Default is "rectangular"
+  std::string output_format_datatype;     // Default is "binary 8"
+  std::string output_format_precision;    // Default is "8"
+  std::string output_format_writeheaders; // Default is "1" (note string)
+  std::string output_filename_script;     // Note naming variant (no "format")
+
   // Cache access routines needed by Oxs_FieldOutput::Output()
   // member. UpdateCache ensures the cached data is current
   // for the specified Oxs_SimState. GetCacheBuffer returns
@@ -474,10 +513,6 @@ protected:
   virtual void UpdateCache(const Oxs_SimState* state)=0;
   virtual const Oxs_MeshValue<T>*
      GetCacheBuffer(const Oxs_SimState* state) const=0;
-
-  String output_filename_script; // Empty string to use default
-  /// file naming method, otherwise script taking a "params"
-  /// dictionary that is run inside the MIF interp.
 
   // Oxs_FieldOutput::UpdateCache() is used by ::Output() and
   // Oxs_Ext::Fill__user_outputs_init().
@@ -493,11 +528,13 @@ public:
   (const Oxs_FieldOutput<T>&) = delete;
 
   Oxs_FieldOutput() : Oxs_Output(),
-    output_format_writeheaders(1),
+    output_format_basename(""),
     output_format_meshtype("rectangular"),
     output_format_datatype("binary"),
-    output_format_precision("8")
-    {}
+    output_format_precision("8"),
+    output_format_writeheaders("1"),
+    output_filename_script("")
+  {} /// NB: Default settings should match fallbacks in child ::Setup()
 
   void Register(Oxs_Director* director_,OC_INT4m priority_);
 
@@ -519,38 +556,64 @@ public:
   // *can* #include "director.h", and so *can* call
   // director->GetMifOption().
 
-  virtual void GetNames(vector<String>& label_value_names) const {
+  virtual void GetNames(std::vector<std::string>& label_value_names) const {
     GetBaseNames(label_value_names);
+    label_value_names.emplace_back("basename");
+    label_value_names.emplace_back(output_format_basename);
+
+    label_value_names.emplace_back("meshtype");
+    label_value_names.emplace_back(output_format_meshtype);
+
+    label_value_names.emplace_back("datatype");
+    label_value_names.emplace_back(output_format_datatype);
+
+    label_value_names.emplace_back("precision");
+    label_value_names.emplace_back(output_format_precision);
+
     label_value_names.emplace_back("filename_script");
     label_value_names.emplace_back(output_filename_script);
+
+    label_value_names.emplace_back("writeheaders");
+    label_value_names.emplace_back(output_format_writeheaders);
   }
 
-  virtual int SetOutputFormat(const String& format);
-  virtual String GetOutputFormat() const;
+  // NB: Take care that output settings are only used from thread 0, as
+  //     otherwise race conditions may ensue. In particular, don't
+  //     access from "Throwaway Threads" (Oxs_ThreadThrowaway).
+  //
+  //     The safer alternative is to pass this information as args
+  //     to the ::Output command.
+  virtual int SetOutputFormat(const std::string& format);
+  virtual std::string GetOutputFormat() const;
 
-  int SetOutputWriteheaders(OC_BOOL writeheaders) {
+  int SetOutputWriteheaders(const std::string& writeheaders) {
     output_format_writeheaders = writeheaders;
     return 0;
   }
-  OC_BOOL GetOutputWriteheaders() const {
+  std::string GetOutputWriteheaders() const {
     return output_format_writeheaders;
   }
 
-  int SetOutputMeshtype(const String& meshtype) {
+  int SetOutputMeshtype(const std::string& meshtype) {
     if(meshtype.length()==0) return 1;
     output_format_meshtype = meshtype;
     return 0;
   }
-  String GetOutputMeshtype() const {
+  std::string GetOutputMeshtype() const {
     return output_format_meshtype;
   }
 
-  void FillValueLabelsAndUnits(vector<String>& valuelabels,
-                               vector<String>& valueunits) const;
+  void FillValueLabelsAndUnits(std::vector<std::string>& valuelabels,
+                               std::vector<std::string>& valueunits) const;
 
   int Output(const Oxs_SimState* state,     // State to output
              Tcl_Interp* interp,            // Tcl interpreter
              int argc,const char** argv); // Args
+  // If argc == 1, then argv is the output filename. Otherwise
+  // argc should be even with each pair of argv being a label
+  // value pair, with these valid labels
+  //   -filename, -meshtype, -precision, -writeheaders
+  // and each value being an ASCII string.
 };
 
 // Declare explicit member specializations so the compiler knows to not
@@ -561,20 +624,20 @@ void Oxs_FieldOutput<OC_REAL8m>::Register
 (Oxs_Director* director_,OC_INT4m priority_);
 template<>
 void Oxs_FieldOutput<OC_REAL8m>::FillValueLabelsAndUnits
-(vector<String>& valuelabels,vector<String>& valueunits) const;
+(std::vector<std::string>& valuelabels,std::vector<std::string>& valueunits) const;
 
 template<>
 void Oxs_FieldOutput<ThreeVector>::Register
 (Oxs_Director* director_,OC_INT4m priority_);
 template<>
 void Oxs_FieldOutput<ThreeVector>::FillValueLabelsAndUnits
-(vector<String>& valuelabels,vector<String>& valueunits) const;
+(std::vector<std::string>& valuelabels,std::vector<std::string>& valueunits) const;
 
 //////////////////////////////////////////
 // Implementations for Oxs_FieldOutput
 template<class T>
 int Oxs_FieldOutput<T>::SetOutputFormat
-(const String& format)
+(const std::string& format)
 {
   if(format.length()==0) return 1;
   Nb_SplitList arglist;
@@ -590,9 +653,9 @@ int Oxs_FieldOutput<T>::SetOutputFormat
 }
 
 template<class T>
-String Oxs_FieldOutput<T>::GetOutputFormat() const
+std::string Oxs_FieldOutput<T>::GetOutputFormat() const
 {
-  vector<String> sarr;
+  std::vector<std::string> sarr;
   sarr.push_back(output_format_datatype);
   sarr.push_back(output_format_precision);
   return Nb_MergeList(&sarr);
@@ -605,18 +668,59 @@ int Oxs_FieldOutput<T>::Output
  int argc,const char** argv)      // Args
 {
   Tcl_ResetResult(interp);
-  if(argc!=1) {
-    Tcl_AppendResult(interp, "wrong # of args: should be 1: filename",
-                     (char *) NULL);
-    return TCL_ERROR;
-  }
-  if(state==NULL || state->Id()==0) {
+
+  if(state==nullptr || state->Id()==0) {
     Tcl_AppendResult(interp,"Invalid state passed to output object",
-                     (char *)NULL);
+                     (char *)nullptr);
     return TCL_ERROR;
   }
 
-  const char* filename = argv[0];
+  std::string filename_request;
+  std::string meshtype_request;
+  std::string datatype_request;
+  std::string precision_request;
+  OC_BOOL writeheaders_request = 1;
+
+  if(argc == 1) { // Old-style, non-thread safe interface
+    filename_request = argv[0];
+    meshtype_request = output_format_meshtype;
+    datatype_request = output_format_datatype;
+    precision_request = output_format_precision;
+    writeheaders_request = std::stoi(output_format_writeheaders);
+  } else if(argc == 10) {
+    for(int i=0;i<argc;i+=2) {
+      if(strcmp("-filename",argv[i])==0) {
+        filename_request = argv[i+1];
+      } else if(strcmp("-meshtype",argv[i])==0) {
+        meshtype_request = argv[i+1];
+      } else if(strcmp("-datatype",argv[i])==0) {
+        datatype_request = argv[i+1];
+      } else if(strcmp("-precision",argv[i])==0) {
+        precision_request = argv[i+1];
+      } else if(strcmp("-writeheaders",argv[i])==0) {
+        // Assume the writeheaders_request string is an integer. Adjust
+        // if support for "true", "false" etc. desired. (In which case
+        // think about non-English support.)
+        writeheaders_request = std::stoi(argv[i+1]);
+      } else {
+        Tcl_AppendResult(interp,"Invalid output option: ",
+                         argv[i],(char *)nullptr);
+        return TCL_ERROR;
+      }
+    }
+  } else {
+    Tcl_AppendResult(interp,"wrong # of args: should be 1 (old-style) or 10",
+                     (char *)nullptr);
+    return TCL_ERROR;
+  }
+
+  if(filename_request.size()==0 || meshtype_request.size()==0
+     || datatype_request.size()==0 || precision_request.size()==0) {
+    Tcl_AppendResult(interp,"One or more required output options unset",
+                     (char *)nullptr);
+    return TCL_ERROR;
+  }
+
   CacheRequestIncrement(1);
   UpdateCache(state);
 
@@ -624,11 +728,11 @@ int Oxs_FieldOutput<T>::Output
   char description[4096];
   Oc_Snprintf(description,sizeof(description),
               "Oxs %.80s output\n"
-              " MIF source file: %.256s\n"
-              " Iteration: %u, State id: %u\n"
-              " Stage: %u, Stage iteration: %u\n"
-              " Stage simulation time: %g s\n"
-              " Total simulation time: %g s\n",
+              "MIF source file: %.256s\n"
+              "Iteration: %u, State id: %u\n"
+              "Stage: %u, Stage iteration: %u\n"
+              "Stage simulation time: %g s\n"
+              "Total simulation time: %g s\n",
               OutputType().c_str(),
               GetProblemName(),
               state->iteration_count,state->Id(),
@@ -638,54 +742,55 @@ int Oxs_FieldOutput<T>::Output
                                   + state->stage_elapsed_time));
   int errorcode = TCL_OK;
   try {
-    vector<String> valuelabels;
-    vector<String> valueunits;
+    std::vector<std::string> valuelabels;
+    std::vector<std::string> valueunits;
     FillValueLabelsAndUnits(valuelabels,valueunits);
     Vf_Ovf20_MeshType meshtype;
-    if(output_format_meshtype.compare("irregular")==0) {
-      meshtype = vf_ovf20mesh_irregular;
-    } else if(output_format_meshtype.compare("rectangular")==0) {
-      meshtype = vf_ovf20mesh_rectangular ;
+    if(meshtype_request.compare("irregular")==0) {
+      meshtype = Vf_Ovf20_MeshType::vf_ovf20mesh_irregular;
+    } else if(meshtype_request.compare("rectangular")==0) {
+      meshtype = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular ;
     } else {
-      String errmsg =
-        String("Error in Oxs_VectorFieldOutput<U>::Output():")
-        + String(" Bad meshtype: \"")
-        + String(output_format_meshtype)
-        + String("\"  Should be either \"irregular\" or \"rectangular\"");
+      std::string errmsg =
+        std::string("Error in Oxs_VectorFieldOutput<U>::Output():")
+        + std::string(" Bad meshtype: \"")
+        + std::string(meshtype_request)
+        + std::string("\"  Should be either \"irregular\" or \"rectangular\"");
       OXS_THROW(Oxs_BadParameter,errmsg);
     }
 
     Vf_OvfDataStyle datastyle;
-    String textfmt;
-    if(output_format_datatype.compare("text")==0) {
-      datastyle = vf_oascii;
-      textfmt = output_format_precision;
-    } else if(output_format_datatype.compare("binary")==0){
-      if(output_format_precision.compare("4")==0) {
-        datastyle = vf_obin4;
-      } else if(output_format_precision.compare("8")==0) {
-        datastyle = vf_obin8;
+    std::string textfmt;
+    if(datatype_request.compare("text")==0) {
+      datastyle = Vf_OvfDataStyle::vf_oascii;
+      textfmt = precision_request;
+    } else if(datatype_request.compare("binary")==0){
+      if(precision_request.compare("4")==0) {
+        datastyle = Vf_OvfDataStyle::vf_obin4;
+      } else if(precision_request.compare("8")==0) {
+        datastyle = Vf_OvfDataStyle::vf_obin8;
       } else {
-        String errmsg =
-          String("Error in Oxs_FieldOutput<U>::Output():")
-          + String(" Bad binary precision: \"")
-          + output_format_precision
-          + String("\"  Should be either \"4\" or \"8\"");
+        std::string errmsg =
+          std::string("Error in Oxs_FieldOutput<U>::Output():")
+          + std::string(" Bad binary precision: \"")
+          + precision_request
+          + std::string("\"  Should be either \"4\" or \"8\"");
         OXS_THROW(Oxs_BadParameter,errmsg);
       }
     } else {
-      String errmsg =
-        String("Error in Oxs_FieldOutput<U>::Output():")
-        + String(" Bad datatype: \"")
-        + String(output_format_datatype)
-        + String("\"  Should be either \"binary\" or \"text\"");
+      std::string errmsg =
+        std::string("Error in Oxs_FieldOutput<U>::Output():")
+        + std::string(" Bad datatype: \"")
+        + std::string(datatype_request)
+        + std::string("\"  Should be either \"binary\" or \"text\"");
       OXS_THROW(Oxs_BadParameter,errmsg);
     }
 
-    Vf_OvfFileVersion ovf_version = vf_ovf_20; // Default
+    Vf_OvfFileVersion ovf_version = Vf_OvfFileVersion::vf_ovf_20; // Default
 
     Oxs_MeshValueOutputField<T>
-      (filename,GetOutputWriteheaders(),Oxs_Output::LongName().c_str(),
+      (filename_request.c_str(),writeheaders_request,
+       Oxs_Output::LongName().c_str(),
        description,valuelabels,valueunits,
        meshtype,   // Either rectangular or irregular
        datastyle,   // vf_oascii, vf_obin4, or vf_obin8
@@ -697,23 +802,22 @@ int Oxs_FieldOutput<T>::Output
     char buf[1500];
     Oc_Snprintf(buf,sizeof(buf),
                 "Error writing Ovf file \"%.1000s\", state id %u: ",
-                filename,state->Id());
+                filename_request.c_str(),state->Id());
     Tcl_ResetResult(interp); // Protection against badly behaved Oxs_Ext's.
-    Tcl_AppendResult(interp,buf,err.c_str(),(char *)NULL);
+    Tcl_AppendResult(interp,buf,err.c_str(),(char *)nullptr);
     errorcode = TCL_ERROR;
   } catch (Oxs_Exception& err) {
     // Include filename in error message
     char buf[1500];
     Oc_Snprintf(buf,sizeof(buf),
                 "Error writing Ovf file \"%.1000s\", state id %u: ",
-                filename,state->Id());
+                filename_request.c_str(),state->Id());
     err.Prepend(buf);
 
     // Use directory of filename as error message subtype
-    Oc_AutoBuf fullname,dirname;
-    Oc_DirectPathname(filename,fullname);
-    Oc_TclFileCmd("dirname",fullname,dirname);
-    err.SetSubtype(dirname.GetStr());
+    std::string fullname = Oc_DirectPathname(filename_request);
+    std::string dirname =  Oc_TclFileCmd("dirname",fullname);
+    err.SetSubtype(dirname);
 
     // Rethrow
     CacheRequestIncrement(-1);
@@ -729,7 +833,7 @@ int Oxs_FieldOutput<T>::Output
   // On success, return value is the filename.
   if(errorcode==TCL_OK) {
     Tcl_ResetResult(interp); // Protection against badly behaved Oxs_Ext's.
-    Tcl_AppendResult(interp,filename,(char *)NULL);
+    Tcl_AppendResult(interp,filename_request.c_str(),(char *)nullptr);
   }
   return errorcode;
 }
@@ -761,6 +865,8 @@ protected:
   /// this using their getvectorfield member.
 
 public:
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+
   // Disable copy constructor and assignment operators.
   // These are public so attempted use generates a deleted
   // function message instead of a privacy violation.
@@ -779,7 +885,8 @@ public:
   public:
     Oxs_OutputCache() : state_id(0) {}
     Oxs_MeshValue<T> value;
-    OC_UINT4m state_id;
+    using ID_TYPE = Oxs_SimState::ID_TYPE;
+    ID_TYPE state_id;
   } cache;
 
   // Augment default CacheRequestIncrement() base member
@@ -796,7 +903,10 @@ public:
   // buffer locking and sharing.
   void ResetCache() {
     cache.state_id = 0;
-    cache.value.Reset();
+    cache.value.Reset();  // If T is an Oxs_MeshValue object, then
+    // Reset() releases the read lock, if set, and either retains the
+    // buffer, or grabs a new buffer of the same size if the buffer is
+    // shared.
   }
   void ResetCache(const Oxs_SimState* state) {
     if(state == nullptr) ResetCache();
@@ -815,10 +925,10 @@ public:
   OC_BOOL IsCacheValid(const Oxs_SimState* state) {
     return (state->Id() == cache.state_id);
   }
-  OC_UINT4m GetCacheStateId() const {
+  ID_TYPE GetCacheStateId() const {
     return cache.state_id;
   }
-  void SetCacheStateId(OC_UINT4m newid) {
+  void SetCacheStateId(ID_TYPE newid) {
     // To protect against data corruption, the idiom for changing the
     // cache is to first reset the state_id to 0, then fill the buffer
     // with new data, and finally set the state_id to the new
@@ -832,10 +942,18 @@ public:
               "Output cache changed without reset.");
   }
   Oxs_MeshValue<T>* GetCacheBuffer(const Oxs_SimState* state) {
-    if(cache.state_id != state->Id()) {
+    // Use this to gain write access to buffer; client should
+    // call ResetCache previously to ensure size match.
+    const Vf_Ovf20_MeshNodes* mesh = state->GetMeshNodesPtr();
+    if(!cache.value.CheckMesh(mesh)) {
       OXS_THROW(Oxs_ProgramLogicError,
                 "Oxs_FieldOutputCacheControl::GetCacheBuffer()"
-                " state mismatch.");
+                " array size mismatch.");
+    }
+    if(cache.value.IsReadOnly()) {
+      OXS_THROW(Oxs_ProgramLogicError,
+                "Oxs_FieldOutputCacheControl::GetCacheBuffer()"
+                " write access denied.");
     }
     return &(cache.value);
   }
@@ -979,13 +1097,38 @@ public:
     {
       owner = owner_;
       getscalarfield = member_function;
-      output_filename_script.clear();
-      owner->GetExtMifOption("scalar_field_output_filename_script",
-                             output_filename_script);
+
       Oxs_Output::Setup(owner_name_,output_name_,"scalar field",
                         output_units_);
+
+      // Fill output settings from Oxs_Mif Options stored in owner.
+      // Verify that fallback values match defaults specified in class
+      // declaration.
+      if(!owner->GetExtMifOption("basename",output_format_basename)) {
+        OXS_THROW(Oxs_BadParameter,"MIF basename option not set");
+      }
+      if(!owner->GetExtMifOption("scalar_field_output_meshtype",
+                                 output_format_meshtype)) {
+        output_format_meshtype = "rectangular";
+      }
+      std::string tmpfmt;
+      if(!owner->GetExtMifOption("scalar_field_output_format",
+                                 tmpfmt)) {
+        output_format_datatype  = "binary";
+        output_format_precision = "8";
+      } else {
+        SetOutputFormat(tmpfmt);
+      }
+      if(!owner->GetExtMifOption("scalar_field_output_writeheaders",
+                                 output_format_writeheaders)) {
+        output_format_writeheaders = "1";
+      }
+      if(!owner->GetExtMifOption("scalar_field_output_filename_script",
+                                 output_filename_script)) {
+        output_filename_script.clear();
+      }
     }
-#if SUPPORT_DEPRECATED_CACHE_SUPPORT
+#if SUPPORT_DEPRECATED_CACHE_SUPPORT // Not used by any known extension?
   void Setup(U* owner_,
              const char* owner_name_,const char* output_name_,
              const char* output_units_,
@@ -993,6 +1136,8 @@ public:
              const GetScalarField member_function)
   { // Interface for backward compatibility; the cache_support option
     // is ignored and deprecated.
+    std::cerr << "WARNING: 6-parameter version of"
+      " Oxs_ScalarFieldOutput::Setup() is DEPRECATED" << std::endl;
     Setup(owner_,owner_name_,output_name_,output_units_,member_function);
   }
 #endif // SUPPORT_DEPRECATED_CACHE_SUPPORT
@@ -1035,11 +1180,36 @@ public:
     {
       owner = owner_;
       getvectorfield = member_function;
-      output_filename_script.clear();
-      owner->GetExtMifOption("vector_field_output_filename_script",
-                             output_filename_script);
+
       Oxs_Output::Setup(owner_name_,output_name_,
                         "vector field",output_units_);
+
+      // Fill output settings from Oxs_Mif Options stored in owner.
+      // Verify that fallback values match defaults specified in class
+      // declaration.
+      if(!owner->GetExtMifOption("basename",output_format_basename)) {
+        OXS_THROW(Oxs_BadParameter,"MIF basename option not set");
+      }
+      if(!owner->GetExtMifOption("vector_field_output_meshtype",
+                                 output_format_meshtype)) {
+        output_format_meshtype = "rectangular";
+      }
+      std::string tmpfmt;
+      if(!owner->GetExtMifOption("vector_field_output_format",
+                                 tmpfmt)) {
+        output_format_datatype  = "binary";
+        output_format_precision = "8";
+      } else {
+        SetOutputFormat(tmpfmt);
+      }
+      if(!owner->GetExtMifOption("vector_field_output_writeheaders",
+                                 output_format_writeheaders)) {
+        output_format_writeheaders = "1";
+      }
+      if(!owner->GetExtMifOption("vector_field_output_filename_script",
+                                 output_filename_script)) {
+        output_filename_script.clear();
+      }
     }
 #if SUPPORT_DEPRECATED_CACHE_SUPPORT
   void Setup(U* owner_,
@@ -1049,6 +1219,17 @@ public:
              const GetVectorField member_function)
   { // Interface for backward compatibility; the cache_support option
     // is ignored and deprecated.
+    // Used in OOMMF extensions:
+    //  anv_spintevolve_spintevolve
+    //  MF_extensions_MF_CurrentFlowEvolver
+    //  MF_extensions_MF_MagnetoResistance
+    //  sttevolve_CYY_STTEvolve
+    //  thetaevolve_thetaevolve
+    //  xf_stt_xf_stt
+    //  xf_thermheunevolve_xf_thermheunevolve
+    //  xf_thermspinxferevolve_xf_thermspinxferevolve
+    std::cerr << "WARNING: 6-parameter version of"
+      " Oxs_VectorFieldOutput::Setup() is DEPRECATED" << std::endl;
     Setup(owner_,owner_name_,output_name_,output_units_,member_function);
   }
 #endif // SUPPORT_DEPRECATED_CACHE_SUPPORT

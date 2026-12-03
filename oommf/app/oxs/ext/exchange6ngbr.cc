@@ -25,8 +25,6 @@
 #include "exchange6ngbr.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_Exchange6Ngbr);
 
@@ -58,9 +56,9 @@ Oxs_Exchange6Ngbr::Oxs_Exchange6Ngbr(
   // count lies within the allowed range.
   coef_size = atlas->GetRegionCount();
   if(coef_size<1) {
-    String msg = String("Oxs_Atlas object ")
+    std::string msg = std::string("Oxs_Atlas object ")
       + atlas->InstanceName()
-      + String(" must contain at least one region.");
+      + std::string(" must contain at least one region.");
 
     throw Oxs_ExtError(msg.c_str());
   }
@@ -94,8 +92,8 @@ Oxs_Exchange6Ngbr::Oxs_Exchange6Ngbr(
   }
 
   // Determine coef matrix fill type
-  String typestr;
-  vector<String> params;
+  std::string typestr;
+  std::vector<std::string> params;
   OC_REAL8m default_coef = 0.0;
   OC_BOOL has_A = HasInitValue("A");
   OC_BOOL has_lex = HasInitValue("lex");
@@ -115,8 +113,8 @@ Oxs_Exchange6Ngbr::Oxs_Exchange6Ngbr(
     FindRequiredInitValue("A",params);
   }
   if(params.empty()) {
-    String msg = String("Empty parameter list for key \"")
-      + typestr + String("\"");
+    std::string msg = std::string("Empty parameter list for key \"")
+      + typestr + std::string("\"");
     throw Oxs_ExtError(this,msg);
   }
   if(params.size()%3!=0) {
@@ -173,12 +171,12 @@ Oxs_Exchange6Ngbr::Oxs_Exchange6Ngbr(
                       typestr.c_str(),long(ip/3),item,
                       atlas->InstanceName());
         }
-        String msg = String(buf);
-        msg += String("Known regions:");
-        vector<String> regions;
+        std::string msg = std::string(buf);
+        msg += std::string("Known regions:");
+        std::vector<std::string> regions;
         atlas->GetRegionList(regions);
         for(OC_INDEX j=0;static_cast<size_t>(j)<regions.size();++j) {
-          msg += String(" \n");
+          msg += std::string(" \n");
           msg += regions[j];
         }
         throw Oxs_ExtError(this,msg);
@@ -266,12 +264,12 @@ void Oxs_Exchange6Ngbr::CalcEnergyA
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg =
-      String("Import mesh (\"")
-      + String(state.mesh->InstanceName())
-      + String("\") to Oxs_Exchange6Ngbr::CalcEnergyA()"
-             " routine of object \"") + String(InstanceName())
-      + String("\" is not a rectangular mesh object.");
+    std::string msg =
+      std::string("Import mesh (\"")
+      + std::string(state.mesh->InstanceName())
+      + std::string("\") to Oxs_Exchange6Ngbr::CalcEnergyA()"
+             " routine of object \"") + std::string(InstanceName())
+      + std::string("\" is not a rectangular mesh object.");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -420,12 +418,12 @@ void Oxs_Exchange6Ngbr::CalcEnergyLex
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg =
-      String("Import mesh (\"")
-      + String(state.mesh->InstanceName())
-      + String("\") to Oxs_Exchange6Ngbr::GetEnergyLex()"
-             " routine of object \"") + String(InstanceName())
-      + String("\" is not a rectangular mesh object.");
+    std::string msg =
+      std::string("Import mesh (\"")
+      + std::string(state.mesh->InstanceName())
+      + std::string("\") to Oxs_Exchange6Ngbr::GetEnergyLex()"
+             " routine of object \"") + std::string(InstanceName())
+      + std::string("\" is not a rectangular mesh object.");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -562,7 +560,7 @@ void Oxs_Exchange6Ngbr::ComputeEnergyChunkInitialize
  Oc_AlignedVector<Oxs_ComputeEnergyDataThreadedAux>& /* thread_ocedtaux */,
  int number_of_threads) const
 {
-  if(maxdot.size() != (vector<OC_REAL8m>::size_type)number_of_threads) {
+  if(maxdot.size() != (std::vector<OC_REAL8m>::size_type)number_of_threads) {
     maxdot.resize(number_of_threads);
   }
   for(int i=0;i<number_of_threads;++i) {
@@ -579,9 +577,9 @@ void Oxs_Exchange6Ngbr::ComputeEnergyChunkInitialize
     const Oxs_CommonRectangularMesh* mesh
       = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
     if(mesh==NULL) {
-      String msg=String("Object ")
-        + String(state.mesh->InstanceName())
-        + String(" is not a rectangular mesh.");
+      std::string msg=std::string("Object ")
+        + std::string(state.mesh->InstanceName())
+        + std::string(" is not a rectangular mesh.");
       throw Oxs_ExtError(this,msg);
     }
     region_id.AdjustSize(mesh);
@@ -590,11 +588,11 @@ void Oxs_Exchange6Ngbr::ComputeEnergyChunkInitialize
     for(OC_INDEX i=0;i<size;i++) {
       mesh->Center(i,location);
       if((region_id[i] = atlas->GetRegionId(location))<0) {
-        String msg = String("Import mesh to Oxs_Exchange6Ngbr::GetEnergy()"
+        std::string msg = std::string("Import mesh to Oxs_Exchange6Ngbr::GetEnergy()"
                             " routine of object ")
-          + String(InstanceName())
-          + String(" has points outside atlas ")
-          + String(atlas->InstanceName());
+          + std::string(InstanceName())
+          + std::string(" has points outside atlas ")
+          + std::string(atlas->InstanceName());
         throw Oxs_ExtError(msg.c_str());
       }
     }
@@ -647,7 +645,7 @@ void Oxs_Exchange6Ngbr::ComputeEnergyChunkFinalize
   const OC_REAL8m maxang = ( arg >= 1.0 ? 180.0 : asin(arg)*(360.0/PI));
 
   OC_REAL8m dummy_value;
-  String msa_name = MaxSpinAngleStateName();
+  std::string msa_name = MaxSpinAngleStateName();
   if(state.GetDerivedData(msa_name,dummy_value)) {
     // Ideally, energy values would never be computed more than once
     // for any one state, but in practice it seems inevitable that
@@ -700,8 +698,8 @@ void Oxs_Exchange6Ngbr::ComputeEnergyChunkFinalize
   const Oxs_SimState* oldstate = NULL;
   OC_REAL8m stage_maxang = -1;
   OC_REAL8m run_maxang = -1;
-  String smsa_name = StageMaxSpinAngleStateName();
-  String rmsa_name = RunMaxSpinAngleStateName();
+  std::string smsa_name = StageMaxSpinAngleStateName();
+  std::string rmsa_name = RunMaxSpinAngleStateName();
   if(state.previous_state_id &&
      0 != (oldstate
       = director->FindExistingSimulationState(state.previous_state_id)) ) {
@@ -762,7 +760,7 @@ void Oxs_Exchange6Ngbr::UpdateDerivedOutputs(const Oxs_SimState& state)
     = run_maxspinangle_output.cache.state_id
     = 0;  // Mark change in progress
 
-  String dummy_name = MaxSpinAngleStateName();
+  std::string dummy_name = MaxSpinAngleStateName();
   if(!state.GetDerivedData(dummy_name.c_str(),
                            maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -770,7 +768,7 @@ void Oxs_Exchange6Ngbr::UpdateDerivedOutputs(const Oxs_SimState& state)
     maxspinangle_output.cache.value = -1.0;
   }
 
-  String stage_dummy_name = StageMaxSpinAngleStateName();
+  std::string stage_dummy_name = StageMaxSpinAngleStateName();
   if(!state.GetDerivedData(stage_dummy_name.c_str(),
                            stage_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -778,7 +776,7 @@ void Oxs_Exchange6Ngbr::UpdateDerivedOutputs(const Oxs_SimState& state)
     stage_maxspinangle_output.cache.value = -1.0;
   }
 
-  String run_dummy_name = RunMaxSpinAngleStateName();
+  std::string run_dummy_name = RunMaxSpinAngleStateName();
   if(!state.GetDerivedData(run_dummy_name.c_str(),
                            run_maxspinangle_output.cache.value)) {
     // Error; This should always be set.  For now, just set the value to
@@ -823,13 +821,13 @@ Oxs_Exchange6Ngbr::IncrementPreconditioner(PreconditionerData& pcd)
     for(OC_INDEX i=0;i<size;i++) {
       state.mesh->Center(i,location);
       if((region_id[i] = atlas->GetRegionId(location))<0) {
-        String msg
-          = String("Import mesh to"
+        std::string msg
+          = std::string("Import mesh to"
                    " Oxs_Exchange6Ngbr::IncrementPreconditioner()"
                    " routine of object ")
-          + String(InstanceName())
-          + String(" has points outside atlas ")
-          + String(atlas->InstanceName());
+          + std::string(InstanceName())
+          + std::string(" has points outside atlas ")
+          + std::string(atlas->InstanceName());
         throw Oxs_ExtError(msg.c_str());
       }
     }
@@ -840,9 +838,9 @@ Oxs_Exchange6Ngbr::IncrementPreconditioner(PreconditionerData& pcd)
   const Oxs_CommonRectangularMesh* mesh
     = dynamic_cast<const Oxs_CommonRectangularMesh*>(state.mesh);
   if(mesh==NULL) {
-    String msg=String("Object ")
-      + String(state.mesh->InstanceName())
-      + String(" is not a rectangular mesh.");
+    std::string msg=std::string("Object ")
+      + std::string(state.mesh->InstanceName())
+      + std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this,msg);
   }
 
@@ -860,9 +858,9 @@ Oxs_Exchange6Ngbr::IncrementPreconditioner(PreconditionerData& pcd)
   } else if (rmesh!=NULL) {
     xperiodic=0; yperiodic=0; zperiodic=0;
   } else {
-    String msg=String("Unknown mesh type: \"")
-      + String(ClassName())
-      + String("\".");
+    std::string msg=std::string("Unknown mesh type: \"")
+      + std::string(ClassName())
+      + std::string("\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
 

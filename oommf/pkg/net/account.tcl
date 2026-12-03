@@ -140,6 +140,8 @@ Oc_Class Net_Account {
         if {![info exists accountname]} {
             set accountname [$class DefaultAccountName]
         }
+        Oc_Log Log "Account server start: $this" status $class
+
         # Enforce only one object per account
         if {![catch {set index($hostname,$accountname)} existingaccount]} {
             unset hostname
@@ -472,7 +474,7 @@ Oc_Class Net_Account {
        Oc_EventHandler DeleteGroup $this-Names-$qid
        set NamesCallbackResult [list 1 timeout]
     }
-    method Names { {checkoid {}} {timeoutms 5000} } {
+    method Names { {checkoid {}} {timeoutms 30000} } {
        if {[string match {} $checkoid]} {
           set checkoid $oid
        }
@@ -668,6 +670,25 @@ Oc_Class Net_Account {
           die {
              if {!$ignore_die} {
                 after 0 exit
+             }
+          }
+          lower {
+             if {![catch {winfo exists .} _] && $_} {
+                after idle {lower .}
+             }
+          }
+          raise {
+             if {![catch {winfo exists .} _] && $_} {
+                after idle {
+                   catch {wm attributes . -topmost 1}
+                   catch {
+                      if {[string equal iconic [wm state .]]} {
+                         wm deiconify .
+                      }
+                   }
+                   raise .
+                   catch {wm attributes . -topmost 0}
+                }
              }
           }
           default {

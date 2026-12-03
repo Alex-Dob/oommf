@@ -1,0 +1,352 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Integer Field File Format (OIF)</TITLE>
+<META NAME="description" CONTENT="Integer Field File Format (OIF)">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="Troubleshooting.html">
+<LINK REL="previous" HREF="Vector_Field_File_Format_OV.html">
+<LINK REL="next" HREF="Troubleshooting.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Troubleshooting.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OVF_2_0_format.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html524"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Troubleshooting.html">Troubleshooting</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="OVF_2_0_format.html">The OVF 2.0 format</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION102100000000000000000"></A><A ID="sec:oif10format"></A>
+<BR>
+Integer Field File Format (OIF)
+</H1>
+The OIF format is loosely based on the OVF formats, but stores
+non-negative integer values rather than floating point in its data
+block. Moreover, the integers are typically relatively small values
+indexing into a list of labels, rather than representing raw data
+quantities directly. One client of OIF files is the
+<A HREF="Atlases.html#PTFA">Oxs_FileAtlas</A> class, where the OIF integers
+map out the locations of distinct regions in the atlas.  A
+sample<A ID="PToif10format"></A> OIF file is included
+<A HREF="#fig:oif10sample">below</A>.
+
+<P>
+The OIF file structure consists of an identification record followed
+by header and data blocks. All non-data lines begin with a `<SPAN  CLASS="texttt">#</SPAN>'
+character. Comments may be embedded inside the header block, with the
+`<SPAN  CLASS="texttt">#</SPAN><SPAN  CLASS="texttt">#</SPAN>' pair denoting the start of a comment. Comments run to the end
+of the line. The data block consists of non-negative integer values in
+either plain text or little endian binary form.
+
+<P>
+The file type identification record must be the first line of an OIF file, with the form
+<PRE>
+# OOMMF OIF 1.0
+</PRE>
+Segment count and begin records, as in the OVF formats, may follow the
+identification line, but are optional in OIF files and are
+ignored. The next required record is the header block start record
+<PRE>
+# Begin: Header
+</PRE>
+The header block continues until the header block end record
+<PRE>
+# End: Header
+</PRE>
+All records inside the header block are structured as label+value
+pairs. The label tag consists of all characters after the initial `<SPAN  CLASS="texttt">#</SPAN>' up
+to the first colon (`:') character. Case is ignored, and all space and
+tab characters are eliminated. The value consists of all characters
+after the first colon, continuing up to a `<SPAN  CLASS="texttt">#</SPAN><SPAN  CLASS="texttt">#</SPAN>' comment designator or
+the end of the line.
+
+<P>
+Records inside the header block include
+
+<UL>
+<LI><B>meshtype:</B> Must have the value <SPAN  CLASS="texttt">rectangular</SPAN>. Required
+</LI>
+<LI><B>xnodes, ynodes, znodes:</B> Three separate lines, specifying
+   the number of nodes along each axis (integer). Required.
+</LI>
+<LI><B>xbase, ybase, zbase:</B> Three separate lines, specifying
+   one corner of the volume covered by the file (floating point). Optional.
+</LI>
+<LI><B>labels:</B> A single record containing a (Tcl) list of
+   alphanumeric labels associated with values in the data block. This is
+   an optional record that clients may ignore, but if used the first
+   label corresponds to the value 0, the second label to 1, and so
+   on. If supplied, the maximum value in the data block should not be
+   greater than the number of elements in this list.
+</LI>
+<LI><B>xstepsize, ystepsize, zstepsize:</B> Three separate lines,
+   specifying the distance between adjacent grid points. Optional. The
+   x/y/zbase and x/y/zstepsize may be ignored by the client, but if used
+   the volume represented runs across
+<P><!-- MATH
+ \begin{displaymath}
+\left(\mathrm{xbase},\mathrm{xbase}+\mathrm{xnodes}\cdot\mathrm{xstepsize}\right)\\
+\times
+\left(\mathrm{ybase},\mathrm{ybase}+\mathrm{ynodes}\cdot\mathrm{ystepsize}\right)\\
+\times
+\left(\mathrm{zbase},\mathrm{zbase}+\mathrm{znodes}\cdot\mathrm{zstepsize}\right)
+\end{displaymath}
+ -->
+</P>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img314.svg"
+ ALT="$\displaystyle \left(\mathrm{xbase},\mathrm{xbase}+\mathrm{xnodes}\cdot\mathrm{x...
+...ft(\mathrm{zbase},\mathrm{zbase}+\mathrm{znodes}\cdot\mathrm{zstepsize}\right)
+$"></B>
+</DIV><P></P>
+with the first node in the data block located at
+<P><!-- MATH
+ \begin{displaymath}
+\left(\mathrm{xbase}+\mathrm{xstepsize}/2,
+\mathrm{ybase}+\mathrm{ystepsize}/2,
+\mathrm{zbase}+\mathrm{zstepsize}/2\right)
+\end{displaymath}
+ -->
+</P>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img315.svg"
+ ALT="$\displaystyle \left(\mathrm{xbase}+\mathrm{xstepsize}/2,
+\mathrm{ybase}+\mathrm{ystepsize}/2,
+\mathrm{zbase}+\mathrm{zstepsize}/2\right)
+$"></B>
+</DIV><P></P>
+and the last at
+<P><!-- MATH
+ \begin{displaymath}
+\left(\mathrm{xbase}+(\mathrm{xnodes}-1/2)\cdot\mathrm{xstepsize},\right.\\
+\mathrm{ybase}+(\mathrm{ynodes}-1/2)\cdot\mathrm{ystepsize},\\
+\left.\mathrm{zbase}+(\mathrm{znodes}-1/2)\cdot\mathrm{zstepsize}\right).
+\end{displaymath}
+ -->
+</P>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img316.svg"
+ ALT="$\displaystyle \left(\mathrm{xbase}+(\mathrm{xnodes}-1/2)\cdot\mathrm{xstepsize}...
+...,\\
+\left.\mathrm{zbase}+(\mathrm{znodes}-1/2)\cdot\mathrm{zstepsize}\right).
+$"></B>
+</DIV><P></P>
+</LI>
+</UL>
+The order of records inside the header block does not matter.
+
+<P>
+The data block follows the header block, and starts with a record of the
+form
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ # Begin: data text
+<BR></SPAN>
+</DIV>
+for plain text data or
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ # Begin: data binary <SPAN &nbsp;CLASS="textit">n</SPAN>
+<BR></SPAN>
+</DIV>
+for binary data, where <SPAN  CLASS="textit">n</SPAN> is 1, 2, or 4, indicating the width in
+bytes of each item in the data block. (To portably detect the start of a
+binary data block, the end of line marker should follow either
+the Unix and macOS convention of a simple newline, or else
+the Windows carriage return + newline pair.)
+
+<P>
+In text data blocks, the
+<!-- MATH
+ $\mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$
+ -->
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.45ex; vertical-align: -0.55ex; " SRC="img317.svg"
+ ALT="$\mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$"></B></SPAN>
+data items are whitespace separated. Binary data blocks are more
+compact, with items distinguished by item width. Multi-byte binary
+values are stored with the least significant byte first (little
+endian). To guard again byte ordering mishaps, and to provide a partial
+check that the file hasn't been sent through a non 8-bit clean channel,
+the first item in a binary data block is a check value: 255 (hex 0xFF),
+65&nbsp;306 (hex 0xFF1A), or 83&nbsp;827&nbsp;228 (hex 0x04FF1A1C), for 1 byte, 2
+byte, and 4 byte binary respectively. (These will read sequentially in
+the file as 0xFF, 0x1A 0xFF, and 0x1C 0x1A 0xFF 0x04.)  Including
+the check value, each binary data block contains a total of <!-- MATH
+ $1
++ \mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$
+ -->
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.45ex; vertical-align: -0.55ex; " SRC="img318.svg"
+ ALT="$1
++ \mathrm{xnodes}\cdot\mathrm{ynodes}\cdot\mathrm{znodes}$"></B></SPAN> items.
+
+<P>
+In all cases the ordering runs with the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN> index incremented first,
+then the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> index, and the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN> index last. This is the same ordering as
+used by the
+<A HREF="Vector_Field_File_Format_OV.html#sec:vfformats">OVF formats</A>.
+(Note that as compared to images used by the
+<A HREF="Atlases.html#HTMLoxsImageAtlas"><SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN> class</A>, where the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> index typically runs
+from the top to the bottom of the image, the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN> index in OIF files
+would be interpreted as running from the &ldquo;bottom&rdquo; to the &ldquo;top&rdquo;.)
+Text and data blocks both end with a trailing end of line marker
+(newline or carriage return + newline) followed by either
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ # End: data text
+<BR></SPAN>
+</DIV>
+or
+
+<P>
+
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ # End: data binary <SPAN &nbsp;CLASS="textit">n</SPAN>
+<BR></SPAN>
+</DIV>
+for text and binary blocks, respectively.
+
+<P>
+<A ID="fig:oif10sample"></A>
+
+  <BR CLEAR="ALL">
+<HR><PRE>
+# OOMMF OIF 1.0
+# Begin: Header
+## Two '#' characters denote a comment
+# meshtype: rectangular
+# xbase: 2.5e-9
+# ybase: 2.5e-9
+# zbase: 2.5e-9
+# xstepsize: 5e-9
+# ystepsize: 5e-9
+# zstepsize: 4e-9
+# labels: universe Fe Ni Co spacer
+#
+## The x/y/zbase, x/y/zstepsize, and labels records are optional. Each
+## may be treated as a hint and ignored by a client application. In
+## particular, the Oxs class Oxs_FileAtlas Specify block may override
+## these values. However, as an example, if the Oxs_FileAtlas Specify
+## block does not include a regionmap entry then 0 in the data section
+## below will be identified with the universe region, 1 to Fe, 2 to Ni,
+## 3 to Co, and 4 to spacer. The data are read with from start to finish
+## with increasing x values first, then y, and finally z. So in this
+## example the bottom layer is solid Fe, and the top layer has Ni on the
+## left and Co on the right. The run of zeros in the middle layer
+## delineates a "universe" region across the maximum y value.
+#
+## The x/y/znodes records are required. The product
+##    xnodes * ynodes * znodes
+## equals the number of entries in the data block.
+#
+# xnodes: 6
+# ynodes: 4
+# znodes: 3
+# End: Header
+# Begin: data text
+1  1  1  1  1  1
+1  1  1  1  1  1
+1  1  1  1  1  1
+1  1  1  1  1  1
+
+4  4  4  4  4  4
+4  4  4  4  4  4
+4  4  4  4  4  4
+0  0  0  0  0  0
+
+2  2  2  3  3  3
+2  2  2  3  3  3
+2  2  2  3  3  3
+2  2  2  3  3  3
+# End: data text
+</PRE>
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">20</SPAN>.<SPAN CLASS="arabic">1</SPAN>:
+    OIF&nbsp;1.0 sample
+  file, with comments.
+    <A HREF="#PToif10format">(description)</A>
+  
+</DIV>
+  <BR CLEAR="ALL">
+<HR>
+<P>
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Troubleshooting.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="OVF_2_0_format.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html524"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

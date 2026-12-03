@@ -38,6 +38,8 @@
 #include "cubicanisotropy8.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
+using std::string;
+
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Southampton_CubicAnisotropy8);
 

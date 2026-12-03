@@ -1,3 +1,111 @@
+========== OOMMF 2.1a4 released 2026/11/12 ==========
+Significant changes since 2.1a3:
+
+   * Bug fix
+	- Corrections to numerics in the 2D periodic boundary condition
+	  demagnetization calculations introduced in OOMMF 2.1a3 so that
+	  the intended degree of precision is achieved.
+
+   * New feature
+	- logreview can process multiple log files at once
+
+========== OOMMF 2.1a3 released 2026/09/30 ==========
+Significant changes since 2.1a2:
+
+  * New features:
+	- Solvers accept -restartfilename option
+	- mmDisp: default slice now limited to one cell
+	- Ow: Ow_EntryScale gains a bigstep option
+	- lastjob: clearer identification of suspended jobs
+	- Improved signal handling on unix systems
+	- Vf: Vf_Mesh extended to support vectors of length other than 3.
+
+  * New requirements:
+	- C++ compiler supporting C++14
+
+  * New & improved Oxs classes
+	- Oxs_DemagTensor and child classes
+	- Oxs_Demag now supports 2D PBC calculations
+
+  * Bug fixes
+	- Solvers disable Suspend menu item on Done event
+	- logreview: multiple records for same key
+
+  * Other
+	- Updates for LaTeX2HTML v2026
+	- Updates anticipating Tcl 9.1
+	- Deprecate outdated alternatives to Oxs_MeshValueOutputField
+	- Replaced outdated filename handling with [file normalize]
+	- Replaced outdated aborts with use of C++ exceptions
+
+========== OOMMF 2.1a2 released 2025/09/30 ==========
+Significant changes since 2.1a1:
+
+  * New command line apps:
+	- MifPy2Tcl
+	- mmLaunch-Classic
+	- suspend
+
+  * New features:
+	- mmDataTable: enable copying values without labels
+	- logreview: -encoding option to deal with legacy files
+	- Oxs: new option -nologfile
+	- Oxs: supports the suspend feature
+	- Oxsii: Clear schedule control in Load dialog.
+
+  * New MIF File features
+	- MIF files may be written in Python
+	- Expanded user output capabilities
+	- new MIF 2.2 command GetAtlasExtent
+
+  * New & improved Oxs classes
+	- Oxs_ParallelepipedAtlas
+	- Oxs_TransformZeeman now offers B field scalar output
+	- Oxs_FileAtlas reworked to use region_map and autofmt in constructor
+
+  * Bug fixes
+	- locking of log files more robust and configurable
+	- pimake: some space-in-pathnames errors
+	- Oxs: corrections handling -nocrccheck on restarts
+	- Ovf output corruption due to re-entrancy
+	- Heisenbug in threaded demag calculation; see test fft_race.mif
+
+  * Other
+	- Conversion of some text files to Markdown formatting
+	- Documentation of Oc_Option
+	- Documentation of colorfunction option to Oxs_ImageAtlas
+
+========== OOMMF 2.1a1 released 2024/09/27 ==========
+Significant changes since 2.1a0:
+
+  * New command line apps:
+	- avf2svg
+	- oifconvert
+
+  * New features:
+	- New file format, OIF, Integer Field File Format
+	- New atlas, Oxs_FileAtlas, works with OIF files
+	- mmLaunch "click-to-raise" launched apps
+	- mmDisp - 2D colormaps
+	- avf2ps - svg output support
+	- mmArchive option -detach
+	- pimake option -parallel
+	- computefield optiom -meshOvf
+
+  * Bug fixes
+	- Oxs_ExchangePtwise improved control over NaN propagation
+	- Shutdown robust against more failures
+	- Expanded range of Oxs_Lock before overflow
+	- memory leaks in the Net library
+
+  * Contributed Oxs extensions:
+	- Updates to tuw_cvodeevolve
+
+  * Platform support
+	- Revisions to work with Tcl / Tk 9
+	- g++ compiler must be at least version 4.9
+	- support files for linux-arm64
+
 ========== OOMMF 2.1a0 released 2023/09/30 ==========
 Significant changes since 2.0b0:
 
@@ -6,7 +114,7 @@ Significant changes since 2.0b0:
 	 - logreview
 
   * New features:
-	 - avf2odt option -wgtfunc 
+	 - avf2odt option -wgtfunc
 	 - odtcalc option -supfile
 	 - hook in Oxs for time-varying Ms
 	 - expanded PPM file formats support
@@ -16,7 +124,7 @@ Significant changes since 2.0b0:
 	 - Random variables with std normal distribution
 
   * New contributed Oxs extension:
-	 - oommf-mel (magnetoelastic coupling) 
+	 - oommf-mel (magnetoelastic coupling)
 
   * Bug fixes
 	- Ow_EntryScale re-entrancy

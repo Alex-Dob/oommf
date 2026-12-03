@@ -2,7 +2,7 @@
  *
  * Some error handling routines that should be phased out
  * and replaced with code in the oc extension.
- * 
+ *
  * NOTICE: Please see the file ../../LICENSE
  *
  * Last modified on: $Date: 2011/11/09 00:50:01 $
@@ -13,9 +13,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include <iostream>
+#include <string>
+
 #include "oc.h"
 #include "errhandlers.h"
-#include "messagelocker.h"
 
 /* End includes */     /* Optional directive to build.tcl */
 
@@ -41,6 +43,8 @@ void FatalError(OC_INT4m errorcode,
 		const OC_CHAR *filename,OC_INT4m lineno,
 		const OC_CHAR *fmt,...)
 {
+// NOTE: This routine is deprecated in favor of the drop-in replacement
+//       throw(Oc_Exception(...));
   char ErrorBuf[BigBufSize];
   va_list arg_ptr;
   char *cptr;
@@ -62,7 +66,9 @@ void FatalError(OC_INT4m errorcode,
   Tcl_Exit(1);
 }
 
-// Fatal Error handler for non-class functions
+// Fatal Error handler for non-class functions.
+// DEPRECATED. Replace with
+//    OC_PLAINERROR(errcode,func,fmt,...)
 void PlainError(OC_INT4m errorcode,const OC_CHAR *fmt,...)
 {
   char ErrorBuf[BigBufSize];
@@ -101,6 +107,12 @@ void NonFatalError(const OC_CHAR *membername,
 
   TkMessage(NB_MSG_WARNING,ErrorBuf,0);
 }
+void NonFatalError(const Oc_Exception& ocexcept)
+{
+  Oc_AutoBuf msg;
+  TkMessage(NB_MSG_WARNING,ocexcept.ConstructMessage(msg),0);
+}
+
 
 // Informational messages.  Non-blocking.
 void ClassMessage(const OC_CHAR *membername,
@@ -176,8 +188,11 @@ int Message(const OC_CHAR *fmt,...)
 }
 
 // C-interface to Tcl/Tk error boxes.
-OC_INT4m TkMessage(Nb_MessageType mt,const OC_CHAR *msg,OC_INT4m exitcode,
-                const OC_CHAR *errCode)
+OC_INT4m TkMessage
+(Nb_MessageType mt,
+ const OC_CHAR *msg,
+ OC_INT4m exitcode,
+ const OC_CHAR *errCode)
 {
   Tcl_Interp* interp=Oc_GlobalInterpreter();
   if(interp==NULL) {
@@ -190,37 +205,64 @@ OC_INT4m TkMessage(Nb_MessageType mt,const OC_CHAR *msg,OC_INT4m exitcode,
     case NB_MSG_ERROR:   msgtype = "ERROR";        break;
     default:             msgtype = "UNKNOWN TYPE"; break;
     }
-    fprintf(stderr,
-            "--- %s MESSAGE ---\n%s\n-----------------------\n",
-            msgtype,msg);
-    fflush(stderr);
+    std::string errmsg = "--- ";
+    errmsg += msgtype;
+    errmsg += " MESSAGE ---\n";
+    errmsg += msg;
+    errmsg += "\n-----------------------";
     if(mt==NB_MSG_ERROR) {
-      fputs("\n+++ FATAL ERROR +++\n",stderr);
-      fflush(stderr);
+      errmsg += "\n\n+++ FATAL ERROR +++";
+    }
+    std::cerr << errmsg << std::endl;
+    if(mt==NB_MSG_ERROR) {
       Tcl_Exit(exitcode);
     }
     return -1;
   }
 
   // Otherwise, use Tcl interpreter to form and report message.
-  static char buf[BigBufSize+32];
+  //
+  // NOTE 1: The Oc_Log message types "error" and "warning" are
+  //  nearly synonymous, as per notes in pkg/oc/log.tcl:
+  //
+  //   Oc_Log AddType panic    ;# Fatal errors
+  //   Oc_Log AddType error    ;# Non-fatal errors reported via Tcl's error
+  //                           ;# unwinding
+  //   Oc_Log AddType warning  ;# Non-fatal errors reported some other way
+  //                           ;# (like from deep within the C++ code)
+  //
+  //  OTOH, NB_MESSAGE_ERROR is meant to be fatal, so map this to Oc_Log
+  //  "panic".
+  //
+  // NOTE 2: The default Oc_Log GUI message handler, Oc_TkLogMessage,
+  //  provides "Die" (default for "error") and "Continue" (default for
+  //  "warning") buttons for Oc_Log error and warning message types. If
+  //  the user selects "Die" then Oc_TkLogMessage calls "exit 1"
+  //  directly. For Oc_Log panic messages the only user option is "Die".
+  //  Perhaps surprisingly, when the user inevitably selects "Die",
+  //  Oc_TkLogMessage doesn't itself call exit, but simply returns,
+  //  allowing (and expecting) the calling routine to handle the program
+  //  abort operation as it sees fit.
+  //
+  // NOTE 3: As of this date (13-Jul-2026), the only clients of
+  //  TkMessage are Oxs_WarningMessage in app/oxs/base/oxswarn.cc and
+  //  the various calls in this file above. None of these seem aware of
+  //  the "panic" handling quirk of Oc_TkLogMessage, so it seems
+  //  sensible to slip in a Tcl_Exit call here.
+
+  std::string errcmd = "Oc_Log Log {";
+  errcmd += msg;
   switch(mt) {
-  case NB_MSG_DEBUG:
-    Oc_Snprintf(buf,sizeof(buf),"Oc_Log Log {%s} debug",msg);
-    break;
-  case NB_MSG_INFO:
-    Oc_Snprintf(buf,sizeof(buf),"Oc_Log Log {%s} info",msg);
-    break;
-  case NB_MSG_WARNING:
-    Oc_Snprintf(buf,sizeof(buf),"Oc_Log Log {%s} warning",msg);
-    break;
-  case NB_MSG_ERROR:
-    Oc_Snprintf(buf,sizeof(buf),"Oc_Log Log {%s} panic",msg);
-    break;
+  case NB_MSG_DEBUG:   errcmd += "} debug"; break;
+  case NB_MSG_INFO:    errcmd += "} info";  break;
+  case NB_MSG_WARNING: errcmd += "} warning"; break;
+  case NB_MSG_ERROR:   errcmd += "} panic"; break;
   default:
-    Oc_Snprintf(buf,sizeof(buf),"Oc_Log Log {Unknown MessageType (%d) detected"
-	    " in TkMessage(); Associated message: %s} panic",
-	    int(mt),msg);
+    errcmd = "Oc_Log Log {Unknown MessageType ("
+      + std::to_string(mt)
+      + ") detected in TkMessage(); Associated message: ";
+    errcmd += msg;
+    errcmd += "} panic";
     break;
   }
 
@@ -240,11 +282,15 @@ OC_INT4m TkMessage(Nb_MessageType mt,const OC_CHAR *msg,OC_INT4m exitcode,
   Tcl_AddErrorInfo(interp,ab.GetStr());
 
 
-  Tcl_Eval(interp,buf);  // We could check for errors
-  // from Tcl_Eval, but to where would we send a message???
+  Tcl_Eval(interp,errcmd.c_str());  // We could check for errors
+  // from Tcl_Eval, but where would we send a message???
   int code = atoi(Tcl_GetStringResult(interp));
 
   Tcl_RestoreInterpState(interp, saved);
+
+  if(mt==NB_MSG_ERROR) {
+    Tcl_Exit(exitcode);  // See NOTE 3 above.
+  }
+
   return code;
 }
-

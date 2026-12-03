@@ -18,7 +18,7 @@
 #include "key.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Anv_SpinTEvolve);
@@ -190,19 +190,19 @@ Anv_SpinTEvolve::Anv_SpinTEvolve(
   }
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &Anv_SpinTEvolve::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &Anv_SpinTEvolve::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &Anv_SpinTEvolve::UpdateDerivedOutputs);
-  ave_u_output.Setup(this,InstanceName(),"average u","m/s",0,
+  ave_u_output.Setup(this,InstanceName(),"average u","m/s",
 		 &Anv_SpinTEvolve::UpdateSpinTorqueOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &Anv_SpinTEvolve::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &Anv_SpinTEvolve::UpdateDerivedOutputs);
-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","A/m",0,
+  spin_torque_output.Setup(this,InstanceName(),"Spin torque","A/m",
      &Anv_SpinTEvolve::UpdateSpinTorqueOutputs);
 
   VerifyAllInitArgsUsed();
@@ -288,8 +288,8 @@ void Anv_SpinTEvolve::UpdateMeshArrays(const Oxs_Mesh* mesh)
   UpdateFixedSpinList(mesh); // Safety
   const OC_INDEX fixed_count = GetFixedSpinCount();
   for(j=0;j<fixed_count;j++) {
-    OC_INDEX i = GetFixedSpin(j);
-		u[i]=0;
+    OC_INDEX itmp = GetFixedSpin(j);
+		u[itmp]=0;
   }
 
   alpha_init->FillMeshValue(mesh,alpha);

@@ -19,8 +19,6 @@
 
 #include "pbc_exchange.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(PBC_Exchange_2D);
 

@@ -51,9 +51,9 @@ private:
   // e_offdiag.
   //
   //  Strain      Diagonal   Off-diagonal
-  // / 0 5 4 \   / 0     \   /   2 1 \
+  // | 0 5 4 |   | 0     |   |   2 1 |
   // | . 1 3 | = |   1   | + |     0 |
-  // \ . . 2 /   \     2 /   \       /
+  // | . . 2 |   |     2 |   |       |
   // e.offdiag.x = e_yz ([1][2])
   // e.offdiag.y = e_xz ([0][2])
   // e.offdiag.z = e_xy ([0][1])

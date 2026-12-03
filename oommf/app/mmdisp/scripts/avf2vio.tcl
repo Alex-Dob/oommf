@@ -8,7 +8,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avf2vio
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 Oc_CommandLine Option [Oc_CommandLine Switch] {
@@ -17,7 +17,7 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 	global infile; set infile $file
 } {End of options; next argument is file}
 Oc_CommandLine Parse $argv
- 
+
 ChangeMesh [Oc_DirectPathname $infile] 0 0 0 -1
 # $filename == "" --> write to stdout
 WriteMeshUsingDeprecatedVIOFormat ""

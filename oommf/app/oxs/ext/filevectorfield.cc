@@ -17,8 +17,6 @@
 #include "filevectorfield.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_FileVectorField);
 
@@ -31,11 +29,11 @@ Oxs_FileVectorField::Oxs_FileVectorField(
   Oxs_Director* newdtr, // App director
   const char* argstr)   // MIF input block parameters
   : Oxs_VectorField(name,newdtr,argstr),
-    file_mesh(NULL),set_norm(0),norm(0.0),
+    file_mesh(nullptr),set_norm(0),norm(0.0),
     exterior(EXTERIOR_ERROR)
 {
   // Process arguments.
-  vector<String> params;
+  std::vector<std::string> params;
 
   if(HasInitValue("norm")) {
     norm = GetRealInitValue("norm");
@@ -44,7 +42,7 @@ Oxs_FileVectorField::Oxs_FileVectorField(
 
   multiplier = GetRealInitValue("multiplier",1.0);
 
-  String filename=GetStringInitValue("file");
+  std::string filename=GetStringInitValue("file");
 
   if(FindInitValue("exterior",params)) {
     if(params.size()==1) {
@@ -53,11 +51,11 @@ Oxs_FileVectorField::Oxs_FileVectorField(
       } else if(params[0].compare("boundary")==0) {
         exterior = EXTERIOR_BOUNDARY;
       } else {
-        String initstr;
+        std::string initstr;
         FindInitValue("exterior",initstr);
-        String msg = String("Invalid exterior init string: ")
+        std::string msg = std::string("Invalid exterior init string: ")
           + initstr
-          + String("; should be error, boundary, or a three vector.");
+          + std::string("; should be error, boundary, or a three vector.");
         throw Oxs_ExtError(this,msg.c_str());
       }
       DeleteInitValue("exterior");
@@ -75,11 +73,11 @@ Oxs_FileVectorField::Oxs_FileVectorField(
       if(params[0].compare("auto")==0) {
         auto_scale = 1; // Safety
       } else {
-        String initstr;
+        std::string initstr;
         FindInitValue("spatial_scaling",initstr);
-        String msg = String("Invalid spatial_scaling init string: ")
+        std::string msg = std::string("Invalid spatial_scaling init string: ")
           + initstr
-          + String("; should be either auto or a three vector.");
+          + std::string("; should be either auto or a three vector.");
         throw Oxs_ExtError(this,msg.c_str());
       }
       DeleteInitValue("spatial_scaling");
@@ -93,11 +91,11 @@ Oxs_FileVectorField::Oxs_FileVectorField(
       if(params[0].compare("auto")==0) {
         auto_offset = 1; // Safety
       } else {
-        String initstr;
+        std::string initstr;
         FindInitValue("spatial_offset",initstr);
-        String msg = String("Invalid spatial_offset init string: ")
+        std::string msg = std::string("Invalid spatial_offset init string: ")
           + initstr
-          + String("; should be either auto or a three vector.");
+          + std::string("; should be either auto or a three vector.");
         throw Oxs_ExtError(this,msg.c_str());
       }
       DeleteInitValue("spatial_offset");
@@ -123,7 +121,7 @@ Oxs_FileVectorField::Oxs_FileVectorField(
                              " Please specify atlas, x/y/zrange, or"
                              " explicit spatial scaling and offset.");
       }
-      vector<OC_REAL8m> xrange,yrange,zrange;
+      std::vector<OC_REAL8m> xrange,yrange,zrange;
       GetRealVectorInitValue("xrange",2,xrange);
       GetRealVectorInitValue("yrange",2,yrange);
       GetRealVectorInitValue("zrange",2,zrange);
@@ -140,8 +138,8 @@ Oxs_FileVectorField::Oxs_FileVectorField(
   // Create and load Vf_Mesh object with file data
   Vf_FileInput* vffi=Vf_FileInput::NewReader(filename.c_str());
   if(vffi==NULL) {
-    String msg=String("Error detected during construction of ")
-      + String(InstanceName()) + String("; Error reading input file ")
+    std::string msg=std::string("Error detected during construction of ")
+      + std::string(InstanceName()) + std::string("; Error reading input file ")
       + filename;
     throw Oxs_ExtError(msg.c_str());
   }
@@ -154,12 +152,12 @@ Oxs_FileVectorField::Oxs_FileVectorField(
   }
 
   if(file_mesh==NULL) {
-    String msg=String("Error detected during construction of ")
-      + String(InstanceName()) + String(" on input file ")
-      + filename + String("; Unable to create Vf_Mesh object.");
+    std::string msg=std::string("Error detected during construction of ")
+      + std::string(InstanceName()) + std::string(" on input file ")
+      + filename + std::string("; Unable to create Vf_Mesh object.");
     throw Oxs_ExtError(msg.c_str());
   }
-  file_mesh->GetPreciseRange(file_box);
+  file_mesh->GetRange(file_box);
 
   if(auto_scale || auto_offset) {
     // Determine scaling
@@ -225,7 +223,7 @@ Oxs_FileVectorField::Value
                         offset.z+pt.z*scale.z);
   Nb_LocatedVector<OC_REAL8> lv;
   if(exterior==EXTERIOR_BOUNDARY || file_box.IsIn(workpt)) {
-    file_mesh->FindPreciseClosest(workpt,lv);
+    file_mesh->FindClosest(workpt,lv);
   } else if(exterior==EXTERIOR_DEFAULT) {
     lv.location = workpt;
     lv.value.Set(default_value.x,default_value.y,default_value.z);
@@ -292,7 +290,7 @@ Oxs_FileVectorField::FillMeshValue
     center += offset;
     file_pos.Set(center.x,center.y,center.z);
     if(exterior==EXTERIOR_BOUNDARY || file_box.IsIn(file_pos)) {
-      file_mesh->FindPreciseClosest(file_pos,file_lv);
+      file_mesh->FindClosest(file_pos,file_lv);
     } else if(exterior==EXTERIOR_DEFAULT) {
       file_lv.location = file_pos;
       file_lv.value.Set(default_value.x,default_value.y,default_value.z);

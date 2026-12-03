@@ -23,7 +23,8 @@
 
 #include "yy_mel_util.h"
 
-OC_USE_STRING;
+using std::vector;
+using String = std::string;
 
 /* End includes */
 
@@ -40,7 +41,7 @@ private:
   OC_REAL8m hmult;  // multiplier
   OC_UINT4m number_of_stages;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable OC_BOOL stage_valid;
   mutable OC_UINT4m working_stage;  // Stage index
   mutable ThreeVector max_field;
@@ -61,7 +62,7 @@ private:
 
   // Flags to specify the input source(s) of strain.
   OC_BOOL use_u, use_u_filelist, use_u_script;
-  OC_BOOL use_e, use_e_filelist, use_e_script;
+  OC_BOOL /* use_e, */ use_e_filelist, use_e_script;
 
   // Member function to determine the way of specifying
   // strain. Whether directly using strain or indirectly by

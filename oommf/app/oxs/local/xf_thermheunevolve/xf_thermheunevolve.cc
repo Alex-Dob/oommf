@@ -25,7 +25,7 @@
 #include "key.h"
 #include "energy.h"             // Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
+using String = std::string;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Xf_ThermHeunEvolve);
@@ -76,7 +76,7 @@ Xf_ThermHeunEvolve::Xf_ThermHeunEvolve(
     max_step_increase_adj_ratio(1.9),
     reject_goal(0.05), reject_ratio(0.05),
     KBoltzmann(1.38062e-23),temperature(0.),
-    tmpStepsize(1e-17),has_tempscript(0),
+    tmpStepsize(1e-17),has_tempscript(0),gaus2_isset(0),
     energy_state_id(0),next_timestep(1e-27),
     rkstep_ptr(NULL)
 {
@@ -207,7 +207,7 @@ Xf_ThermHeunEvolve::Xf_ThermHeunEvolve(
 								 cmdoptreq));
   }
   if(HasInitValue("uniform_seed")) {
-    srand(time(NULL));
+    srand(static_cast<unsigned int>(time(nullptr)));
     uniform_seed = GetIntInitValue("uniform_seed",(rand() % 65533 + 2)); // Default seed value is time dependent
     has_unifSeed = 1;
   } else {
@@ -266,17 +266,17 @@ Xf_ThermHeunEvolve::Xf_ThermHeunEvolve(
   VerifyAllInitArgsUsed();
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
-  temperature_output.Setup(this,InstanceName(),"Temperature","K",0,
+  temperature_output.Setup(this,InstanceName(),"Temperature","K",
      &Xf_ThermHeunEvolve::UpdateTemperatureOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
 
   // Register outputs
@@ -328,6 +328,18 @@ void Xf_ThermHeunEvolve::UpdateMeshArrays(const Oxs_Mesh* mesh)
 {
   mesh_id = 0; // Mark update in progress
 
+#if 0
+  // Is this Oxs_RectangularMesh downcast check needed? No portion of
+  // the Oxs_RectangularMesh-specific interface is ever called by class
+  // Xf_ThermHeunEvolve. As is, this check prevents use of this class
+  // with periodic rectangular meshes. If PBC is OK, but rectangular
+  // geometry is required, then the downcast check could be changed to
+  // Oxs_CommonRectangularMesh. If the mesh geometry doesn't matter, but
+  // uniform cell volume is needed, then one can check by calling
+  // Oxs_Mesh::HasUniformCellVolumes(). But it looks like the only place
+  // the cell volume is used is in ::Calculate_dm_dt(), which calls the
+  // generic Oxs_Mesh::Volume(i) routine returning the volume of cell
+  // "i" specifically.  -mjd, 20-Aug-2025
   const Oxs_RectangularMesh* rmesh
     = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
   if(rmesh==NULL) {
@@ -335,7 +347,8 @@ void Xf_ThermHeunEvolve::UpdateMeshArrays(const Oxs_Mesh* mesh)
       " is not an Oxs_RectangularMesh object.";
     throw Oxs_ExtError(msg.c_str());
   }
-
+#endif
+  
   const OC_INDEX size = mesh->Size();
   OC_INDEX i;
 
@@ -2299,7 +2312,7 @@ OC_REAL8m Xf_ThermHeunEvolve::Gaussian_Random(const OC_REAL8m muGaus, const OC_R
 // Box-Muller algorithm, see W.H. Press' "Numerical recipes" chapter7.2 for details
 // the above generator is found there also. Modified from original function within
 // thetaevolve class to use Oc_UnifRand instead
-OC_REAL8m R, gaus1, FAC;
+OC_REAL8m R, gaus1=0.0, FAC;
 
 	if (!gaus2_isset) {
 		R = 1.;

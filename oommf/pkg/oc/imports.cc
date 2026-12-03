@@ -23,15 +23,12 @@
 #if OC_TCL_TYPE==OC_WINDOWS && defined(__CYGWIN__)
 # include <unistd.h>
 # include <sys/cygwin.h>
+# define NOMINMAX  // Protect std::max, etc.
 # define WIN32_LEAN_AND_MEAN
 # include <windows.h>
 # undef WIN32_LEAN_AND_MEAN
+# undef NOMINMAX
 #endif
-
-
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// This insures standard math functions like floor, ceil, sqrt
-/// are available.
 
 /* End includes */
 
@@ -276,7 +273,7 @@ int OcSrand(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 
 int OcUnifRand(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 {
-  static char buf[256];
+  char buf[256];
   Tcl_ResetResult(interp);
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
@@ -415,7 +412,7 @@ int OcSeedRV(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 
 int OcUniformRV(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 {
-  static char buf[256];
+  char buf[256];
   Tcl_ResetResult(interp);
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
@@ -430,7 +427,7 @@ int OcUniformRV(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 
 int OcNormalRV(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 {
-  static char buf[256];
+  char buf[256];
   Tcl_ResetResult(interp);
   if(argc!=1) {
     Oc_Snprintf(buf,sizeof(buf),
@@ -449,7 +446,7 @@ int OcNormalRV(ClientData,Tcl_Interp *interp,int argc, const char** argv)
 int OcAtan2(ClientData, Tcl_Interp *interp,
             int argc, const char** argv)
 {
-  static char buf[256];
+  char buf[256];
   Tcl_ResetResult(interp);
   if(argc!=3) {
     Oc_Snprintf(buf,sizeof(buf),

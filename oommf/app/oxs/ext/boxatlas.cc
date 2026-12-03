@@ -9,8 +9,6 @@
 #include "director.h"
 #include "boxatlas.h"
 
-OC_USE_STD_NAMESPACE;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_BoxAtlas);
 
@@ -25,9 +23,9 @@ Oxs_BoxAtlas::Oxs_BoxAtlas
   ) : Oxs_Atlas(name,newdtr,argstr)
 {
   // Process input string
-  vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
-  vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
-  vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
+  std::vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
+  std::vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
+  std::vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
   if(!world.CheckOrderSet(xrange[0],xrange[1],
 			  yrange[0],yrange[1],
 			  zrange[0],zrange[1])) {
@@ -35,7 +33,7 @@ Oxs_BoxAtlas::Oxs_BoxAtlas
 			 " is improperly ordered.");
   }
 
-  String instance_tail = ExtractInstanceTail(InstanceName());
+  std::string instance_tail = ExtractInstanceTail(InstanceName());
   region_name = GetStringInitValue("name",instance_tail);
 
   VerifyAllInitArgsUsed();
@@ -57,7 +55,7 @@ OC_INDEX Oxs_BoxAtlas::GetRegionId(const ThreeVector& point) const
   return 1; // Oxs_BoxAtlas only has one region.
 }
 
-OC_INDEX Oxs_BoxAtlas::GetRegionId(const String& name) const
+OC_INDEX Oxs_BoxAtlas::GetRegionId(const std::string& name) const
 { // Given a region id string (name), returns
   // the corresponding region id index.  If
   // "name" is not included in the atlas, then
@@ -68,7 +66,7 @@ OC_INDEX Oxs_BoxAtlas::GetRegionId(const String& name) const
   return -1;
 }
 
-OC_BOOL Oxs_BoxAtlas::GetRegionName(OC_INDEX id,String& name) const
+OC_BOOL Oxs_BoxAtlas::GetRegionName(OC_INDEX id,std::string& name) const
 { // Given an id number, fills in "name" with
   // the corresponding region id string.  Returns
   // 1 on success, 0 if id is invalid.  If id is 0,

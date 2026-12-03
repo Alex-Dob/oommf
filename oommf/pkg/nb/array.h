@@ -79,16 +79,16 @@ template<class T> void Nb_Array2D<T>::Allocate(OC_INDEX newdim1,OC_INDEX newdim2
   dim1=newdim1; dim2=newdim2;
   // Overflow check
   if(dim1<1 || dim2<1 || (OC_INDEX_MAX/dim1)<dim2) {
-    PlainError(1,"Error in Nb_Array2D::Allocate: %s",ErrBadParam);
+    OC_PLAINERROR(1,"Nb_Array2D::Allocate",ErrBadParam);
   }
 
   // Allocate one big chunk of memory for the T's
   if((data=new T[dim1*dim2])==0) {
-    PlainError(1,"Error in Nb_Array2D::Allocate: %s",ErrNoMem);
+    OC_PLAINERROR(1,"Nb_Array2D::Allocate",ErrNoMem);
   }
   // Allocate row pointers
   if((row=new T*[dim1])==0) {
-    PlainError(1,"Error in Nb_Array2D::Allocate: %s",ErrNoMem);
+    OC_PLAINERROR(1,"Nb_Array2D::Allocate",ErrNoMem);
   }
   // Initialize row pointers
   for(i=0;i<dim1;i++) row[i]=data+i*dim2;
@@ -108,7 +108,7 @@ template<class T> T* Nb_Array2D<T>::operator[](OC_INDEX index1)
 {
 #if DEBUGLVL >= 10
   if(index1<0 || index1>dim1)
-    PlainError(1,"Error in Nb_Array2D::operator[]: %s",ErrArrOutOfBounds);
+    OC_PLAINERROR(1,"Nb_Array2D::operator[]",ErrArrOutOfBounds);
 #endif // DEBUG_LVL
   return(row[index1]);
 }
@@ -117,7 +117,7 @@ template<class T> const T* Nb_Array2D<T>::operator[](OC_INDEX index1) const
 {
 #if DEBUGLVL >= 10
   if(index1<0 || index1>dim1)
-    PlainError(1,"Error in Nb_Array2D::operator[]: %s",ErrArrOutOfBounds);
+    OC_PLAINERROR(1,"Nb_Array2D::operator[]",ErrArrOutOfBounds);
 #endif // DEBUGLVL
   return(row[index1]);
 }

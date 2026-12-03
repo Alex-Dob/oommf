@@ -37,6 +37,22 @@ Specify Oxs_AtlasVectorField:octant_field_x [subst {
    }
 }]
 
+Specify Oxs_AtlasScalarField:octant_select {
+   atlas :octant
+   default_value 0
+   values {
+      octant 1
+   }
+}
+
+Specify Oxs_AtlasScalarField:octant_complement {
+   atlas :octant
+   default_value 1
+   values {
+      octant 0
+   }
+}
+
 Specify Oxs_AtlasVectorField:octant_field_y [subst {
    atlas :octant
    multiplier [expr {-8/$Ms}]
@@ -84,10 +100,22 @@ Specify Oxs_Demag [subst {
      select_field :octant_field_y
      normalize 0
   }
-  comment {Correct octant Nxy value: -0.06162 6950 4494 2262 4}
-  comment {   Nxy value at  6 cells: -0.06162 6950 4494 2299 2}
-  comment {   Nxy value at 20 cells: -0.06162 6950 4494 2315 1}
-  comment {   Nxy value at 50 cells: -0.06162 6950 4494 3782 0}
+  user_output {
+     name "octant E_demag"
+     source_field "Energy density"
+     select_field :octant_select
+  }
+  user_output {
+     name "octant_complement E_demag"
+     source_field "Energy density"
+     select_field :octant_complement
+  }
+   comment { Proper octant values at step 0:
+     Nxy value w/ cell_edge_count  2 : -0.06162 6950 4494 2262 4
+     Nxy value w/ cell_edge_count  6 : -0.06162 6950 4494 2299 2
+     Nxy value w/ cell_edge_count 20 : -0.06162 6950 4494 2315 1
+     Nxy value w/ cell_edge_count 50 : -0.06162 6950 4494 3782 0
+   }
 }]
 
 Specify Oxs_CGEvolve {}
@@ -96,8 +124,8 @@ Specify Oxs_MinDriver [subst {
  basename [format "cubetest_%03d" $cell_edge_count]
  evolver Oxs_CGEvolve
  stopping_mxHxm 0.1
- stage_iteration_limit 1
- total_iteration_limit 1
+ stage_iteration_limit 10
+ total_iteration_limit 10
  checkpoint_interval 0
  mesh :mesh
  Ms $Ms

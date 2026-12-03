@@ -111,7 +111,7 @@ void YY_MELField::SetStrain(const Oxs_SimState& state,
 void YY_MELField::CalculateStrain(const Oxs_SimState& state)
 {
   const Oxs_MeshValue<OC_REAL8m>& Ms = *(state.Ms);
-  const Oxs_MeshValue<ThreeVector>& spin = state.spin;
+  // const Oxs_MeshValue<ThreeVector>& spin = state.spin;
   const Oxs_RectangularMesh* mesh =
     dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);
   const OC_INDEX xdim = mesh->DimX();
@@ -233,9 +233,9 @@ void YY_MELField::TransformStrain(
   if(!strain_valid) return;
 
   // Transformation by matrix multiplication T*e*transpose(T), where
-  //     / row1 \
+  //     | row1 |
   // T = | row2 |
-  //     \ row3 /
+  //     | row3 |
   // and e is the strain matrix.
   ThreeVector trow1, trow2, trow3;  // Temporary matrix (T*e), row 1 through 3.
   ThreeVector dtrow1, dtrow2, dtrow3;  // Time derivative of the above.
@@ -387,10 +387,6 @@ void YY_MELField::CalculateMELField(
   const Oxs_MeshValue<OC_REAL8m>& Msi = *(state.Ms_inverse);
   const Oxs_RectangularMesh* mesh =
     dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);
-  const OC_INDEX xdim = mesh->DimX();
-  const OC_INDEX ydim = mesh->DimX();
-  const OC_INDEX zdim = mesh->DimX();
-  const OC_INDEX xydim = xdim*ydim;
 
   // Compute MEL field and energy
   Oxs_MeshValue<ThreeVector> temp_field;

@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Bitmap File Format Conversion: any2ppm</TITLE>
 <META NAME="description" CONTENT="Bitmap File Format Conversion: any2ppm">
@@ -9,142 +9,143 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Making_Data_Tables_from_Vec.html">
 <LINK REL="previous" HREF="Command_Line_Utilities.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
 <LINK REL="next" HREF="Making_Data_Tables_from_Vec.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html822"
-  HREF="Making_Data_Tables_from_Vec.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html818"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html812"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html820"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_Data_Tables_from_Vec.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html365"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html823"
-  HREF="Making_Data_Tables_from_Vec.html">Making Data Tables from</A>
-<B> Up:</B> <A NAME="tex2html819"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html813"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Next:</B> <A
+ HREF="Making_Data_Tables_from_Vec.html">Making Data Tables from</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001710000000000000000"></A><A NAME="sec:any2ppm"></A>
+<H1><A ID="SECTION101710000000000000000"></A><A ID="sec:any2ppm"></A>
 <BR>
 Bitmap File Format Conversion:
           any2ppm
-</H1><A NAME="18151"></A><A NAME="18152"></A><A NAME="18153"></A><A NAME="18154"></A><A NAME="18155"></A><A NAME="18156"></A>
-The <B>any2ppm</B> program converts bitmap files from the Portable Pixmap
+</H1><A ID="18880"></A><A ID="18881"></A><A ID="18882"></A><A ID="18883"></A><A ID="18884"></A><A ID="18885"></A>
+The <SPAN  CLASS="textbf">any2ppm</SPAN> program converts bitmap files from the Portable Pixmap
 (PPM), Windows BMP, and GIF formats into the Portable Pixmap P3
 (text) or P6 (binary) formats, or the uncompressed 24 bits-per-pixel BMP
 binary format.  With Tcl/Tk 8.6 or later
-the <I>Portable Network Graphics</I> (PNG) format is also
-supported.  Additional formats may be available if the Tcl/Tk <A NAME="tex2html28"
-  HREF="https://wiki.tcl-lang.org/page/Img"><I>Img</I></A>
+the <SPAN  CLASS="textit">Portable Network Graphics</SPAN> (PNG) format is also
+supported.  Additional formats may be available if the Tcl/Tk <A ID="tex2html28"
+  HREF="https://wiki.tcl-lang.org/page/Img"><SPAN  CLASS="textit">Img</SPAN></A>
 package is installed on your system.  (Note: OOMMF support for BMP
-requires Tk 8.0<A NAME="18161"></A> or later.)
+requires Tk 8.0<A ID="18890"></A> or later.)
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>any2ppm</B> launch command is:
+The <SPAN  CLASS="textbf">any2ppm</SPAN> launch command is:
 <PRE>
 tclsh oommf.tcl any2ppm [standard options] [-f] [-format fmt] \
    [-noinfo] [-o outfile] [infile ...]
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-f</B></TT></STRONG></DT>
-<DD>Force output.  If the <TT>-o</TT> option is not specified, then the output
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-f</SPAN></SPAN></STRONG></DT>
+<DD>Force output.  If the <SPAN  CLASS="texttt">-o</SPAN> option is not specified, then the output
   filename is automatically generated by stripping the extension, if
   any, off of each input filename, and appending a format-specific
-  extension (e.g., <TT><B>.ppm</B></TT>).  If <TT>-f</TT> is specified, that generated
-  filename is used for the output filename.  If <TT>-f</TT> is not
+  extension (e.g., <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ppm</SPAN></SPAN>).  If <SPAN  CLASS="texttt">-f</SPAN> is specified, that generated
+  filename is used for the output filename.  If <SPAN  CLASS="texttt">-f</SPAN> is not
   specified, then a check is made to see if the generated filename
-  already exists.  If so, then an additional ``-000'' or ``-001''
+  already exists.  If so, then an additional &ldquo;-000&rdquo; or &ldquo;-001&rdquo;
   ... suffix is appended to create an unused filename.  If the input
   is coming from stdin, i.e., there is no input filename, then the
   default output is to stdout.
 </DD>
-<DT><STRONG><TT><B>-format fmt</B></TT></STRONG></DT>
-<DD>Output file format.  The default is <TT>PPM</TT> or <TT>P3</TT> which is the
-  Portable Pixmap P3 (text) format; use <TT>P6</TT> to get the binary PPM P6
-  output.  Setting <TT>fmt</TT> to <TT>BMP</TT> will produce files in the
-  uncompressed Windows BMP<A NAME="18178"></A> 24 bits-per-pixel format.
-  Under Tcl/Tk 8.6 and later the <I>Portable Network Graphics</I>
-  format can be selected by setting <TT>fmt</TT> to <TT>PNG</TT>.  If the
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-format fmt</SPAN></SPAN></STRONG></DT>
+<DD>Output file format.  The default is <SPAN  CLASS="texttt">PPM</SPAN> or <SPAN  CLASS="texttt">P3</SPAN> which is the
+  Portable Pixmap P3 (text) format; use <SPAN  CLASS="texttt">P6</SPAN> to get the binary PPM P6
+  output.  Setting <SPAN  CLASS="texttt">fmt</SPAN> to <SPAN  CLASS="texttt">BMP</SPAN> will produce files in the
+  uncompressed Windows BMP<A ID="18907"></A> 24 bits-per-pixel format.
+  Under Tcl/Tk 8.6 and later the <SPAN  CLASS="textit">Portable Network Graphics</SPAN>
+  format can be selected by setting <SPAN  CLASS="texttt">fmt</SPAN> to <SPAN  CLASS="texttt">PNG</SPAN>.  If the
   Tcl/Tk Img package is installed, then additional formats, such as
   PNG (for pre-Tcl/Tk 8.6), JPEG and TIFF, will be available.  The
   default output file extension depends on the format selected, e.g.,
-  <TT><B>.ppm</B></TT> for PPM files and <TT><B>.bmp</B></TT> for BMP files.
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ppm</SPAN></SPAN> for PPM files and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.bmp</SPAN></SPAN> for BMP files.
 </DD>
-<DT><STRONG><TT><B>-noinfo</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-noinfo</SPAN></SPAN></STRONG></DT>
 <DD>Suppress writing of progress information to stderr.
 </DD>
-<DT><STRONG><TT><B>-o outfile</B></TT></STRONG></DT>
-<DD>Write output to <TT>outfile</TT>; use ``-'' to pipe output to stdout.
-  Note that if <TT>outfile</TT> is specified, then all output will go to
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-o outfile</SPAN></SPAN></STRONG></DT>
+<DD>Write output to <SPAN style="font-family:monospace">outfile</SPAN>; use &ldquo;-&rdquo; to pipe output to stdout.
+  Note that if <SPAN style="font-family:monospace">outfile</SPAN> is specified, then all output will go to
   this one file; in this case it is unlikely that one wants to specify
   more than one input file.
 </DD>
-<DT><STRONG><TT><B>infile ...</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">infile ...</SPAN></SPAN></STRONG></DT>
 <DD>List of input files to process.  If none, or if an infile is the empty
   string, then read from stdin.
 </DD>
 </DL>
-<B>Note:</B> If the output is to stdout, and the selected output
-format is anything other than <TT>PPM</TT>, then the output is first written
+<SPAN  CLASS="textbf">Note:</SPAN> If the output is to stdout, and the selected output
+format is anything other than <SPAN  CLASS="texttt">PPM</SPAN>, then the output is first written
 to a temporary file before being copied to stdout.  Under normal
 operation the temporary file will be automatically deleted, but this is
 not guaranteed if the program terminates abnormally.
-<B>Tk Requirement:</B><A NAME="18193"></A> <B>any2ppm</B> uses the
-Tk <TT>image</TT> command in its processing.  This requires that Tk be
+<SPAN  CLASS="textbf">Tk Requirement:</SPAN><A ID="18922"></A> <SPAN  CLASS="textbf">any2ppm</SPAN> uses the
+Tk <SPAN  CLASS="texttt">image</SPAN> command in its processing.  This requires that Tk be
 properly initialized, which in particular means that a valid display
 must be available.  This is not a problem on Windows, where a desktop
 is always present, but on Unix this means that an X server must be
 running.  The
-<A NAME="tex2html29"
-  HREF="https://www.x.org/archive/X11R7.6/doc/man/man1/Xvfb.1.xhtml"><I>Xvfb</I></A><A NAME="18198"></A>
+<A ID="tex2html29"
+  HREF="https://www.x.org/archive/X11R7.6/doc/man/man1/Xvfb.1.xhtml"><SPAN  CLASS="textit">Xvfb</SPAN></A><A ID="18927"></A>
 virtual framebuffer can be used if desired.  (Xvfb is an X server
 distributed with X11R6 that requires no display hardware or physical
 input devices.)
 
-<P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html822"
-  HREF="Making_Data_Tables_from_Vec.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html818"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html812"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html820"
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_Data_Tables_from_Vec.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html365"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

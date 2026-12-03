@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Field Objects</TITLE>
 <META NAME="description" CONTENT="Field Objects">
@@ -9,51 +9,53 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="MIF_Support_Classes.html">
 <LINK REL="previous" HREF="Drivers.html">
-<LINK REL="up" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="next" HREF="MIF_Support_Classes.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html618"
-  HREF="MIF_Support_Classes.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html614"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html608"
-  HREF="Drivers.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html616"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_Support_Classes.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Drivers.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html294"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html619"
-  HREF="MIF_Support_Classes.html">MIF Support Classes</A>
-<B> Up:</B> <A NAME="tex2html615"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Previous:</B> <A NAME="tex2html609"
-  HREF="Drivers.html">Drivers</A>
+<B> Next:</B> <A
+ HREF="MIF_Support_Classes.html">MIF Support Classes</A>
+<B> Up:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Previous:</B> <A
+ HREF="Drivers.html">Drivers</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00836000000000000000"></A><A NAME="sec:oxsFieldObjects"></A>
+<H2><A ID="SECTION10836000000000000000"></A><A ID="sec:oxsFieldObjects"></A>
 <BR>
 Field Objects
 </H2>
 Field objects return values (either scalar or vector) as a function of
 position.  These are frequently used as embedded objects inside Specify
-blocks of other <TT>Oxs_Ext</TT> objects to initialize spatially varying
+blocks of other <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects to initialize spatially varying
 quantities, such as material parameters or initial magnetization spin
 configurations.  Units on the returned values will be dependent upon the
 context in which they are used.
@@ -62,9 +64,9 @@ context in which they are used.
 Scalar field objects are documented first.  Vector field objects are
 considered farther below.
 <DL>
-<DT><STRONG>Oxs_UniformScalarField:<A NAME="item:UniformScalarField"></A></STRONG></DT>
-<DD><A NAME="PTUSF"></A><A NAME="6278"></A>Returns the same constant value regardless of the import position.
-   The Specify block takes one parameter, <B>value</B>, which is the
+<DT><STRONG>Oxs_UniformScalarField:<A ID="item:UniformScalarField"></A></STRONG></DT>
+<DD><A ID="PTUSF"></A><A ID="6628"></A>Returns the same constant value regardless of the import position.
+   The Specify block takes one parameter, <SPAN  CLASS="textbf">value</SPAN>, which is the
    returned constant value.  This class is frequently embedded inline to
    specify homogeneous material parameters.  For example, inside a driver
    Specify block we may have
@@ -82,11 +84,11 @@ Specify Oxs_TimeDriver {
 </BLOCKQUOTE>
 As discussed in
 the section on <A HREF="Specify_Conventions.html#par:oxsExtReferencing">Oxs_Ext
-referencing</A> in the <A HREF="MIF_2.1.html#sec:mif2format">MIF
+referencing</A> in the <A HREF="MIF_2_1.html#sec:mif2format">MIF
 2</A> documentation,
 
-when embedding <TT>Oxs_UniformScalarField</TT>
-or <A HREF="#item:UniformVectorField"><TT>Oxs_UniformVectorField</TT></A>
+when embedding <SPAN  CLASS="texttt">Oxs_UniformScalarField</SPAN>
+or <A HREF="#item:UniformVectorField"><SPAN  CLASS="texttt">Oxs_UniformVectorField</SPAN></A>
 objects, a notational shorthand is allowed that lists only the value.
 The previous example is exactly equivalent to
 
@@ -99,17 +101,18 @@ Specify Oxs_TimeDriver {
 </PRE>
 
 </BLOCKQUOTE>
-where an implicit <TT>Oxs_UniformScalarField</TT> object is
-created with <TT>value</TT> set to <TT>8e5</TT>.
+where an implicit <SPAN  CLASS="texttt">Oxs_UniformScalarField</SPAN> object is
+created with <SPAN  CLASS="texttt">value</SPAN> set to <SPAN  CLASS="texttt">8e5</SPAN>.
 
 <P>
 
-<B>Examples:</B> <TT><B>sample.mif</B></TT>, <TT><B>cgtest.mif</B></TT>.
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">cgtest.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AtlasScalarField:<A NAME="item:AtlasScalarField"></A></STRONG></DT>
-<DD><A NAME="PTASF"></A><A NAME="6306"></A>Declares values that are defined across individual regions of an
-   <TT>Oxs_Atlas</TT>.  The Specify block looks like
+<DT><STRONG>Oxs_AtlasScalarField:<A ID="item:AtlasScalarField"></A></STRONG></DT>
+<DD><A ID="PTASF"></A><A ID="6656"></A>Declares values that are defined across individual regions of an
+   <SPAN  CLASS="texttt">Oxs_Atlas</SPAN>.  The Specify block looks like
       
       <BLOCKQUOTE><DL><DT>
       <TT>Specify Oxs_AtlasScalarField {</TT>
@@ -122,42 +125,45 @@ created with <TT>value</TT> set to <TT>8e5</TT>.
           <DD> ...
       </DL><TT>}</TT>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-
+</DIV>
 <P>
-The specified <B>atlas</B> is used to map cell locations to
+<DIV class="LEFT">The specified <SPAN  CLASS="textbf">atlas</SPAN> is used to map cell locations to
    regions; the value at the cell location of the scalar field from the
-   corresponding <B>values</B> sub-block is assigned to that cell.
-   The <B>default_value</B> entry is optional; if specified, and if
-   a cell's region is not included in the <TT>values</TT> sub-block, then
-   the <TT>default_value</TT> scalar field is used.  If <TT>default_value</TT>
+   corresponding <SPAN  CLASS="textbf">values</SPAN> sub-block is assigned to that cell.
+   The <SPAN  CLASS="textbf">default_value</SPAN> entry is optional; if specified, and if
+   a cell's region is not included in the <SPAN  CLASS="texttt">values</SPAN> sub-block, then
+   the <SPAN  CLASS="texttt">default_value</SPAN> scalar field is used.  If <SPAN  CLASS="texttt">default_value</SPAN>
    is not specified, then missing regions will raise an error.
-
+</DIV>
 <P>
-The scalar field entries may specify any of the scalar field types
+<DIV class="LEFT">The scalar field entries may specify any of the scalar field types
    described in this (Field Objects) section.  As usual, one may provide
-   a single numeric value in any of the <TT>scalar_field_spec</TT>
+   a single numeric value in any of the <SPAN  CLASS="texttt">scalar_field_spec</SPAN>
    positions; this will be interpreted as requesting a uniform (spatially
    homogeneous) field with the indicated value.
-
+</DIV>
 <P>
-If the optional <B>multiplier</B> value is provided, then each
-   field value is scaled (multiplied) by the value <I>mult</I>.
-
+<DIV class="LEFT">If the optional <SPAN  CLASS="textbf">multiplier</SPAN> value is provided, then each
+   field value is scaled (multiplied) by the value <SPAN  CLASS="textit">mult</SPAN>.
+</DIV>
 <P>
-The vector field analogue to this class is
-   <A HREF="#item:AtlasVectorField"><TT>Oxs_AtlasVectorField</TT></A>,
+<DIV class="LEFT">The vector field analogue to this class is
+   <A HREF="#item:AtlasVectorField"><SPAN  CLASS="texttt">Oxs_AtlasVectorField</SPAN></A>,
    which is described below in the vector fields portion of this
    section.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>diskarray.mif</B></TT>, <TT><B>ellipsoid.mif</B></TT>,
-     <TT><B>grill.mif</B></TT>, <TT><B>spinvalve.mif</B></TT>, <TT><B>tclshapes.mif</B></TT>.
-   
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">diskarray.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid.mif</SPAN></SPAN>,
+     <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">grill.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">spinvalve.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclshapes.mif</SPAN></SPAN>.
+   </DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_LinearScalarField:</STRONG></DT>
-<DD><A NAME="PTLSF"></A><A NAME="6327"></A>Returns a value that varies linearly with position.  The Specify
+<DD><A ID="PTLSF"></A><A ID="6677"></A>Returns a value that varies linearly with position.  The Specify
    block has the form:
       
       <BLOCKQUOTE><DL><DT>
@@ -169,23 +175,30 @@ The vector field analogue to this class is
          <I>v<sub>z</sub></I> <TT>}</TT>
       <DD><TT> offset </TT><I>off</I>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-If optional value <B>norm</B> is specified, then the given
-   <B>vector</B> is first scaled to the requested size.  The
-   <B>offset</B> entry is optional, with default value 0. For any
-   given point <B>(<I>x</I>, <I>y</I>, <I>z</I>)</B>, the scalar value returned by this
+If optional value <SPAN  CLASS="textbf">norm</SPAN> is specified, then the given
+   <SPAN  CLASS="textbf">vector</SPAN> is first scaled to the requested size.  The
+   <SPAN  CLASS="textbf">offset</SPAN> entry is optional, with default value 0. For any
+   given point <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img182.svg"
+ ALT="$(x,y,z)$"></B></SPAN>, the scalar value returned by this
    object will be <!-- MATH
  $xv_x+yv_y+zv_z + off$
  -->
-<B><I>xv</I><SUB>x</SUB> + <I>yv</I><SUB>y</SUB> + <I>zv</I><SUB>z</SUB> + <I>off</I></B>.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.64ex; vertical-align: -0.75ex; " SRC="img183.svg"
+ ALT="$xv_x+yv_y+zv_z + off$"></B></SPAN>.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>spinvalve-af.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">spinvalve-af.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_RandomScalarField:</STRONG></DT>
-<DD><A NAME="item:RandomScalarField"></A><A NAME="PTRSF"></A><A NAME="6336"></A>Defines a scalar field that varies spatially in a random fashion.
+<DD><A ID="item:RandomScalarField"></A><A ID="PTRSF"></A><A ID="6686"></A>Defines a scalar field that varies spatially in a random fashion.
 The Specify block has the form:
       
       <BLOCKQUOTE><DL><DT>
@@ -195,25 +208,28 @@ The Specify block has the form:
       <DD><TT> cache_grid </TT><I>mesh_spec</I>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 The value at each position is drawn uniformly from the range declared by
-the two required parameters, <B>range_min</B> and
-<B>range_max</B>.  There is also an optional parameter,
-<B>cache_grid</B>, that takes a mesh specification describing
+the two required parameters, <SPAN  CLASS="textbf">range_min</SPAN> and
+<SPAN  CLASS="textbf">range_max</SPAN>.  There is also an optional parameter,
+<SPAN  CLASS="textbf">cache_grid</SPAN>, that takes a mesh specification describing
 the grid used for spatial discretization.  If
-<B>cache_grid</B> is not specified, then each call to
-<TT>Oxs_RandomScalarField</TT> generates a different field.  If you want to
+<SPAN  CLASS="textbf">cache_grid</SPAN> is not specified, then each call to
+<SPAN  CLASS="texttt">Oxs_RandomScalarField</SPAN> generates a different field.  If you want to
 use the same random scalar field in two places (as a base for setting,
 say anisotropy coefficients and saturation magnetization), then specify
-<B>cache_grid</B> with the appropriate (usually the base problem)
+<SPAN  CLASS="textbf">cache_grid</SPAN> with the appropriate (usually the base problem)
 mesh.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>randomshape.mif</B></TT>, <TT><B>stdprob1.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">randomshape.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob1.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ScriptScalarField:<A NAME="item:ScriptScalarField"></A></STRONG></DT>
-<DD><A NAME="PTSSF"></A><A NAME="6349"></A>Analogous to the parallel
-<A HREF="#item:ScriptVectorField"><TT>Oxs_ScriptVectorField</TT></A>
+<DT><STRONG>Oxs_ScriptScalarField:<A ID="item:ScriptScalarField"></A></STRONG></DT>
+<DD><A ID="PTSSF"></A><A ID="6699"></A>Analogous to the parallel
+<A HREF="#item:ScriptVectorField"><SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN></A>
 class, this class produces a scalar field dependent on a Tcl script
 and optionally other scalar and vector fields.  The Specify block has
 the form
@@ -229,65 +245,71 @@ the form
 <DD><TT>yrange {</TT> <I>ymin<TT>&nbsp;</TT>ymax</I> <TT>}</TT>
 <DD><TT>zrange {</TT> <I>zmin<TT>&nbsp;</TT>zmax</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-For each point of interest, the specified <B>script</B> is
-   called with the arguments requested by <B>script_args</B>
+For each point of interest, the specified <SPAN  CLASS="textbf">script</SPAN> is
+   called with the arguments requested by <SPAN  CLASS="textbf">script_args</SPAN>
    appended to the command, as explained in the <A HREF="Specify_Conventions.html#par:supportProcs">User
    Defined Support Procedures</A> section of the MIF&nbsp;2 file
-   format documentation.  The value for <TT>script_args</TT> should be a
-   subset of <TT>{rawpt relpt minpt maxpt span scalars vectors}</TT>.
-
+   format documentation.  The value for <SPAN  CLASS="texttt">script_args</SPAN> should be a
+   subset of <SPAN  CLASS="texttt">{rawpt relpt minpt maxpt span scalars vectors}</SPAN>.
+</DIV>
 <P>
-If <TT>rawpt</TT> is requested, then when the Tcl proc is called, at
-   the corresponding spot in the argument list the <TT>x</TT>, <TT>y</TT>,
-   <TT>z</TT> values of point will be placed, in problem coordinates (in
+<DIV class="LEFT">If <SPAN  CLASS="texttt">rawpt</SPAN> is requested, then when the Tcl proc is called, at
+   the corresponding spot in the argument list the <SPAN  CLASS="texttt">x</SPAN>, <SPAN  CLASS="texttt">y</SPAN>,
+   <SPAN  CLASS="texttt">z</SPAN> values of point will be placed, in problem coordinates (in
    meters).  The points so passed will usually be node points in the
    simulation discretization (the <A HREF="Meshes.html#sec:Meshes">mesh</A>), but
-   this does not have to be the case in general.  The <TT>relpt</TT>,
-   <TT>minpt</TT>, <TT>maxpt</TT>, and <TT>span</TT> rely on a definition of a
-   <I>bounding box</I>, which is an axes parallel parallelepiped.  The
+   this does not have to be the case in general.  The <SPAN  CLASS="texttt">relpt</SPAN>,
+   <SPAN  CLASS="texttt">minpt</SPAN>, <SPAN  CLASS="texttt">maxpt</SPAN>, and <SPAN  CLASS="texttt">span</SPAN> rely on a definition of a
+   <SPAN  CLASS="textit">bounding box</SPAN>, which is an axes parallel parallelepiped.  The
    bounding box must be specified by either referencing an
-   <B>atlas</B>, or by explicitly stating the range via the three
-   entries <B>xrange</B>, <B>yrange</B>, <B>zrange</B> (in
-   meters).  The <TT>minpt</TT> and <TT>maxpt</TT> arguments list the minimum
+   <SPAN  CLASS="textbf">atlas</SPAN>, or by explicitly stating the range via the three
+   entries <SPAN  CLASS="textbf">xrange</SPAN>, <SPAN  CLASS="textbf">yrange</SPAN>, <SPAN  CLASS="textbf">zrange</SPAN> (in
+   meters).  The <SPAN  CLASS="texttt">minpt</SPAN> and <SPAN  CLASS="texttt">maxpt</SPAN> arguments list the minimum
    and maximum values of the bounding box (coordinate by coordinate),
-   while <TT>span</TT> provides the 3-vector resulting from <!-- MATH
+   while <SPAN  CLASS="texttt">span</SPAN> provides the 3-vector resulting from <!-- MATH
  $(\texttt{maxpt} -
    \texttt{minpt})$
  -->
-<B>(<texttt>maxpt</texttt> - <texttt>minpt</texttt>)</B>.  The <TT>relpt</TT> selection provides <TT>x_rel</TT>,
-   <TT>y_rel</TT>, <TT>z_rel</TT>, where each element lies in the range
-   <B>[0, 1]</B>, indicating a relative position between <TT>minpt</TT> and
-   <TT>maxpt</TT>, coordinate-wise.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img184.svg"
+ ALT="$(\texttt{maxpt} -
+\texttt{minpt})$"></B></SPAN>.  The <SPAN  CLASS="texttt">relpt</SPAN> selection provides <SPAN  CLASS="texttt">x_rel</SPAN>,
+   <SPAN  CLASS="texttt">y_rel</SPAN>, <SPAN  CLASS="texttt">z_rel</SPAN>, where each element lies in the range
+   <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img16.svg"
+ ALT="$[0,1]$"></B></SPAN>, indicating a relative position between <SPAN  CLASS="texttt">minpt</SPAN> and
+   <SPAN  CLASS="texttt">maxpt</SPAN>, coordinate-wise.
+</DIV>
 <P>
-Each of the <TT>script_args</TT> discussed so far places exactly 3
+<DIV class="LEFT">Each of the <SPAN  CLASS="texttt">script_args</SPAN> discussed so far places exactly 3
    arguments onto the Tcl proc argument list.  The last two,
-   <TT>scalars</TT> and <TT>vectors</TT>, place arguments depending on the size
-   of the <B>scalar_fields</B> and <B>vector_fields</B> lists.
-   The <TT>scalar_fields</TT> value is a list of other scalar field
+   <SPAN  CLASS="texttt">scalars</SPAN> and <SPAN  CLASS="texttt">vectors</SPAN>, place arguments depending on the size
+   of the <SPAN  CLASS="textbf">scalar_fields</SPAN> and <SPAN  CLASS="textbf">vector_fields</SPAN> lists.
+   The <SPAN  CLASS="texttt">scalar_fields</SPAN> value is a list of other scalar field
    objects.  Each scalar field is evaluated at the point in question,
    and the resulting scalar value is placed on the Tcl proc argument
-   list, in order.  The <TT>vector_fields</TT> option works similarly,
+   list, in order.  The <SPAN  CLASS="texttt">vector_fields</SPAN> option works similarly,
    except each vector field generates three points for the Tcl proc
    argument list, since the output from vector field objects is a three
    vector.  Although the use of these entries appears complicated, this
    is a quite powerful facility that allows nearly unlimited control for
    the modification and combination of other field objects.  Both
-   <TT>scalar_fields</TT> and <TT>vector_fields</TT> entries are optional.
-
+   <SPAN  CLASS="texttt">scalar_fields</SPAN> and <SPAN  CLASS="texttt">vector_fields</SPAN> entries are optional.
+</DIV>
 <P>
-If <TT>script_args</TT> is not specified, the default value <TT>relpt</TT>
+<DIV class="LEFT">If <SPAN  CLASS="texttt">script_args</SPAN> is not specified, the default value <SPAN  CLASS="texttt">relpt</SPAN>
    is used.
-
+</DIV>
 <P>
-Note that if <TT>script_args</TT> includes <TT>relpt</TT>, <TT>minpt</TT>,
-   <TT>maxpt</TT>, or <TT>span</TT>, then a bounding box must be specified, as
+<DIV class="LEFT">Note that if <SPAN  CLASS="texttt">script_args</SPAN> includes <SPAN  CLASS="texttt">relpt</SPAN>, <SPAN  CLASS="texttt">minpt</SPAN>,
+   <SPAN  CLASS="texttt">maxpt</SPAN>, or <SPAN  CLASS="texttt">span</SPAN>, then a bounding box must be specified, as
    discussed above.  The following example uses the explicit range
-   method.  See the <A HREF="#PTSVF"><TT>Oxs_ScriptVectorField</TT></A>
+   method.  See the <A HREF="#PTSVF"><SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN></A>
    documentation
    for an example using an atlas specification.
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 proc Ellipsoid { xrel yrel zrel } {
     set xrad [expr {$xrel - 0.5}]
     set yrad [expr {$yrel - 0.5}]
@@ -304,22 +326,24 @@ Specify Oxs_ScriptScalarField {
     zrange { 0  50e-9 }
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-   This <TT>Oxs_ScriptScalarField</TT> object returns 8.6e5 if the import (x,y,z) lies within the ellipsoid
+   This <SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN> object returns 8.6e5 if the import (x,y,z) lies within the ellipsoid
    inscribed inside the axes parallel parallelepiped defined by (xmin=0,
    ymin=0, zmin=0) and (xmax=1e-6, ymax=250e-9, zmax=50e-9), and 0
    otherwise.
    See also the discussion of the
-   <A HREF="MIF_2.1_Extension_Commands.html#PTReadFile"><TT>ReadFile</TT></A> MIF extension command
+   <A HREF="MIF_2_1_Extension_Commands.html#PTReadFile"><SPAN  CLASS="texttt">ReadFile</SPAN></A> MIF extension command
     for an example using
    an imported image file for similar purposes.
-
+</DIV>
 <P>
-Below is one more example, illustrating the use of the
-   <TT>vector_fields</TT> option.
+<DIV class="LEFT">Below is one more example, illustrating the use of the
+   <SPAN  CLASS="texttt">vector_fields</SPAN> option.
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 proc DotProduct { x1 y1 z1 x2 y2 z2 } {
     return [expr {$x1*$x2+$y1*$y2+$z1*$z2}]
 }
@@ -340,37 +364,43 @@ Specify Oxs_ScriptScalarField:project {
     vector_fields {:file1 :dir111}
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-The scalar field <TT>:project</TT> yields at each point in space the
-projection of the vector field <TT>:file1</TT> onto the [1,1,1] direction.
-
+The scalar field <SPAN  CLASS="texttt">:project</SPAN> yields at each point in space the
+projection of the vector field <SPAN  CLASS="texttt">:file1</SPAN> onto the [1,1,1] direction.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>antidots-filled.mif</B></TT>, <TT><B>ellipsoid-fieldproc.mif</B></TT>,
-  <TT><B>manyregions-scriptfields.mif</B></TT>, <TT><B>manyspheres.mif</B></TT>,
-  <TT><B>varalpha.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">antidots-filled.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid-fieldproc.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">manyregions-scriptfields.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">manyspheres.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">varalpha.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_VecMagScalarField:</STRONG></DT>
-<DD><A NAME="PTVMSF"></A><A NAME="6431"></A>The <TT>Oxs_VecMagScalarField</TT> class produces a scalar field
+<DD><A ID="PTVMSF"></A><A ID="6781"></A>The <SPAN  CLASS="texttt">Oxs_VecMagScalarField</SPAN> class produces a scalar field
 from a vector field by taking the norm of the vector field on a
 point-by-point basis, i.e.,
-<P><!-- MATH
+</DIV><P><!-- MATH
  \begin{displaymath}
 \|\mbox{\boldmath$v$}\| = \sqrt{v_x^2+v_y^2+v_z^2}.
 \end{displaymath}
  -->
 </P>
-<DIV ALIGN="CENTER">
-<BIG><B>|<IMG
- WIDTH="16" HEIGHT="34" ALIGN="MIDDLE" BORDER="0"
- SRC="img62.gif"
- ALT="$\displaystyle \mbox{\boldmath$v$}$">| = <IMG
- WIDTH="124" HEIGHT="50" ALIGN="MIDDLE" BORDER="0"
- SRC="img63.gif"
- ALT="$\displaystyle \sqrt{{v_x^2+v_y^2+v_z^2}}$">.</B></BIG>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img186.svg"
+ ALT="$\displaystyle \Vert$"><IMG
+ STYLE="height: 1.42ex; vertical-align: -0.10ex; " SRC="img187.svg"
+ ALT="$\displaystyle \mbox{\boldmath$v$}$"><IMG
+ STYLE="height: 3.94ex; vertical-align: -1.24ex; " SRC="img188.svg"
+ ALT="$\displaystyle \Vert = \sqrt{v_x^2+v_y^2+v_z^2}.
+$"></B>
 </DIV><P></P>
+<DIV class="LEFT">
 The Specify block has the form:
 
 <BLOCKQUOTE><DL><DT>
@@ -379,25 +409,34 @@ The Specify block has the form:
 <DD><TT> multiplier </TT><I>mult</I>
 <DD><TT> offset </TT><I>off</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>multiplier</B> and <B>offset</B> entries are applied
+The <SPAN  CLASS="textbf">multiplier</SPAN> and <SPAN  CLASS="textbf">offset</SPAN> entries are applied
 after the vector norm, i.e., the resulting scalar field is
 <!-- MATH
  $\texttt{mult}\ast\|\mbox{\boldmath $v$}\|+\texttt{off}$
  -->
-<B><texttt>mult</texttt> <TT>*</TT> |<B><I>v</I></B>| + <texttt>off</texttt></B>.  The default values
-for <TT>mult</TT> and <TT>off</TT> are 1 and 0, respectively.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img189.svg"
+ ALT="$\texttt{mult}\ast\Vert$"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img190.svg"
+ ALT="$v$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img191.svg"
+ ALT="$\Vert+\texttt{off}$"></B></SPAN>.  The default values
+for <SPAN  CLASS="texttt">mult</SPAN> and <SPAN  CLASS="texttt">off</SPAN> are 1 and 0, respectively.
+</DIV>
 <P>
-The functionality of the <TT>Oxs_VecMagScalarField</TT> class may be achieved
-with the <TT>Oxs_ScriptScalarField</TT> class by using the
-<TT>vector_fields</TT> option and a Tcl script to compute the vector
+<DIV class="LEFT">The functionality of the <SPAN  CLASS="texttt">Oxs_VecMagScalarField</SPAN> class may be achieved
+with the <SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN> class by using the
+<SPAN  CLASS="texttt">vector_fields</SPAN> option and a Tcl script to compute the vector
 norm.  However, this particular functionality is needed frequently
 enough that a specialized class is useful.  For example, this class can
 be used in conjunction with a vector field object to set
-both the saturation magnetization distribution (<B><I>M</I><SUB>s</SUB></B>) and the initial
+both the saturation magnetization distribution (<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></B></SPAN>) and the initial
 magnetization:
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_FileVectorField:file1 {
     atlas :atlas
     file  file1.omf
@@ -414,18 +453,22 @@ Specify Oxs_TimeDriver {
     }}
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-vecrotate.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-vecrotate.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ScriptOrientScalarField:<A NAME="item:ScriptOrientScalarField"></A></STRONG></DT>
-<DD><A NAME="PTSOSF"></A><A NAME="6456"></A>Scalar fields provide scalar values as a function of position across
-three-space.  The <TT>Oxs_ScriptOrientScalarField</TT> class is used to
+<DT><STRONG>Oxs_ScriptOrientScalarField:<A ID="item:ScriptOrientScalarField"></A></STRONG></DT>
+<DD><A ID="PTSOSF"></A><A ID="6806"></A>Scalar fields provide scalar values as a function of position across
+three-space.  The <SPAN  CLASS="texttt">Oxs_ScriptOrientScalarField</SPAN> class is used to
 compose a transformation on the input position before evaluation by
 a scalar field.  The Specify block has the form:
 
@@ -439,23 +482,24 @@ a scalar field.  The Specify block has the form:
 <DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
 <DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>field</B> argument should refer to a scalar field object.
-The <B>script</B> is a Tcl script that should return a position
-vector that will be sent on the <TT>field</TT> object to ultimately
-produce a scalar value.  The arguments to the <TT>Tcl_script</TT> are
-determined by <B>script_args</B>, which should be a subset of
-<TT>{relpt rawpt minpt maxpt span}</TT>.  If any arguments other than
-<TT>rawpt</TT> are requested, then the bounding box must be specified by
-either the <B>atlas</B> option, or else through the three <B>xrange</B>,
-<B>yrange</B>, <B>zrange</B> entries.  The default value for
-<TT>script_args</TT> is <TT>relpt</TT>.
-
+The <SPAN  CLASS="textbf">field</SPAN> argument should refer to a scalar field object.
+The <SPAN  CLASS="textbf">script</SPAN> is a Tcl script that should return a position
+vector that will be sent on the <SPAN  CLASS="texttt">field</SPAN> object to ultimately
+produce a scalar value.  The arguments to the <SPAN  CLASS="texttt">Tcl_script</SPAN> are
+determined by <SPAN  CLASS="textbf">script_args</SPAN>, which should be a subset of
+<SPAN  CLASS="texttt">{relpt rawpt minpt maxpt span}</SPAN>.  If any arguments other than
+<SPAN  CLASS="texttt">rawpt</SPAN> are requested, then the bounding box must be specified by
+either the <SPAN  CLASS="textbf">atlas</SPAN> option, or else through the three <SPAN  CLASS="textbf">xrange</SPAN>,
+<SPAN  CLASS="textbf">yrange</SPAN>, <SPAN  CLASS="textbf">zrange</SPAN> entries.  The default value for
+<SPAN  CLASS="texttt">script_args</SPAN> is <SPAN  CLASS="texttt">relpt</SPAN>.
+</DIV>
 <P>
-The <TT>Oxs_ScriptOrientScalarField</TT> class can be used to change the
-``orientation'' of a scalar field, as in the following simple example,
-which reflects the <TT>:file1mag</TT> scalar field across the yz-plane:
+<DIV class="LEFT">The <SPAN  CLASS="texttt">Oxs_ScriptOrientScalarField</SPAN> class can be used to change the
+&ldquo;orientation&rdquo; of a scalar field, as in the following simple example,
+which reflects the <SPAN  CLASS="texttt">:file1mag</SPAN> scalar field across the yz-plane:
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_FileVectorField:file1 {
     atlas :atlas
     file  file1.omf
@@ -476,31 +520,35 @@ Specify Oxs_ScriptOrientScalarField:reflect {
    atlas :atlas
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
 See also the
-<A HREF="#item:ScriptOrientVectorField"><TT>Oxs_ScriptOrientVectorField</TT></A>
+<A HREF="#item:ScriptOrientVectorField"><SPAN  CLASS="texttt">Oxs_ScriptOrientVectorField</SPAN></A>
 class for
 analogous operations on vector fields.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-reflect.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-reflect.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AffineOrientScalarField:<A NAME="item:AffineOrientScalarField"></A></STRONG></DT>
-<DD><A NAME="PTAOSF"></A><A NAME="6485"></A>The <TT>Oxs_AffineOrientScalarField</TT> class is similar to the
-<TT>Oxs_ScriptOrientScalarField</TT> class, except that the transformation
+<DT><STRONG>Oxs_AffineOrientScalarField:<A ID="item:AffineOrientScalarField"></A></STRONG></DT>
+<DD><A ID="PTAOSF"></A><A ID="6835"></A>The <SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN> class is similar to the
+<SPAN  CLASS="texttt">Oxs_ScriptOrientScalarField</SPAN> class, except that the transformation
 on the import position is by an affine transformation defined in terms
 of a 3x3 matrix and an offset instead of a
 Tcl script.  Although this functionality can be obtained by an
-appropriate Tcl script, the <TT>Oxs_AffineOrientScalarField</TT> is
+appropriate Tcl script, the <SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN> is
 easier to use and will run faster, as the underlying transformation is
 performed by compiled C++ instead of Tcl script.
-
+</DIV>
 <P>
-The Specify block has the form:
+<DIV class="LEFT">The Specify block has the form:
 
 <BLOCKQUOTE><DL><DT>
 <TT>Specify Oxs_AffineOrientScalarField {</TT>
@@ -517,61 +565,136 @@ The Specify block has the form:
 If <!-- MATH
  $F(\mbox{\boldmath $x$})$
  -->
-<B><I>F</I>(<B><I>x</I></B>)</B> represents the scalar field specified by the
-<B>field</B> value, then the resulting transformed scalar field is
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img192.svg"
+ ALT="$F($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img193.svg"
+ ALT="$)$"></B></SPAN> represents the scalar field specified by the
+<SPAN  CLASS="textbf">field</SPAN> value, then the resulting transformed scalar field is
 <!-- MATH
  $F(M\mbox{\boldmath $x$}+\textbf{off})$
  -->
-<B><I>F</I>(<I>M</I><B><I>x</I></B> + <B>off</B>)</B>.  Here <B>M</B> is a
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img194.svg"
+ ALT="$F(M$"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img195.svg"
+ ALT="$+\textbf{off})$"></B></SPAN>.  Here <SPAN  CLASS="textbf">M</SPAN> is a
 3x3 matrix, which may be specified by a list
-of 1, 3, 6 or 9 entries.  If the <TT>matrix_entries</TT> list consists of a
-single value, then <B><I>M</I></B> is taken to be that value times the identity
-matrix, i.e., <B><I>M</I></B> is a homogeneous scaling transformation.  If
-<TT>matrix_entries</TT> consists of 3 values, then <B><I>M</I></B> is taken to be the
+of 1, 3, 6 or 9 entries.  If the <SPAN  CLASS="texttt">matrix_entries</SPAN> list consists of a
+single value, then <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN> is taken to be that value times the identity
+matrix, i.e., <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN> is a homogeneous scaling transformation.  If
+<SPAN  CLASS="texttt">matrix_entries</SPAN> consists of 3 values, then <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN> is taken to be the
 diagonal matrix with those three values along the diagonal.
-If <TT>matrix_entries</TT> is 6 elements long, then <B><I>M</I></B> is assumed to be a
-symmetric matrix, where the 6 elements specified correspond to <B><I>M</I><SUB>11</SUB></B>,
-<B><I>M</I><SUB>12</SUB></B>, <B><I>M</I><SUB>13</SUB></B>, <B><I>M</I><SUB>22</SUB></B>, <B><I>M</I><SUB>23</SUB></B>, and <B><I>M</I><SUB>33</SUB></B>.  Finally, if
-<TT>matrix_entries</TT> is 9 elements long, then the elements specify the
-entire matrix, in the order <B><I>M</I><SUB>11</SUB></B>, <B><I>M</I><SUB>12</SUB></B>, <B><I>M</I><SUB>13</SUB></B>, <B><I>M</I><SUB>21</SUB></B>,
-..., <B><I>M</I><SUB>33</SUB></B>.  If <B><I>M</I></B> is not specified, then it is taken to be
+If <SPAN  CLASS="texttt">matrix_entries</SPAN> is 6 elements long, then <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN> is assumed to be a
+symmetric matrix, where the 6 elements specified correspond to <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img197.svg"
+ ALT="$M_{11}$"></B></SPAN>,
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img198.svg"
+ ALT="$M_{12}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img199.svg"
+ ALT="$M_{13}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img200.svg"
+ ALT="$M_{22}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img201.svg"
+ ALT="$M_{23}$"></B></SPAN>, and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img202.svg"
+ ALT="$M_{33}$"></B></SPAN>.  Finally, if
+<SPAN  CLASS="texttt">matrix_entries</SPAN> is 9 elements long, then the elements specify the
+entire matrix, in the order <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img197.svg"
+ ALT="$M_{11}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img198.svg"
+ ALT="$M_{12}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img199.svg"
+ ALT="$M_{13}$"></B></SPAN>, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img203.svg"
+ ALT="$M_{21}$"></B></SPAN>,
+..., <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img202.svg"
+ ALT="$M_{33}$"></B></SPAN>.  If <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN> is not specified, then it is taken to be
 the identity matrix.
-
+</DIV>
 <P>
-The <B>offset</B> entry is simply a 3-vector that is added to
+<DIV class="LEFT">The <SPAN  CLASS="textbf">offset</SPAN> entry is simply a 3-vector that is added to
 <!-- MATH
  $M\mbox{\boldmath $x$}$
  -->
-<B><I>M</I><B><I>x</I></B></B>.  If <TT>offset</TT> is not specified, then
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN></B></SPAN>.  If <SPAN  CLASS="texttt">offset</SPAN> is not specified, then
 it is set to the zero vector.
-
+</DIV>
 <P>
-It is frequently the case that the transformation that one wants to
+<DIV class="LEFT">It is frequently the case that the transformation that one wants to
 apply is not <!-- MATH
  $M\mbox{\boldmath $x$}+\textbf{off}$
  -->
-<B><I>M</I><B><I>x</I></B> + <B>off</B></B>, but rather the
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.15ex; vertical-align: -0.28ex; " SRC="img204.svg"
+ ALT="$+\textbf{off}$"></B></SPAN>, but rather the
 inverse, i.e., <!-- MATH
  $M^{-1}(\mbox{\boldmath $x$}-\textbf{off})$
  -->
-<B><I>M</I><SUP>-1</SUP>(<B><I>x</I></B> - <B>off</B>)</B>.  Provided <B><I>M</I></B>
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.80ex; vertical-align: -0.68ex; " SRC="img205.svg"
+ ALT="$M^{-1}($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img206.svg"
+ ALT="$-\textbf{off})$"></B></SPAN>.  Provided <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img196.svg"
+ ALT="$M$"></B></SPAN>
 is nonsingular, this can be accomplished by setting the
-<B>inverse</B> option to 1.  In this case the matrix <B><I>M</I>.<I>M</I><SUP>-1</SUP></B> is
+<SPAN  CLASS="textbf">inverse</SPAN> option to 1.  In this case the matrix <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img207.svg"
+ ALT="$M.M^{-1}$"></B></SPAN> is
 compared to the identity matrix, to check the accuracy of the matrix
-inversion.  If any entry in <B><I>M</I>.<I>M</I><SUP>-1</SUP></B> differs from <B><I>I</I></B> by more than the
+inversion.  If any entry in <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img207.svg"
+ ALT="$M.M^{-1}$"></B></SPAN> differs from <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img208.svg"
+ ALT="$I$"></B></SPAN> by more than the
 8-byte float machine precision (typically
 2e-16) times the value of
-<B>inverse_slack</B>, then an error is raised. The default setting
-for <TT>invert_flag</TT> is 0, meaning don't invert,
-and the default setting for <TT>slack</TT> is 128.
-
+<SPAN  CLASS="textbf">inverse_slack</SPAN>, then an error is raised. The default setting
+for <SPAN  CLASS="texttt">invert_flag</SPAN> is 0, meaning don't invert,
+and the default setting for <SPAN  CLASS="texttt">slack</SPAN> is 128.
+</DIV>
 <P>
-Here is an example using <TT>Oxs_AffineOrientScalarField</TT> to rotate a
+<DIV class="LEFT">Here is an example using <SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN> to rotate a
 field by 90 degrees counterclockwise about the
-<B><I>z</I></B>-axis.  Note that the specified atlas is square in <B><I>x</I></B> and <B><I>y</I></B>, with
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-axis.  Note that the specified atlas is square in <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN> and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>, with
 the origin of the atlas coordinates in the center of the atlas volume.
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_BoxAtlas:atlas {
   xrange {-250e-9 250e-9}
   yrange {-250e-9 250e-9}
@@ -594,25 +717,29 @@ Specify Oxs_AffineOrientScalarField:reflect {
        0 0 1 }
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-
+</DIV>
 <P>
-See also the
-<A HREF="#item:AffineOrientVectorField"><TT>Oxs_AffineOrientVectorField</TT></A>
+<DIV class="LEFT">See also the
+<A HREF="#item:AffineOrientVectorField"><SPAN  CLASS="texttt">Oxs_AffineOrientVectorField</SPAN></A>
 class for
 analogous operations on vector fields.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-rotate.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-rotate.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AffineTransformScalarField:<A NAME="item:AffineTransformScalarField"></A></STRONG></DT>
-<DD><A NAME="PTATSF"></A><A NAME="6544"></A>Like the <TT>Oxs_AffineOrientScalarField</TT> class, this class composes
+<DT><STRONG>Oxs_AffineTransformScalarField:<A ID="item:AffineTransformScalarField"></A></STRONG></DT>
+<DD><A ID="PTATSF"></A><A ID="6894"></A>Like the <SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN> class, this class composes
 an affine transform with a separate scalar field, but in this case the
-affine transform is applied <I>after</I> the field evaluation.
+affine transform is applied <SPAN  CLASS="textit">after</SPAN> the field evaluation.
 The Specify block has the form:
 
 <BLOCKQUOTE><DL><DT>
@@ -625,50 +752,63 @@ The Specify block has the form:
 If <!-- MATH
  $F(\mbox{\boldmath $x$})$
  -->
-<B><I>F</I>(<B><I>x</I></B>)</B> represents the scalar field specified by the
-<B>field</B> value, then the resulting scalar field is
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img192.svg"
+ ALT="$F($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img193.svg"
+ ALT="$)$"></B></SPAN> represents the scalar field specified by the
+<SPAN  CLASS="textbf">field</SPAN> value, then the resulting scalar field is
 <!-- MATH
  $\textrm{mult}*F(\mbox{\boldmath $x$})+\textrm{off}$
  -->
-<B>mult*<I>F</I>(<B><I>x</I></B>) + off</B>.  Since the output
-from <B><I>F</I></B> is a scalar, both <B>multiplier</B> and <B>offset</B>
-are scalars.  If <B>inverse</B> is 1, then the transform is changed
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img209.svg"
+ ALT="$\textrm{mult}*F($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img210.svg"
+ ALT="$)+\textrm{off}$"></B></SPAN>.  Since the output
+from <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img211.svg"
+ ALT="$F$"></B></SPAN> is a scalar, both <SPAN  CLASS="textbf">multiplier</SPAN> and <SPAN  CLASS="textbf">offset</SPAN>
+are scalars.  If <SPAN  CLASS="textbf">inverse</SPAN> is 1, then the transform is changed
 to <!-- MATH
  $\left(F(\mbox{\boldmath $x$})-\textrm{off}\right)/\textrm{mult}$
  -->
-<B><IMG
- WIDTH="12" HEIGHT="32" ALIGN="MIDDLE" BORDER="0"
- SRC="img64.gif"
- ALT="$\left(\vphantom{F(\mbox{\boldmath $x$})-\textrm{off}}\right.$"><I>F</I>(<B><I>x</I></B>) - off<IMG
- WIDTH="12" HEIGHT="32" ALIGN="MIDDLE" BORDER="0"
- SRC="img65.gif"
- ALT="$\left.\vphantom{F(\mbox{\boldmath $x$})-\textrm{off}}\right)$">/mult</B>,
-provided <TT>mult</TT> is non-zero.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img212.svg"
+ ALT="$\left(F(\mbox{\boldmath $x$})-\textrm{off}\right)/\textrm{mult}$"></B></SPAN>,
+provided <SPAN  CLASS="texttt">mult</SPAN> is non-zero.
+</DIV>
 <P>
-The default values for <I>mult</I>, <I>off</I>, and
-<I>invert_flag</I> are 1, 0, and 0, respectively.  The <TT>field</TT>
+<DIV class="LEFT">The default values for <SPAN  CLASS="textit">mult</SPAN>, <SPAN  CLASS="textit">off</SPAN>, and
+<SPAN  CLASS="textit">invert_flag</SPAN> are 1, 0, and 0, respectively.  The <SPAN  CLASS="texttt">field</SPAN>
 value is the only required entry.
-
+</DIV>
 <P>
-The functionality provided by <TT>Oxs_AffineTransformScalarField</TT> can
+<DIV class="LEFT">The functionality provided by <SPAN  CLASS="texttt">Oxs_AffineTransformScalarField</SPAN> can
 also be produced by the
-<A HREF="#item:ScriptScalarField"><TT>Oxs_ScriptScalarField</TT></A>
+<A HREF="#item:ScriptScalarField"><SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN></A>
 class with the
-<TT>scalar_fields</TT> entry, but the <TT>Oxs_AffineTransformScalarField</TT>
+<SPAN  CLASS="texttt">scalar_fields</SPAN> entry, but the <SPAN  CLASS="texttt">Oxs_AffineTransformScalarField</SPAN>
 class is faster and has a simpler interface.  See also the
-<A HREF="#item:AffineTransformVectorField"><TT>Oxs_AffineTransformVectorField</TT></A>
+<A HREF="#item:AffineTransformVectorField"><SPAN  CLASS="texttt">Oxs_AffineTransformVectorField</SPAN></A>
 class for analogous
 operations on vector fields.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-rotate.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-rotate.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ImageScalarField:<A NAME="item:ImageScalarField"></A></STRONG></DT>
-<DD><A NAME="PTISF"></A><A NAME="6577"></A>This class creates a scalar field using an image.  The Specify block has
+<DT><STRONG>Oxs_ImageScalarField:<A ID="item:ImageScalarField"></A></STRONG></DT>
+<DD><A ID="PTISF"></A><A ID="6927"></A>This class creates a scalar field using an image.  The Specify block has
 the form
 
 <BLOCKQUOTE><DL><DT>
@@ -684,52 +824,63 @@ the form
 <DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
 <DD><TT>exterior </TT><I>ext_flag</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>image</B> is interpreted as a monochromatic map, yielding a
+The <SPAN  CLASS="textbf">image</SPAN> is interpreted as a monochromatic map, yielding a
 scalar field with black corresponding to zero and white to one if
-<B>invert</B> is 0 (the default), or with black corresponding to 1
-and white to 0 if <TT>invert</TT> is 1.  Color images are converted to
+<SPAN  CLASS="textbf">invert</SPAN> is 0 (the default), or with black corresponding to 1
+and white to 0 if <SPAN  CLASS="texttt">invert</SPAN> is 1.  Color images are converted to
 grayscale by simply summing the red, green, and blue components.  A
-<B>multiplier</B> option is available to change the range of values
-from <B>[0, 1]</B> to <!-- MATH
+<SPAN  CLASS="textbf">multiplier</SPAN> option is available to change the range of values
+from <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img16.svg"
+ ALT="$[0,1]$"></B></SPAN> to <!-- MATH
  $[0,\mbox{\texttt{mult}}]$
  -->
-<B>[0,<TT>mult</TT>]</B>, after which the
-<B>offset</B> value, if any, is added.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img213.svg"
+ ALT="$[0,$"><SPAN CLASS="texttt">mult</SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img214.svg"
+ ALT="$]$"></B></SPAN>, after which the
+<SPAN  CLASS="textbf">offset</SPAN> value, if any, is added.
+</DIV>
 <P>
-The <B>viewplane</B> is treated in the same manner as the
-<A HREF="Atlases.html#PTIA"><TT>Oxs_ImageAtlas</TT></A> viewplane option, and should
-likewise take one of the three two-letter codes <TT>xy</TT> (default),
-<TT>zx</TT> or <TT>yz</TT>.  The spatial scale is adjusted to fit the volume
-specified by either the <B>atlas</B> or
-<B>xrange/yrange/zrange</B> selections.  If the specified volume
+<DIV class="LEFT">The <SPAN  CLASS="textbf">viewplane</SPAN> is treated in the same manner as the
+<A HREF="Atlases.html#PTIA"><SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN></A> viewplane option, and should
+likewise take one of the three two-letter codes <SPAN  CLASS="texttt">xy</SPAN> (default),
+<SPAN  CLASS="texttt">zx</SPAN> or <SPAN  CLASS="texttt">yz</SPAN>.  The spatial scale is adjusted to fit the volume
+specified by either the <SPAN  CLASS="textbf">atlas</SPAN> or
+<SPAN  CLASS="textbf">xrange/yrange/zrange</SPAN> selections.  If the specified volume
 does not fill the entire simulation volume, then points outside the
-specified volume are handled as determined by the <B>exterior</B>
+specified volume are handled as determined by the <SPAN  CLASS="textbf">exterior</SPAN>
 setting, which should be either a floating point value, or one of the
-keywords <TT>boundary</TT> or <TT>error</TT>.  In the first case, the floating
+keywords <SPAN  CLASS="texttt">boundary</SPAN> or <SPAN  CLASS="texttt">error</SPAN>.  In the first case, the floating
 point value is treated as a default value for points outside the image,
-and should have a value in the range <B>[0, 1]</B>.  The multiplier and offset
+and should have a value in the range <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img16.svg"
+ ALT="$[0,1]$"></B></SPAN>.  The multiplier and offset
 adjustments are made to this value in the same way as to points inside
-the image.  If <I>ext_flag</I> is <TT>boundary</TT>, then points outside the
+the image.  If <SPAN  CLASS="textit">ext_flag</SPAN> is <SPAN  CLASS="texttt">boundary</SPAN>, then points outside the
 image are filled with the value of the closest point on the boundary of
-the image.  If <I>ext</I> is <TT>error</TT> (the default), then an error
+the image.  If <SPAN  CLASS="textit">ext</SPAN> is <SPAN  CLASS="texttt">error</SPAN> (the default), then an error
 is raised if a value is needed for any point outside the image.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>rotatecenterstage.mif</B></TT>, <TT><B>sample-reflect.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">rotatecenterstage.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-reflect.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
 The available vector field objects are:
 <DL>
-<DT><STRONG>Oxs_UniformVectorField:<A NAME="item:UniformVectorField"></A></STRONG></DT>
-<DD><A NAME="PTUVF"></A><A NAME="6607"></A>Returns the same constant value regardless of the import position.
-   The Specify block takes one required parameter, <B>vector</B>,
+<DT><STRONG>Oxs_UniformVectorField:<A ID="item:UniformVectorField"></A></STRONG></DT>
+<DD><A ID="PTUVF"></A><A ID="6957"></A>Returns the same constant value regardless of the import position.
+   The Specify block takes one required parameter, <SPAN  CLASS="textbf">vector</SPAN>,
    which is a 3-element list of the vector to return, and one optional
-   parameter, <B>norm</B>, which if specified adjusts the size of
+   parameter, <SPAN  CLASS="textbf">norm</SPAN>, which if specified adjusts the size of
    export vector to the specified magnitude.  For example,
    
    <BLOCKQUOTE><DL><DT>
@@ -737,7 +888,9 @@ The available vector field objects are:
       <DD><TT> norm 1</TT>
       <DD><TT> vector {1 1 1}</TT>
    <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-This object returns the unit vector <B>(<I>a</I>, <I>a</I>, <I>a</I>)</B>, where
+This object returns the unit vector <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img215.svg"
+ ALT="$(a,a,a)$"></B></SPAN>, where
    a=1/sqrt(3), regardless of the import
    position.
 
@@ -760,11 +913,11 @@ Specify Oxs_TimeDriver {
 </BLOCKQUOTE>
 As discussed in
 the section on <A HREF="Specify_Conventions.html#par:oxsExtReferencing">Oxs_Ext
-referencing</A> in the <A HREF="MIF_2.1.html#sec:mif2format">MIF
+referencing</A> in the <A HREF="MIF_2_1.html#sec:mif2format">MIF
 2</A> documentation,
 
-when embedding <TT>Oxs_UniformVectorField</TT>
-or <A HREF="#item:UniformScalarField"><TT>Oxs_UniformScalarField</TT></A>
+when embedding <SPAN  CLASS="texttt">Oxs_UniformVectorField</SPAN>
+or <A HREF="#item:UniformScalarField"><SPAN  CLASS="texttt">Oxs_UniformScalarField</SPAN></A>
 objects, a notational shorthand is allowed that lists only the required
 value.  The previous example is exactly equivalent to
 
@@ -777,17 +930,18 @@ Specify Oxs_TimeDriver {
 </PRE>
 
 </BLOCKQUOTE>
-where an implicit <TT>Oxs_UniformVectorField</TT> object is
-created with the value of <TT>vector</TT> set to <TT>{1 0 0}</TT>.
+where an implicit <SPAN  CLASS="texttt">Oxs_UniformVectorField</SPAN> object is
+created with the value of <SPAN  CLASS="texttt">vector</SPAN> set to <SPAN  CLASS="texttt">{1 0 0}</SPAN>.
 
 <P>
 
-<B>Examples:</B> <TT><B>sample.mif</B></TT>, <TT><B>cgtest.mif</B></TT>.
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">cgtest.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AtlasVectorField:<A NAME="item:AtlasVectorField"></A></STRONG></DT>
-<DD><A NAME="PTAVF"></A><A NAME="6638"></A>Declares vector values that are defined across individual regions of
-   an <TT>Oxs_Atlas</TT>.  The Specify block has the form
+<DT><STRONG>Oxs_AtlasVectorField:<A ID="item:AtlasVectorField"></A></STRONG></DT>
+<DD><A ID="PTAVF"></A><A ID="6988"></A>Declares vector values that are defined across individual regions of
+   an <SPAN  CLASS="texttt">Oxs_Atlas</SPAN>.  The Specify block has the form
       
       <BLOCKQUOTE><DL><DT>
       <TT>Specify Oxs_AtlasVectorField {</TT>
@@ -802,7 +956,7 @@ created with the value of <TT>vector</TT> set to <TT>{1 0 0}</TT>.
       </DL><TT>}</TT>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 Interpretation is analogous to the
-   <A HREF="#item:AtlasScalarField"><TT>Oxs_AtlasScalarField</TT></A>
+   <A HREF="#item:AtlasScalarField"><SPAN  CLASS="texttt">Oxs_AtlasScalarField</SPAN></A>
    specify block, except here the output values are 3 dimensional
    vectors rather than scalars.  Thus the values associated with each
    region are vector fields rather than scalar fields.  Any of the
@@ -810,44 +964,49 @@ Interpretation is analogous to the
    used.  As usual, one may provided a braced list of three numeric
    values to request a uniform (spatially homogeneous) vector field with
    the indicated value.
-
+</DIV>
 <P>
-The optional <B>norm</B> parameter causes each vector value to be
-   scaled to have magnitude <I>magval</I>.  The optional
-   <B>multiplier</B> value scales the field values.  If both
-   <TT>norm</TT> and <TT>multiplier</TT> are specified, then the field vectors
+<DIV class="LEFT">The optional <SPAN  CLASS="textbf">norm</SPAN> parameter causes each vector value to be
+   scaled to have magnitude <SPAN  CLASS="textit">magval</SPAN>.  The optional
+   <SPAN  CLASS="textbf">multiplier</SPAN> value scales the field values.  If both
+   <SPAN  CLASS="texttt">norm</SPAN> and <SPAN  CLASS="texttt">multiplier</SPAN> are specified, then the field vectors
    are first normalized before being scaled by the multiplier value.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>diskarray.mif</B></TT>, <TT><B>exchspring.mif</B></TT>,
-     <TT><B>imageatlas.mif</B></TT>, <TT><B>spinvalve.mif</B></TT>.
-   
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">diskarray.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">exchspring.mif</SPAN></SPAN>,
+     <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imageatlas.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">spinvalve.mif</SPAN></SPAN>.
+   </DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ScriptVectorField:<A NAME="item:ScriptVectorField"></A></STRONG></DT>
-<DD><A NAME="PTSVF"></A><A NAME="6655"></A>Conceptually similar to the
-<A HREF="#item:ScriptScalarField"><TT>Oxs_ScriptScalarField</TT></A> scalar
+<DT><STRONG>Oxs_ScriptVectorField:<A ID="item:ScriptVectorField"></A></STRONG></DT>
+<DD><A ID="PTSVF"></A><A ID="7005"></A>Conceptually similar to the
+<A HREF="#item:ScriptScalarField"><SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN></A> scalar
 field object,
 except that the script should return a vector (as a 3 element list)
 rather than a scalar.  In addition to parameters accepted by
-<TT>Oxs_ScriptScalarField</TT>, <TT>Oxs_ScriptVectorField</TT> also accepts
-an optional parameter <B>norm</B>.  If specified, the return
+<SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN>, <SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN> also accepts
+an optional parameter <SPAN  CLASS="textbf">norm</SPAN>.  If specified, the return
 values from the script are size adjusted to the specified magnitude.
-If both <TT>norm</TT> and <TT>multiplier</TT> are specified, then
+If both <SPAN  CLASS="texttt">norm</SPAN> and <SPAN  CLASS="texttt">multiplier</SPAN> are specified, then
 the field vectors are first normalized before being scaled by the
 multiplier value.
-
+</DIV>
 <P>
-The following example produces a vortex-like unit vector field, with
-an interior core region pointing parallel to the <B><I>z</I></B>-axis.  Here the
-scaling region is specified using an <TT>atlas</TT> reference to an
-object named ``:atlas'', which is presumed to be defined earlier in
-the MIF file.  See the <TT>Oxs_ScriptScalarField</TT> sample Specify
+<DIV class="LEFT">The following example produces a vortex-like unit vector field, with
+an interior core region pointing parallel to the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img96.svg"
+ ALT="$z$"></B></SPAN>-axis.  Here the
+scaling region is specified using an <SPAN  CLASS="texttt">atlas</SPAN> reference to an
+object named &ldquo;:atlas&rdquo;, which is presumed to be defined earlier in
+the MIF file.  See the <SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN> sample Specify
 block for an example using the explicit range option.
 
 <BLOCKQUOTE>
-<PRE>
+</DIV><PRE>
 proc Vortex { xrel yrel zrel } {
     set xrad [expr {$xrel-0.5}]
     set yrad [expr {$yrel-0.5}]
@@ -862,25 +1021,29 @@ Specify Oxs_ScriptVectorField {
     atlas :atlas
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
 See also the
-<A HREF="#item:MaskVectorField"><TT>Oxs_MaskVectorField</TT></A>
+<A HREF="#item:MaskVectorField"><SPAN  CLASS="texttt">Oxs_MaskVectorField</SPAN></A>
 documentation and the discussion of the
-<A HREF="MIF_2.1_Extension_Commands.html#PTReadFile"><TT>ReadFile</TT></A> MIF extension command
-
+<A HREF="MIF_2_1_Extension_Commands.html#PTReadFile"><SPAN  CLASS="texttt">ReadFile</SPAN></A> MIF extension command
+</DIV>
 <P>
-for another <TT>Oxs_ScriptVectorField</TT> example.
-
+<DIV class="LEFT">for another <SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN> example.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>cgtest.mif</B></TT>, <TT><B>ellipsoid.mif</B></TT>,
-  <TT><B>manyregions-scriptfields.mif</B></TT>, <TT><B>sample-vecreflect.mif</B></TT>,
-  <TT><B>stdprob3.mif</B></TT>, <TT><B>yoyo.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">cgtest.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">manyregions-scriptfields.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-vecreflect.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob3.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">yoyo.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_FileVectorField:<A NAME="item:FileVectorField"></A></STRONG></DT>
-<DD><A NAME="PTFVF"></A><A NAME="6684"></A>Provides a file-specified vector field.  The Specify block has the form
+<DT><STRONG>Oxs_FileVectorField:<A ID="item:FileVectorField"></A></STRONG></DT>
+<DD><A ID="PTFVF"></A><A ID="7034"></A>Provides a file-specified vector field.  The Specify block has the form
       
       <BLOCKQUOTE><DL><DT>
       <TT>Specify Oxs_FileVectorField {</TT>
@@ -902,59 +1065,63 @@ for another <TT>Oxs_ScriptVectorField</TT> example.
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 Required values in the Specify block are the name of the input vector
    field file and the desired scaling parameters.  The filename is
-   specified via the <B>file</B> entry, which names a file
+   specified via the <SPAN  CLASS="textbf">file</SPAN> entry, which names a file
    containing a vector field in one of the formats recognized by
    <A HREF="Vector_Field_File_Format_Co.html#sec:avf2ovf"
- NAME="6690"><B>avf2ovf</B></A>.  If
-   <B>atlas</B> or <B>xrange/yrange/zrange</B> are specified,
+ ID="7040"><SPAN  CLASS="textbf">avf2ovf</SPAN></A>.  If
+   <SPAN  CLASS="textbf">atlas</SPAN> or <SPAN  CLASS="textbf">xrange/yrange/zrange</SPAN> are specified,
    then the file will be scaled and translated as necessary to fit that
    scaling region, in the same manner as done, for example, by
-   the <A HREF="#PTSSF"><TT>Oxs_ScriptScalarField</TT></A> and
-   <A HREF="#PTSVF"><TT>Oxs_ScriptVectorField</TT></A> classes.
-   Alternatively, one may specify <B>spatial_scaling</B> and
-   <B>spatial_offset</B> directly.  In this case the vector spatial
+   the <A HREF="#PTSSF"><SPAN  CLASS="texttt">Oxs_ScriptScalarField</SPAN></A> and
+   <A HREF="#PTSVF"><SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN></A> classes.
+   Alternatively, one may specify <SPAN  CLASS="textbf">spatial_scaling</SPAN> and
+   <SPAN  CLASS="textbf">spatial_offset</SPAN> directly.  In this case the vector spatial
    positions are taken as specified in the file, multiplied
-   component-wise by <TT>(xscale,yscale,zscale)</TT>, and then translated by
-   <TT>(xoff,yoff,zoff)</TT>.  If you want to use the spatial coordinates as
-   directly specified in the file, use <TT>(1,1,1)</TT> for spatial_scaling
-   and <TT>(0,0,0)</TT> for spatial_offset.
-
+   component-wise by <SPAN  CLASS="texttt">(xscale,yscale,zscale)</SPAN>, and then translated by
+   <SPAN  CLASS="texttt">(xoff,yoff,zoff)</SPAN>.  If you want to use the spatial coordinates as
+   directly specified in the file, use <SPAN  CLASS="texttt">(1,1,1)</SPAN> for spatial_scaling
+   and <SPAN  CLASS="texttt">(0,0,0)</SPAN> for spatial_offset.
+</DIV>
 <P>
-In all cases, once the input field has been scaled and translated, it
+<DIV class="LEFT">In all cases, once the input field has been scaled and translated, it
    is then sub-sampled (zeroth-order fit) as necessary to match the
    simulation mesh.
-
+</DIV>
 <P>
-The <B>exterior</B> flag determines the behavior at ``exterior
-   points'', i.e., locations (if any) in the simulation mesh that lie
+<DIV class="LEFT">The <SPAN  CLASS="textbf">exterior</SPAN> flag determines the behavior at &ldquo;exterior
+   points&rdquo;, i.e., locations (if any) in the simulation mesh that lie
    outside the extent of the scaled and translated vector field.  The
-   <I>ext_flag</I> should be either a three-vector, or one of the
-   keywords <TT>boundary</TT> or <TT>error</TT>.  If a three-vector is given,
+   <SPAN  CLASS="textit">ext_flag</SPAN> should be either a three-vector, or one of the
+   keywords <SPAN  CLASS="texttt">boundary</SPAN> or <SPAN  CLASS="texttt">error</SPAN>.  If a three-vector is given,
    then that value is supplied at all exterior points.  If
-   <I>ext_flag</I> is set to <TT>boundary</TT>, then the value used is
+   <SPAN  CLASS="textit">ext_flag</SPAN> is set to <SPAN  CLASS="texttt">boundary</SPAN>, then the value used is
    the point on the boundary of the input vector field that is closest
-   to the exterior point.  The default setting for <I>ext_flag</I> is
-   <TT>error</TT>, which raises an error if there are any exterior points.
-
+   to the exterior point.  The default setting for <SPAN  CLASS="textit">ext_flag</SPAN> is
+   <SPAN  CLASS="texttt">error</SPAN>, which raises an error if there are any exterior points.
+</DIV>
 <P>
-The magnitude of the field can be modified by the optional
-   <B>norm</B> and <B>multiplier</B> attributes.  If the norm
+<DIV class="LEFT">The magnitude of the field can be modified by the optional
+   <SPAN  CLASS="textbf">norm</SPAN> and <SPAN  CLASS="textbf">multiplier</SPAN> attributes.  If the norm
    parameter is given, then each vector in the field will be
    renormalized to the specified magnitude.  If the multiplier parameter
    is given, then each vector in the field will be multiplied by the
    given scalar value.  If the multiplier value is negative, the field
-   direction will be reversed.  If both <TT>norm</TT> and <TT>multiplier</TT>
+   direction will be reversed.  If both <SPAN  CLASS="texttt">norm</SPAN> and <SPAN  CLASS="texttt">multiplier</SPAN>
    are given, then the field vectors are renormalized before being
    scaled by the multiplier value.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>stdprob3.mif</B></TT>, <TT><B>yoyo.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob3.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">yoyo.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_RandomVectorField:</STRONG></DT>
-<DD><A NAME="PTRVF"></A><A NAME="6720"></A>Similar to
-<A HREF="#item:RandomScalarField"><TT>Oxs_RandomScalarField</TT></A>, but defines a vector field rather than a scalar field that
+<DD><A ID="PTRVF"></A><A ID="7070"></A>Similar to
+<A HREF="#PTRSF"><SPAN  CLASS="texttt">Oxs_RandomScalarField</SPAN></A>, but defines a vector
+field rather than a scalar field that
 varies spatially in a random fashion.  The Specify block has the form:
       
       <BLOCKQUOTE><DL><DT>
@@ -964,42 +1131,45 @@ varies spatially in a random fashion.  The Specify block has the form:
       <DD><TT> base_field </TT><I>vector_field_spec</I>
       <DD><TT> cache_grid </TT><I>mesh_spec</I>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The Specify block takes two required parameters, <B>min_norm</B>
-and <B>max_norm</B>.  The vectors produced will have magnitude
-between these two specified values.  If <TT>min_norm</TT> = <TT>max_norm</TT>,
+The Specify block takes two required parameters, <SPAN  CLASS="textbf">min_norm</SPAN>
+and <SPAN  CLASS="textbf">max_norm</SPAN>.  The vectors produced will have magnitude
+between these two specified values.  If <SPAN  CLASS="texttt">min_norm</SPAN> = <SPAN  CLASS="texttt">max_norm</SPAN>,
 then the samples are uniformly distributed on the sphere of that radius.
 Otherwise, the samples are uniformly distributed in the hollow spherical
-volume with inner radius <TT>min_norm</TT> and outer radius <TT>max_norm</TT>.
-
+volume with inner radius <SPAN  CLASS="texttt">min_norm</SPAN> and outer radius <SPAN  CLASS="texttt">max_norm</SPAN>.
+</DIV>
 <P>
-There are also two optional parameters, <B>base_field</B> and
-<B>cache_grid</B>. If the former is given, then the generated
+<DIV class="LEFT">There are also two optional parameters, <SPAN  CLASS="textbf">base_field</SPAN> and
+<SPAN  CLASS="textbf">cache_grid</SPAN>. If the former is given, then the generated
 random field is added onto the field specified by
-<TT>vector_field_spec</TT>.  If <B>base_field</B> is omitted, the
+<SPAN  CLASS="texttt">vector_field_spec</SPAN>.  If <SPAN  CLASS="textbf">base_field</SPAN> is omitted, the
 result is equivalent to specifying a zero field.
-
+</DIV>
 <P>
-The <B>cache_grid</B> option takes a mesh specification that
+<DIV class="LEFT">The <SPAN  CLASS="textbf">cache_grid</SPAN> option takes a mesh specification that
 describes the grid used for spatial discretization caching.  If
-<B>cache_grid</B> is not specified, then each call to
-<TT>Oxs_RandomVectorField</TT> generates a different field.  If you want to
+<SPAN  CLASS="textbf">cache_grid</SPAN> is not specified, then each call to
+<SPAN  CLASS="texttt">Oxs_RandomVectorField</SPAN> generates a different field.  If you want to
 use the same random vector field in two places (as a base for setting,
 say anisotropy axes and initial magnetization), then specify
-<B>cache_grid</B> with the appropriate (usually the base problem)
-mesh. Note also that if <B>cache_grid</B> is not used, then on
+<SPAN  CLASS="textbf">cache_grid</SPAN> with the appropriate (usually the base problem)
+mesh. Note also that if <SPAN  CLASS="textbf">cache_grid</SPAN> is not used, then on
 multi-threaded runs the random number generator call sequence among the
 threads is not deterministic, and so results may varying between runs,
 even for simulations started with the same
-<A HREF="MIF_2.1_Extension_Commands.html#PTmif2randomseed">random number seed</A>.
-
+<A HREF="MIF_2_1_Extension_Commands.html#PTmif2randomseed">random number seed</A>.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>diskarray.mif</B></TT>, <TT><B>sample2.mif</B></TT>, <TT><B>randomshape.mif</B></TT>
-  <TT><B>stdprob1.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">diskarray.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample2.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">randomshape.mif</SPAN></SPAN>
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">stdprob1.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_PlaneRandomVectorField:</STRONG></DT>
-<DD><A NAME="PTPRVF"></A><A NAME="6750"></A>Similar to <TT>Oxs_RandomVectorField</TT>, except that samples are
+<DD><A ID="PTPRVF"></A><A ID="7099"></A>Similar to <SPAN  CLASS="texttt">Oxs_RandomVectorField</SPAN>, except that samples are
    drawn from 2D planes rather than 3-space.  The Specify block has the
    form
       
@@ -1008,12 +1178,13 @@ even for simulations started with the same
       <DD><TT> plane_normal </TT><I>vector_field_spec</I>
       <DD><TT> min_norm </TT><I>minvalue</I>
       <DD><TT> max_norm </TT><I>maxvalue</I>
+      <DD><TT> base_field </TT><I>vector_field_spec</I>
       <DD><TT> cache_grid </TT><I>mesh_spec</I>
       <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>min_norm</B>, <B>max_norm</B>, and
-  <B>cache_grid</B> parameters have the same meaning as for the
-  <TT>Oxs_RandomVectorField</TT> class.  The additional parameter,
-  <B>plane_normal</B>, specifies a vector field that at each point
+The <SPAN  CLASS="textbf">min_norm</SPAN>, <SPAN  CLASS="textbf">max_norm</SPAN>, <SPAN  CLASS="textbf">base_field</SPAN>
+  and <SPAN  CLASS="textbf">cache_grid</SPAN> parameters have the same meaning as for the
+  <SPAN  CLASS="texttt">Oxs_RandomVectorField</SPAN> class.  The additional parameter,
+  <SPAN  CLASS="textbf">plane_normal</SPAN>, specifies a vector field that at each point
   provides a vector that is orthogonal to the plane from which the
   random vector at that point is to be drawn.  If the vector field is
   specified explicitly as three real values, then a spatially uniform
@@ -1024,16 +1195,19 @@ The <B>min_norm</B>, <B>max_norm</B>, and
   restriction is made and the resulting random vector is drawn uniformly
   from a hollow ball in three space satisfying the minimum/maximum norm
   constraints.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample2.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample2.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ScriptOrientVectorField:<A NAME="item:ScriptOrientVectorField"></A></STRONG></DT>
-<DD><A NAME="PTSOVF"></A><A NAME="6762"></A>Compare to the
-<A HREF="#item:ScriptOrientScalarField"><TT>Oxs_ScriptOrientScalarField</TT></A>
+<DT><STRONG>Oxs_ScriptOrientVectorField:<A ID="item:ScriptOrientVectorField"></A></STRONG></DT>
+<DD><A ID="PTSOVF"></A><A ID="7112"></A>Compare to the
+<A HREF="#item:ScriptOrientScalarField"><SPAN  CLASS="texttt">Oxs_ScriptOrientScalarField</SPAN></A>
 class.
 The Specify block has the form:
 
@@ -1047,37 +1221,40 @@ The Specify block has the form:
 <DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
 <DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The interpretation of the specify block and the operation of the Tcl script is exactly the same as for the <TT>Oxs_ScriptOrientScalarField</TT>
-class, except the input <B>field</B> and the resulting field are
+The interpretation of the specify block and the operation of the Tcl script is exactly the same as for the <SPAN  CLASS="texttt">Oxs_ScriptOrientScalarField</SPAN>
+class, except the input <SPAN  CLASS="textbf">field</SPAN> and the resulting field are
 vector fields instead of scalar fields.
-
+</DIV>
 <P>
-Note that the ``orientation'' transformation is applied to the import
+<DIV class="LEFT">Note that the &ldquo;orientation&rdquo; transformation is applied to the import
 spatial coordinates only, not the output vector.  For example, if the
-<TT>field</TT> value represents a shaped vector field, and the <TT>script</TT>
+<SPAN  CLASS="texttt">field</SPAN> value represents a shaped vector field, and the <SPAN  CLASS="texttt">script</SPAN>
 proc is a rotation transformation, then the resulting vector field shape
 will be rotated as compared to the original vector field, but the output
 vectors themselves will still point in their original directions.  In such
-cases one may wish to compose the <TT>Oxs_ScriptOrientVectorField</TT> with
-a <A HREF="#item:ScriptVectorField"><TT>Oxs_ScriptVectorField</TT></A>
+cases one may wish to compose the <SPAN  CLASS="texttt">Oxs_ScriptOrientVectorField</SPAN> with
+a <A HREF="#item:ScriptVectorField"><SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN></A>
 object to rotate the
 output vectors as well.  This situation occurs also with the
-<TT>Oxs_AffineOrientVectorField</TT> class.  See the
-<A HREF="#item:AffineTransformVectorField"><TT>Oxs_AffineTransformVectorField</TT></A>
+<SPAN  CLASS="texttt">Oxs_AffineOrientVectorField</SPAN> class.  See the
+<A HREF="#item:AffineTransformVectorField"><SPAN  CLASS="texttt">Oxs_AffineTransformVectorField</SPAN></A>
 class documentation for an
 example illustrating the composition of an object of that class with a
-<A HREF="#item:AffineOrientVectorField"><TT>Oxs_AffineOrientVectorField</TT></A>
+<A HREF="#item:AffineOrientVectorField"><SPAN  CLASS="texttt">Oxs_AffineOrientVectorField</SPAN></A>
 object.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-vecreflect.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-vecreflect.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AffineOrientVectorField:<A NAME="item:AffineOrientVectorField"></A></STRONG></DT>
-<DD><A NAME="PTAOVF"></A><A NAME="6785"></A>Compare to the
-<A HREF="#item:AffineOrientScalarField"><TT>Oxs_AffineOrientScalarField</TT></A>
+<DT><STRONG>Oxs_AffineOrientVectorField:<A ID="item:AffineOrientVectorField"></A></STRONG></DT>
+<DD><A ID="PTAOVF"></A><A ID="7135"></A>Compare to the
+<A HREF="#item:AffineOrientScalarField"><SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN></A>
 class.
 The Specify block has the form:
 
@@ -1094,29 +1271,32 @@ The Specify block has the form:
 <DD><TT> inverse_slack </TT><I>slack</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 The interpretation of the specify block and the affine transformation
-is exactly the same as for the <TT>Oxs_AffineOrientScalarField</TT>
-class, except the input <B>field</B> and the resulting field are
+is exactly the same as for the <SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN>
+class, except the input <SPAN  CLASS="textbf">field</SPAN> and the resulting field are
 vector fields instead of scalar fields.
-
+</DIV>
 <P>
-As explained in the
-<A HREF="#item:ScriptOrientVectorField"><TT>Oxs_ScriptOrientVectorField</TT></A>
-documentation, the ``orientation'' transformation is applied to the
+<DIV class="LEFT">As explained in the
+<A HREF="#item:ScriptOrientVectorField"><SPAN  CLASS="texttt">Oxs_ScriptOrientVectorField</SPAN></A>
+documentation, the &ldquo;orientation&rdquo; transformation is applied to the
 import spatial coordinates only, not the output vector.  If one wishes
 to rotate the output vectors, then a
-<A HREF="#item:AffineTransformVectorField"><TT>Oxs_AffineTransformVectorField</TT></A>
+<A HREF="#item:AffineTransformVectorField"><SPAN  CLASS="texttt">Oxs_AffineTransformVectorField</SPAN></A>
 object may be applied with the opposite rotation.  See that section for
 an example.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>yoyo.mif</B></TT>, <TT><B>sample-vecrotate.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">yoyo.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-vecrotate.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_AffineTransformVectorField:<A NAME="item:AffineTransformVectorField"></A></STRONG></DT>
-<DD><A NAME="PTATVF"></A><A NAME="6801"></A>This class applies an affine transform to the output of a vector field.
+<DT><STRONG>Oxs_AffineTransformVectorField:<A ID="item:AffineTransformVectorField"></A></STRONG></DT>
+<DD><A ID="PTATVF"></A><A ID="7151"></A>This class applies an affine transform to the output of a vector field.
 It is similar to the
-<A HREF="#item:AffineTransformScalarField"><TT>Oxs_AffineTransformScalarField</TT></A>
+<A HREF="#item:AffineTransformScalarField"><SPAN  CLASS="texttt">Oxs_AffineTransformScalarField</SPAN></A>
 class, except
 that in this case the affine transform is applied to a vector instead of
 a scalar.  The Specify block has the form:
@@ -1133,48 +1313,63 @@ a scalar.  The Specify block has the form:
 <DD><TT> inverse </TT><I>invert_flag</I>
 <DD><TT> inverse_slack </TT><I>slack</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-Because the output from <B>field</B> is a 3-vector, the transform
-defined by <B>M</B> and <B>offset</B> requires <TT>M</TT> to be a
-3x3 matrix and <TT>offset</TT> to be a 3-vector.
+Because the output from <SPAN  CLASS="textbf">field</SPAN> is a 3-vector, the transform
+defined by <SPAN  CLASS="textbf">M</SPAN> and <SPAN  CLASS="textbf">offset</SPAN> requires <SPAN  CLASS="texttt">M</SPAN> to be a
+3x3 matrix and <SPAN  CLASS="texttt">offset</SPAN> to be a 3-vector.
 Thus, if <!-- MATH
  $\mbox{\boldmath $v$}(\mbox{\boldmath $x$})$
  -->
-<B><B><I>v</I></B>(<B><I>x</I></B>)</B> represents the
-vector field specified by the <B>field</B> value, then the resulting
+<SPAN CLASS="MATH"><B><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img190.svg"
+ ALT="$v$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img216.svg"
+ ALT="$($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img193.svg"
+ ALT="$)$"></B></SPAN> represents the
+vector field specified by the <SPAN  CLASS="textbf">field</SPAN> value, then the resulting
 vector field is
 <!-- MATH
  $M.\mbox{\boldmath $v$}(\mbox{\boldmath $x$})+\textbf{off}$
  -->
-<B><I>M</I>.<B><I>v</I></B>(<B><I>x</I></B>) + <B>off</B></B>.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img217.svg"
+ ALT="$M.$"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img190.svg"
+ ALT="$v$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img216.svg"
+ ALT="$($"><SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img99.svg"
+ ALT="$x$"></B></SPAN><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img218.svg"
+ ALT="$)+\textbf{off}$"></B></SPAN>.
+</DIV>
 <P>
-<TT>M</TT> is described by a list of from one to nine entries, in exactly
+<DIV class="LEFT"><SPAN  CLASS="texttt">M</SPAN> is described by a list of from one to nine entries, in exactly
 the same manner as for the
-<A HREF="#item:AffineOrientVectorField"><TT>Oxs_AffineOrientVectorField</TT></A>
+<A HREF="#item:AffineOrientVectorField"><SPAN  CLASS="texttt">Oxs_AffineOrientVectorField</SPAN></A>
 and
-<A HREF="#item:AffineOrientScalarField"><TT>Oxs_AffineOrientScalarField</TT></A>
+<A HREF="#item:AffineOrientScalarField"><SPAN  CLASS="texttt">Oxs_AffineOrientScalarField</SPAN></A>
 classes.  The
-interpretation of <B>offset</B>, <B>inverse</B>, and
-<B>inverse_slack</B> is also the same.  In particular, if
-<I>invert_flag</I> is 1, then the resulting vector field is
+interpretation of <SPAN  CLASS="textbf">offset</SPAN>, <SPAN  CLASS="textbf">inverse</SPAN>, and
+<SPAN  CLASS="textbf">inverse_slack</SPAN> is also the same.  In particular, if
+<SPAN  CLASS="textit">invert_flag</SPAN> is 1, then the resulting vector field is
 <!-- MATH
  $M^{-1}.\left(\mbox{\boldmath $v$}(\mbox{\boldmath $x$})-\textbf{off}\right)$
  -->
-<B><I>M</I><SUP>-1</SUP>.<IMG
- WIDTH="12" HEIGHT="32" ALIGN="MIDDLE" BORDER="0"
- SRC="img66.gif"
- ALT="$\left(\vphantom{\mbox{\boldmath $v$}(\mbox{\boldmath $x$})-\textbf{off}}\right.$"><B><I>v</I></B>(<B><I>x</I></B>) - <B>off</B><IMG
- WIDTH="12" HEIGHT="32" ALIGN="MIDDLE" BORDER="0"
- SRC="img67.gif"
- ALT="$\left.\vphantom{\mbox{\boldmath $v$}(\mbox{\boldmath $x$})-\textbf{off}}\right)$"></B>.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.80ex; vertical-align: -0.68ex; " SRC="img219.svg"
+ ALT="$M^{-1}.\left(\mbox{\boldmath $v$}(\mbox{\boldmath $x$})-\textbf{off}\right)$"></B></SPAN>.
+</DIV>
 <P>
-The following example illustrates combining a
-<TT>Oxs_AffineTransformVectorField</TT> with a
-<A HREF="#item:AffineOrientVectorField"><TT>Oxs_AffineOrientVectorField</TT></A>
+<DIV class="LEFT">The following example illustrates combining a
+<SPAN  CLASS="texttt">Oxs_AffineTransformVectorField</SPAN> with a
+<A HREF="#item:AffineOrientVectorField"><SPAN  CLASS="texttt">Oxs_AffineOrientVectorField</SPAN></A>
 to completely rotate a vector field.
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_BoxAtlas:atlas {
   xrange {-80e-9 80e-9}
   yrange {-80e-9 80e-9}
@@ -1227,30 +1422,37 @@ Specify Oxs_TimeDriver {
  mesh :mesh
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-The base field here is given by the <TT>Oxs_ScriptVectorField:trap</TT>
+The base field here is given by the <SPAN  CLASS="texttt">Oxs_ScriptVectorField:trap</SPAN>
 object, which produces a vector field having a trapezoidal shape with
-the non-zero vectors pointing parallel to the <B><I>y</I></B>-axis.  The
-<TT>:orient</TT> and <TT>:rot</TT> transformations rotate the shape and the
+the non-zero vectors pointing parallel to the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.83ex; vertical-align: -0.55ex; " SRC="img100.svg"
+ ALT="$y$"></B></SPAN>-axis.  The
+<SPAN  CLASS="texttt">:orient</SPAN> and <SPAN  CLASS="texttt">:rot</SPAN> transformations rotate the shape and the
 vectors counterclockwise 90 degrees.
-Additionally, the <TT>offset</TT> option in <TT>:orient</TT> translates the
+Additionally, the <SPAN  CLASS="texttt">offset</SPAN> option in <SPAN  CLASS="texttt">:orient</SPAN> translates the
 shape 20&nbsp;nm towards the left.  The original and transformed fields are
 illustrated below.
-
+<BR></DIV>
 <P>
-<IMG ALT="Original field" SRC="../giffiles/trap-orig.gif">
+<DIV class="LEFT"><IMG ALT="Original field" SRC="images/trap-orig.png">
 
-<IMG ALT="Rotate field" SRC="../giffiles/trap-rot.gif">
+<IMG ALT="Rotate field" SRC="images/trap-rot.png">
 
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>sample-vecrotate.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample-vecrotate.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_MaskVectorField:<A NAME="item:MaskVectorField"></A></STRONG></DT>
-<DD><A NAME="PTMVF"></A><A NAME="6871"></A>Multiplies a vector field pointwise by a scalar vector field (the mask)
+<DT><STRONG>Oxs_MaskVectorField:<A ID="item:MaskVectorField"></A></STRONG></DT>
+<DD><A ID="PTMVF"></A><A ID="7221"></A>Multiplies a vector field pointwise by a scalar vector field (the mask)
 to produce a new vector field.  The Specify block has the form:
 
 <BLOCKQUOTE><DL><DT>
@@ -1260,22 +1462,25 @@ to produce a new vector field.  The Specify block has the form:
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 This functionality can be achieved, if in a somewhat more complicated
 fashion, with the
-<A HREF="#item:ScriptVectorField"><TT>Oxs_ScriptVectorField</TT></A>
-class.  For example, given a scalar field <TT>:mask</TT> and a vector field
-<TT>:vfield</TT>, this example using the <TT>Oxs_MaskVectorField</TT> class
+<A HREF="#item:ScriptVectorField"><SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN></A>
+class.  For example, given a scalar field <SPAN  CLASS="texttt">:mask</SPAN> and a vector field
+<SPAN  CLASS="texttt">:vfield</SPAN>, this example using the <SPAN  CLASS="texttt">Oxs_MaskVectorField</SPAN> class
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_MaskVectorField {
    mask :mask
    field :vfield
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-is equivalent to this example using the <TT>Oxs_ScriptVectorField</TT>
+is equivalent to this example using the <SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN>
 class
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 proc MaskField { m vx vy vz } {
    return [list [expr {$m*$vx}] [expr {$m*$vy}] [expr {$m*$vz}]]
 }
@@ -1287,20 +1492,24 @@ Specify Oxs_ScriptVectorField {
   vector_fields { :vfield }
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-Of course, the <TT>Oxs_ScriptVectorField</TT> approach is easily
+Of course, the <SPAN  CLASS="texttt">Oxs_ScriptVectorField</SPAN> approach is easily
 generalized to much more complicated and arbitrary combinations of
 scalar and vector fields.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Example:</B> 
-  <TT><B>rotatecenterstage.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Example:</SPAN> 
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">rotatecenterstage.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ImageVectorField:<A NAME="item:ImageVectorField"></A></STRONG></DT>
-<DD><A NAME="PTIVF"></A><A NAME="6892"></A>This class creates a vector field using an image.  The Specify block has
+<DT><STRONG>Oxs_ImageVectorField:<A ID="item:ImageVectorField"></A></STRONG></DT>
+<DD><A ID="PTIVF"></A><A ID="7242"></A>This class creates a vector field using an image.  The Specify block has
 the form
 
 <BLOCKQUOTE><DL><DT>
@@ -1321,40 +1530,44 @@ the form
 <DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
 <DD><TT>exterior </TT><I>ext_flag</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>image</B> is interpreted as a three-color map, yielding a
+The <SPAN  CLASS="textbf">image</SPAN> is interpreted as a three-color map, yielding a
 vector field where each (x,y,z) component is determined by the red,
 green, and blue color components, respectively....
-
+</DIV>
 <P>
-The <B>viewplane</B>, <B>atlas</B>,
-<B>xrange/yrange/zrange</B>, and <B>exterior</B> are treated
+<DIV class="LEFT">The <SPAN  CLASS="textbf">viewplane</SPAN>, <SPAN  CLASS="textbf">atlas</SPAN>,
+<SPAN  CLASS="textbf">xrange/yrange/zrange</SPAN>, and <SPAN  CLASS="textbf">exterior</SPAN> are treated
 the same as for the
-<A HREF="#item:ImageScalarField"><TT>Oxs_ImageScalarField</TT> class</A>
+<A HREF="#item:ImageScalarField"><SPAN  CLASS="texttt">Oxs_ImageScalarField</SPAN> class</A></DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>NONE</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">NONE</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html618"
-  HREF="MIF_Support_Classes.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html614"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html608"
-  HREF="Drivers.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html616"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_Support_Classes.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Drivers.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html294"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

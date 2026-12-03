@@ -9,8 +9,24 @@ Specification'' block.  The input file should be a valid \MIF~2.0 file
 which also happens to be a valid \Tcl\ script.  The rest of the
 architecture diagram represents \Cplusplus\ classes.
 
-\ofig{\includeimage{6in}{!}{oxsclass}{OXS top-level class diagram}}{OXS
-top-level class diagram.}{fig:oxsclass}
+\ofig{\includeimage[.svg]{\dimexpr\textwidth-1em}{!}{oxsclass-bis}
+  {OXS~top-level~class~diagram}}{OXS top-level class diagram. The Problem
+  Specification is the input MIF file. The blue clouds are support
+  classes and code. The red clouds are abstract \cd{Oxs\_Ext} classes.
+  The yellow clouds are concrete child \cd{Oxs\_Ext} classes; the black
+  outlines are standard \OOMMF\ classes, and green outlines are third
+  party extensions.}{fig:oxsclass}
+% WARNING: Some versions of LaTeX2HTML choke on \includeimage
+% if the ALT string (parameter #5) breaks across lines. So
+% DON'T DO THAT!
+
+\ofig{\includeimage[.svg]{\dimexpr\textwidth-1em}{!}{extclassmain}
+  {Oxs\_Ext~primary~hierarchy~class~diagram}}{Oxs\_Ext primary hierarchy class
+  diagram.}{fig:oxsextprimary}
+
+\ofig{\includeimage[.svg]{\dimexpr\textwidth-1em}{!}{extclasssupport}
+  {Oxs\_Ext~supplemental~hierarchy~class~diagram}}{Oxs\_Ext supplemental
+  hierarchy class diagram.}{fig:oxsextsupplemental}
 
 All interactions between the \Tcl\ script level and the core solver are
 routed through the Director object.  Aside from the Director, all other
@@ -44,7 +60,7 @@ The \app{pimake} application automatically detects all files in the
 \fn{oommf/app/oxs/local} directory with the \cd{.cc} or \cd{.cpp}
 extensions, and searches them for \cd{\lb include} requests to construct
 a build dependency tree.  Then \app{pimake} compiles and links them
-together with the rest of the OXS files into the \app{oxs} executable.
+together with the rest of the OXS files into the \app{Oxs} executable.
 Because of the automatic file detection, no modifications are required
 to any files of the standard \OOMMF\ distribution in order to add local
 extensions.
@@ -64,29 +80,30 @@ the \MIF~2.0 file format section of the \OOMMF\ User's Guide.
 
 
 \section{Sample \cd{Oxs\_Energy} Class}\label{sec:energyexample}
-This sections provides an extended dissection of a simple
+This section provides an extended dissection of a simple
 \cd{Oxs\_Energy} child class.  The computational details are kept as
 simple as possible, so the discussion can focus on the \Cplusplus\ class
 structural details.  Although the calculation details will vary between
 energy terms, the class structure issues discussed here apply across the
-board to all energy terms.
+board to all energy terms.\ltohpar
 
 The particular example presented here is for simulating
 uniaxial magneto-crystalline energy, with a single anisotropy constant,
 \cd{K1}, and a single axis, \cd{axis}, which are uniform across the
 sample.
 \begin{htmlonly}
-The \htmlonlyref{class definition}{fig:energyexampledfn} (.h) and
-\htmlonlyref{code}{fig:energyexamplecode} (.cc) files are included below.
+\pttarget[The]{PTenergyexample} \htmlonlyref{class definition}{fig:energyexampledfn}
+(.h) and \htmlonlyref{code}{fig:energyexamplecode} (.cc) files are included below.
 \end{htmlonly}
 \begin{latexonly}
-The class definition (.h) and code (.cc) are displayed in
+The \pttarget[class]{PTenergyexample} definition (.h) and code (.cc) are displayed in
 Fig.~\ref{fig:energyexampledfn} and \ref{fig:energyexamplecode},
 respectively.
 \end{latexonly}
 
+
 \begin{codelisting}{p}{fig:energyexampledfn}{Example energy class
-definition.}{sec:energyexample}{ref}
+definition.}{PTenergyexample}{hyperlink}
 \begin{verbatim}
 /* FILE: exampleanisotropy.h
  *
@@ -131,7 +148,7 @@ public:
 \end{codelisting}
 
 \begin{codelisting}{p}{fig:energyexamplecode}{Example energy class
-code.}{sec:energyexample}{ref}
+code.}{PTenergyexample}{hyperlink}
 \begin{verbatim}
 /* FILE: exampleanisotropy.cc            -*-Mode: c++-*-
  *
@@ -197,10 +214,10 @@ void Oxs_ExampleAnisotropy::GetEnergyAndField
 
 
 \section{Writing a New \cd{Oxs\_Energy} Extension}\label{sec:energynew}
-Under construction.
+Awaiting construction.
 
 \section{Writing a New \cd{Oxs\_Evolver} Extension}\label{sec:evolvernew}
-Using the templated Runge-Kutta class. Under construction.
+Using the templated Runge-Kutta class. Awaiting construction.
 
 \blackhole{
 %%% Some text from an email I wrote on 4-Apr-2014:

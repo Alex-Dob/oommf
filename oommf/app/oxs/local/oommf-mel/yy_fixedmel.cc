@@ -90,9 +90,6 @@ void YY_FixedMEL::GetEnergy
 
   MELField.CalculateMELField(state, field_mult, field, energy);
   max_field = MELField.GetMaxField();
-
-  const Oxs_MeshValue<ThreeVector>& spin = state.spin;
-  const Oxs_MeshValue<OC_REAL8m>& Ms = *(state.Ms);
 }
 
 void YY_FixedMEL::SelectElasticityInputType()

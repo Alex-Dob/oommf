@@ -12,7 +12,7 @@ Oc_IgnoreTermLoss  ;# Try to keep going, even if controlling terminal
 
 # Application description boilerplate
 Oc_Main SetAppName Oxsii
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2016/01/30 00:38:48 $} _ date
 Oc_Main SetDate [string trim $date]
 Oc_Main SetAuthor [Oc_Person Lookup dgp]
@@ -76,6 +76,19 @@ Oc_CommandLine Option restartfiledir {
    global restart_file_directory;  set restart_file_directory $dir
 } "Directory for restart files (default is $default_restart_dirstr)"
 
+set restart_filename {}
+Oc_CommandLine Option restartfilename {
+   {name {expr {![string match {} $name]}}}
+} {
+   set ::restart_filename $name
+} "Name for restart file (overrides default from MIF file)"
+
+Oc_CommandLine Option [Oc_CommandLine Switch] {
+    {filename {} {Input MIF 2.1 problem file}}
+} {
+    global problem; set problem $filename
+} {End of options; next argument is filename}
+
 
 Oc_CommandLine Option nocrccheck {
         {flag {expr {$flag==0 || $flag==1}} {= 0 (default) or 1}}
@@ -85,7 +98,7 @@ Oc_CommandLine Option nocrccheck {
 set nocrccheck_flag 0
 Oxs_SetRestartCrcCheck [expr {!$nocrccheck_flag}]
 trace add variable nocrccheck_flag write \
-        {Oxs_SetRestartCrcCheck [expr {!$nocrccheck_flag}] ;# }
+   { Oxs_SetRestartCrcCheck [expr {!$nocrccheck_flag}] }
 
 Oc_CommandLine Option parameters \
 {{params {expr {([llength $params]%2)==0}} { is a list of name+value pairs}}} \
@@ -115,9 +128,9 @@ Oc_CommandLine Option nice {
 set nice 1
 
 if {![Oc_Option Get OxsLogs directory _]} {
-   set logfile [file join $_ oxsii.errors]
+   set logfile [file join $_ oxsii.log]
 } else {
-   set logfile [file join [Oc_Main GetOOMMFRootDir] oxsii.errors]
+   set logfile [file join [Oc_Main GetOOMMFRootDir] oxsii.log]
 }
 Oc_CommandLine Option logfile {
    {name {expr {![string match {} $name]}}}
@@ -125,12 +138,27 @@ Oc_CommandLine Option logfile {
    global logfile;  set logfile $name
 } [subst {Name of log file (default is $logfile)}]
 
+# The nologfile option disables logging to disk file, and instead just
+# sends all log messages to stderr. This may be useful when running
+# boxsi off a batch queue where stderr is preserved by the queue
+# mechanism, so file logging is (a) superfluous, (b) potentially
+# confusing when running multiple jobs in parallel, and (c) may result
+# in stalls from log file locking.
+Oc_CommandLine Option nologfile {} {global logfile; set logfile {}} \
+   {Send log output to stderr only}
+
 Oc_CommandLine Option loglevel {
    {level {expr {[regexp {^[0-9]+$} $level]}}}
 } {
    global loglevel;  set loglevel $level
-} {Level of log detail to oxsii.errors (default is 1)}
+} {Level of log detail to oxsii.log (default is 1)}
 set loglevel 1
+proc GetLogLevel {} { return $::loglevel }
+# NOTE: There is some fragility here, as Oxs_Director::RetrieveLogLevel()
+#       calls this routine from the C++ level, assuming this proc is
+#       defined in the main Tcl interpreter. We might want to consider
+#       moving GetLogLevel from the {oxsii,boxsi}.tcl scripts into
+#       base/oxs.tcl?
 
 Oc_CommandLine Option quiet {
         {flag {expr {![catch {expr {$flag && $flag}}]}} {= 0 or 1 (default)}}
@@ -141,7 +169,7 @@ set quiet 1
 
 # Note difference between -loglevel and -quiet: The former controls how
 # much gets written to the log file. The latter controls how much gets
-# written to stderr.
+# written to stdout and stderr.
 
 # Multi-thread support
 if {[Oc_HaveThreads]} {
@@ -200,6 +228,10 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 Oc_CommandLine Parse $argv
 
 if {[catch {Oxs_SetRestartFileDir $restart_file_directory} msg]} {
+   Oc_Log Log $msg error
+   exit 1
+}
+if {[catch {Oxs_SetRestartFilename $restart_filename} msg]} {
    Oc_Log Log $msg error
    exit 1
 }
@@ -346,10 +378,10 @@ InitializeCheckpointControl
 # GetGui message.
 ##########################################################################
 set gui {
-    package require Oc 2
-    package require Tk
-    package require Ow 2
-    wm withdraw .
+   package require Oc 2
+   package require Tk
+   package require Ow 2
+   wm withdraw .
 
    Oc_Log SetLogHandler [list Ow_BkgdLogger Log] panic Oc_Log
    Oc_Log SetLogHandler [list Ow_BkgdLogger Log] error Oc_Log
@@ -433,16 +465,34 @@ Oc_Log SetLogHandler [list ConsoleInfo] info
 Oc_Log AddType infolog ;# Record in log file only
 
 set menubar .mb
-foreach {fmenu omenu hmenu} [Ow_MakeMenubar . $menubar File Options Help] break
+lassign [Ow_MakeMenubar . $menubar File Options Help] fmenu omenu hmenu
 $fmenu add command -label "Load..." \
         -command [list LoadButton $fmenu "Load..."] -underline 0
 if {![Oc_Option Get Menu show_console_option _] && $_} {
    $fmenu add command -label "Show Console" -command { console show } \
-       -underline 0
+       -underline 1
 }
 $fmenu add command -label "Close Interface" -command closeGui -underline 0
 $fmenu add separator
-$fmenu add command -label "Exit [Oc_Main GetAppName]" -command exit -underline 1
+$fmenu add command -label "Suspend [Oc_Main GetAppName]" \
+   -command SuspendVerify -underline 0 -state disabled
+# Enable Suspend control only after a problem has been
+# successfully loaded, and disable on Done
+proc UpdateSuspendMenu { menu menu_index args } {
+   if {$::status eq "Done" || $::status eq ""} {
+      set _ disable
+   } else {
+      set _ normal
+   }
+   $menu entryconfigure $menu_index -state $_
+}
+trace add variable status write \
+   "UpdateSuspendMenu $fmenu [$fmenu index end]"
+
+$fmenu add separator
+
+$fmenu add command -label "Exit [Oc_Main GetAppName]" \
+   -command exit -underline 1
 
 $omenu add command -label "Clear Schedule" -underline 6 -command ClearSchedule
 $omenu add command -label "Checkpoint Control..." -underline 0 \
@@ -527,6 +577,7 @@ proc Oxs_IntLimit { value } {
 
 proc LoadOptionBoxSetup { widget frame } {
     global restart_flag loadopt_restart_flag
+    global clrsched_flag loadopt_clrsched_flag
     global MIF_params loadopt_params_widget
 
     frame $frame.top
@@ -540,6 +591,17 @@ proc LoadOptionBoxSetup { widget frame } {
     # the user selects Ok/Apply.  If the user selects Close, then
     # restart_flag is not set from loadopt_restart_flag, but remains at
     # whatever its previous value was.
+
+    if {![info exists clrsched_flag]} {
+       set clrsched_flag 0
+    }
+    set loadopt_clrsched_flag $clrsched_flag
+    checkbutton $frame.top.clrsched -text "Clr Sched" \
+       -variable loadopt_clrsched_flag \
+       -relief flat -padx 1m -pady 1m \
+       -offvalue 0 -onvalue 1
+    # Don't take clear schedule action until the user selects Ok/Apply.
+    # If the user selects Close, then the schedule is not cleared.
 
     set dothreads [Oc_HaveThreads]
     set donuma [Oc_NumaAvailable]
@@ -607,7 +669,7 @@ proc LoadOptionBoxSetup { widget frame } {
     }
 
     pack $frame.top -fill x
-    pack $frame.top.restart -side left -anchor w
+    pack $frame.top.restart $frame.top.clrsched -side left -anchor w
     if {$dothreads} {
        if {!$donuma} {
           pack $frame.top.threads -side right
@@ -641,11 +703,22 @@ proc LoadCallback { widget actionid args } {
     if {[string match LOAD $actionid]} {
        global problem
        global restart_flag loadopt_restart_flag
+       global clrsched_flag loadopt_clrsched_flag
        global threadcount_request loadopt_threadcount
        global numanode_request loadopt_numanodes
        global MIF_params loadopt_params_widget
        global loadopt_outdir loadopt_outdir_type output_directory
        set restart_flag $loadopt_restart_flag
+       set clrsched_flag  $loadopt_clrsched_flag
+       if {$clrsched_flag} {
+          # Q: Should Reload from the main Oxsii window honor the
+          #    clrsched_flag?
+          # A: No, because it should be easy enough for the user to use
+          #    the 'Options|Clear Schedule' menu control before Reload
+          #    if that is what they want. Instead, clrsched_flag is used
+          #    only for loads from the 'Load Problem' dialog.
+          ClearSchedule
+       }
        if {[info exists loadopt_threadcount]} {
           set threadcount_request \
              [Oc_EnforceThreadLimit [expr $loadopt_threadcount]]
@@ -700,7 +773,10 @@ share control_interface_state
 
 set bf [frame .buttons]
 pack [button $bf.reload -text Reload -command {set problem $problem} \
-        -state $control_interface_state] -fill x -side left
+         -state $control_interface_state] -fill x -side left
+# Note: The Reload button does not trigger a ClearSchedule call,
+#       regardless of the clrsched_flag setting, which is only
+#       consulted for loads from the 'Load Problem' dialog box.
 pack [button $bf.reset -text Reset -command {set status Initializing...} \
         -state $control_interface_state] -fill x -side left
 pack [button $bf.run -text Run -command {set status Run} \
@@ -742,6 +818,15 @@ Ow_EntryScale New stageES $mf.stage \
         -outer_frame_options "-bd 0 -relief flat" \
         -state $control_interface_state
 pack [$stageES Cget -winpath] -side top -fill x
+
+proc StageWidthUpdate { args } {
+   set stagewidth 4
+   if { $::number_of_stages - 1 > 9999 } {
+      set stagewidth [expr {int(ceil(log10($::number_of_stages)))}]
+   }
+   $::stageES Configure -valuewidth $stagewidth
+}
+trace add variable number_of_stages write StageWidthUpdate
 
 pack $mf -side top -fill x
 
@@ -977,14 +1062,36 @@ proc ClearSchedule {} {
 
 # Override default window delete handling
 proc DeleteVerify {} {
-   set response [Ow_Dialog 1 "Exit [Oc_Main GetInstanceName]?" \
-                    warning "Are you *sure* you want to exit \
-                        [Oc_Main GetInstanceName]?" {} 1 Exit Cancel]
+   set app "[Oc_Main GetAppName] <[Oc_Main GetOid]>"
+   set response [Ow_Dialog 1 "Exit $app?" \
+                    warning "Are you *sure* you want to exit $app?" \
+                    {} 1 Exit Cancel]
    if {$response == 0} {
       after 10 exit
    }
 }
 wm protocol . WM_DELETE_WINDOW DeleteVerify
+
+# Suspend support.  Note that these scripts run in the user interface
+# interp (i.e., in mmLaunch), *not* the oxsii solver interp.
+proc Suspend {} {
+   set ::status Suspend ;# Triggers suspend status in oxsii interp
+}
+proc SuspendVerify {} {
+   set app "[Oc_Main GetAppName] <[Oc_Main GetOid]>"
+   if {![info exists ::problem] || [string length $::problem]==0} {
+      set response [Ow_Dialog 1 "Suspend $app?" \
+                    error "No problem loaded. Suspend not possible." {} 0 Ok]
+   } else {
+      set chkpt $::checkpoint_control(filename)
+      set response [Ow_Dialog 1 "Suspend $app?" \
+                       warning "This action will save the current state\
+                                to\n$chkpt\nand exit $app." {} 1 Suspend Cancel]
+      if {$response == 0} {
+         after 10 Suspend
+      }
+   }
+}
 
 pack $oframe -side top -fill both -expand 1
 
@@ -1009,30 +1116,46 @@ if {[Oc_Main HasTk]} {
     # otherwise exports to be displayed remotely?
 }
 
-# Set up to write log messages to oommf/oxsii.errors (or alternative).
-Oc_FileLogger StderrEcho [expr {!$quiet}] ;# Echo log messages to stderr?
-Oc_FileLogger SetFile $logfile
-Oc_Log SetLogHandler [list Oc_FileLogger Log] panic Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] error Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] warning Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] info Oc_Log
-Oc_Log SetLogHandler [list Oc_FileLogger Log] panic
-Oc_Log SetLogHandler [list Oc_FileLogger Log] error
-Oc_Log SetLogHandler [list Oc_FileLogger Log] warning
-Oc_Log SetLogHandler [list Oc_FileLogger Log] info
+# Set up to write log messages to oommf/oxsii.log (or alternative).
+if {[string match {} $logfile]} {
+   # Write log messages to stderr only.
+   set loghandler Oc_StderrFileLogger
+} else {
+   Oc_FileLogger SetLogFile $logfile
+   Oc_FileLogger StderrEcho [expr {!$quiet}] ;# Echo log messages to stderr?
+   set loghandler [list Oc_FileLogger Log]
+}
+
+Oc_Log SetLogHandler $loghandler panic Oc_Log
+Oc_Log SetLogHandler $loghandler error Oc_Log
+Oc_Log SetLogHandler $loghandler warning Oc_Log
+Oc_Log SetLogHandler $loghandler info Oc_Log
+Oc_Log SetLogHandler $loghandler panic
+Oc_Log SetLogHandler $loghandler error
+Oc_Log SetLogHandler $loghandler warning
+Oc_Log SetLogHandler $loghandler info
 
 Oc_Log AddType infolog ;# Record in log file only
 if {$loglevel>0} {
-   Oc_Log SetLogHandler [list Oc_FileLogger Log] infolog
+   Oc_Log SetLogHandler $loghandler infolog
 }
 if {$loglevel>1} {
    # Dump status messages too
-   Oc_Log SetLogHandler [list Oc_FileLogger Log] status
+   Oc_Log SetLogHandler $loghandler status
 }
 
-if {[catch {Oc_ReportAddLogFile $logfile} errmsg]} { ;# For C++-level logging
-   Oc_Log Log $errmsg panic
-   exit
+# Poll (or not) for SIGUSR1 signals indicating a Suspend request
+if { [Oxs_SuspendRequestCheck] != -1 } {
+   # SIGUSR1 signals enabled
+   proc SuspendRequestHandler { poll_interval } {
+      if { [Oxs_SuspendRequestCheck] } {
+         Oxs_ClearSuspendRequestFlag
+         after idle {set ::status Suspend}
+      }
+      after $poll_interval "SuspendRequestHandler $poll_interval"
+   }
+   set suspend_poll_interval 2000   ;# Poll interval, in ms
+   SuspendRequestHandler $suspend_poll_interval
 }
 
 ##########################################################################
@@ -1127,6 +1250,36 @@ proc ChangeStatus {old args} {
                     -oneshot 1 -groups [list ChangeStatus]
             after idle Loop Step
         }
+        Suspend {
+           if {[info exists problem]} {
+              Oc_Log Log "Suspending \"[file tail $problem]\"\
+                           to \"[Oxs_GetCheckpointFilename]\"" infolog
+
+              # Ensure checkpoint is not deleted during exit processing.
+              # There is a trace on ::checkpoint_control_list that
+              # triggers UpdateCheckpointControl which updates the
+              # checkpoint_control array and calls
+              # Oxs_SetCheckpointDisposal to update settings in
+              # Oxs_Driver. There is also a share on
+              # ::checkpoint_control_list that copies values to the
+              # mmLaunch Oxsii interface.
+              set cctmp [dict create {*}$::checkpoint_control_list]
+              dict set cctmp disposal "never"
+              set ::checkpoint_control_list $cctmp
+              ## Note: The Oc_EventHandler "Checkpoint" event is used by
+              ## Oxs_Driver to update timestamp settings in both
+              ## ::checkpoint_control and ::checkpoint_control_list. It
+              ## has no role here.
+
+              # Create checkpoint and exit.
+              Oxs_CheckpointCurrentState
+           } else {
+              Oc_Log Log "Suspend request with no problem loaded" warning
+           }
+           after idle exit  ;# will trigger ReleaseProblem, etc.
+           # Put this on after idle list so that any pending events
+           # have an opportunity to process.
+        }
         Done {
            global problem exitondone
            if {[info exists problem]} {
@@ -1137,7 +1290,7 @@ proc ChangeStatus {old args} {
               # Put this on after idle list so that any pending events
               # have an opportunity to process.
            } else {
-              # do nothing ?
+              # do nothing?
            }
         }
         default {error "Status: $status not yet implemented"}
@@ -1153,11 +1306,13 @@ Oc_EventHandler New _ Oc_Main Shutdown Oxs_FlushData
 
 proc ReleaseProblem { {errcode 0} } {
    # We're about to release any loaded problem.  Spread the word.
-   set mif [Oxs_GetMif]
-   if {[llength [info commands $mif]] == 1} {
-      # If error occurs during problem load, then mif object
-      # might not be set.
-      catch [$mif Cleanup]
+   if {[Oxs_IsProblemLoaded]} {
+      set mif [Oxs_GetMif]
+      if {[llength [info commands $mif]] == 1} {
+         # If error occurs during problem load, then mif object
+         # might not be properly setup.
+         catch [$mif Cleanup]
+      }
    }
 
    Oc_EventHandler Generate Oxs Release
@@ -1174,7 +1329,11 @@ proc ReleaseProblem { {errcode 0} } {
     }
     global problem status
     if {[info exists problem]} {
-       Oc_Log Log "End \"[file tail $problem]\"" infolog
+       if {$status eq "Suspend"} {
+          Oc_Log Log "Suspended: \"[file tail $problem]\"" infolog
+       } else {
+          Oc_Log Log "End: \"[file tail $problem]\"" infolog
+       }
     }
     set status ""
 }
@@ -1256,7 +1415,7 @@ proc LoadProblem {fname} {
       if {[Oxs_IsProblemLoaded] && ![catch {Oxs_GetMif} mif]} {
          # Close log on previously loaded problem
          set pf [file tail [$mif GetFilename]]
-         Oc_Log Log "End \"$pf\"" infolog
+         Oc_Log Log "End: \"$pf\"" infolog
       }
       set opts [ProbOptions]
       Oc_Log Log "Start: \"$f\"\nOptions: $opts" infolog
@@ -1289,8 +1448,8 @@ proc LoadProblem {fname} {
    } else {
       set mif [Oxs_GetMif]
       foreach {crc fsize} [$mif GetCrc] break
-      Oc_Log Log "Loaded \"[file tail $f]\", CRC: $crc, $fsize bytes " infolog
-      foreach {step stage number_of_stages} [Oxs_GetRunStateCounts] break
+      Oc_Log Log "Loaded: \"[file tail $f]\", CRC: $crc, $fsize bytes" infolog
+      lassign [Oxs_GetRunStateCounts] step stage number_of_stages
       set stagerequest $stage
       set script {set status Pause}
       InitializeCheckpointControl
@@ -1339,7 +1498,7 @@ proc Reset {} {
                 Oc_Log Log "Reset error:\n\t$msg" error Reset]}]
         ReleaseProblem 1
     } else {
-        foreach {step stage number_of_stages} [Oxs_GetRunStateCounts] break
+        lassign [Oxs_GetRunStateCounts] step stage number_of_stages
         set stagerequest $stage
         # Should the schedule be reset too?
         # No, we decided that a Reset during interactive operations should
@@ -1367,6 +1526,8 @@ proc GenerateRunEvents { events } {
             Oc_EventHandler Generate Oxs Done
          }
          CHECKPOINT {
+            # A checkpoint was made. Update the timestamp settings in
+            # both ::checkpoint_control and ::checkpoint_control_list.
             Oc_EventHandler Generate Oxs Checkpoint
          }
          default {
@@ -1431,10 +1592,25 @@ Oc_EventHandler New _ Oxs Release [list Oc_EventHandler Generate Oxs Cleanup]
 ##########################################################################
 # Our server offers GeneralInterface protocol services -- start it
 ##########################################################################
+
+# Suspend proc for use in the Net_GeneralInterfaceProtocol.
+# Note: This needs to be defined in the main oxsii interp,
+#       not the GUI interp
+proc Oxs_Suspend { args } {
+   if {[catch {set ::status Suspend} errmsg]} {
+      return "SUSPEND ERROR: $errmsg"
+   } else {
+      return "suspended" ;# The OOMMF "suspend" app expects this return
+                         ## string on successful application suspension.
+   }
+}
+
 Net_Server New server -alias [Oc_Main GetAppName] \
         -protocol [Net_GeneralInterfaceProtocol $gui {
-                Oxs_Output Oxs_Schedule
+                Oxs_Output Oxs_Schedule Oxs_Suspend
         }]
+## Add additional protocol commands as needed
+
 $server Start 0
 Oc_EventHandler New register_failure $server RegisterFail \
     [list error "Failure to register with account server"]] \

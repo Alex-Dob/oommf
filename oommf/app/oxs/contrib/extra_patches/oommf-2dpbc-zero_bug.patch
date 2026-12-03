@@ -1,0 +1,33 @@
+diff -ru 2dpbc-Oct-2013/pbc_demag.cc 2dpbc-Oct-2013-new/pbc_demag.cc
+--- 2dpbc-Oct-2013/pbc_demag.cc	2026-09-27 19:48:24
++++ 2dpbc-Oct-2013-new/pbc_demag.cc	2026-09-27 19:52:10
+@@ -611,9 +611,11 @@
+         enum TensorComponent comp, int g, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
+         OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
+         ) const {
+-
+-    if ((comp == xy || comp == xz || comp == yz) && x * y == 0) return 0.0;
+-
++    if(((comp == xy || comp == xz) && x == 0.0)
++       || ((comp == xy || comp == yz) && y == 0.0)
++       || ((comp == xz || comp == yz) && z == 0.0)) {
++      return 0.0;
++    }
+     OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
+     OC_REALWIDE* tmpx = new OC_REALWIDE[2 * g + 2];
+     OC_REALWIDE* tmpy = new OC_REALWIDE[2 * g + 1];
+@@ -652,9 +654,11 @@
+         enum TensorComponent comp, int gx, int gy, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
+         OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
+         ) const {
+-
+-    if ((comp == xy || comp == xz || comp == yz) && x * y == 0) return 0.0;
+-
++    if(((comp == xy || comp == xz) && x == 0.0)
++       || ((comp == xy || comp == yz) && y == 0.0)
++       || ((comp == xz || comp == yz) && z == 0.0)) {
++      return 0.0;
++    }
+     OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
+     OC_REALWIDE* tmpx = new OC_REALWIDE[2 * gx + 1];
+     OC_REALWIDE* tmpy = new OC_REALWIDE[2 * gy + 1];

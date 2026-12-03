@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Overview of OOMMF</TITLE>
 <META NAME="description" CONTENT="Overview of OOMMF">
@@ -9,45 +9,47 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Installation.html">
 <LINK REL="previous" HREF="Disclaimer.html">
-<LINK REL="up" HREF="userguide.html">
 <LINK REL="next" HREF="Installation.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html144"
-  HREF="Installation.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html140"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html134"
-  HREF="Disclaimer.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html142"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Disclaimer.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html152"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html145"
-  HREF="Installation.html">Installation</A>
-<B> Up:</B> <A NAME="tex2html141"
-  HREF="userguide.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html135"
-  HREF="Disclaimer.html">Disclaimer</A>
+<B> Next:</B> <A
+ HREF="Installation.html">Installation</A>
+<B> Up:</B> <A
+ HREF="userguide.html">OOMMF User's Guide</A>
+<B> Previous:</B> <A
+ HREF="Disclaimer.html">Disclaimer</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00200000000000000000"></A><A NAME="sec:overview"></A>
+<H1><A ID="SECTION10200000000000000000"></A><A ID="sec:overview"></A>
 <BR>
 Overview of OOMMF
 </H1>
@@ -57,13 +59,13 @@ ferromagnetic materials. Developed by W. F. Brown Jr. in the 1940s and
  HREF="bibliography.html#brown1940">4</A>,<A
  HREF="bibliography.html#brown1963">5</A>], it allows for a more detailed description
 of magnetization structure and behavior [<A
- HREF="bibliography.html#neel1955">22</A>] than the earlier
+ HREF="bibliography.html#neel1955">24</A>] than the earlier
 domain theory [<A
- HREF="bibliography.html#weiss1906">31</A>] or Stoner-Wohlfarth models
+ HREF="bibliography.html#weiss1906">33</A>] or Stoner-Wohlfarth models
 [<A
- HREF="bibliography.html#stoner1948">28</A>].  Computing resources at that time, however, limited
+ HREF="bibliography.html#stoner1948">30</A>].  Computing resources at that time, however, limited
 implementations to relatively simple systems [<A
- HREF="bibliography.html#labonte1969">16</A>]. It
+ HREF="bibliography.html#labonte1969">17</A>]. It
 wasn't until the 1990s that fully 2D and later 3D systems of
 technological interest could be successfully modeled
 [<A
@@ -72,49 +74,57 @@ technological interest could be successfully modeled
 
 <P>
 The size of features such as domain walls, vortices, and cross-ties
-depends on material parameters (e.g., saturation magnetization <I>M</I><SUB>s</SUB>,
-magneto-crystalline anisotopy <I>K</I>, exchange coefficient <I>A</I>), applied
+depends on material parameters (e.g., saturation magnetization <SPAN CLASS="MATH"><IMG
+ STYLE="height: 2.32ex; vertical-align: -0.45ex; " SRC="img1.svg"
+ ALT="$M_s$"></SPAN>,
+magneto-crystalline anisotopy <SPAN CLASS="MATH"><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img2.svg"
+ ALT="$K$"></SPAN>, exchange coefficient <SPAN CLASS="MATH"><IMG
+ STYLE="height: 1.97ex; vertical-align: -0.10ex; " SRC="img3.svg"
+ ALT="$A$"></SPAN>), applied
 field (<!-- MATH
  $H_{\rm app}$
  -->
-<I>H</I><SUB>app</SUB>), and part geometry, but the typical length scale is on
+<SPAN CLASS="MATH"><IMG
+ STYLE="height: 2.62ex; vertical-align: -0.75ex; " SRC="img4.svg"
+ ALT="$H_{\rm app}$"></SPAN>), and part geometry, but the typical length scale is on
 the order of a few nanometers.  Arbitrary shapes and material variations
 may be modeled, though part size will be limited by the available
 computing power. Micromagnetics can be used to study static
 magnetization structures, for example ground states in small particles
 [<A
- HREF="bibliography.html#stdprob3mumag1998">14</A>] and domain walls in film strips
+ HREF="bibliography.html#stdprob3mumag1998">15</A>] and domain walls in film strips
 [<A
- HREF="bibliography.html#mcmichael1997">19</A>], quasi-static behavior to model M vs. H hystersis
+ HREF="bibliography.html#mcmichael1997">21</A>], quasi-static behavior to model M vs. H hystersis
 loops [<A
- HREF="bibliography.html#stdprob2mumag1998">15</A>], and field-driven magnetization dynamics
+ HREF="bibliography.html#stdprob2mumag1998">16</A>], and field-driven magnetization dynamics
 using the Landau-Lifshitz-Gilbert equation
 [<A
- HREF="bibliography.html#gilbert1955">12</A>,<A
- HREF="bibliography.html#landau1935">17</A>,<A
- HREF="bibliography.html#stdprob4mumag2000">20</A>]. More recent extensions
+ HREF="bibliography.html#gilbert1955">13</A>,<A
+ HREF="bibliography.html#landau1935">18</A>,<A
+ HREF="bibliography.html#stdprob4mumag2000">22</A>]. More recent extensions
 include spin-torque
 [<A
- HREF="bibliography.html#stdprob5mumag2014">21</A>,<A
- HREF="bibliography.html#slonczewski1996">26</A>,<A
- HREF="bibliography.html#thiaville2005">29</A>,<A
- HREF="bibliography.html#xiao2004">33</A>,<A
- HREF="bibliography.html#zhang2004">34</A>],
+ HREF="bibliography.html#stdprob5mumag2014">23</A>,<A
+ HREF="bibliography.html#slonczewski1996">28</A>,<A
+ HREF="bibliography.html#thiaville2005">31</A>,<A
+ HREF="bibliography.html#xiao2004">35</A>,<A
+ HREF="bibliography.html#zhang2004">36</A>],
 thermal [<A
- HREF="bibliography.html#garciapalacios1998">11</A>], and DMI [<A
- HREF="bibliography.html#thiaville2012">30</A>] effects.
+ HREF="bibliography.html#garciapalacios1998">12</A>], and DMI [<A
+ HREF="bibliography.html#thiaville2012">32</A>] effects.
 
 <P>
 The goal of the
-<A NAME="tex2html7"
+<A ID="tex2html9"
   HREF="https://math.nist.gov/oommf/">OOMMF</A>
 (Object
 Oriented MicroMagnetic Framework) project in the
-<A NAME="tex2html8"
+<A ID="tex2html10"
   HREF="https://www.nist.gov/itl/">Information Technology
   Laboratory</A>
 (ITL) at the
-<A NAME="tex2html9"
+<A ID="tex2html11"
   HREF="https://www.nist.gov/">National Institute of Standards and
   Technology</A>
 (NIST) is to develop a portable,
@@ -129,15 +139,10 @@ Michael Donahue, was made in October, 1998. That release included the
 implement a completely functional, fully 3D micromagnetics package, with
 the capability of being extended by other programmers so that people
 developing new code can build on the OOMMF foundation.  The primary
-developers of OOMMF are 
-<A NAME="tex2html10"
-  HREF="https://math.nist.gov/%7EMDonahue">Michael
-    Donahue</A>
+developers of OOMMF are
+<a href="https://math.nist.gov/%7EMDonahue">Mike Donahue</a>
 and
-
-<A NAME="tex2html11"
-  HREF="https://math.nist.gov/%7EDPorter">Donald
-    Porter</A>.
+<a href="https://math.nist.gov/%7EDPorter">Don Porter</a>.
 
 <P>
 OOMMF is written in C++, a widely-available, object-oriented language
@@ -149,30 +154,30 @@ Windows, and macOS platforms.
 <P>
 The code may be modified at three distinct levels.  At the top level,
 individual programs interact via well-defined protocols across network
-sockets<A NAME="1019"></A>.  One may connect these modules together
+sockets<A ID="1104"></A>.  One may connect these modules together
 in various ways from the user interface, and new modules speaking the
 same protocol can be transparently added.  The second level of
 modification is at the Tcl/Tk script level.  Some modules allow
 Tcl/Tk scripts to be imported and executed at run time, and the top
 level scripts are relatively easy to modify or replace.  At the lowest
 level, the C++ source is provided and can be modified (see the
-<A NAME="tex2html12"
-  HREF="https://math.nist.gov/oommf/doc/"><I>OOMMF Programming
-    Manual</I></A>).  The primary extension
+<A ID="tex2html12"
+  HREF="https://math.nist.gov/oommf/doc/"><SPAN  CLASS="textit">OOMMF Programming
+    Manual</SPAN></A>).  The primary extension
 mechanism at this level is through the <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">OOMMF eXtensible
 
 Solver</A>, Oxs. The
 extensible nature of Oxs allows its capabilities to be varied as
 necessary for the problem at hand, and lets OOMMF users
-<A NAME="tex2html13"
+<A ID="tex2html13"
   HREF="https://math.nist.gov/oommf/contrib/oxsext/">extend Oxs with external
   modules.</A>
 <P>
-If you want to receive e-mail<A NAME="1028"></A>
-notification<A NAME="1029"></A> of updates to this project, register
-your e-mail address with the ``muMAG'' mailing list:
-<DIV ALIGN="CENTER">
-<A NAME="tex2html6"
+If you want to receive e-mail<A ID="1113"></A>
+notification<A ID="1114"></A> of updates to this project, register
+your e-mail address with the &ldquo;muMAG&rdquo; mailing list:
+<DIV class="CENTER">
+<A ID="tex2html8"
   HREF="https://www.ctcms.nist.gov/%7Erdm/email-list.html">https://www.ctcms.nist.gov/~rdm/email-list.html</A>
 
 </DIV> 
@@ -184,23 +189,24 @@ for instructions on how to contact them, and for information on
 citing OOMMF.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html144"
-  HREF="Installation.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html140"
-  HREF="userguide.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html134"
-  HREF="Disclaimer.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html142"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Installation.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="userguide.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Disclaimer.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html152"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

@@ -1,0 +1,769 @@
+
+[Boxsi<264498-mepuche-donahue> 15:03:25.072 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.11} -pause 1 -threads 1
+
+[Boxsi<264498-mepuche-donahue> 15:03:25.072 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<264498-mepuche-donahue> 15:03:25.072 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<264505-mepuche-donahue> 15:03:25.106 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.12} -threads 1
+
+[Oxsii<264505-mepuche-donahue> 15:03:25.116 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<264505-mepuche-donahue> 15:03:25.117 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<264515-mepuche-donahue> 15:03:25.163 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.21} -pause 1 -threads 1
+
+[Boxsi<264515-mepuche-donahue> 15:03:25.163 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<264515-mepuche-donahue> 15:03:25.164 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<264538-mepuche-donahue> 15:03:25.195 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.22} -threads 1
+
+[Oxsii<264538-mepuche-donahue> 15:03:25.204 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<264538-mepuche-donahue> 15:03:25.205 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<264561-mepuche-donahue> 15:03:25.251 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.31} -pause 1 -threads 1
+
+[Boxsi<264561-mepuche-donahue> 15:03:25.251 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<264561-mepuche-donahue> 15:03:25.251 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<264584-mepuche-donahue> 15:03:25.274 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.32} -threads 1
+
+[Oxsii<264584-mepuche-donahue> 15:03:25.284 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<264584-mepuche-donahue> 15:03:25.284 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<264607-mepuche-donahue> 15:03:25.343 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.41} -pause 1 -threads 1
+
+[Boxsi<264607-mepuche-donahue> 15:03:25.344 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<264607-mepuche-donahue> 15:03:25.344 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<264498-mepuche-donahue> 15:03:25.373 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 264498
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.restart
+
+[Oxsii<264635-mepuche-donahue> 15:03:25.364 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.42} -threads 1
+
+[Oxsii<264635-mepuche-donahue> 15:03:25.374 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<264635-mepuche-donahue> 15:03:25.375 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<264498-mepuche-donahue> 15:03:25.378 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Oxsii<264505-mepuche-donahue> 15:03:25.421 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Boxsi<264515-mepuche-donahue> 15:03:25.506 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 264515
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.restart
+
+[Oxsii<264538-mepuche-donahue> 15:03:25.509 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Boxsi<264515-mepuche-donahue> 15:03:25.511 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Boxsi<264561-mepuche-donahue> 15:03:25.554 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 264561
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.restart
+
+[Boxsi<264561-mepuche-donahue> 15:03:25.558 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Oxsii<264584-mepuche-donahue> 15:03:25.592 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Boxsi<264607-mepuche-donahue> 15:03:25.651 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 264607
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.restart
+
+[Boxsi<264607-mepuche-donahue> 15:03:25.656 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Oxsii<264635-mepuche-donahue> 15:03:25.685 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x57232063, 1755 bytes
+
+[Oxsii<264505-mepuche-donahue> 15:07:32.310 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<264538-mepuche-donahue> 15:07:32.407 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<264584-mepuche-donahue> 15:07:32.505 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<264635-mepuche-donahue> 15:07:32.603 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<264498-mepuche-donahue> 15:07:36.276 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<264515-mepuche-donahue> 15:07:36.373 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<264561-mepuche-donahue> 15:07:36.477 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<264607-mepuche-donahue> 15:07:36.573 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<265315-mepuche-donahue> 15:08:44.965 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.11} -pause 1 -threads 1
+
+[Boxsi<265315-mepuche-donahue> 15:08:44.965 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265315-mepuche-donahue> 15:08:44.966 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265315-mepuche-donahue> 15:08:44.975 2026-03-18] 2.1a2 LoadProblem] error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.11
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.11
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.11
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 1 checkpoint_time 2.11}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params "-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Oxsii<265322-mepuche-donahue> 15:08:44.996 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.12} -threads 1
+
+[Oxsii<265322-mepuche-donahue> 15:08:45.006 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265322-mepuche-donahue> 15:08:45.007 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265322-mepuche-donahue> 15:08:45.024 2026-03-18] 2.1a2 LoadProblem error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.12
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.12
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.12
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 2 checkpoint_time 2.12}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params"-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Boxsi<265331-mepuche-donahue> 15:08:45.051 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.21} -pause 1 -threads 1
+
+[Boxsi<265331-mepuche-donahue> 15:08:45.052 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265331-mepuche-donahue> 15:08:45.052 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265331-mepuche-donahue> 15:08:45.061 2026-03-18] 2.1a2 LoadProblem] error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.21
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.21
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.21
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 1 checkpoint_time 2.21}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params "-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Oxsii<265344-mepuche-donahue> 15:08:45.083 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.22} -threads 1
+
+[Oxsii<265344-mepuche-donahue> 15:08:45.093 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265344-mepuche-donahue> 15:08:45.094 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265344-mepuche-donahue> 15:08:45.112 2026-03-18] 2.1a2 LoadProblem error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.22
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.22
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.22
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 2 checkpoint_time 2.22}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params"-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Boxsi<265356-mepuche-donahue> 15:08:45.141 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.31} -pause 1 -threads 1
+
+[Boxsi<265356-mepuche-donahue> 15:08:45.141 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265356-mepuche-donahue> 15:08:45.141 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265356-mepuche-donahue> 15:08:45.150 2026-03-18] 2.1a2 LoadProblem] error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.31
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.31
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.31
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 1 checkpoint_time 2.31}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params "-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Oxsii<265369-mepuche-donahue> 15:08:45.165 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.32} -threads 1
+
+[Oxsii<265369-mepuche-donahue> 15:08:45.175 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265369-mepuche-donahue> 15:08:45.175 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265369-mepuche-donahue> 15:08:45.202 2026-03-18] 2.1a2 LoadProblem error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.32
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.32
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.32
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 2 checkpoint_time 2.32}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params"-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Boxsi<265381-mepuche-donahue> 15:08:45.230 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.41} -pause 1 -threads 1
+
+[Boxsi<265381-mepuche-donahue> 15:08:45.230 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265381-mepuche-donahue> 15:08:45.230 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265381-mepuche-donahue> 15:08:45.239 2026-03-18] 2.1a2 LoadProblem] error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.41
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.41
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.41
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 1 checkpoint_time 2.41}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params "-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Oxsii<265394-mepuche-donahue> 15:08:45.263 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.42} -threads 1
+
+[Oxsii<265394-mepuche-donahue> 15:08:45.273 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265394-mepuche-donahue> 15:08:45.273 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265394-mepuche-donahue> 15:08:45.291 2026-03-18] 2.1a2 LoadProblem error:
+Error loading /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif:
+	
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.42
+
+Error thrown from inside "Oxs_Director::ProbInit" --- Tcl error --- ERROR
+   in file: /home/donahue/git-oommf/master/oommf/app/oxs/base/director.cc
+   at line: 800
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.42
+-----------
+Stack:
+
+Error thrown from inside "Oxs_ExtCreateAndRegister" --- Incomplete or incorrect initialization --- Oxs_Ext initialization error in construction of Oxs_MinDriver: --- Oxs_Ext ERROR in object Oxs_MinDriver:: Specify block includes the following unrecognized or unused parameters:
+   checkpoint_time 2.42
+
+    while executing
+"Oxs_ExtCreateAndRegister $key $init_str"
+    ('Oxs_Mif' instance method 'ReadMif' line 193)
+    invoked from within
+"_Oxs_Mif0 ReadMif /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif {no_output 2 checkpoint_time 2.42}"
+    invoked from within
+"Oxs_ProbInit $f $MIF_params"-----------
+Additional info: OOMMF {} {Tcl error} -1
+
+[Oxsii<265322-mepuche-donahue> 15:08:58.780 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<265344-mepuche-donahue> 15:08:58.880 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<265369-mepuche-donahue> 15:08:58.981 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<265394-mepuche-donahue> 15:08:59.082 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<265532-mepuche-donahue> 15:09:48.126 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.11} -pause 1 -threads 1
+
+[Boxsi<265532-mepuche-donahue> 15:09:48.127 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265532-mepuche-donahue> 15:09:48.127 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265546-mepuche-donahue> 15:09:48.170 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.12} -threads 1
+
+[Oxsii<265546-mepuche-donahue> 15:09:48.180 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265546-mepuche-donahue> 15:09:48.181 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265556-mepuche-donahue> 15:09:48.224 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.21} -pause 1 -threads 1
+
+[Boxsi<265556-mepuche-donahue> 15:09:48.225 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265556-mepuche-donahue> 15:09:48.225 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265579-mepuche-donahue> 15:09:48.257 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.22} -threads 1
+
+[Oxsii<265579-mepuche-donahue> 15:09:48.267 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265579-mepuche-donahue> 15:09:48.267 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265602-mepuche-donahue> 15:09:48.311 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.31} -pause 1 -threads 1
+
+[Boxsi<265602-mepuche-donahue> 15:09:48.312 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265602-mepuche-donahue> 15:09:48.312 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265625-mepuche-donahue> 15:09:48.347 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.32} -threads 1
+
+[Oxsii<265625-mepuche-donahue> 15:09:48.358 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265625-mepuche-donahue> 15:09:48.358 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265648-mepuche-donahue> 15:09:48.404 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.41} -pause 1 -threads 1
+
+[Boxsi<265648-mepuche-donahue> 15:09:48.404 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<265648-mepuche-donahue> 15:09:48.405 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<265532-mepuche-donahue> 15:09:48.437 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 265532
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.11.restart
+
+[Boxsi<265532-mepuche-donahue> 15:09:48.442 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265671-mepuche-donahue> 15:09:48.434 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.42} -threads 1
+
+[Oxsii<265671-mepuche-donahue> 15:09:48.444 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<265671-mepuche-donahue> 15:09:48.444 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<265546-mepuche-donahue> 15:09:48.485 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Boxsi<265556-mepuche-donahue> 15:09:48.526 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 265556
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.21.restart
+
+[Boxsi<265556-mepuche-donahue> 15:09:48.531 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265579-mepuche-donahue> 15:09:48.571 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Boxsi<265602-mepuche-donahue> 15:09:48.626 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 265602
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.31.restart
+
+[Boxsi<265602-mepuche-donahue> 15:09:48.631 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265625-mepuche-donahue> 15:09:48.664 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Boxsi<265648-mepuche-donahue> 15:09:48.704 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 265648
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.41.restart
+
+[Boxsi<265648-mepuche-donahue> 15:09:48.709 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265671-mepuche-donahue> 15:09:48.749 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265625-mepuche-donahue> 15:24:31.224 2026-03-18] FATAL ERROR: Termination signal (SIGTERM)
+
+[Boxsi<265532-mepuche-donahue> 15:24:58.663 2026-03-18] FATAL ERROR: Termination signal (SIGTERM)
+
+[Boxsi<265556-mepuche-donahue> 15:25:18.358 2026-03-18] 2.1a2 infolog:
+Suspending "stdprob1.mif" to "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.21.restart"
+
+[Boxsi<265556-mepuche-donahue> 15:25:18.864 2026-03-18] 2.1a2 infolog:
+Suspended: "stdprob1.mif"
+
+[Boxsi<265602-mepuche-donahue> 15:25:50.790 2026-03-18] 2.1a2 infolog:
+Suspending "stdprob1.mif" to "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.31.restart"
+
+[Boxsi<265602-mepuche-donahue> 15:25:51.297 2026-03-18] 2.1a2 infolog:
+Suspended: "stdprob1.mif"
+
+[Oxsii<265546-mepuche-donahue> 15:26:19.692 2026-03-18] 2.1a2 infolog:
+Done "stdprob1.mif"
+
+[Boxsi<267750-mepuche-donahue> 15:27:13.165 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.31} -pause 1 -restart 1 -threads 1
+
+[Boxsi<267750-mepuche-donahue> 15:27:13.166 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<267750-mepuche-donahue> 15:27:13.166 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<267750-mepuche-donahue> 15:27:13.474 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 267750
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.31.restart
+
+[Boxsi<267750-mepuche-donahue> 15:27:13.479 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265546-mepuche-donahue> 15:27:50.763 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<267750-mepuche-donahue> 15:28:59.765 2026-03-18] FATAL ERROR: Termination signal (SIGTERM)
+
+[Boxsi<268039-mepuche-donahue> 15:29:35.518 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 1 checkpoint_time 2.11} -pause 1 -restart 1 -threads 1
+
+[Boxsi<268039-mepuche-donahue> 15:29:35.519 2026-03-18] 
+NUMA not enabled.
+
+[Boxsi<268039-mepuche-donahue> 15:29:35.519 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Boxsi<268039-mepuche-donahue> 15:29:35.821 2026-03-18] 2.1a2 infolog:
+Boxsi version 2.1a2
+Running on: mepuche.cam.nist.gov
+OS/machine: Linux/x86_64
+User: donahue	PID: 268039
+Number of threads: 1
+NUMA: none
+Mesh geometry: 200 x 100 x 2 = 40 000 cells
+Checkpoint file: /home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.11.restart
+
+[Boxsi<268039-mepuche-donahue> 15:29:35.826 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265579-mepuche-donahue> 15:31:01.073 2026-03-18] 2.1a2 infolog:
+Suspending "stdprob1.mif" to "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1-2.22.restart"
+
+[Oxsii<265579-mepuche-donahue> 15:31:01.580 2026-03-18] 2.1a2 infolog:
+Suspended: "stdprob1.mif"
+
+[Boxsi<268039-mepuche-donahue> 15:31:08.964 2026-03-18] FATAL ERROR: Termination signal (SIGTERM)
+
+[Oxsii<268348-mepuche-donahue> 15:32:12.619 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.22} -restart 1 -threads 1
+
+[Oxsii<268348-mepuche-donahue> 15:32:12.629 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<268348-mepuche-donahue> 15:32:12.629 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<268348-mepuche-donahue> 15:32:12.941 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<265671-mepuche-donahue> 15:32:56.195 2026-03-18] FATAL ERROR: Termination signal (SIGTERM)
+
+[Oxsii<268540-mepuche-donahue> 15:33:23.253 2026-03-18] 2.1a2 infolog:
+Start: "/home/donahue/git-oommf/master/oommf/app/oxs/examples/stdprob1.mif"
+Options: -logfile lastjob-test.log -numanodes none -parameters {no_output 2 checkpoint_time 2.42} -restart 1 -threads 1
+
+[Oxsii<268540-mepuche-donahue> 15:33:23.263 2026-03-18] 
+NUMA not enabled.
+
+[Oxsii<268540-mepuche-donahue> 15:33:23.264 2026-03-18] 
+nodemask : threads ---
+ (none)  : 0
+
+[Oxsii<268540-mepuche-donahue> 15:33:23.571 2026-03-18] 2.1a2 infolog:
+Loaded: "stdprob1.mif", CRC: 0x100DC67E, 1843 bytes
+
+[Oxsii<268348-mepuche-donahue> 15:34:25.150 2026-03-18] 2.1a2 infolog:
+Done "stdprob1.mif"
+
+[Oxsii<268348-mepuche-donahue> 15:34:38.710 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Oxsii<268540-mepuche-donahue> 15:35:36.412 2026-03-18] 2.1a2 infolog:
+Done "stdprob1.mif"
+
+[Oxsii<268540-mepuche-donahue> 15:36:00.853 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"
+
+[Boxsi<265648-mepuche-donahue> 15:36:43.317 2026-03-18] 2.1a2 infolog:
+End: "stdprob1.mif"

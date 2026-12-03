@@ -24,8 +24,6 @@
 #include "demagcoef.h"
 #include "fft.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_SimpleDemag);
 
@@ -83,9 +81,9 @@ void Oxs_SimpleDemag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
   const Oxs_RectangularMesh* mesh
     = dynamic_cast<const Oxs_RectangularMesh*>(genmesh);
   if(mesh==NULL) {
-    String msg = String("Object ")
-      + String(genmesh->InstanceName())
-      + String(" is not a (non-periodic) rectangular mesh.");
+    std::string msg = std::string("Object ")
+      + std::string(genmesh->InstanceName())
+      + std::string(" is not a (non-periodic) rectangular mesh.");
     throw Oxs_ExtError(msg.c_str());
   }
   // Note: It probably would not be too hard to add support
@@ -103,8 +101,8 @@ void Oxs_SimpleDemag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
   if(xdim==0 || ydim==0 || zdim==0) return; // Empty mesh!
   if(totalsize < xdim || totalsize < ydim || totalsize < zdim) {
     // Partial overflow check
-    String msg = String("OC_INDEX overflow in ") + String(InstanceName())
-      + String(": Product xdim*ydim*zdim too big"
+    std::string msg = std::string("OC_INDEX overflow in ") + std::string(InstanceName())
+      + std::string(": Product xdim*ydim*zdim too big"
                " to fit in a OC_INDEX variable");
     throw Oxs_ExtError(msg.c_str());
   }
@@ -114,8 +112,8 @@ void Oxs_SimpleDemag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
   ptotalsize=pxdim*pydim*pzdim;
   if(ptotalsize < pxdim || ptotalsize < pydim || ptotalsize < pzdim) {
     // Partial overflow check
-    String msg = String("OC_INDEX overflow in ") + String(InstanceName())
-      + String(": Product pxdim*pydim*pzdim too big"
+    std::string msg = std::string("OC_INDEX overflow in ") + std::string(InstanceName())
+      + std::string(": Product pxdim*pydim*pzdim too big"
                " to fit in a OC_INDEX variable");
     throw Oxs_ExtError(msg.c_str());
   }
@@ -136,7 +134,7 @@ void Oxs_SimpleDemag::FillCoefficientArrays(const Oxs_Mesh* genmesh) const
      || A11==NULL || A12==NULL || A22==NULL) {
     // Safety check for those machines on which new[] doesn't throw
     // BadAlloc.
-    String msg = String("Insufficient memory in simpledemag constructor.");
+    std::string msg = std::string("Insufficient memory in simpledemag constructor.");
     throw Oxs_ExtError(msg.c_str());
   }
 

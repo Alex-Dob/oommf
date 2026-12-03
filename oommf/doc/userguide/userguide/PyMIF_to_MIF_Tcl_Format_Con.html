@@ -1,0 +1,106 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>PyMIF to MIF/Tcl Format Conversion: mifpy2tcl</TITLE>
+<META NAME="description" CONTENT="PyMIF to MIF/Tcl Format Conversion: mifpy2tcl">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="Process_Nicknames_nickname.html">
+<LINK REL="previous" HREF="mifconvert.html">
+<LINK REL="next" HREF="Process_Nicknames_nickname.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Process_Nicknames_nickname.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="mifconvert.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html395"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="Process_Nicknames_nickname.html">Process Nicknames: nickname</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="mifconvert.html">MIF Format Conversion: mifconvert</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H1><A ID="SECTION1017160000000000000000"></A><A ID="sec:mifpy2tcl"></A>
+<BR>
+PyMIF to MIF/Tcl Format Conversion: mifpy2tcl
+</H1><A ID="20212"></A><A ID="20213"></A><A ID="20214"></A>
+
+<P>
+The <SPAN  CLASS="textbf">mifpy2tcl</SPAN><A ID="20216"></A> utility converts
+<A HREF="PyMIF_1_0.html#sec:pymif10format">PyMIF 1.0</A>
+files into
+<A HREF="MIF_2_2.html#sec:mif22format">MIF/Tcl 2.2</A>
+format.
+
+<P>
+
+<P>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
+<BR>
+The <SPAN  CLASS="textbf">mifpy2tcl</SPAN> launch command is:
+<PRE>
+tclsh oommf.tcl mifpy2tcl
+   [-h|--help] [-infile INFILE] [-outfile OUTFILE]
+   [-parameters name value ...] [-v|--version]
+</PRE>
+where
+<DL>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-h</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">--help</SPAN></SPAN></STRONG></DT>
+<DD>Print help information and stop.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-infile</SPAN></SPAN></STRONG></DT>
+<DD>Read PyMIF input from INFILE. Default is stdin.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-outfile</SPAN></SPAN></STRONG></DT>
+<DD>Write MIF/Tcl output to OUTFILE. Default is stdout.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-parameters</SPAN></SPAN></STRONG></DT>
+<DD>One or more optional name + value pairs, passed to the
+  PyMIF <SPAN  CLASS="texttt">Parameter</SPAN> command.
+</DD>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-v</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">--version</SPAN></SPAN></STRONG></DT>
+<DD>Print version string and stop.
+</DD>
+</DL>
+
+<P>
+This utility is used on the fly by the <A HREF="OOMMF_eXtensible_Solver.html#sec:oxs">Oxs solvers</A> when processing PyMIF input files, but is
+also provided for standalone use. It runs
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/oxs/mifpy2tcl.py</SPAN></SPAN> inside a Python 3 executable to
+process the PyMIF input file. Treat PyMIF files with the same care
+as you would other Python scripts.
+
+<P>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

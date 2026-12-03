@@ -64,11 +64,14 @@ Specify Oxs_UZeeman [subst {
 
 Specify Oxs_Demag {}
 
-Specify Oxs_RungeKuttaEvolve:evolve {
-  alpha 0.5
-}
-
 # Select fields
+Specify Oxs_AtlasScalarField:Top {
+   atlas :atlas
+   default_value 0
+   values {
+      top 1
+   }
+}
 Specify Oxs_AtlasVectorField:TopX {
    atlas :atlas
    default_value {0 0 0}
@@ -88,6 +91,13 @@ Specify Oxs_AtlasVectorField:TopZ {
    default_value {0 0 0}
    values {
       top { 0 0 1 }
+   }
+}
+Specify Oxs_AtlasScalarField:Bottom {
+   atlas :atlas
+   default_value 0
+   values {
+      bottom 1
    }
 }
 Specify Oxs_AtlasVectorField:BottomX {
@@ -112,6 +122,21 @@ Specify Oxs_AtlasVectorField:BottomZ {
    }
 }
 
+Specify Oxs_RungeKuttaEvolve:evolve {
+  alpha 0.5
+  user_output {
+   name "Ave top energy density"
+   source_field "Total energy density"
+   select_field Top
+   exclude_0_Ms 1
+  }
+  user_output {
+   name "Ave bottom_energy density"
+   source_field "Total energy density"
+   select_field Bottom
+   exclude_0_Ms 1
+  }
+}
 
 Specify Oxs_TimeDriver {
  basename spinvalve

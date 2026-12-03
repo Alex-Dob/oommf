@@ -31,6 +31,8 @@
 #include "threevector.h"
 #include "rectangularmesh.h"
 
+using String = std::string;
+
 /* End includes */
 
 class Klm_SimpleDemag_PBC:public Oxs_Energy {
@@ -102,7 +104,7 @@ private:
   mutable OC_INDEX pydim;
   mutable OC_INDEX pzdim;
   mutable OC_INDEX ptotalsize;
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   // The A## arrays hold demag coefficients, transformed into
   // frequency domain.  These are held long term.  Mx, My, Mz
   // and Hcomp are used as temporary space to convert M into

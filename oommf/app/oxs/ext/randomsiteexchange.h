@@ -17,8 +17,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 // MSC++ 5.0 doesn't like embedded classes used for
@@ -46,10 +44,10 @@ private:
   OC_REAL8m Amin,Amax; // Uniform range of values for links with
   /// non-zero A.
 
-  mutable vector<Oxs_RandomSiteExchangeLinkParams> links;
+  mutable std::vector<Oxs_RandomSiteExchangeLinkParams> links;
   void FillLinkList(const Oxs_Mesh* mesh) const;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 
   mutable OC_REAL8m energy_density_error_estimate; // Cached value,
   /// initialized when mesh changes.
@@ -59,18 +57,18 @@ private:
   Oxs_ScalarOutput<Oxs_RandomSiteExchange> stage_maxspinangle_output;
   Oxs_ScalarOutput<Oxs_RandomSiteExchange> run_maxspinangle_output;
   void UpdateDerivedOutputs(const Oxs_SimState& state);
-  String MaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string MaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Max Spin Angle";
     return dummy_name;
   }
-  String StageMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string StageMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Stage Max Spin Angle";
     return dummy_name;
   }
-  String RunMaxSpinAngleStateName() const {
-    String dummy_name = InstanceName();
+  std::string RunMaxSpinAngleStateName() const {
+    std::string dummy_name = InstanceName();
     dummy_name += ":Run Max Spin Angle";
     return dummy_name;
   }

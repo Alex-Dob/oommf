@@ -165,10 +165,16 @@ proc Net_StartCleanShutdown {} {
 
 proc Net_LastConnectionCheck { key } {
    global net_startcleanshutdown_tracker
+   if {[info exists net_startcleanshutdown_tracker]} {
+      set tracker_value $net_startcleanshutdown_tracker
+   } else {
+      set tracker_value "<none>"
+   }
    Oc_Log Log "Net_LastConnectionCheck $key;\
-      tracker: $net_startcleanshutdown_tracker" status
+      tracker: $tracker_value" status
    # If key is empty string, then timeout has occurred
-   if {[string match {} $key]} {
+   if {[string match {} $key] \
+          || ![info exists net_startcleanshutdown_tracker]} {
       Oc_EventHandler DeleteGroup net_startcleanshutdown_tracker
       unset -nocomplain net_startcleanshutdown_tracker
       Oc_Main AllowLibShutdown

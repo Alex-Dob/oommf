@@ -17,7 +17,11 @@
  */
 #include "version.h"
 
-/* Header containing macros and typedefs describing the platform */
+/* Header containing macros and typedefs describing the platform.   */
+/* It is important that ocport.h is situated inside oc.h before any */
+/* other headers that #include it. The reason involves the pimake   */
+/* CSourceFile dependency search and interaction with makerules.tcl */
+/* file sourcing. See the pkg/xp/xp.h header for further details.   */
 #include "ocport.h"
 
 /* The various levels of SSE instructions and instrinsic
@@ -56,6 +60,7 @@
 #include "ocfpu.h"
 #include "ocsse.h"
 #include "octhread.h"
+#include "ocutils.h"
 #include "ocnuma.h"
 
 /* End includes */     /* Optional directive to pimake */
@@ -96,7 +101,7 @@ long            Oc_Nop(long);
 unsigned int    Oc_Nop(unsigned int);
 unsigned long   Oc_Nop(unsigned long);
 const void*     Oc_Nop(const void*);
-const String&   Oc_Nop(const String& x);
+const std::string&   Oc_Nop(const std::string& x);
 Tcl_Channel     Oc_Nop(Tcl_Channel);
 #if OC_USE_SSE
 __m128d         Oc_Nop(__m128d);
@@ -107,17 +112,29 @@ __int64          Oc_Nop(__int64);
 unsigned __int64 Oc_Nop(unsigned __int64);
 #endif
 
-
+inline std::string Oc_GetHostName() { return Tcl_GetHostName(); }
 size_t          Oc_CacheSize(int level=0);
 void            Oc_DirectPathname(const char *nickname,
 				  Oc_AutoBuf& fullname);
+std::string     Oc_DirectPathname(const std::string& nickname);
 void            Oc_TclFileCmd(const char* subcmd,
 			      const char* filename,
 			      Oc_AutoBuf& result);
+std::string     Oc_TclFileCmd(const char* subcmd,
+                              const std::string& filename);
 
 typedef void OcSigFunc(int,ClientData); // C++ linkage OK here
 void Oc_AppendSigTermHandler(OcSigFunc* handler,ClientData);
 void Oc_RemoveSigTermHandler(OcSigFunc* handler,ClientData);
+
+// Interface to initialize, poll, and clear the SIGUSR1 signal flag. A
+// return value of >0 from the poll routine indicates the flag is
+// raised, 0 means not raised, and -1 indicates SIGUSR1 is not
+// supported. If SIGUSR1 is not supported then the clear and initialize
+// routines are NOPs.
+int Oc_Poll_SIGUSR1_Status();
+void Oc_Clear_SIGUSR1_Status();
+void Oc_Initialize_SIGUSR1_Handling();
 
 // Read access to Oc_Option database
 OC_BOOL Oc_GetOcOption(const std::string& classname,

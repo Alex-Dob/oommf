@@ -7,14 +7,34 @@
 #ifndef COLORMAP_H
 #define COLORMAP_H
 
+#include <stdexcept>
+#include <functional> // std::function
+#include <memory>     // std::unique_ptr
+#include <unordered_map>
+#include <utility>    // std::pair
+
 #include "nb.h"
+#include "vf.h"
 
 /* End includes */     /* Optional directive to build.tcl */
+
 //////////////////////////////////////////////////////////////////////////
-// Color specification
+// Color specifications
 //
+
+namespace ColorMapNS {
+  // Number of hex characters in #rrggbb
+  static constexpr size_t TKCOLORLENGTH = 6;
+  using COLORSTR = std::array<char,TKCOLORLENGTH+2>; // +2 for # and '\0'
+}
+
 class OommfPackedRGB {
-private:
+protected:
+  // If the following variables are made private rather than protected,
+  // then the Intel C++ compiler warns that
+  //     private field 'pad' is not used
+  // Workarounds are (a) drop pad, (b) silence warning, or (c) make
+  // 'pad' protected. Tentatively choosing (c) for now. YMMV.
   unsigned char red,green,blue,pad;
 public:
   OommfPackedRGB() : red(0), green(0), blue(0), pad(0) {}
@@ -28,6 +48,27 @@ public:
   void Get(unsigned int &myred,unsigned int &mygreen,
 	   unsigned int &myblue) const {
     myred=red; mygreen=green; myblue=blue;
+  }
+
+  void Get(ColorMapNS::COLORSTR& tkcolor) const {
+    assert(ColorMapNS::TKCOLORLENGTH == 6);
+#if 0 // Bog standard
+    snprintf(tkcolor.data(),sizeof(tkcolor),
+             "#%02X%02X%02X",red,green,blue);
+#else // Bog++
+    // Testing indicates that this version is 30-80 times faster than
+    // using snprintf, depending on the hardware. (One pass here
+    // typicaly takes 1-5 ns, vs 70-150 ns w/ snprintf. Cf. test
+    // program oommf/dvl/colorconvert-speedtest.cc.)
+    tkcolor[0]='#';
+    std::array<char,2> rbuf(ConvertIntCharToHexByte(red));
+    tkcolor[1] = rbuf[0]; tkcolor[2] = rbuf[1];
+    std::array<char,2> gbuf(ConvertIntCharToHexByte(green));
+    tkcolor[3] = gbuf[0]; tkcolor[4] = gbuf[1];
+    std::array<char,2> bbuf(ConvertIntCharToHexByte(blue));
+    tkcolor[5] = bbuf[0]; tkcolor[6] = bbuf[1];
+    tkcolor[7] = '\0';
+#endif // Boggish
   }
 
   OC_BOOL Set(const char* color_req);
@@ -55,69 +96,207 @@ public:
     blue  = (unsigned char)(255-blue);
   }
 
+  static std::array<char,2> ConvertIntCharToHexByte(unsigned char ic) {
+    // Import ic is an unsigned character value in range [0,255]. The
+    // return is two hexadecimal characters; Example ic = 43 = 0x2B maps
+    // to '2B'. Testing indicates that this code runs 2-10 times faster
+    // than converting through strtol, depending on the hardware.  (One
+    // pass typically takes 1-8 ns with this code, vs. 8-20 ns with
+    // strtol. Cf. test program oommf/dvl/colorconvert-speedtest.cc.)
+    static IntCharToHexByte icthb;
+    return icthb.map[ic];
+  }
+
+  static int ConvertHex2ToInt(const std::array<char,2>& hh) {
+    // Import hh is two hex characters (0-9 and either [a-f] or
+    // [A-F]). The return is an integer in the range 0-255. {'2','B'}
+    // => 0x2B = 43. Note: I tried using a std::unordered_map to do
+    // this, but std::unordered_map requires a hash function for the
+    // key, and C++11 does not have a built-in hash for std::array.
+    // So instead use a simple prefilled array on each digit.
+    static HexToInt hti;
+    assert(hti.arrmap[hh[0]]>=0 && hti.arrmap[hh[1]]>=0);
+    return 16*hti.arrmap[hh[0]] + hti.arrmap[hh[1]];
+  }
+
+private:
+  // Array mapping one byte integer value to two hex digits ("%02X").
+  // This is a support struct for
+  //    ConvertIntCharToHexByte(unsigned char)
+  struct IntCharToHexByte {
+  public:
+    IntCharToHexByte() {
+      char buf[3];
+      for(unsigned int i=0;i<map.size();++i) {
+        snprintf(buf,sizeof(buf),"%02X",i);
+        map[i][0] = buf[0];
+        map[i][1] = buf[1];
+      }
+    }
+    std::array< std::array<char,2>, 256> map;
+  };
+
+  // Array mapping single hex digit (0-9, A-F, a-f) to integer value.
+  // This is a support struct for
+  //    ConvertHex2ToInt(const std::array<char,2>&)
+  struct HexToInt {
+  public:
+    HexToInt() {
+      arrmap.fill(-1); // Fill for error detection
+      char buf[2];
+      for(int i=0;i<16;++i) {
+        snprintf(buf,sizeof(buf),"%X",i);
+        arrmap[buf[0]] = i;
+        if(i>9) {
+          snprintf(buf,sizeof(buf),"%x",i);
+          arrmap[buf[0]] = i;
+        }
+      }
+    }
+    std::array<int,256> arrmap;
+  };
+
 };
 
 //////////////////////////////////////////////////////////////////////////
-// Colormap class
+// Generic ColorMap class
+class ColorMap
+{
+private:
+  static const ClassDoc class_doc;
+public:
+  using COLOR_MAP_FACTORY = std::function<ColorMap*()>;
+
+  ColorMap() = default;
+  ColorMap(const ColorMap&) = default;
+  ColorMap& operator=(const ColorMap&) = default;
+
+  virtual ~ColorMap() = default;
+
+  virtual ColorMap* Clone() =0;
+
+  virtual size_t Setup(size_t colorcount) =0;
+
+  static ColorMap* GetNewMap(const char* mapname,int colorcount);
+
+  virtual size_t GetColorCount() const =0;
+  virtual std::string GetMapName() const =0;
+  virtual ColorMapNS::COLORSTR
+     GetColor(const Vf::ShadeVec& shade) const =0;
+  OommfPackedRGB
+  GetPackedColor(const Vf::ShadeVec& shade) const {
+    const ColorMapNS::COLORSTR tmpclr = GetColor(shade);
+    assert(ColorMapNS::TKCOLORLENGTH == 6);
+    int red   = OommfPackedRGB::ConvertHex2ToInt({tmpclr[1],tmpclr[2]});
+    int green = OommfPackedRGB::ConvertHex2ToInt({tmpclr[3],tmpclr[4]});
+    int blue  = OommfPackedRGB::ConvertHex2ToInt({tmpclr[5],tmpclr[6]});
+    return {red,green,blue};
+  }
+
+  static void Register(std::string _leafname,
+                       COLOR_MAP_FACTORY _colormap) {
+    static int id = 0;
+    RegMaps()[_leafname] = { id++, _colormap };
+  }
+
+  static void ColorMapList(std::vector<std::string>& mapnames);
+
+private:
+  // Note: The available colormaps are stored in an std::unordered_map
+  // object. To work around static initialization issues, this map is
+  // a static object inside the static accessor function RegMaps(); A
+  // similar technique is used for Oxs_Ext objects in the OOMMF Oxs
+  // application (see oommf/app/oxs/base/ext.cc; also Section 9.4.1 of
+  // "The C++ Programming Lanuage," Bjarne Stroustrup, 3rd edition for
+  // a discussion of nonlocal variable initialization order.)
+  //   Each map name string is associated with a std::pair
+  // consisting of the registration id (used for sorting) and
+  // a pointer to the ColorMap factory function.
+  static std::unordered_map<std::string,
+                            std::pair<int,COLOR_MAP_FACTORY> >& RegMaps() {
+    static std::unordered_map<std::string,
+                              std::pair<int,COLOR_MAP_FACTORY> > maps;
+    return maps;
+  }
+};
+
+//////////////////
+// NullColorMap
+// This is a dummy ColorMap class that can be used workaround
+// for pre-main() "static" initializations issues (e.g.,
+// 'static DisplayFrame myFrame' in mmdispcmds.cc). This class
+// does not call ColorMap::Register and is does not appear in
+// ColorMap::ColorMapList().
+
+class NullColorMap : public ColorMap
+{
+  virtual ColorMap* Clone() { return new NullColorMap(*this); }
+  virtual size_t Setup(size_t) { return 0; }
+  virtual size_t GetColorCount() const { return 0; }
+  virtual std::string GetMapName() const { return std::string(""); }
+  virtual ColorMapNS::COLORSTR
+  GetColor(const Vf::ShadeVec&) const {
+    return ColorMapNS::COLORSTR { '#','0','0','0','0','0','0','\0' };
+    /// Black
+  }
+};
+
+//////////////////////////////////////////////////////////////////////////
+// DisplayColormap class
 //
-#define TKCOLORLENGTH 6
 class DisplayColorMap {
 private:
   static const ClassDoc class_doc;
-  int colorcount;  // Number of colors in colormap
-  Nb_DString mapname;
-  char **TkColor;       // For rapid access, store as both Tk color
-  OommfPackedRGB *rgb;  // strings, and packed bytes.
-  void Alloc(int new_colorcount,const char* new_mapname);
-  void Free();
+  std::unique_ptr<ColorMap> colormap;
+
 public:
-  void Setup(int _colorcount,const char* _mapname,
-	     const char* MakeColor(OC_REAL8m relative_shade));
-  DisplayColorMap(void);
-  DisplayColorMap(int _colorcount,const char* _mapname,
-		  const char* MakeColor(OC_REAL8m relative_shade))
-    : colorcount(0),TkColor(0),rgb(0) {
-    Setup(_colorcount,_mapname,MakeColor);
-  }
-  DisplayColorMap(const DisplayColorMap&);
-  DisplayColorMap& operator=(const DisplayColorMap&);
-  ~DisplayColorMap() { Free(); }
+  // The PlotConfiguration class holds a DisplayColorMap instance.
+  // To support PlotConfiguration creation and copying we therefore
+  // need DisplayColorMap(), DisplayColorMap(const DisplayColorMap&),
+  // and DisplayColorMap& operator=(const DisplayColorMap&);
 
-  // Setup routines using predefined maps
-  void Setup(int _colorcount,const char* _mapname);
-  DisplayColorMap(int _colorcount,const char* _mapname) {
-    Setup(_colorcount,_mapname);
+  void Setup(const char* mapname, int colorcount) {
+    try {
+      ColorMap* newmap = ColorMap::GetNewMap(mapname,colorcount);
+      colormap.reset(newmap); // No change if error in GetNewMap()
+    } catch(Oc_Exception& ocexcept) {
+      NonFatalError(ocexcept);
+    }
   }
 
-  // Routine to get list of predefined maps
-  static void DefaultColorMapList(Nb_List<const char*>& maps);
+  DisplayColorMap() : colormap(new NullColorMap()) {}
+  /// Note: NullColorMap is a dummy placeholder to allow
+  /// pre-main static initialization---see note on 'static
+  /// DisplayFrame myFrame' in mmdispcmds.cc. The initial
+  /// working colormap is set from the application .config
+  /// file.
+  DisplayColorMap(int colorcount,const char* mapname) {
+    Setup(mapname,colorcount);
+  }
+  DisplayColorMap(const DisplayColorMap& other)
+    : colormap(other.colormap->Clone()) // Deep copy
+  {}
 
-  const char* GetMapName() { return (const char*)mapname; }
-  int GetColorCount() { return colorcount; }
+  DisplayColorMap& operator=(const DisplayColorMap& other) {
+    colormap.reset(other.colormap->Clone()); // Deep copy
+    return *this;
+  }
 
-  const char* GetColor(OC_REAL4m relative_shade) const; // Given a floating
-  /// point number between 0. and 1., returns a char* to the closest
-  /// corresponding value in the colormap.  The returned pointer will be
-  /// valid until the colormap is changed.
+  ~DisplayColorMap() = default;
 
-  // OommfPackedRGB access version of the last.  This one returns
-  // a value instead of a pointer, however.
-  OommfPackedRGB GetPackedColor(OC_REAL4m relative_shade) const;
+  static void ColorMapList(std::vector<std::string>& maps) {
+    ColorMap::ColorMapList(maps);
+  }
+
+  std::string GetMapName() { return colormap->GetMapName(); }
+  size_t GetColorCount() { return colormap->GetColorCount(); }
+
+  ColorMapNS::COLORSTR GetColor(const Vf::ShadeVec& relative_shade) const {
+    return colormap->GetColor(relative_shade);
+  }
+  OommfPackedRGB GetPackedColor(const Vf::ShadeVec& relative_shade) const {
+    return colormap->GetPackedColor(relative_shade);
+  }
 };
-
-// The predefined MakeColor colormaps
-const char* MakeColorRedBlackBlue(OC_REAL8m relative_shade);
-const char* MakeColorBlueWhiteRed(OC_REAL8m relative_shade);
-const char* MakeColorGreenWhiteOrange(OC_REAL8m relative_shade);
-const char* MakeColorTealWhiteRed(OC_REAL8m relative_shade);
-const char* MakeColorBlackGrayWhite(OC_REAL8m relative_shade);
-const char* MakeColorHighContrastGray(OC_REAL8m relative_shade);
-const char* MakeColorBlackWhiteBlack(OC_REAL8m relative_shade);
-const char* MakeColorWhiteBlackWhite(OC_REAL8m relative_shade);
-const char* MakeColorBlackBlackWhite(OC_REAL8m relative_shade);
-const char* MakeColorBlackWhiteWhite(OC_REAL8m relative_shade);
-const char* MakeColorWhiteGreenBlack(OC_REAL8m relative_shade);
-const char* MakeColorRedGreenBlueRed(OC_REAL8m relative_shade);
-const char* MakeColorCyanMagentaYellowCyan(OC_REAL8m relative_shade);
 
 #endif /* COLORMAP_H */

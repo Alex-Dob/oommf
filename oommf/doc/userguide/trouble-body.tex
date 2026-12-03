@@ -32,7 +32,7 @@ pages at the
 there is an error about being unable to open system header files like
 \fn{stdlib.h}, \fn{time.h}, \fn{math.h}, or system libraries and related
 program startup code.  This usually indicates a bad compiler
-installation.  If you running on Windows and building with the the
+installation.  If you running on Windows and building with the
 Microsoft Visual C++ command line compiler, did you remember to run
 \fn{vcvars32.bat} to set up the necessary environment variables?  If
 you are using the Borland C++ compiler, are the \fn{bcc32.cfg} and
@@ -140,7 +140,7 @@ $config SetValue program_compiler_c++_system_include_path \
 </BLOCKQUOTE>
 \end{rawhtml}
 
-\item On Solaris, gcc reports many errors like 
+\item On Solaris, gcc reports many errors like
 \begin{quote}
 \cd{ANSI C++ forbids declaration `XSetTransientForHint' with no type}
 \end{quote}
@@ -180,11 +180,11 @@ release of \Tcl/\Tk\ you have installed.
 \cd{Error in startup script: Neither Omf\_export nor Omf\_export\_list set in}
 \end{quote}
 
-The file \fn{oommf/pkg/net/omfExport.tcl} may be missing from your 
+The file \fn{oommf/pkg/net/omfExport.tcl} may be missing from your
 \OOMMF\ installation.  If necessary, download and install \OOMMF\ again.
 
 \item When launching \cd{oommf.tcl} on \Unix\ systems, there is an error
-of the form: 
+of the form:
 \begin{quote}
 \raggedright
 \cd{error while loading shared library: libtk8.4.so: cannot
@@ -203,7 +203,7 @@ environment variable. For example, include
 \begin{quote}
 %end<latexonly>
 \begin{verbatim}
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib 
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib
 \end{verbatim}
 %begin<latexonly>
 \end{quote}
@@ -219,7 +219,7 @@ in your \cd{\~{}/.bashrc} file (bash shell users) or
 \begin{quote}
 %end<latexonly>
 \begin{verbatim}
-setenv LD_LIBRARY_PATH ${LD_LIBRARY_PATH}:/usr/local/lib 
+setenv LD_LIBRARY_PATH ${LD_LIBRARY_PATH}:/usr/local/lib
 \end{verbatim}
 %begin<latexonly>
 \end{quote}
@@ -277,5 +277,97 @@ divide your collection of \OOMMF\ jobs into several smaller independent
 groups and run each group under separate host + account servers with
 the \hyperrefhtml{\app{launchhost}}{\app{launchhost}
   (Sec.~}{)}{sec:launchhost} utility.
+
+\item When trying to simulate a hysteresis loop, the magnetization
+  doesn't reverse even at very large fields.
+
+There may be a symmetry breaking problem. If the problem geometry and
+magnetization is symmetric about for example the x-axis, and the
+applied field is exactly on the x-axis, then magnetization switching
+can be frustrated by net zero torque. For example if $\vm=(1,0,0)$ and
+$\vH=(-1,0,0)$, then $\vm\times\vH = 0$. This is analogous to a ball
+stuck at the exact top of a hill with maximum potential energy, but
+not knowing which way to roll downhill. The fix is to introduce some
+asymmetry, either in the problem geometry or by directing the applied
+field slightly off the coordinate axis.
+
+\item My simulation runs too slow!
+
+  This is largely just the nature of the beast. Micromagnetics operates
+  at the nanometer and nanosecond time scale. Simulation parts larger
+  than a few micrometers or simulation times longer than a few tens of
+  nanoseconds will require a long run time, or may be completely
+  infeasible. However, there are a few things you can check:
+  \begin{itemize}
+  \item The cell discretization size should generally be smaller than
+    both the magnetostatic- and magnetocrystalline-exchange lengths
+    ($\sqrt{2 A/\left(\mu_0M_s\right)}$ and
+    $\sqrt{A/\left| K_1 \right|}$, respectively). If the cell size is
+    larger than this then the magnetization sampling may be too coarse
+    to adequately represent the magnetization variation, and the results
+    will be suspect. On the other hand, cell sizes much smaller than the
+    exchange length also have adverse effects. Obviously, smaller cells
+    mean more total cells in the simulation, and the compute time per
+    iteration grows with the total cell count. (The growth is generally
+    somewhat worse than linear.)  But additionally, the exchange
+    coupling between neighboring cells grows inversely with cell size,
+    so small cells mean strong exchange coupling. This restricts the
+    allowable per-iteration magnetization configuration change, meaning
+    reduced time steps for LLG integration and smaller energy
+    minimization steps for conjugate-gradient solves. Thus, cell sizes
+    smaller than necessary increase both the compute time per iteration
+    and the number of iterations.
+
+  \item Simulations with a large number of cells also require a large
+    amount of memory. The per-cell memory usage depends on the
+    simulation details, but it is typically between 512 and 1024 bytes
+    per cell. Nearly all of this memory will be accessed on each
+    iteration, so compute time will explode if the simulation memory
+    requirements outstrip available physical memory and your system
+    resorts to swapping memory to disk. You can check the total cell
+    count in the \app{Oxsii} \cd{Help\pipe About} dialog box.
+
+    \item Are torque-based stopping criteria (\cd{stopping\_mxHxm},
+      \cd{stopping\_dm\_dt}) appropriate? If too tight compute time can
+      be wasted with little to no gain in accuracy.
+
+    \item The \app{Oxsii} and \app{Boxsi} 3D solvers are designed to run
+      multiple compute threads in parallel. (Conversely, the older
+      \app{mmSolve2D} solver is sequential only, which by itself is
+      sufficient reason to migrate to \app{Oxsii}/\app{Boxsi}.) The
+      compute thread count is controlled by the \cd{Threads} entry in the
+      \app{Oxsii} \cd{Load Problem} dialog box, or the \cd{-threads}
+      command line option to \app{Boxsi}. Increasing the thread count
+      will generally improve simulation speed, up to the number of
+      hardware threads on the computer. Beyond that context switching
+      overhead between threads will usually reduce performance.
+
+    \item If you are running multiple simulations in parallel on a
+      multi-cpu Linux box, it may be worthwhile to restrict each
+      simulation to a separate NUMA memory node (\cd{NUMA} option in the
+      \app{Oxsii} \cd{Load Problem} dialog box, or \cd{-numanodes}
+      command line option to \app{Boxsi}). This requires \OOMMF\ be
+      built with the \hyperrefhtml{\cd{use\_numa option}}{\cd{use\_numa
+      option} (Sec.~}{)}{sec:install.parallel}.
+
+    \item Magnetization evolution with LLG dynamics is largely dominated
+      by precession about the effective field, especially if the damping
+      is small. This is unavoidable in dynamic simulations studying, for
+      example, the details of magnetization reversal. But in
+      quasi-static simulations LLG integration can spend a lot of
+      compute cycles precessing about local energy minima, shedding
+      energy slowly as the magnetic configuration gradually descends
+      into the energy minimum. In those cases it can be an order of
+      magnitude quicker to do direct energy minimization with, for
+      example, conjugate-gradient minimization.
+
+    \item Think carefully about the specific information you want to
+      glean from the micromagnetic simulation. Can the problem be
+      reduced to something simpler, either a smaller geometry or a
+      smaller time window? Perhaps the simulation can be decomposed into
+      several more manageable parts? Can boundary conditions be
+      introduced to decrease the active simulation size?
+
+    \end{itemize}
 
 \end{enumerate}

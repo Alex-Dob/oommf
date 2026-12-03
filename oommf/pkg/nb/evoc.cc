@@ -29,15 +29,6 @@
 
 int Verbosity=10; // Default value for Verbosity
 
-ClassDoc::ClassDoc(const OC_CHAR *new_classname,const OC_CHAR *new_maintainer,
-		   const OC_CHAR *new_revision,const OC_CHAR *new_revdate)
-{
-  classname  = new_classname;
-  maintainer = new_maintainer;
-  revision   = new_revision;
-  revdate    = new_revdate;
-}
-
 //////////////////////////////////////////////////////////////////////////
 //////////////////////////// Tcl/Tk Interface ////////////////////////////
 //////////////////////////////////////////////////////////////////////////
@@ -240,7 +231,8 @@ Oc_TimeVal operator+(const Oc_TimeVal& time1,const Oc_TimeVal& time2)
 
   // Insure times use compatible bases
   if(!AreCompatible(time1,time2))
-    PlainError(1,"Attempt to add incompatible Oc_TimeVal's");
+    OC_PLAINERROR(1,"Oc_TimeVal operator+",
+                  "Attempt to add incompatible Oc_TimeVal's");
 
   Oc_TimeVal time3(time1);
   time3.overflow+=time2.overflow;
@@ -262,7 +254,8 @@ Oc_TimeVal operator-(const Oc_TimeVal& time1,const Oc_TimeVal& time2)
 
   // Insure times use compatible bases
   if(!AreCompatible(time1,time2))
-    PlainError(1,"Attempt to subtract incompatible Oc_TimeVal's");
+    OC_PLAINERROR(1,"Oc_TimeVal operator-",
+                  "Attempt to subtract incompatible Oc_TimeVal's");
 
   Oc_TimeVal zero(time1);
   zero.ticks=0; zero.overflow=0;
@@ -289,7 +282,8 @@ Oc_TimeVal GetBigger(const Oc_TimeVal& time1,const Oc_TimeVal& time2)
 
   // Insure times use compatible bases
   if(!AreCompatible(time1,time2))
-    PlainError(1,"Attempt to compare incompatible Oc_TimeVal's");
+    OC_PLAINERROR(1,"Oc_TimeVal GetBigger",
+                  "Attempt to compare incompatible Oc_TimeVal's");
 
   if(time1.overflow > time2.overflow) return time1;
   if(time1.overflow < time2.overflow) return time2;
@@ -302,7 +296,8 @@ Oc_TimeVal GetSmaller(const Oc_TimeVal& time1,const Oc_TimeVal& time2)
 
   // Insure times use compatible bases
   if(!AreCompatible(time1,time2))
-    PlainError(1,"Attempt to compare incompatible Oc_TimeVal's");
+    OC_PLAINERROR(1,"Oc_TimeVal GetBigger",
+                  "Attempt to compare incompatible Oc_TimeVal's");
 
   if(time1.overflow < time2.overflow) return time1;
   if(time1.overflow > time2.overflow) return time2;
@@ -493,12 +488,12 @@ void Oc_Times(Oc_TimeVal& cpu_time,Oc_TimeVal& wall_time,OC_BOOL reset)
 // Tcl wrapper for Oc_Times
 int OcTimes(ClientData,Tcl_Interp *interp,int argc,const char** argv)
 {
-  static char buf[256];
+  char buf[256];
   Tcl_ResetResult(interp);
   if(argc<1 || argc>2) {
     Oc_Snprintf(buf,sizeof(buf),
 		"wrong # args: should be \"%.100s ?reset?\"",argv[0]);
-    Tcl_AppendResult(interp,buf,(char *)NULL);
+    Tcl_AppendResult(interp,buf,nullptr);
     return TCL_ERROR;
   }
 
@@ -512,7 +507,7 @@ int OcTimes(ClientData,Tcl_Interp *interp,int argc,const char** argv)
 
   Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
 	      double(cpu_time),double(wall_time));
-  Tcl_AppendResult(interp,buf,(char *)NULL);
+  Tcl_AppendResult(interp,buf,nullptr);
 
   return TCL_OK;
 }

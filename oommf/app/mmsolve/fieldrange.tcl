@@ -3,6 +3,8 @@
 # Applied nominal field step control.
 #
 
+package require Oc
+
 Oc_Class mms_fieldrange {
     private variable index_count = 0  ;# Total number of field values.
     ## This is one more than the number of steps

@@ -15,8 +15,6 @@
 #include "director.h"
 #include "scriptuzeeman.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ScriptUZeeman);
 
@@ -32,14 +30,14 @@ Oxs_ScriptUZeeman::Oxs_ScriptUZeeman(
     hscale(1.0), number_of_stages(0)
 {
   // Process arguments
-  String cmdoptreq = GetStringInitValue("script_args",
+  std::string cmdoptreq = GetStringInitValue("script_args",
 					"stage stage_time total_time");
   command_options.push_back(Nb_TclCommandLineOption("stage",1));
   command_options.push_back(Nb_TclCommandLineOption("stage_time",1));
   command_options.push_back(Nb_TclCommandLineOption("total_time",1));
   command_options.push_back(Nb_TclCommandLineOption("base_state_id",1));
   command_options.push_back(Nb_TclCommandLineOption("current_state_id",1));
-  String runscript = GetStringInitValue("script");
+  std::string runscript = GetStringInitValue("script");
 
   hscale = GetRealInitValue("multiplier",1.0);
 
@@ -114,19 +112,23 @@ Oxs_ScriptUZeeman::GetAppliedField
     cmd.SetCommandArg(index,
 		      state.stage_start_time+state.stage_elapsed_time);
   }
+  // Ensure static_cast<OC_INT8m>(Id()) won't overflow:
+  static_assert(Oxs_Lock::MaxAllowedId()
+                < (OC_UINT8m(1) << (OC_INT8m_WIDTH*8-1)),
+                "Potential Oxs_Lock::Id() overflow.");
   if((index = command_options[3].position)>=0) { // base_state_id
     const Oxs_SimState* base_state = director->FindBaseStepState(&state);
-    cmd.SetCommandArg(index,base_state->Id());
+    cmd.SetCommandArg(index,static_cast<OC_INT8m>(base_state->Id()));
   }
   if((index = command_options[4].position)>=0) { // current_state_id
-    cmd.SetCommandArg(index,state.Id());
+    cmd.SetCommandArg(index,static_cast<OC_INT8m>(state.Id()));
   }
 
   cmd.Eval();
 
   if(cmd.GetResultListSize()!=6) {
-    String msg
-      = String("Return script value is not a 6-tuple: ")
+    std::string msg
+      = std::string("Return script value is not a 6-tuple: ")
       + cmd.GetWholeResult();
     cmd.RestoreInterpResult();
     throw Oxs_ExtError(this,msg.c_str());

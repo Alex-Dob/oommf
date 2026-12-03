@@ -1,0 +1,111 @@
+<!DOCTYPE HTML>
+
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
+<HEAD>
+<TITLE>Differences between MIF&nbsp;2.2 and MIF&nbsp;2.1 Formats</TITLE>
+<META NAME="description" CONTENT="Differences between MIF&nbsp;2.2 and MIF&nbsp;2.1 Formats">
+<META NAME="keywords" CONTENT="userguide">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
+
+<LINK REL="STYLESHEET" HREF="userguide.css">
+
+<LINK REL="next" HREF="MIF_2_2_New_Extension_Comma.html">
+<LINK REL="previous" HREF="MIF_2_2.html">
+<LINK REL="next" HREF="MIF_2_2_New_Extension_Comma.html">
+</HEAD>
+
+<BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_2_2_New_Extension_Comma.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html487"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
+<BR>
+<B> Next:</B> <A
+ HREF="MIF_2_2_New_Extension_Comma.html">MIF&nbsp;2.2 New Extension Commands</A>
+<B> Up:</B> <A
+ HREF="MIF_2_2.html">MIF 2.2</A>
+<B> Previous:</B> <A
+ HREF="MIF_2_2.html">MIF 2.2</A>
+<BR>
+<BR></DIV>
+<!--End of Navigation Panel-->
+
+<H2><A ID="SECTION101841000000000000000"></A><A ID="sec:mif22diffs"></A>
+<BR>
+Differences between MIF&nbsp;2.2 and MIF&nbsp;2.1 Formats
+</H2>
+
+<OL>
+<LI>The first line of a MIF&nbsp;2.2 file must be &ldquo;<code>#</code> MIF 2.2&rdquo;.
+</LI>
+<LI>The <SPAN  CLASS="texttt">basename</SPAN>, <SPAN  CLASS="texttt">scalar_output_format</SPAN> and
+ <SPAN  CLASS="texttt">vector_field_output_format</SPAN> options to the <SPAN  CLASS="texttt">Oxs_TimeDriver</SPAN>
+ and <SPAN  CLASS="texttt">Oxs_MinDriver</SPAN> objects are no longer supported.  Instead,
+ there is a new top-level extension command, <SPAN  CLASS="texttt">SetOptions</SPAN>, where
+ these options are declared.  The <SPAN  CLASS="texttt">SetOptions</SPAN> block also
+ supports new options for controlling output formats, mesh types, and
+ filenames.
+</LI>
+<LI>In the MIF&nbsp;2.1 format, MIF files are
+ processed in a two pass mode.  During the first pass, <SPAN  CLASS="texttt">Specify</SPAN>
+ commands simply store the contents of the <SPAN  CLASS="texttt">Specify</SPAN> blocks without
+ creating any <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects.  The <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects
+ associated with each <SPAN  CLASS="texttt">Specify</SPAN> block are created in the second pass
+ from the data stored in the first pass.  In the MIF&nbsp;2.2 format, this is
+ replaced with a one pass mode, where <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects are created
+ at the time that the <SPAN  CLASS="texttt">Specify</SPAN> commands are parsed.  This processing
+ model is more intuitive for MIF file authors, but has two main
+ consequences.  The first is that in MIF&nbsp;2.1 format files, Tcl procs that
+ are used only inside <SPAN  CLASS="texttt">Specify</SPAN> commands can be placed anywhere inside
+ the MIF file (for example, commonly at the end), because they won't be
+ called during the first pass.  As long as they are defined at any point
+ during the first pass, they will be available for use in the second
+ pass.  In contrast, in the MIF&nbsp;2.2 format, Tcl procs definitions must
+ generally be moved forward, before any references in <SPAN  CLASS="texttt">Specify</SPAN>
+ blocks.  The second consequence is that <SPAN  CLASS="texttt">Oxs_Ext</SPAN> objects defined by
+ <SPAN  CLASS="texttt">Specify</SPAN> commands are available for use inside the MIF file.  This
+ allows support for the new commands discussed next.
+</LI>
+</OL>
+
+<P>
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="MIF_2_2_New_Extension_Comma.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="MIF_2_2.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html487"
+  HREF="docindex.html">
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
+<!--End of Navigation Panel-->
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
+</BODY>
+</HTML>

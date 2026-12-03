@@ -134,11 +134,11 @@ void Oxs_TimeEvolver::GetEnergies
 // back out again to calculate dm/dt (as opposed again to dM/dt)).  The
 // returned energy array is average energy density for the corresponding
 // cell in J/m^3; mxH is in A/m, pE_pt (partial derivative of E with
-// respect to t) is in J/s.  Any of mxH or H may be NULL, which disables
-// assignment for that variable.  NB: This is a deprecated interface;
-// new code should use the OOMMF 20201225 API void GetEnergies(const
-// Oxs_ComputeEnergiesImports&, Oxs_ComputeEnergiesExports&) interface
-// above.
+// respect to t) is in J/s.  Any of mxH or H may be nullptr, which
+// disables assignment for that variable.  NB: This is a deprecated
+// interface; new code should use the OOMMF 20201225 API void
+// GetEnergies(const Oxs_ComputeEnergiesImports&,
+// Oxs_ComputeEnergiesExports&) interface above.
 void Oxs_TimeEvolver::GetEnergyDensity
 (const Oxs_SimState& state,
  Oxs_MeshValue<OC_REAL8m>& energy,
@@ -165,11 +165,12 @@ void Oxs_TimeEvolver::GetEnergyDensity
   ++energy_calc_count;
 
   Oxs_MeshValue<ThreeVector>* H_fill = H_req;
-  Oxs_MeshValue<ThreeVector>* field_cache = NULL;
-  if(total_field_output.GetCacheRequestCount()>0) {
-    total_field_output.cache.state_id=0;
-    field_cache = &total_field_output.cache.value;
-    if(H_fill==NULL) H_fill = field_cache;
+  Oxs_MeshValue<ThreeVector>* field_cache = nullptr;
+  if(total_field_output.GetCacheRequestCount()>0
+     && total_field_output.GetCacheStateId() != state.Id()) {
+    total_field_output.ResetCache(&state);
+    field_cache = total_field_output.GetCacheBuffer(&state);
+    if(H_fill==nullptr) H_fill = field_cache;
   }
   /// If field is requested by both H_req and total_field_output,
   /// then fill H_req first, and copy to field_cache at end.
@@ -196,19 +197,21 @@ void Oxs_TimeEvolver::GetEnergyDensity
   GetEnergies(ocei,ocee);
 
   if(cache_energy) {
-    total_energy_density_output.cache.state_id=0;
-    total_energy_density_output.cache.value = *ocee.energy;
-    total_energy_density_output.cache.state_id=state.Id();
+    // Energy density field output requested.  Copy results
+    // to output cache.
+    total_energy_density_output.ResetCache(&state);
+    (*total_energy_density_output.GetCacheBuffer(&state)) = *ocee.energy;
+    total_energy_density_output.SetCacheStateId(state.Id());
   }
 
-  if(field_cache!=NULL) {
+  if(field_cache!=nullptr) {
     if(field_cache!=H_fill) {
       // Field requested by both H_req and total_field_output,
       // so copy from H_req to field_cache.
       *field_cache = *H_fill;
     }
-    field_cache=NULL; // Safety
-    total_field_output.cache.state_id=state.Id();
+    field_cache=nullptr; // Safety
+    total_field_output.SetCacheStateId(state.Id());
   }
 
   pE_pt = ocee.pE_pt;
@@ -232,7 +235,7 @@ void Oxs_TimeEvolver::UpdateEnergyOutputs(const Oxs_SimState& state)
   }
   Oxs_MeshValue<OC_REAL8m> energy(state.mesh);
   OC_REAL8m pE_pt;
-  GetEnergyDensity(state,energy,NULL,NULL,pE_pt);
+  GetEnergyDensity(state,energy,nullptr,nullptr,pE_pt);
 }
 
 void Oxs_TimeEvolver::FillEnergyCalcCountOutput(const Oxs_SimState& state)

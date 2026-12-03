@@ -8,6 +8,60 @@
 # This file defines the Tcl command Oc_Option as the interface to an option
 # database for Oc_Classes.  It plays a similar role for Oc_Classes as the
 # Tk command [option] plays for Tk windows.
+#
+# Default values can be set in the files oommf/config/options.tcl and
+# oommf/config/local/options.tcl via the Oc_Option Add command, e.g.
+#
+#    Oc_Option Add boxsi Oc_LockFile wait_time 12
+#    Oc_Option Add oxsii Oc_LockFile wait_time 13
+#    Oc_Option Add * Oc_LockFile stale_time 60
+#
+# The first argument is a -nocase glob match against the application
+# name, which controls which applications have access to the value.  The
+# next two arguments are a class and option names. If the class name
+# matches an Oc_Class name, then at class construction time the
+# corresponding option is set. For example
+#
+#    Oc_Class Oc_LockFile {
+#       public common wait_time   10  ;# Max secs to wait for lock.
+#       public common stale_time  60  ;# Age in seconds when lock goes stale
+#       ...
+#    }
+#
+# If there is a setting for Oc_LockFile,wait_time on the Oc_Option
+# database when the Oc_LockFile class is defined during application
+# initialization, then wait_time is set to to that value. Otherwise in
+# this example wait_time would fall back to 10.
+#
+# Incidentally, if you like to use config/options.tcl to set a
+# particular value for an option in one application, but a different
+# value for that option for all other applications, then set the generic
+# value first and the particular value second. For example
+#
+#    Oc_Option Add * Oc_LockFile stale_time 60
+#    Oc_Option Add boxsi Oc_LockFile stale_time 90
+#
+# (During Oc_Option database initialization the Oc_Option Add requests
+# are processed in order, with only Adds with matching application names
+# being accepted. In the above example the stale_time entry will be
+# first be set to 60, but then if the application is boxsi then the
+# second Add command will overwrite the first.)
+#
+# If the first argument to Add is not and Oc_Class name, then it simply
+# functions as a key name for the Oc_Option database.
+#
+# The 'Oc_Option Get' command is used to query the database.
+#
+#    Oc_Option Get *  -> Returns all available db keys.
+#    Oc_Option Get Net_Host * -> Returns options associated with Net_Link
+#    Oc_Option Get Net_Host port foo
+#       --> Returns 0 if port has been set, otherwise 1. If 0, fills
+#           the variable foo with the set value.
+#
+# If you know the key+option you want, you can use
+#    Oc_Option GetValue Net_Host port -> Returns Net_Host,port value or
+#                                        an error if not set
+#
 
 Oc_Class Oc_Option {
 

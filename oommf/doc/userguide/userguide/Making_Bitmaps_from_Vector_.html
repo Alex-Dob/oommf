@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Making Bitmaps from Vector Fields: avf2ppm</TITLE>
 <META NAME="description" CONTENT="Making Bitmaps from Vector Fields: avf2ppm">
@@ -9,66 +9,68 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
-<LINK REL="next" HREF="Making_PostScript_from_Vect.html">
+<LINK REL="next" HREF="Making_PostScript_Scalable_.html">
 <LINK REL="previous" HREF="Vector_Field_File_Format_Co.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
-<LINK REL="next" HREF="Making_PostScript_from_Vect.html">
+<LINK REL="next" HREF="Making_PostScript_Scalable_.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html858"
-  HREF="Making_PostScript_from_Vect.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html854"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html848"
-  HREF="Vector_Field_File_Format_Co.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html856"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_PostScript_Scalable_.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_Co.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html371"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html859"
-  HREF="Making_PostScript_from_Vect.html">Making PostScript from Vector</A>
-<B> Up:</B> <A NAME="tex2html855"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html849"
-  HREF="Vector_Field_File_Format_Co.html">Vector Field File Format</A>
+<B> Next:</B> <A
+ HREF="Making_PostScript_Scalable_.html">Making PostScript and Scalable</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Vector_Field_File_Format_Co.html">Vector Field File Format</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001740000000000000000"></A><A NAME="sec:avf2ppm"></A>
+<H1><A ID="SECTION101740000000000000000"></A><A ID="sec:avf2ppm"></A>
 <BR>
 Making Bitmaps from Vector Fields:
             avf2ppm
-</H1><A NAME="18499"></A><A NAME="18500"></A><A NAME="18501"></A><A NAME="18502"></A>
+</H1><A ID="19234"></A><A ID="19235"></A><A ID="19236"></A><A ID="19237"></A>
 
 <P>
-The <B>avf2ppm</B><A NAME="18504"></A> utility converts a
-collection of vector field files (e.g., <TT><B>.omf</B></TT>, <TT><B>.ovf</B></TT>) into color
+The <SPAN  CLASS="textbf">avf2ppm</SPAN><A ID="19239"></A> utility converts a
+collection of vector field files (e.g., <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.omf</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ovf</SPAN></SPAN>) into color
 bitmaps suitable for inclusion into documents or collating into movies.
 The command line arguments control filename and format selection, while
 plain-text configuration files, modeled after the
 <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"
- NAME="18511"><B>mmDisp</B></A> configuration dialog
+ ID="19246"><SPAN  CLASS="textbf">mmDisp</SPAN></A> configuration dialog
 box, specify display parameters.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>avf2ppm</B> launch command is:
+The <SPAN  CLASS="textbf">avf2ppm</SPAN> launch command is:
 <PRE>
 tclsh oommf.tcl avf2ppm [standard options] [-config file] [-f] \
    [-filter program] [-format &lt;P3|P6|B24|PNG&gt;] [-ipat pattern] \
@@ -76,135 +78,135 @@ tclsh oommf.tcl avf2ppm [standard options] [-config file] [-f] \
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-config file</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-config file</SPAN></SPAN></STRONG></DT>
 <DD>User configuration file that specifies image display parameters.  This
   file is discussed in <A HREF="#sec:avf2ppmconfig">detail below</A>.
 </DD>
-<DT><STRONG><TT><B>-f</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-f</SPAN></SPAN></STRONG></DT>
 <DD>Force overwriting of existing (output) files.  By default, if
-  <B>avf2ppm</B> tries to create a file, say <TT><B>foo.ppm</B></TT>, that already
-  exists, it generates instead a new name of the form <TT><B>foo.ppm-000</B></TT>,
-  or <TT><B>foo.ppm-001</B></TT>, ..., or <TT><B>foo.ppm-999</B></TT>, that doesn't exist
-  and writes to that instead.  The <TT>-f</TT> flag disallows alternate
-  filename generation, and overwrites <TT><B>foo.ppm</B></TT> instead.
+  <SPAN  CLASS="textbf">avf2ppm</SPAN> tries to create a file, say <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ppm</SPAN></SPAN>, that already
+  exists, it generates instead a new name of the form <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ppm-000</SPAN></SPAN>,
+  or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ppm-001</SPAN></SPAN>, ..., or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ppm-999</SPAN></SPAN>, that doesn't exist
+  and writes to that instead.  The <SPAN style="font-family:monospace">-f</SPAN> flag disallows alternate
+  filename generation, and overwrites <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">foo.ppm</SPAN></SPAN> instead.
 </DD>
-<DT><STRONG><TT><B>-filter program</B></TT></STRONG></DT>
-<DD>Post-processing application to run on each <B>avf2ppm</B> output
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-filter program</SPAN></SPAN></STRONG></DT>
+<DD>Post-processing application to run on each <SPAN  CLASS="textbf">avf2ppm</SPAN> output
   file.  May be a pipeline of several programs.
 </DD>
-<DT><STRONG><TT><B>-format <TT><B>&lt;</B></TT>P3|P6|B24|PNG<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-format <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>P3|P6|B24|PNG<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
 <DD>Specify the output image file format.  Currently supported formats are
-  the true color <I>Portable Pixmap</I> (PPM)<A NAME="18532"></A> formats P3
+  the true color <SPAN  CLASS="textit">Portable Pixmap</SPAN> (PPM)<A ID="19267"></A> formats P3
   (ASCII text) and P6 (binary), the uncompressed Windows
-  BMP<A NAME="18533"></A> 24 bits-per-pixel format, and the compressed
-  <I>Portable Network Graphics</I> (PNG) format.  Conversion to the
+  BMP<A ID="19268"></A> 24 bits-per-pixel format, and the compressed
+  <SPAN  CLASS="textit">Portable Network Graphics</SPAN> (PNG) format.  Conversion to the
   PNG format requires either Tk 8.6+, or earlier Tk plus the
-  <A NAME="tex2html30"
-  HREF="https://wiki.tcl-lang.org/page/Img"><I>Img</I></A>
+  <A ID="tex2html30"
+  HREF="https://wiki.tcl-lang.org/page/Img"><SPAN  CLASS="textit">Img</SPAN></A>
 package.  The default format is P6.
 </DD>
-<DT><STRONG><TT><B>-ipat pattern</B></TT></STRONG></DT>
-<DD>Specify input files using a pattern with ``glob-style'' wildcards.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-ipat pattern</SPAN></SPAN></STRONG></DT>
+<DD>Specify input files using a pattern with &ldquo;glob-style&rdquo; wildcards.
   Mostly useful in DOS.
 </DD>
-<DT><STRONG><TT><B>-opatexp regexp</B></TT></STRONG></DT>
-<DD>Specify the ``regular expression'' applied to input filenames to
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-opatexp regexp</SPAN></SPAN></STRONG></DT>
+<DD>Specify the &ldquo;regular expression&rdquo; applied to input filenames to
   determine portion to be replaced in generation of output filenames.
   The default regular expression is: <code>(\.[^.]?[^.]?[^.]?$|$)</code>
 </DD>
-<DT><STRONG><TT><B>-opatsub sub</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-opatsub sub</SPAN></SPAN></STRONG></DT>
 <DD>The string with which to replace the portion of input filenames
-  matched by the <TT>-opatexp regexp</TT> during output filename
+  matched by the <SPAN style="font-family:monospace">-opatexp regexp</SPAN> during output filename
   generation.  The default is <code>.ppm</code> for type P3 and P6,
   <code>.bmp</code> for B24, and <code>.png</code> for PNG file output.
 </DD>
-<DT><STRONG><TT><B>-v level</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-v level</SPAN></SPAN></STRONG></DT>
 <DD>Verbosity (informational message) level, with 0 generating only
   error messages, and larger numbers generating additional information.
-  The <TT>level</TT> value is an integer, defaulting to 1.
+  The <SPAN style="font-family:monospace">level</SPAN> value is an integer, defaulting to 1.
 </DD>
-<DT><STRONG><TT><B>infile ...</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">infile ...</SPAN></SPAN></STRONG></DT>
 <DD>List of input files to process.
 </DD>
 </DL>
 
 <P>
 The file specification options require some explanation.  Input files
-may be specified either by an explicit list (<TT>infile ...</TT>),
-or by giving a wildcard pattern, e.g., <TT>-ipat *.omf</TT>, which is
-expanded in the usual way by <B>avf2ppm</B> (using the Tcl command
-<TT>glob</TT>).   Unix shells (sh, csh, etc.) automatically expand
+may be specified either by an explicit list (<SPAN  CLASS="texttt">infile ...</SPAN>),
+or by giving a wildcard pattern, e.g., <SPAN  CLASS="texttt">-ipat *.omf</SPAN>, which is
+expanded in the usual way by <SPAN  CLASS="textbf">avf2ppm</SPAN> (using the Tcl command
+<SPAN  CLASS="texttt">glob</SPAN>).   Unix shells (sh, csh, etc.) automatically expand
 wildcards before handing control over to the invoked application, so the
-<TT>-ipat</TT> option is not needed (although it is useful in case of a
-``command-line too long'' error).  DOS does not do this expansion, so
-you must use <TT>-ipat</TT> to get
-wildcard expansion<A NAME="18555"></A> in Windows.
+<SPAN  CLASS="texttt">-ipat</SPAN> option is not needed (although it is useful in case of a
+&ldquo;command-line too long&rdquo; error).  DOS does not do this expansion, so
+you must use <SPAN  CLASS="texttt">-ipat</SPAN> to get
+wildcard expansion<A ID="19290"></A> in Windows.
 
 <P>
 As each input file is processed, a name for the output file is produced
 from the input filename by rules determined by handing the
-<TT>-opatexp</TT> and <TT>-opatsub</TT> expressions to the Tcl <TT>regsub</TT> command.  Refer to the Tcl <TT>regsub</TT> documentation for
+<SPAN  CLASS="texttt">-opatexp</SPAN> and <SPAN  CLASS="texttt">-opatsub</SPAN> expressions to the Tcl <SPAN  CLASS="texttt">regsub</SPAN> command.  Refer to the Tcl <SPAN  CLASS="texttt">regsub</SPAN> documentation for
 details, but essentially whatever portion of the input filename is
-matched by the <TT>-opatexp</TT> expression is removed and replaced by
-the <TT>-opatsub</TT> string.  The default <TT>-opatexp</TT> expression
+matched by the <SPAN  CLASS="texttt">-opatexp</SPAN> expression is removed and replaced by
+the <SPAN  CLASS="texttt">-opatsub</SPAN> string.  The default <SPAN  CLASS="texttt">-opatexp</SPAN> expression
 matches against any filename extension of up to 3 characters, and the
-default <TT>-opatsub</TT> string replaces this with the extension
-<TT><B>.ppm</B></TT> or <TT><B>.bmp</B></TT>.
+default <SPAN  CLASS="texttt">-opatsub</SPAN> string replaces this with the extension
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.ppm</SPAN></SPAN> or <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.bmp</SPAN></SPAN>.
 
 <P>
-If you have command line image processing ``filter'' programs, e.g.,
-<B>ppmtogif</B><A NAME="18567"></A> (part of the
-NetPBM<A NAME="18568"></A> package), then you can use the <TT>-filter</TT>
-option to pipe the output of <B>avf2ppm</B> through that filter before it
-is written to the output file specified by the <TT>-opat*</TT>
+If you have command line image processing &ldquo;filter&rdquo; programs, e.g.,
+<SPAN  CLASS="textbf">ppmtogif</SPAN><A ID="19302"></A> (part of the
+NetPBM<A ID="19303"></A> package), then you can use the <SPAN  CLASS="texttt">-filter</SPAN>
+option to pipe the output of <SPAN  CLASS="textbf">avf2ppm</SPAN> through that filter before it
+is written to the output file specified by the <SPAN  CLASS="texttt">-opat*</SPAN>
 expressions.  If the processing changes the format of the file, (e.g.,
-<B>ppmtogif</B> converts from PPM<A NAME="18573"></A> to
-GIF<A NAME="18574"></A>), then you will likely want to specify a
-<TT>-opatsub</TT> different from the default.
+<SPAN  CLASS="textbf">ppmtogif</SPAN> converts from PPM<A ID="19308"></A> to
+GIF<A ID="19309"></A>), then you will likely want to specify a
+<SPAN  CLASS="texttt">-opatsub</SPAN> different from the default.
 
 <P>
-Here is an example that processes all files with the <TT><B>.omf</B></TT>
-extension, sending the output through <B>ppmtogif</B> before saving the
-results in files with the extension <TT><B>.gif</B></TT>:
+Here is an example that processes all files with the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.omf</SPAN></SPAN>
+extension, sending the output through <SPAN  CLASS="textbf">ppmtogif</SPAN> before saving the
+results in files with the extension <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">.gif</SPAN></SPAN>:
 <PRE>
 tclsh oommf.tcl avf2ppm -ipat *.omf -opatsub .gif -filter ppmtogif
 </PRE>
-(On Unix, either drop the <TT>-ipat</TT> flag, or use quotes to protect
+(On Unix, either drop the <SPAN  CLASS="texttt">-ipat</SPAN> flag, or use quotes to protect
 the input file specification string from expansion by the shell, as in
-<TT>-ipat '*.omf'</TT>.)  You may also pipe together multiple filters, e.g.,
-<TT>-filter "ppmquant 256 | ppmtogif"</TT><A NAME="18584"></A>.
+<SPAN  CLASS="texttt">-ipat '*.omf'</SPAN>.)  You may also pipe together multiple filters, e.g.,
+<SPAN  CLASS="texttt">-filter "ppmquant 256 | ppmtogif"</SPAN><A ID="19319"></A>.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Configuration files<A NAME="sec:avf2ppmconfig"></A></B></FONT>
-<BR><A NAME="18586"></A>
+<SPAN CLASS="LARGE"><B>Configuration files<A ID="sec:avf2ppmconfig"></A></B></SPAN>
+<BR><A ID="19321"></A>
 The details of the conversion process are specified by plain-text
 configuration files, in the same format as the
-<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><B>mmDisp</B> configuration file</A>.
+<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><SPAN  CLASS="textbf">mmDisp</SPAN> configuration file</A>.
 
 <P>
 Each of the configurable parameters is an element in an array named
-<TT>plot_config</TT>.  The default values for this array are read first
+<SPAN  CLASS="texttt">plot_config</SPAN>.  The default values for this array are read first
 from the main configuration file
 <BLOCKQUOTE>
-<TT><B>oommf/app/mmdisp/scripts/avf2ppm.config</B></TT>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/scripts/avf2ppm.config</SPAN></SPAN>
 
 </BLOCKQUOTE>
 followed by the local customization file
 <BLOCKQUOTE>
-<TT><B>oommf/app/mmdisp/scripts/local/avf2ppm.config</B></TT>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/scripts/local/avf2ppm.config</SPAN></SPAN>
 
 </BLOCKQUOTE>
-if it exists.  Lastly, any files passed as <TT>-config</TT> options on the
+if it exists.  Lastly, any files passed as <SPAN  CLASS="texttt">-config</SPAN> options on the
 command line are input.  Each of these parameters is interpreted as
-explained in the <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><B>mmDisp</B></A>
-documentation, except that <B>avf2ppm</B> ignores the
-<TT>misc,defaultwindowwidth</TT> and <TT>misc,defaultwindowheight</TT>
+explained in the <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdispconfig"><SPAN  CLASS="textbf">mmDisp</SPAN></A>
+documentation, except that <SPAN  CLASS="textbf">avf2ppm</SPAN> ignores the
+<SPAN  CLASS="texttt">misc,defaultwindowwidth</SPAN> and <SPAN  CLASS="texttt">misc,defaultwindowheight</SPAN>
 parameters, and the following additional parameters are available:
 <DL>
-<DT><STRONG><TT><B>arrow,antialias</B></TT></STRONG></DT>
-<DD>If 1<A NAME="18607"></A>, then each pixel along the edge of an arrow is
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,antialias</SPAN></SPAN></STRONG></DT>
+<DD>If 1<A ID="19342"></A>, then each pixel along the edge of an arrow is
  drawn not with the color of the arrow, but with a mixture of the arrow
  color and the background color.  This makes arrow boundaries appear
  less jagged, but increases computation time.  Also, the colors used in
@@ -212,117 +214,79 @@ parameters, and the following additional parameters are available:
  discretizations, so color allocation in the output bitmap may increase
  dramatically.
 </DD>
-<DT><STRONG><TT><B>arrow,outlinewidth</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,outlinewidth</SPAN></SPAN></STRONG></DT>
 <DD>Width of a colored outline around each arrow; this can improve
  visibility of an arrow when it is overlayed against a background with
  color similar to that of the arrow.  Default value is zero, meaning no
  outline.  A value of 1 produces an outline with a recommended width,
  and other positive values are scaled relative to this.
 </DD>
-<DT><STRONG><TT><B>arrow,outlinecolor</B></TT></STRONG></DT>
-<DD>If <TT>arrow,outlinewidth</TT> is positive, then this is the color of the
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,outlinecolor</SPAN></SPAN></STRONG></DT>
+<DD>If <SPAN  CLASS="texttt">arrow,outlinewidth</SPAN> is positive, then this is the color of the
  arrow outline.
 </DD>
-<DT><STRONG><TT><B>misc,boundarypos</B></TT></STRONG></DT>
-<DD>Placement of the bounding polygon, either <TT>back</TT> or <TT>front</TT>,
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,boundarypos</SPAN></SPAN></STRONG></DT>
+<DD>Placement of the bounding polygon, either <SPAN  CLASS="texttt">back</SPAN> or <SPAN  CLASS="texttt">front</SPAN>,
  i.e., either behind or in front of the rendered arrows and pixel
  elements.
 </DD>
-<DT><STRONG><TT><B>misc,matwidth</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,matwidth</SPAN></SPAN></STRONG></DT>
 <DD>Specifies the width, in pixels, of a mat (frame) around the outer edge
  of the image.  The mat is drawn in front of all other objects.  To
  disable, set matwidth to 0.
 </DD>
-<DT><STRONG><TT><B>misc,matcolor</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,matcolor</SPAN></SPAN></STRONG></DT>
 <DD>Color of the mat.
 </DD>
-<DT><STRONG><TT><B>misc,width</B></TT>, <TT><B>misc,height</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,width</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,height</SPAN></SPAN></STRONG></DT>
 <DD>Maximum width and height of the output bitmap, in pixels.  If
- <TT>misc,croptomargin</TT> is enabled, then one or both of these dimensions
+ <SPAN  CLASS="texttt">misc,croptomargin</SPAN> is enabled, then one or both of these dimensions
  may be shortened.
 </DD>
-<DT><STRONG><TT><B>misc,croptomargin</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,croptomargin</SPAN></SPAN></STRONG></DT>
 <DD>If disabled (0), then any leftover space in the bitmap (of dimensions
- <TT>misc,width</TT> by <TT>misc,height</TT>) after packing the image are filled
+ <SPAN  CLASS="texttt">misc,width</SPAN> by <SPAN  CLASS="texttt">misc,height</SPAN>) after packing the image are filled
  with the background color.  If enabled (1), then the bitmap is cropped
- at the margins specified by <TT>misc,margin</TT>. <B>NOTE:</B> Some movie
+ at the margins specified by <SPAN  CLASS="texttt">misc,margin</SPAN>. <B>NOTE:</B> Some movie
  formats require that bitmap dimensions be multiples of 8 or 16.  For
- such purposes, you should disable <TT>misc,croptomargin</TT> and specify
- appropriate dimensions directly with <TT>misc,width</TT> and
- <TT>misc,height</TT>.
+ such purposes, you should disable <SPAN  CLASS="texttt">misc,croptomargin</SPAN> and specify
+ appropriate dimensions directly with <SPAN  CLASS="texttt">misc,width</SPAN> and
+ <SPAN  CLASS="texttt">misc,height</SPAN>.
 </DD>
-<DT><STRONG><TT><B>misc,crop</B></TT></STRONG></DT>
-<DD>Deprecated option replaced by <TT>misc,croptomargin</TT>.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,crop</SPAN></SPAN></STRONG></DT>
+<DD>Deprecated option replaced by <SPAN  CLASS="texttt">misc,croptomargin</SPAN>.
 </DD>
 </DL>
 
 <P>
-The <A HREF="#fig:avf2ppm.config">default configuration file</A> can be used as a starting point for
-user configuration files.  You may also use configuration files produced
-by the <FONT COLOR="#800000"><B>File|Write config...</B></FONT> command in
-<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"><B>mmDisp</B></A>, although any of the above
-<B>avf2ppm</B>-specific parameters that you wish to use will have to be
-added manually, using a plain text editor.  You may omit any entries
-that you do not want to change from the default.  You may ``layer''
-configuration files by specifying multiple user configuration files on
-the command line.  These are processed from left to right, with the last
-value set for each entry taking precedence.
+The <A HREF="#fig:avf2ppmconfig">default configuration file</A> can be used as a starting point for
+user configuration<A ID="PTavf2ppmconfig"></A> files.  You may also use
+configuration files produced by the <SPAN ID="hue21433"><SPAN  CLASS="textbf">File|Write config...</SPAN></SPAN>
+command in <A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"><SPAN  CLASS="textbf">mmDisp</SPAN></A>, although any of the
+above <SPAN  CLASS="textbf">avf2ppm</SPAN>-specific parameters that you wish to use will have
+to be added manually, using a plain text editor.  You may omit any
+entries that you do not want to change from the default.  You may
+&ldquo;layer&rdquo; configuration files by specifying multiple user configuration
+files on the command line.  These are processed from left to right, with
+the last value set for each entry taking precedence.
 
 <P>
-The <TT>misc,datascale</TT> configuration option can be used in conjunction
-with the <TT>colorphase</TT> settings to control the assignment of values to
-the selected colormap. If <TT>colorphase</TT> is zero then the colormap
-extremes correspond to <!-- MATH
- $\pm\,\texttt{misc,datascale}$
- -->
-<B><IMG
- WIDTH="17" HEIGHT="28" ALIGN="MIDDLE" BORDER="0"
- SRC="img80.gif"
- ALT="$\pm$">&nbsp;<texttt>misc, datascale</texttt></B>.  If you want to shift
-the colors to a specific range, say to have the pixel color display
-range from <B><I>a</I></B> to <B><I>b</I></B> with <B><I>b</I> &gt; <I>a</I></B>, then use
-<BR>
-<DIV ALIGN="CENTER">
-<!-- MATH
- \begin{eqnarray*}
-\texttt{misc,datascale} & = & (b-a)/2 \\
-  \texttt{pixel,colorphase} & = & -(b+a)/\left[(b-a)/2\right]
-\end{eqnarray*}
- -->
-<TABLE CELLPADDING="0" ALIGN="CENTER" WIDTH="100%">
-<TR VALIGN="MIDDLE"><TD NOWRAP ALIGN="RIGHT"><BIG><texttt>misc, datascale</texttt></BIG></TD>
-<TD WIDTH="10" ALIGN="CENTER" NOWRAP><BIG>=</BIG></TD>
-<TD ALIGN="LEFT" NOWRAP><BIG>(<I>b</I> - <I>a</I>)/2</BIG></TD>
-<TD WIDTH=10 ALIGN="RIGHT">
-&nbsp;</TD></TR>
-<TR VALIGN="MIDDLE"><TD NOWRAP ALIGN="RIGHT"><BIG><texttt>pixel, colorphase</texttt></BIG></TD>
-<TD WIDTH="10" ALIGN="CENTER" NOWRAP><BIG>=</BIG></TD>
-<TD ALIGN="LEFT" NOWRAP><BIG>- (<I>b</I> + <I>a</I>)/<IMG
- WIDTH="12" HEIGHT="38" ALIGN="MIDDLE" BORDER="0"
- SRC="img81.gif"
- ALT="$\displaystyle \left[\vphantom{(b-a)/2}\right.$">(<I>b</I> - <I>a</I>)/2<IMG
- WIDTH="12" HEIGHT="38" ALIGN="MIDDLE" BORDER="0"
- SRC="img82.gif"
- ALT="$\displaystyle \left.\vphantom{(b-a)/2}\right]$"></BIG></TD>
-<TD WIDTH=10 ALIGN="RIGHT">
-&nbsp;</TD></TR>
-</TABLE></DIV>
-<BR CLEAR="ALL">
-
-The <TT>pixel,colorreverse</TT> setting can be used to invert the colormap
-direction, e.g., to change Green-White-Orange to Orange-White-Green.
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">misc,datascale</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">arrow,coloroffset</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pixel,coloroffset</SPAN></SPAN>
+configuration options can be used to control the mapping of values to
+the selected colormap. See the
+<A HREF="Vector_Field_Display_mmDisp.html#sec:mmdisp"><SPAN  CLASS="textbf">mmDisp</SPAN> documentation</A> for <A HREF="Vector_Field_Display_mmDisp.html#PTcoloroffset">details</A>.
 
 <P>
-The <TT><B>oommf/app/mmdisp/</B></TT> directory contains the
-files<A NAME="18649"></A><A NAME="18650"></A>
-<TT><B>colorbar.config</B></TT>, <TT><B>colorbar.ovf</B></TT> and <TT><B>colorwheel.config</B></TT>,
-<TT><B>colorwheel.ovf</B></TT> that may be used to create colorbar and colorwheel
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/app/mmdisp/</SPAN></SPAN> directory contains the
+files<A ID="19385"></A><A ID="19386"></A>
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">colorbar.config</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">colorbar.ovf</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">colorwheel.config</SPAN></SPAN>,
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">colorwheel.ovf</SPAN></SPAN> that may be used to create colorbar and colorwheel
 images that can be embedded in figures for publications and
 presentations. Refer to the notes included at the bottom of
-<TT><B>colorbar.config</B></TT> for details.
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">colorbar.config</SPAN></SPAN> for details.
 
 <P>
-<A NAME="fig:avf2ppm.config"></A>
+<A ID="fig:avf2ppmconfig"></A>
 
   <BR CLEAR="ALL">
 <HR><PRE>
@@ -334,7 +298,7 @@ array set plot_config {
     arrow,colormap     Red-Black-Blue   misc,boundarypos   front
     arrow,colorcount   100              misc,matwidth      0
     arrow,quantity     z                misc,matcolor      #FFFFFF
-    arrow,colorphase   0                misc,margin        10
+    arrow,coloroffset  0                misc,margin        10
     arrow,colorreverse 0                misc,width         640
     arrow,autosample   1                misc,height        480
     arrow,subsample    10               misc,croptomargin  1
@@ -346,40 +310,41 @@ array set plot_config {
     pixel,colorcount   100              viewaxis            +z
     pixel,opaque       1                viewaxis,xarrowspan {}
     pixel,quantity     x                viewaxis,xpixelspan {}
-    pixel,colorphase   0                viewaxis,yarrowspan {}
+    pixel,coloroffset  0                viewaxis,yarrowspan {}
     pixel,colorreverse 0                viewaxis,ypixelspan {}
     pixel,autosample   1                viewaxis,zarrowspan {}
     pixel,subsample    0                viewaxis,zpixelspan {}
     pixel,size         1
 }
 </PRE>
-  <DIV ALIGN="CENTER">
-Figure 16.1:
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">16</SPAN>.<SPAN CLASS="arabic">1</SPAN>:
     Contents of default configuration
-file <TT><B>avf2ppm.config</B></TT>.
-    <A HREF="#sec:avf2ppmconfig">(description)</A>
+file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">avf2ppm.config</SPAN></SPAN>.
+    <A HREF="#PTavf2ppmconfig">(description)</A>
   
 </DIV>
   <BR CLEAR="ALL">
 <HR>
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html858"
-  HREF="Making_PostScript_from_Vect.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html854"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html848"
-  HREF="Vector_Field_File_Format_Co.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html856"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Making_PostScript_Scalable_.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Vector_Field_File_Format_Co.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html371"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

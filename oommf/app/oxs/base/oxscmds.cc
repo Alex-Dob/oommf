@@ -12,6 +12,7 @@
 
 #include <cassert>
 
+#include <sstream>   // stringstream for double -> string conversion
 #include <string>
 #include <vector>
 
@@ -24,14 +25,11 @@
 #include "oxsthread.h"
 #include "oxswarn.h"
 #include "scalarfield.h"
+#include "simstate.h"
 #include "util.h"
 #include "vectorfield.h"
 
 #include "energy.h"	// Needed to make MSVC++ 5 happy
-
-OC_USE_STRING;
-OC_USE_EXCEPTION;
-OC_USE_BAD_ALLOC;
 
 /* End includes */
 
@@ -49,12 +47,14 @@ OC_USE_BAD_ALLOC;
  * should return an empty string.
  *
  *---------------------------------------------------------------------- */
-typedef String Oxs_CmdProc(Oxs_Director* director,Tcl_Interp *interp,
+typedef std::string Oxs_CmdProc(Oxs_Director* director,Tcl_Interp *interp,
 			   int argc,const char** argv);
 Oxs_CmdProc Oxs_SetRestartFlag;
 Oxs_CmdProc Oxs_SetRestartCrcCheck;
 Oxs_CmdProc Oxs_SetRestartFileDir;
 Oxs_CmdProc Oxs_GetRestartFileDir;
+Oxs_CmdProc Oxs_SetRestartFilename;
+Oxs_CmdProc Oxs_GetRestartFilename;
 Oxs_CmdProc Oxs_GetMifCrc;
 Oxs_CmdProc Oxs_GetMifParameters;
 Oxs_CmdProc Oxs_GetStage;
@@ -80,6 +80,7 @@ Oxs_CmdProc Oxs_OutputNames;
 Oxs_CmdProc Oxs_QueryState;
 Oxs_CmdProc Oxs_EvalScalarField;
 Oxs_CmdProc Oxs_EvalVectorField;
+Oxs_CmdProc Oxs_GetAtlasExtent;
 Oxs_CmdProc Oxs_GetAtlasRegions;
 Oxs_CmdProc Oxs_GetAtlasRegionByPosition;
 Oxs_CmdProc Oxs_GetThreadStatus; // For debugging
@@ -90,10 +91,12 @@ Oxs_CmdProc Oxs_SetCheckpointDisposal;
 Oxs_CmdProc Oxs_GetCheckpointInterval;
 Oxs_CmdProc Oxs_SetCheckpointInterval;
 Oxs_CmdProc Oxs_GetCheckpointAge;
+Oxs_CmdProc Oxs_CheckpointCurrentState;
+Oxs_CmdProc Oxs_SuspendRequestCheck;
+Oxs_CmdProc Oxs_ClearSuspendRequestFlag;
 Oxs_CmdProc Oxs_DirectorDevelopTest;
 Oxs_CmdProc Oxs_DriverLoadTestSetup;
-
-Tcl_CmdProc Oxs_ProbRelease;
+Tcl_CmdProc Oxs_ProbRelease;  // Is Tcl_CmdProc noexcept?
 Tcl_CmdProc OxsCmdsSwitchboard;
 
 /*
@@ -107,9 +110,9 @@ struct OxsCmdsClientData {
 public:
   Oxs_Director* director;
   Oxs_CmdProc* cmd;
-  String function_name; // Used to provide context information to
+  std::string function_name; // Used to provide context information to
   /// user when generating error messages.
-  OxsCmdsClientData(Oxs_Director* d,Oxs_CmdProc* c,const String& n)
+  OxsCmdsClientData(Oxs_Director* d,Oxs_CmdProc* c,const std::string& n)
     : director(d), cmd(c), function_name(n) {}
 };
 
@@ -131,10 +134,12 @@ public:
 class OxsCmdsProcTclException {
 private:
   // operator= not possible because of const data member.
-  OxsCmdsProcTclException& operator=(const OxsCmdsProcTclException&);
+  OxsCmdsProcTclException& operator=(const OxsCmdsProcTclException&) = delete;
 public:
   const int error_code;
   OxsCmdsProcTclException(int code) : error_code(code) {}
+  OxsCmdsProcTclException(const OxsCmdsProcTclException& other)
+    : error_code(other.error_code) {}
 };
 
 /*
@@ -162,20 +167,20 @@ void OxsCmdsCleanup(ClientData clientData)
  *      Internal helper routine for processing OxsRunEvent vectors.
  *
  * Results:
- *      String containing list of events.
+ *      std::string containing list of events.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String OxsCmdsMakeEventString(const vector<OxsRunEvent>& events)
+std::string OxsCmdsMakeEventString(const std::vector<OxsRunEvent>& events)
 {
-  String whole_list;
+  std::string whole_list;
   if(!events.empty()) {
     // Build event list
-    vector<String> event_list;
-    vector<OxsRunEvent>::const_iterator it;
+    std::vector<std::string> event_list;
+    std::vector<OxsRunEvent>::const_iterator it;
     for(it=events.begin();it!=events.end();++it) {
       const Oxs_SimState* state = it->state_key.GetPtr();
       if(state==NULL || state->Id()==0) {
@@ -223,7 +228,7 @@ String OxsCmdsMakeEventString(const vector<OxsRunEvent>& events)
           OXS_THROW(Oxs_ProgramLogicError,buf);
         }
       }
-      event_list.push_back(String(event_buf));
+      event_list.push_back(std::string(event_buf));
     }
     whole_list = Nb_MergeList(event_list);
   }
@@ -272,15 +277,15 @@ void Oxs_AddErrorInfo(Tcl_Interp *interp, const char* msg)
 int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
 		       int argc,const char** argv)
 {
-  static String result_message;
-  static String error_message,error_info,error_code;
+  static std::string result_message;
+  static std::string error_message,error_info,error_code;
   int result_code = TCL_ERROR;
   int fatal_error = 1;
   OxsCmdsClientData* ocd = static_cast<OxsCmdsClientData*>(cd);
   try {
     // Check for warnings and errors from background threads
     Oxs_WarningMessage::TransmitMessageHold();
-    String bkgerr;
+    std::string bkgerr;
     if(Oxs_ThreadError::CheckAndClearError(&bkgerr)) {
       ocd->director->SetErrorStatus(1);
       OXS_THROW(Oxs_BadThread,bkgerr);
@@ -299,13 +304,13 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     Oxs_AddErrorInfo(interp,"");
     const char* ei = Tcl_GetVar(interp,"errorInfo", TCL_GLOBAL_ONLY);
     if(ei!=NULL) {
-      error_info = String(ei);
+      error_info = std::string(ei);
     } else {
       error_info.erase();
     }
     const char* ec = Tcl_GetVar(interp,"errorCode", TCL_GLOBAL_ONLY);
     if(ec!=NULL) {
-      error_code = String(ec);
+      error_code = std::string(ec);
     } else {
       error_code.erase();
     }
@@ -323,34 +328,34 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     /// be handled at Tcl code level.
   } catch (Oxs_ExtError& err) {
     error_message =
-      String("Error thrown from inside \"")
+      std::string("Error thrown from inside \"")
       + ocd->function_name
-      + String("\" --- ")
-      + String(err);
+      + std::string("\" --- ")
+      + std::string(err);
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
   } catch (Oc_TclError& err) {
     Oc_AutoBuf msgbuf;
     error_message =
-      String("Error thrown from inside \"")
+      std::string("Error thrown from inside \"")
       + ocd->function_name
-      + String("\" --- ")
-      + String(err.MessageType())
-      + String(" --- ")
-      + String(err.ConstructMessage(msgbuf));
-    error_info = String(err.ErrorInfo());
-    error_code = String(err.ErrorCode());
+      + std::string("\" --- ")
+      + std::string(err.MessageType())
+      + std::string(" --- ")
+      + std::string(err.ConstructMessage(msgbuf));
+    error_info = std::string(err.ErrorInfo());
+    error_code = std::string(err.ErrorCode());
     result_code = TCL_ERROR; // Safety
     fatal_error = 0; // Assume that this is either not fatal or will
     /// be handled at Tcl code level.
   } catch (Oxs_Exception& err) {
     error_message =
-      String("Error thrown from inside \"")
+      std::string("Error thrown from inside \"")
       + ocd->function_name
-      + String("\" --- ")
-      + String(err.MessageType())
-      + String(" --- ")
+      + std::string("\" --- ")
+      + std::string(err.MessageType())
+      + std::string(" --- ")
       + err.MessageText();
 
     error_info.erase();  // Safety, to protect against Oxs_Ext
@@ -359,7 +364,7 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     // Error code should be:
     //   OOMMF msg_src msg_id maxcount
     // Use Tcl_Merge to make this a proper list
-    vector<String> ecvec;
+    std::vector<std::string> ecvec;
     ecvec.push_back("OOMMF");
     ecvec.push_back(err.MessageSrc());
     ecvec.push_back(err.FullType());
@@ -378,9 +383,9 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     result_code = TCL_ERROR; // Safety
     fatal_error = 0; // Assume that this is either not fatal or will
     /// be handled at Tcl code level.
-  } catch (const String& err) {
+  } catch (const std::string& err) {
     error_message
-      = String("Error thrown from inside"
+      = std::string("Error thrown from inside"
                " unspecified OOMMF library module --- ") + err;
     error_info.erase();
     error_code.erase();
@@ -388,9 +393,9 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     // Assume fatal
   } catch (const Oc_AutoBuf& err) {
     error_message =
-      String("Error thrown from inside"
+      std::string("Error thrown from inside"
              " unspecified OOMMF library module --- ")
-      + String(err.GetStr());
+      + std::string(err.GetStr());
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
@@ -399,37 +404,37 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     // Some routines in the pkg area throw bare char*'s, Strings, or
     // Oc_AutoBufs.  These should be changed to Oc_Exceptions.
     error_message =
-      String("Error thrown from inside"
+      std::string("Error thrown from inside"
              " unspecified OOMMF library module --- ")
-      + String(err);
+      + std::string(err);
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
     // Assume fatal
-  } catch (BAD_ALLOC&) {
+  } catch (std::bad_alloc&) {
     error_message =
-      String("Library error thrown from inside \"")
+      std::string("Library error thrown from inside \"")
       + ocd->function_name
-      + String("\" --- ")
-      + String("Insufficient memory");
+      + std::string("\" --- ")
+      + std::string("Insufficient memory");
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
     // Assume fatal
-  } catch (EXCEPTION& err) {
+  } catch (std::exception& err) {
     error_message =
-      String("Library error thrown from inside \"")
+      std::string("Library error thrown from inside \"")
       + ocd->function_name
-      + String("\" --- ")
-      + String(err.what());
+      + std::string("\" --- ")
+      + std::string(err.what());
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
     // Assume fatal
   } catch (...) {
     error_message =
-      String("Unrecognized error thrown from inside \"")
-      + ocd->function_name + String("\".");
+      std::string("Unrecognized error thrown from inside \"")
+      + ocd->function_name + std::string("\".");
     error_info.erase();
     error_code.erase();
     result_code = TCL_ERROR; // Safety
@@ -456,9 +461,9 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
     }
   } else { // ERROR
     // Reentrancy protection
-    String tmp_error_info = error_info;       error_info.erase();
-    String tmp_error_code = error_code;       error_code.erase();
-    String tmp_error_message = error_message; error_message.erase();
+    std::string tmp_error_info = error_info;       error_info.erase();
+    std::string tmp_error_code = error_code;       error_code.erase();
+    std::string tmp_error_message = error_message; error_message.erase();
     Oxs_TclInterpState tcl_state(interp);
     try {
       ocd->director->SetErrorStatus(1);
@@ -501,7 +506,7 @@ int OxsCmdsSwitchboard(ClientData cd,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_SetRestartFlag(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_SetRestartFlag(Oxs_Director* director,Tcl_Interp *interp,
 			  int argc,const char** argv)
 {
   if (argc != 2) {
@@ -518,7 +523,7 @@ String Oxs_SetRestartFlag(Oxs_Director* director,Tcl_Interp *interp,
   int oldflag = director->SetRestartFlag(newflag);
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%d",oldflag);
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -536,11 +541,17 @@ String Oxs_SetRestartFlag(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_SetRestartCrcCheck(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_SetRestartCrcCheck(Oxs_Director* director,Tcl_Interp *interp,
 			   int argc,const char** argv)
 {
-  if (argc != 2) {
-    Tcl_AppendResult(interp, "wrong # args: should be \"", argv[0],
+  if (argc != 2 && argc != 5) {
+    // argc == 5 allows Oxs_SetRestartCrcCheck to be the target of a
+    // Tcl trace command, which appends the variable name, array element,
+    // and the operation (read, write, or unset). This code ignores the
+    // appended elements.
+    Tcl_AppendResult(interp, "wrong # args (",
+                     std::to_string(argc).c_str(),
+                     "): should be \"", argv[0],
 		     " check_flag\"", (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
@@ -555,7 +566,7 @@ String Oxs_SetRestartCrcCheck(Oxs_Director* director,Tcl_Interp *interp,
 
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%d",oldflag);
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -572,7 +583,7 @@ String Oxs_SetRestartCrcCheck(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_SetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_SetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
                              int argc,const char** argv)
 {
   if (argc != 2) {
@@ -581,7 +592,7 @@ String Oxs_SetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
   director->SetRestartFileDir(argv[1]);
-  return String(argv[1]);
+  return std::string(argv[1]);
 }
 
 /*
@@ -598,7 +609,7 @@ String Oxs_SetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
                              int argc,const char** argv)
 {
   if (argc != 1) {
@@ -606,8 +617,60 @@ String Oxs_GetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
 		     "\"", (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  return String(director->GetRestartFileDir());
+  return director->GetRestartFileDir();
 }
+
+/*
+ *----------------------------------------------------------------------
+ *
+ * Oxs_SetRestartFilename --
+ *      Interactively set the restart filename.
+ *
+ * Results:
+ *      Returns the restart filename.
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_SetRestartFilename(Oxs_Director* director,Tcl_Interp *interp,
+                                   int argc,const char** argv)
+{
+  if (argc != 2) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"", argv[0],
+		     " restart_filename\"", (char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  director->SetRestartFilename(argv[1]);
+  return std::string(argv[1]);
+}
+
+/*
+ *----------------------------------------------------------------------
+ *
+ * Oxs_GetRestartFilename --
+ *      Returns restart filename
+ *
+ * Results:
+ *      Returns restart filename
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_GetRestartFilename(Oxs_Director* director,Tcl_Interp *interp,
+                                   int argc,const char** argv)
+{
+  if (argc != 1) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"", argv[0],
+		     "\"", (char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  return director->GetRestartFilename();
+}
+
 
 /*
  *----------------------------------------------------------------------
@@ -625,7 +688,7 @@ String Oxs_GetRestartFileDir(Oxs_Director* director,Tcl_Interp *interp,
  *      None.
  *
  *---------------------------------------------------------------------- */
-String Oxs_GetMifCrc(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetMifCrc(Oxs_Director* director,Tcl_Interp *interp,
 		     int argc,const char** argv)
 {
   if (argc != 1) {
@@ -639,7 +702,7 @@ String Oxs_GetMifCrc(Oxs_Director* director,Tcl_Interp *interp,
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%lu",
 	      static_cast<unsigned long>(crc));
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -659,7 +722,7 @@ String Oxs_GetMifCrc(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetMifParameters(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetMifParameters(Oxs_Director* director,Tcl_Interp *interp,
 			    int argc,const char** argv)
 {
   if (argc != 1) {
@@ -686,7 +749,7 @@ String Oxs_GetMifParameters(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_GetStage(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetStage(Oxs_Director* director,Tcl_Interp *interp,
 		    int argc,const char** argv)
 {
   if (argc != 1) {
@@ -698,7 +761,7 @@ String Oxs_GetStage(Oxs_Director* director,Tcl_Interp *interp,
   int stage = director->GetStage();
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%d",stage);
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -709,7 +772,7 @@ String Oxs_GetStage(Oxs_Director* director,Tcl_Interp *interp,
  *   number of stages.
  *
  * Results:
- *      String form of the list.
+ *      std::string form of the list.
  *
  * Side effects:
  *      None.
@@ -717,7 +780,7 @@ String Oxs_GetStage(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_GetRunStateCounts(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetRunStateCounts(Oxs_Director* director,Tcl_Interp *interp,
 			     int argc,const char** argv)
 {
   if (argc != 1) {
@@ -732,7 +795,7 @@ String Oxs_GetRunStateCounts(Oxs_Director* director,Tcl_Interp *interp,
 
   char buf[1024];
   Oc_Snprintf(buf,sizeof(buf),"%d %d %d",iteration,stage,stage_count);
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -742,7 +805,7 @@ String Oxs_GetRunStateCounts(Oxs_Director* director,Tcl_Interp *interp,
  *      Query directory for identifier for current state
  *
  * Results:
- *      String form of the current state identifier
+ *      std::string form of the current state identifier
  *
  * Side effects:
  *      None.
@@ -750,7 +813,7 @@ String Oxs_GetRunStateCounts(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_GetCurrentStateId(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetCurrentStateId(Oxs_Director* director,Tcl_Interp *interp,
 			     int argc,const char** argv)
 {
   if (argc != 1) {
@@ -759,11 +822,11 @@ String Oxs_GetCurrentStateId(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  OC_UINT4m id = director->GetCurrentStateId();
+  Oxs_SimState::ID_TYPE id = director->GetCurrentStateId();
 
   char buf[1024];
   Oc_Snprintf(buf,sizeof(buf),"%" OC_INT4m_MOD "u",id);
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -782,7 +845,7 @@ String Oxs_GetCurrentStateId(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_SetStage(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_SetStage(Oxs_Director* director,Tcl_Interp *interp,
 		    int argc,const char** argv)
 {
   if (argc != 2) {
@@ -796,7 +859,7 @@ String Oxs_SetStage(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  vector<OxsRunEvent> events; // Note: Each OxsRunEvent includes
+  std::vector<OxsRunEvent> events; // Note: Each OxsRunEvent includes
   /// a key tied to a simulation state.  That key will hold a read
   /// lock on the state until the OxsRunEvent is destroyed.  The
   /// easiest way to insure proper destruction, that works even
@@ -808,8 +871,8 @@ String Oxs_SetStage(Oxs_Director* director,Tcl_Interp *interp,
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%d",stage);
 
-  vector<String> results;
-  results.push_back(String(buf));
+  std::vector<std::string> results;
+  results.push_back(std::string(buf));
   results.push_back(OxsCmdsMakeEventString(events));
 
   return Nb_MergeList(results);
@@ -830,7 +893,7 @@ String Oxs_SetStage(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_IsProblemLoaded(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_IsProblemLoaded(Oxs_Director* director,Tcl_Interp *interp,
                            int argc, const char** argv)
 {
   if (argc != 1) {
@@ -838,9 +901,9 @@ String Oxs_IsProblemLoaded(Oxs_Director* director,Tcl_Interp *interp,
 		     "\"", (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  String result = String("0");
+  std::string result = std::string("0");
   if(director->IsProblemLoaded()) {
-    result = String("1");
+    result = std::string("1");
   }
   return result;
 }
@@ -861,7 +924,7 @@ String Oxs_IsProblemLoaded(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_IsRunDone(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_IsRunDone(Oxs_Director* director,Tcl_Interp *interp,
                      int argc, const char** argv)
 {
   if (argc != 1) {
@@ -873,7 +936,7 @@ String Oxs_IsRunDone(Oxs_Director* director,Tcl_Interp *interp,
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%d",doneness);
 
-  return String(buf);
+  return std::string(buf);
 }
 
 
@@ -892,7 +955,7 @@ String Oxs_IsRunDone(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_GetMif(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetMif(Oxs_Director* director,Tcl_Interp *interp,
 		  int argc, const char** argv)
 {
   if (argc != 1) {
@@ -917,7 +980,7 @@ String Oxs_GetMif(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetMifInterpName(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetMifInterpName(Oxs_Director* director,Tcl_Interp *interp,
                      int argc,const char** argv)
 {
   if(argc!=1) {
@@ -943,7 +1006,7 @@ String Oxs_GetMifInterpName(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_ProbInit(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_ProbInit(Oxs_Director* director,Tcl_Interp *interp,
 		    int argc,const char** argv)
 {
   if (argc != 3) {
@@ -958,7 +1021,7 @@ String Oxs_ProbInit(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(result);
   }
 
-  return String("");
+  return std::string("");
 }
 
 /*
@@ -975,7 +1038,7 @@ String Oxs_ProbInit(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ProbReset(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_ProbReset(Oxs_Director* director,Tcl_Interp *interp,
 		     int argc,const char** argv)
 {
   if (argc != 1) {
@@ -999,7 +1062,7 @@ String Oxs_ProbReset(Oxs_Director* director,Tcl_Interp *interp,
     throw;
   }
 
-  return String("");
+  return std::string("");
 }
 
 /*
@@ -1009,14 +1072,14 @@ String Oxs_ProbReset(Oxs_Director* director,Tcl_Interp *interp,
  *      Runs micromagnetic problem.
  *
  * Results:
- *      String containing list of events.
+ *      std::string containing list of events.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
 	    int argc,const char** argv)
 { // On success, returns a list of events with associated state id
   // info.  Each item in the list has the form
@@ -1033,7 +1096,7 @@ String Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  vector<OxsRunEvent> results; // Note: Each OxsRunEvent includes
+  std::vector<OxsRunEvent> results; // Note: Each OxsRunEvent includes
   /// a key tied to a simulation state.  That key will hold a read
   /// lock on the state until the OxsRunEvent is destroyed.  The
   /// easiest way to insure proper destruction, that works even
@@ -1051,24 +1114,24 @@ String Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
     cruntime.Stop();
 #endif
   } catch (Oxs_ExtError& err) {
-    String driver_name;
+    std::string driver_name;
     if(director->GetDriverInstanceName(driver_name)!=0) {
       OXS_THROW(Oxs_IncompleteInitialization,"no driver identified");
     }
-    String head =
-      String("Oxs_Ext error inside Run() function of driver ")
-      + driver_name + String(" --- ");
+    std::string head =
+      std::string("Oxs_Ext error inside Run() function of driver ")
+      + driver_name + std::string(" --- ");
     err.Prepend(head);
     throw;
   } catch (Oxs_Exception& err) {
-    String driver_name;
+    std::string driver_name;
     if(director->GetDriverInstanceName(driver_name)!=0) {
       OXS_THROW(Oxs_IncompleteInitialization,"no driver identified");
     }
-    String head =
-      String("Error inside Run() function of driver ")
+    std::string head =
+      std::string("Error inside Run() function of driver ")
 	+ driver_name
-	+ String(" --- ");
+	+ std::string(" --- ");
     err.Prepend(head);
     throw;
   }
@@ -1078,7 +1141,7 @@ String Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
 
 
 #if REPORT_TIME
-  for(vector<OxsRunEvent>::const_iterator cit = results.begin();
+  for(std::vector<OxsRunEvent>::const_iterator cit = results.begin();
       cit != results.end(); ++cit) {
     if(cit->event != OXS_RUN_DONE_EVENT) continue;
     // Otherwise, RUN_DONE event occurred; report
@@ -1111,7 +1174,7 @@ String Oxs_Run(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_DriverName(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_DriverName(Oxs_Director* director,Tcl_Interp *interp,
                       int argc,const char** argv)
 {
 
@@ -1121,7 +1184,7 @@ String Oxs_DriverName(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  String name;
+  std::string name;
   if(director->GetDriverInstanceName(name)!=0) {
     Tcl_AppendResult(interp, "Driver not initialized.",
 		     (char *) NULL);
@@ -1145,7 +1208,7 @@ String Oxs_DriverName(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_MeshGeometryString(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_MeshGeometryString(Oxs_Director* director,Tcl_Interp *interp,
                               int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1160,7 +1223,7 @@ String Oxs_MeshGeometryString(Oxs_Director* director,Tcl_Interp *interp,
 		     (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  String result = driver->GetCurrentState()->mesh->GetGeometryString();
+  std::string result = driver->GetCurrentState()->mesh->GetGeometryString();
 
   return result;
 }
@@ -1179,7 +1242,7 @@ String Oxs_MeshGeometryString(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_MifOption(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_MifOption(Oxs_Director* director,Tcl_Interp *interp,
                      int argc,const char** argv)
 {
 
@@ -1189,7 +1252,7 @@ String Oxs_MifOption(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  String value;
+  std::string value;
   if(!director->GetMifOption(argv[1],value)) {
     Tcl_AppendResult(interp, "Option \"", argv[1],
                      "\" not set in MIF file.",
@@ -1207,14 +1270,14 @@ String Oxs_MifOption(Oxs_Director* director,Tcl_Interp *interp,
  *      Lists Ext child classes that are loaded and registered
  *
  * Results:
- *      String consisting of Ext child class list.
+ *      std::string consisting of Ext child class list.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ListRegisteredExtClasses(Oxs_Director*,Tcl_Interp *interp,
+std::string Oxs_ListRegisteredExtClasses(Oxs_Director*,Tcl_Interp *interp,
 				    int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1232,14 +1295,14 @@ String Oxs_ListRegisteredExtClasses(Oxs_Director*,Tcl_Interp *interp,
  *      Lists Ext objects that have been created
  *
  * Results:
- *      String.
+ *      std::string.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ListExtObjects(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_ListExtObjects(Oxs_Director* director,Tcl_Interp *interp,
 			  int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1258,14 +1321,14 @@ String Oxs_ListExtObjects(Oxs_Director* director,Tcl_Interp *interp,
  *      Lists Energy objects that have been created
  *
  * Results:
- *      String.
+ *      std::string.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ListEnergyObjects(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_ListEnergyObjects(Oxs_Director* director,Tcl_Interp *interp,
 			     int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1284,14 +1347,14 @@ String Oxs_ListEnergyObjects(Oxs_Director* director,Tcl_Interp *interp,
  *      Lists all output objects that are registered with the director.
  *
  * Results:
- *      String.
+ *      std::string.
  *
  * Side effects:
  *      None.
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ListOutputObjects(Oxs_Director* director, Tcl_Interp *interp,
+std::string Oxs_ListOutputObjects(Oxs_Director* director, Tcl_Interp *interp,
 			     int argc, const char** argv)
 {
     if (argc != 1) {
@@ -1300,7 +1363,7 @@ String Oxs_ListOutputObjects(Oxs_Director* director, Tcl_Interp *interp,
 	throw OxsCmdsProcTclException(TCL_ERROR);
     }
 
-    vector<String> outputs;
+    std::vector<std::string> outputs;
     director->ListOutputObjects(outputs);
 
     return Nb_MergeList(outputs);
@@ -1321,7 +1384,7 @@ String Oxs_ListOutputObjects(Oxs_Director* director, Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_OutputGet(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_OutputGet(Oxs_Director* director,Tcl_Interp *interp,
 		     int argc,const char** argv)
 {
     if (argc < 2) {
@@ -1333,7 +1396,7 @@ String Oxs_OutputGet(Oxs_Director* director,Tcl_Interp *interp,
     if(errcode!=TCL_OK) {
 	throw OxsCmdsProcTclException(errcode);
     }
-    return String("");
+    return std::string("");
 }
 
 /*
@@ -1351,16 +1414,17 @@ String Oxs_OutputGet(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetAllScalarOutputs(Oxs_Director* director, Tcl_Interp *interp,
+std::string Oxs_GetAllScalarOutputs(Oxs_Director* director, Tcl_Interp *interp,
                                int argc, const char** argv)
 {
-    if (argc != 1) {
+    if (argc != 2) {
         Tcl_AppendResult(interp, "wrong # args: should be \"",
-		     argv[0], "\"", (char *) NULL);
+		     argv[0], " format\"", (char *) NULL);
 	throw OxsCmdsProcTclException(TCL_ERROR);
     }
-    vector<String> triples;
-    director->GetAllScalarOutputs(triples);
+    std::string format = argv[1];
+    std::vector<std::string> triples;
+    director->GetAllScalarOutputs(format,triples);
     return Nb_MergeList(triples);
 }
 
@@ -1381,7 +1445,7 @@ String Oxs_GetAllScalarOutputs(Oxs_Director* director, Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_OutputNames(Oxs_Director* director, Tcl_Interp *interp,
+std::string Oxs_OutputNames(Oxs_Director* director, Tcl_Interp *interp,
 		       int argc, const char** argv)
 {
     if (argc != 2) {
@@ -1389,7 +1453,7 @@ String Oxs_OutputNames(Oxs_Director* director, Tcl_Interp *interp,
 		     argv[0], " output\"", (char *) NULL);
 	throw OxsCmdsProcTclException(TCL_ERROR);
     }
-    vector<String> label_values;
+    std::vector<std::string> label_values;
     director->OutputNames(argv[1],label_values);
     return Nb_MergeList(label_values);
 }
@@ -1404,7 +1468,7 @@ String Oxs_OutputNames(Oxs_Director* director, Tcl_Interp *interp,
  *      which provides wildcard expansions.
  *
  * Results:
- *      String.  If the subcmd is "keys", then the return is a list of
+ *      std::string.  If the subcmd is "keys", then the return is a list of
  *      key names.  If the subcmd is "values" then the return is a list
  *      of alternating key value elements, suitable for importing into
  *      a Tcl dict via create/replace or a Tcl array using set.
@@ -1419,7 +1483,7 @@ String Oxs_OutputNames(Oxs_Director* director, Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
 		     int argc,const char** argv)
 {
     if (argc < 3) {
@@ -1429,7 +1493,7 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
     }
 
     // Locate state
-    OC_UINT4m id = static_cast<OC_UINT4m>(std::stoul(String(argv[1])));
+    OC_UINT4m id = static_cast<OC_UINT4m>(std::stoul(std::string(argv[1])));
     const Oxs_SimState* simstate = director->FindExistingSimulationState(id);
     if(!simstate) { // State not found
       Tcl_AppendResult(interp, "Requested state id=",
@@ -1438,7 +1502,7 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
     }
 
     // Process command
-    vector<String> result;
+    std::vector<std::string> result;
     if(strcmp("keys",argv[2])==0) {
       if(argc!=3) {
         Tcl_AppendResult(interp, "wrong # args: should be \"",
@@ -1454,10 +1518,10 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
 	throw OxsCmdsProcTclException(TCL_ERROR);
       }
       // Request values
-      vector<String> keys;
-      vector<Oxs_MultiType> values;
+      std::vector<std::string> keys;
+      std::vector<Oxs_MultiType> values;
       for(int i=3;i<argc;++i) {
-        keys.push_back(String(argv[i]));
+        keys.push_back(std::string(argv[i]));
       }
       try {
         simstate->QueryScalarValues(keys,values);
@@ -1469,7 +1533,7 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
       }
       // Extract result
       assert(keys.size() == values.size());
-      String tmpval;
+      std::string tmpval;
       for(std::size_t i=0;i<keys.size();++i) {
         result.push_back(keys[i]);
         values[i].PrintRealAsDouble(1); // No L suffix on reals
@@ -1495,7 +1559,7 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
  *      (import) position.
  *
  * Results:
- *      String representing a single double value, which is the
+ *      std::string representing a single double value, which is the
  *      field value at the specified point.
  *
  * Side effects:
@@ -1503,7 +1567,7 @@ String Oxs_QueryState(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_EvalScalarField
+std::string Oxs_EvalScalarField
 (Oxs_Director* director,Tcl_Interp *interp,
  int argc,const char** argv)
 {
@@ -1516,7 +1580,7 @@ String Oxs_EvalScalarField
 
   OC_BOOL errx,erry,errz;
 
-  vector<String> fieldname;
+  std::vector<std::string> fieldname;
   Nb_SplitList fieldname_list;
   if(fieldname_list.Split(argv[1]) != TCL_OK) {
     Tcl_AppendResult(interp, "import field name \"",argv[1],
@@ -1542,7 +1606,7 @@ String Oxs_EvalScalarField
   try {
     Oxs_Ext::FindOrCreateObjectHelper(director,fieldname,obj,
                                       "Oxs_ScalarField");
-  } catch(String& errmsg) {
+  } catch(std::string& errmsg) {
     Tcl_AppendResult(interp,errmsg.c_str(),(char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
@@ -1560,7 +1624,7 @@ String Oxs_EvalScalarField
   char buf[256];
   Oc_Snprintf(buf,sizeof(buf),"%.17g",
 	      static_cast<double>(value));
-  return String(buf);
+  return std::string(buf);
 }
 
 
@@ -1580,7 +1644,7 @@ String Oxs_EvalScalarField
  *
  *----------------------------------------------------------------------
  */
-String Oxs_EvalVectorField
+std::string Oxs_EvalVectorField
 (Oxs_Director* director,Tcl_Interp *interp,
  int argc,const char** argv)
 {
@@ -1593,7 +1657,7 @@ String Oxs_EvalVectorField
 
   OC_BOOL errx,erry,errz;
 
-  vector<String> fieldname;
+  std::vector<std::string> fieldname;
   Nb_SplitList fieldname_list;
   if(fieldname_list.Split(argv[1]) != TCL_OK) {
     Tcl_AppendResult(interp, "import field name \"",argv[1],
@@ -1619,7 +1683,7 @@ String Oxs_EvalVectorField
   try {
     Oxs_Ext::FindOrCreateObjectHelper(director,fieldname,obj,
                                       "Oxs_VectorField");
-  } catch(String& errmsg) {
+  } catch(std::string& errmsg) {
     Tcl_AppendResult(interp,errmsg.c_str(),(char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
@@ -1640,7 +1704,88 @@ String Oxs_EvalVectorField
 	      static_cast<double>(value.x),
 	      static_cast<double>(value.y),
 	      static_cast<double>(value.z));
-  return String(buf);
+  return std::string(buf);
+}
+
+
+/*
+ *----------------------------------------------------------------------
+ *
+ * Oxs_GetAtlasExtent --
+ *      Takes an atlas name and optionally name of region inside the
+ *      atlas and returns a 6-tuple {xmin,ymin,zmin,xmax,ymax,zmax}
+ *      representing the bounding box for either the atlas as a whole or
+ *      for one region in the atlas.
+ *
+ * Results:
+ *      Axes-parallel bounding box for either the atlas or a region
+ *      inside the atlas.
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_GetAtlasExtent
+(Oxs_Director* director,Tcl_Interp *interp,
+ int argc,const char** argv)
+{
+
+  if(argc<2 || argc>3) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"",
+                     argv[0]," AtlasName ?RegionName?\"",(char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+
+  std::vector<std::string> atlasname;
+  atlasname.push_back(argv[1]);
+  Oxs_OwnedPointer<Oxs_Ext> obj;
+  try {
+    Oxs_Ext::FindOrCreateObjectHelper(director,atlasname,obj,
+                                      "Oxs_Atlas");
+  } catch(std::string& errmsg) {
+    Tcl_AppendResult(interp,errmsg.c_str(),(char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+
+  Oxs_Atlas* atlas = dynamic_cast<Oxs_Atlas*>(obj.GetPtr());
+  if(atlas==NULL) {
+    Tcl_AppendResult(interp, "import atlas name \"",argv[1],
+                "\" does not refer to a registered Oxs_Atlas object",
+                nullptr);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+
+  Oxs_Box boundingbox;
+
+  if(argc<3) { // Request for world extents
+    atlas->GetWorldExtents(boundingbox);
+  } else { // Request for region extents
+    std::string regionname{argv[2]};
+    OC_INDEX id = atlas->GetRegionId(regionname);
+    if(id<0) {
+      Tcl_AppendResult(interp, "atlas region name \"",argv[2],
+                       "\" does not exist in atlas \"",
+                       argv[1], "\"",nullptr);
+      throw OxsCmdsProcTclException(TCL_ERROR);
+    }
+    atlas->GetRegionExtents(id,boundingbox);
+  }
+
+  // Note: The C++ std::to_string converts floating point types using
+  //       the equivalent of a %f format, so any values <=5e-7 are
+  //       rounded to zero. Who on earth thought this was a good idea???
+  //       So use instead stringstream. (... or else use Tcl_Obj's.)
+  std::stringstream ss;
+  ss.precision(17);  // Suffices for all 8-byte doubles
+  ss << std::scientific;
+  ss << boundingbox.GetMinX() << " "
+     << boundingbox.GetMinY() << " "
+     << boundingbox.GetMinZ() << " "
+     << boundingbox.GetMaxX() << " "
+     << boundingbox.GetMaxY() << " "
+     << boundingbox.GetMaxZ();
+  return ss.str();
 }
 
 
@@ -1658,7 +1803,7 @@ String Oxs_EvalVectorField
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetAtlasRegions
+std::string Oxs_GetAtlasRegions
 (Oxs_Director* director,Tcl_Interp *interp,
  int argc,const char** argv)
 {
@@ -1669,21 +1814,28 @@ String Oxs_GetAtlasRegions
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  vector<String> atlasname;
-  Nb_SplitList atlasname_list;
-  if(atlasname_list.Split(argv[1]) != TCL_OK) {
-    Tcl_AppendResult(interp, "import atlas name \"",argv[1],
-                     "\" is not a proper Tcl list",(char *) NULL);
-    throw OxsCmdsProcTclException(TCL_ERROR);
-  }
-  atlasname_list.FillParams(atlasname);
-  atlasname_list.Release();
+  // The first argument to Oxs_Ext::FindOrCreateObjectHelper()
+  // is a vector<string>. If the vector size is >1 then a new
+  // object is created --- which is not wanted here. For reference,
+  // to allow object creation the code would be
+  //
+  //     std::vector<std::string> atlasname;
+  //     Nb_SplitList atlasname_list;
+  //     if(atlasname_list.Split(argv[1]) != TCL_OK) {
+  //       Tcl_AppendResult(interp, "import atlas name \"",argv[1],
+  //                        "\" is not a proper Tcl list",(char *) NULL);
+  //       throw OxsCmdsProcTclException(TCL_ERROR);
+  //     }
+  //     atlasname_list.FillParams(atlasname);
+  //     atlasname_list.Release();
 
+  std::vector<std::string> atlasname;
+  atlasname.push_back(argv[1]);
   Oxs_OwnedPointer<Oxs_Ext> obj;
   try {
     Oxs_Ext::FindOrCreateObjectHelper(director,atlasname,obj,
                                       "Oxs_Atlas");
-  } catch(String& errmsg) {
+  } catch(std::string& errmsg) {
     Tcl_AppendResult(interp,errmsg.c_str(),(char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
@@ -1696,9 +1848,9 @@ String Oxs_GetAtlasRegions
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  vector<String> regions;
+  std::vector<std::string> regions;
   atlas->GetRegionList(regions);
-  String regions_str = Nb_MergeList(regions);
+  std::string regions_str = Nb_MergeList(regions);
 
   return regions_str;
 }
@@ -1718,7 +1870,7 @@ String Oxs_GetAtlasRegions
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetAtlasRegionByPosition
+std::string Oxs_GetAtlasRegionByPosition
 (Oxs_Director* director,Tcl_Interp *interp,
  int argc,const char** argv)
 {
@@ -1729,21 +1881,13 @@ String Oxs_GetAtlasRegionByPosition
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  vector<String> atlasname;
-  Nb_SplitList atlasname_list;
-  if(atlasname_list.Split(argv[1]) != TCL_OK) {
-    Tcl_AppendResult(interp, "import atlas name \"",argv[1],
-                     "\" is not a proper Tcl list",(char *) NULL);
-    throw OxsCmdsProcTclException(TCL_ERROR);
-  }
-  atlasname_list.FillParams(atlasname);
-  atlasname_list.Release();
-
+  std::vector<std::string> atlasname;
+  atlasname.push_back(argv[1]);
   Oxs_OwnedPointer<Oxs_Ext> obj;
   try {
     Oxs_Ext::FindOrCreateObjectHelper(director,atlasname,obj,
                                       "Oxs_Atlas");
-  } catch(String& errmsg) {
+  } catch(std::string& errmsg) {
     Tcl_AppendResult(interp,errmsg.c_str(),(char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
@@ -1770,7 +1914,7 @@ String Oxs_GetAtlasRegionByPosition
   ThreeVector position(x,y,z);
   OC_INDEX id = atlas->GetRegionId(position);
 
-  String region_name; // Convert id number to region name
+  std::string region_name; // Convert id number to region name
   atlas->GetRegionName(id,region_name);
 
   return region_name;
@@ -1792,7 +1936,7 @@ String Oxs_GetAtlasRegionByPosition
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetThreadStatus(Oxs_Director* /* director */,Tcl_Interp *interp,
+std::string Oxs_GetThreadStatus(Oxs_Director* /* director */,Tcl_Interp *interp,
                            int argc,const char** argv)
 {
 
@@ -1802,7 +1946,7 @@ String Oxs_GetThreadStatus(Oxs_Director* /* director */,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  String results;
+  std::string results;
   Oxs_ThreadTree::GetStatus(results);
 
   return results;
@@ -1823,7 +1967,7 @@ String Oxs_GetThreadStatus(Oxs_Director* /* director */,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_ExtCreateAndRegister
+std::string Oxs_ExtCreateAndRegister
 (Oxs_Director* director,Tcl_Interp *interp,
  int argc,const char** argv)
 {
@@ -1834,7 +1978,7 @@ String Oxs_ExtCreateAndRegister
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  String bad_specs;
+  std::string bad_specs;
   int result
     = director->ExtCreateAndRegister(argv[1],argv[2],bad_specs);
 
@@ -1845,7 +1989,7 @@ String Oxs_ExtCreateAndRegister
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  return String("");
+  return std::string("");
 }
 
 
@@ -1865,7 +2009,7 @@ String Oxs_ExtCreateAndRegister
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetCheckpointFilename(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetCheckpointFilename(Oxs_Director* director,Tcl_Interp *interp,
                                 int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1879,7 +2023,7 @@ String Oxs_GetCheckpointFilename(Oxs_Director* director,Tcl_Interp *interp,
 		     (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  return String(driver->GetCheckpointFilename());
+  return std::string(driver->GetCheckpointFilename());
 }
 
 
@@ -1897,7 +2041,7 @@ String Oxs_GetCheckpointFilename(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetCheckpointDisposal(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetCheckpointDisposal(Oxs_Director* director,Tcl_Interp *interp,
                                  int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1911,7 +2055,7 @@ String Oxs_GetCheckpointDisposal(Oxs_Director* director,Tcl_Interp *interp,
 		     (char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  return String(driver->GetCheckpointDisposal());
+  return std::string(driver->GetCheckpointDisposal());
 }
 
 /*
@@ -1929,7 +2073,7 @@ String Oxs_GetCheckpointDisposal(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_SetCheckpointDisposal(Oxs_Director* director,
+std::string Oxs_SetCheckpointDisposal(Oxs_Director* director,
                                  Tcl_Interp *interp,
                                  int argc,const char** argv)
 {
@@ -1946,11 +2090,11 @@ String Oxs_SetCheckpointDisposal(Oxs_Director* director,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  driver->SetCheckpointDisposal(String(argv[1]));
+  driver->SetCheckpointDisposal(std::string(argv[1]));
   // Errors thrown by SetCheckpointDisposal (invalid disposal request
   // type) will be handled by OxsCmdsSwitchboard wrapper.
 
-  return String("");
+  return std::string("");
 }
 
 /*
@@ -1968,7 +2112,7 @@ String Oxs_SetCheckpointDisposal(Oxs_Director* director,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetCheckpointInterval(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetCheckpointInterval(Oxs_Director* director,Tcl_Interp *interp,
                                  int argc,const char** argv)
 {
   if (argc != 1) {
@@ -1989,7 +2133,7 @@ String Oxs_GetCheckpointInterval(Oxs_Director* director,Tcl_Interp *interp,
   /// Warning: Possible precision loss.  Might want to use Tcl's float
   /// to string routine instead.
 
-  return String(buf);
+  return std::string(buf);
 }
 
 /*
@@ -2008,7 +2152,7 @@ String Oxs_GetCheckpointInterval(Oxs_Director* director,Tcl_Interp *interp,
  *----------------------------------------------------------------------
  */
 
-String Oxs_SetCheckpointInterval(Oxs_Director* director,
+std::string Oxs_SetCheckpointInterval(Oxs_Director* director,
                                  Tcl_Interp *interp,
                                  int argc,const char** argv)
 {
@@ -2031,7 +2175,7 @@ String Oxs_SetCheckpointInterval(Oxs_Director* director,
   }
   driver->SetCheckpointInterval(interval);
 
-  return String("");
+  return std::string("");
 }
 
 
@@ -2052,7 +2196,7 @@ String Oxs_SetCheckpointInterval(Oxs_Director* director,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_GetCheckpointAge(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_GetCheckpointAge(Oxs_Director* director,Tcl_Interp *interp,
                             int argc,const char** argv)
 {
   if (argc != 1) {
@@ -2073,7 +2217,98 @@ String Oxs_GetCheckpointAge(Oxs_Director* director,Tcl_Interp *interp,
   char buf[64];
   Oc_Snprintf(buf,sizeof(buf),"%g",ticks.Seconds());
 
-  return String(buf);
+  return std::string(buf);
+}
+
+/*
+ *----------------------------------------------------------------------
+ *
+ * Oxs_GetCheckpointCurrentState --
+ *      Request checkpoint
+ *
+ * Results:
+ *      None (an empty string is returned)
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_CheckpointCurrentState
+(Oxs_Director* director,
+ Tcl_Interp *interp,
+ int argc,const char** argv)
+{
+  if (argc != 1) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"",
+		     argv[0],"\"",(char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  Oxs_Driver* driver = director->GetDriver();
+  if(driver == 0) {
+    Tcl_AppendResult(interp, "Driver not initialized.",
+		     (char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  driver->CheckpointCurrentState();
+  return std::string("");
+}
+
+
+/*
+ *----------------------------------------------------------------------
+ *
+ *  Oxs_SuspendRequestCheck --
+ *      Check for suspend request via SIGUSR1 (unix only)
+ *
+ * Results:
+ *      Results string.
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_SuspendRequestCheck
+(Oxs_Director* /* director */,
+ Tcl_Interp *interp,
+ int argc,const char** argv)
+{
+  if (argc != 1) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"",
+		     argv[0],"\"",(char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  int flag = Oc_Poll_SIGUSR1_Status();
+  return std::to_string(flag);
+}
+
+/*
+ *----------------------------------------------------------------------
+ *
+ *  Oxs_ClearSuspendRequestFlag --
+ *      Clears suspend SIGUSR1 request flag (unix only)
+ *
+ * Results:
+ *      None (an empty string is returned)
+ *
+ * Side effects:
+ *      None.
+ *
+ *----------------------------------------------------------------------
+ */
+std::string Oxs_ClearSuspendRequestFlag
+(Oxs_Director* /* director */,
+ Tcl_Interp *interp,
+ int argc,const char** argv)
+{
+  if (argc != 1) {
+    Tcl_AppendResult(interp, "wrong # args: should be \"",
+		     argv[0],"\"",(char *) NULL);
+    throw OxsCmdsProcTclException(TCL_ERROR);
+  }
+  Oc_Clear_SIGUSR1_Status();
+  return std::string("");
 }
 
 /*
@@ -2090,7 +2325,7 @@ String Oxs_GetCheckpointAge(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_DirectorDevelopTest(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_DirectorDevelopTest(Oxs_Director* director,Tcl_Interp *interp,
 			       int argc,const char** argv)
 {
   if(argc<2) {
@@ -2098,8 +2333,8 @@ String Oxs_DirectorDevelopTest(Oxs_Director* director,Tcl_Interp *interp,
 		     argv[0]," routine ...\"",(char *) NULL);
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
-  String routine = argv[1];
-  String result_string;
+  std::string routine = argv[1];
+  std::string result_string;
   int result_code
     = director->DoDevelopTest(routine,result_string,argc-1,argv+1);
   if(result_code!=0) {
@@ -2132,7 +2367,7 @@ String Oxs_DirectorDevelopTest(Oxs_Director* director,Tcl_Interp *interp,
  *
  *----------------------------------------------------------------------
  */
-String Oxs_DriverLoadTestSetup(Oxs_Director* director,Tcl_Interp *interp,
+std::string Oxs_DriverLoadTestSetup(Oxs_Director* director,Tcl_Interp *interp,
                                int argc,const char** argv)
 {
   if (argc != 1) {
@@ -2141,7 +2376,7 @@ String Oxs_DriverLoadTestSetup(Oxs_Director* director,Tcl_Interp *interp,
     throw OxsCmdsProcTclException(TCL_ERROR);
   }
 
-  String driver_name;
+  std::string driver_name;
   if(director->GetDriverInstanceName(driver_name)!=0) {
     Tcl_AppendResult(interp, "Driver not initialized.",
 		     (char *) NULL);
@@ -2165,7 +2400,7 @@ String Oxs_DriverLoadTestSetup(Oxs_Director* director,Tcl_Interp *interp,
 
   driver->LoadTestSetup();
 
-  return String("");
+  return std::string("");
 }
 
 
@@ -2227,11 +2462,11 @@ int Oxs_ProbRelease(ClientData cd,Tcl_Interp *interp,
 		     err.MessageText().c_str(),
 		     (char *) NULL);
     result = TCL_ERROR; // Safety
-  } catch (BAD_ALLOC&) {
+  } catch (std::bad_alloc&) {
     Tcl_AppendResult(interp,"Library error thrown from inside"
 		     " director ProbRelease function---",
 		     "Insufficient memory",(char *) NULL);
-  } catch (EXCEPTION& err) {
+  } catch (std::exception& err) {
     Tcl_AppendResult(interp,"Library error thrown from inside"
 		     " director ProbRelease function---",
 		     err.what(),(char *) NULL);
@@ -2268,7 +2503,7 @@ void OxsRegisterInterfaceCommands(Oxs_Director* director,
 {
 #define REGCMD(foocmd,fooname) \
   Tcl_CreateCommand(interp,#foocmd,OxsCmdsSwitchboard, \
-	    new OxsCmdsClientData(director,foocmd,String(fooname)),     \
+	    new OxsCmdsClientData(director,foocmd,std::string(fooname)),     \
 	    OxsCmdsCleanup)
   // Note: The second argument to REGCMD is the name used for error
   // messages.  The first argument is used for both the C++ routine and
@@ -2277,6 +2512,8 @@ void OxsRegisterInterfaceCommands(Oxs_Director* director,
   REGCMD(Oxs_SetRestartCrcCheck,"Oxs_Director::SetRestartCrcCheck");
   REGCMD(Oxs_SetRestartFileDir,"Oxs_Director::SetRestartFileDir");
   REGCMD(Oxs_GetRestartFileDir,"Oxs_Director::GetRestartFileDir");
+  REGCMD(Oxs_SetRestartFilename,"Oxs_Director::SetRestartFilename");
+  REGCMD(Oxs_GetRestartFilename,"Oxs_Director::GetRestartFilename");
   REGCMD(Oxs_GetMifCrc,"Oxs_Director::GetMifCrc");
   REGCMD(Oxs_GetMifParameters,"Oxs_Director::GetMifParameters");
   REGCMD(Oxs_GetStage,"Oxs_Director::GetStage");
@@ -2303,6 +2540,7 @@ void OxsRegisterInterfaceCommands(Oxs_Director* director,
   REGCMD(Oxs_QueryState,"Oxs_QueryState");
   REGCMD(Oxs_EvalScalarField,"Oxs_EvalScalarField");
   REGCMD(Oxs_EvalVectorField,"Oxs_EvalVectorField");
+  REGCMD(Oxs_GetAtlasExtent,"Oxs_GetAtlasExtent");
   REGCMD(Oxs_GetAtlasRegions,"Oxs_GetAtlasRegions");
   REGCMD(Oxs_GetAtlasRegionByPosition,"Oxs_GetAtlasRegionByPosition");
   REGCMD(Oxs_GetThreadStatus,"Oxs_GetThreadStatus");
@@ -2313,6 +2551,9 @@ void OxsRegisterInterfaceCommands(Oxs_Director* director,
   REGCMD(Oxs_GetCheckpointInterval,"Oxs_GetCheckpointInterval");
   REGCMD(Oxs_SetCheckpointInterval,"Oxs_SetCheckpointInterval");
   REGCMD(Oxs_GetCheckpointAge,"Oxs_GetCheckpointAge");
+  REGCMD(Oxs_CheckpointCurrentState,"Oxs_CheckpointCurrentState");
+  REGCMD(Oxs_SuspendRequestCheck,"Oxs_SuspendRequestCheck");
+  REGCMD(Oxs_ClearSuspendRequestFlag,"Oxs_ClearSuspendRequestFlag");
   REGCMD(Oxs_DirectorDevelopTest,"Oxs_DirectorDevelopTest");
   REGCMD(Oxs_DriverLoadTestSetup,"Oxs_DriverLoadTestSetup");
 #undef REGCMD

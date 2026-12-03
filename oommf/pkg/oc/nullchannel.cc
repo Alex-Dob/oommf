@@ -9,6 +9,7 @@
  * Last modified by: $Author: donahue $
  */
 
+#include <atomic>
 #include <cstdio>
 
 #include "autobuf.h"
@@ -50,12 +51,17 @@ OcNullHandle(ClientData, int, ClientData *)
     return TCL_ERROR;
 }
 
-static Tcl_ChannelType nullChannelType = {
+static
+#if (TCL_MAJOR_VERSION > 8) || (TCL_MAJOR_VERSION == 8) && (TCL_MINOR_VERSION > 5)
+const
+#endif
+Tcl_ChannelType nullChannelType = {
     (char *)"null",             /* Type name. */
-    NULL,                       /* Always non-blocking.*/
 #if (TCL_MAJOR_VERSION > 8)
+    TCL_CHANNEL_VERSION_5,	/* Oldest support in Tcl 9 */
     NULL,	                /* Close proc. */
 #else	/* TCL_MAJOR_VERSION == 8 */
+    NULL,                       /* Always non-blocking.*/
     OcNullClose,                /* Close proc. */
 #endif
     OcNullInput,                /* Input proc. */
@@ -88,7 +94,7 @@ Tcl_Channel
 Nullchannel_Open()
 {
     char channelName[16 + TCL_INTEGER_SPACE];
-    static int nullChannelCount = 0;
+    static std::atomic<int> nullChannelCount{0};
 
     snprintf(channelName,sizeof(channelName), "null%d", nullChannelCount++);
     return Tcl_CreateChannel(&nullChannelType, channelName, NULL,

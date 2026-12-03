@@ -36,13 +36,13 @@ MakeRule Define {
 			puts $f [format {
 Oc_Application Define {
     -name		omfsh
-    -version		2.1a0
+    -version		2.1a4
     -machine		%s
     -file		"%s"
 }
 Oc_Application Define {
     -name		filtersh
-    -version		2.1a0
+    -version		2.1a4
     -machine		%s
     -file		"%s"
 }
@@ -57,7 +57,7 @@ Oc_Application Define {
 MakeRule Define {
     -targets		[Platform Executables omfsh]
     -dependencies	[concat [Platform Objects omfsh] \
-                            [Platform StaticLibraries {if nb xp oc}] \
+                            [Platform FindLibraries {if nb xp oc}] \
                             [list [file join .. .. pkg oc tclIndex] \
                                 [file join .. .. pkg nb tclIndex] \
                                 [file join .. .. pkg net tclIndex] \
@@ -70,7 +70,7 @@ MakeRule Define {
 MakeRule Define {
     -targets		[Platform Executables filtersh]
     -dependencies	[concat [Platform Objects omfsh] \
-                            [Platform StaticLibraries {if nb xp oc}] \
+                            [Platform FindLibraries {if nb xp oc}] \
                             [list [file join .. .. pkg oc tclIndex] \
                                 [file join .. .. pkg nb tclIndex] \
                                 [file join .. .. pkg net tclIndex] \
@@ -104,9 +104,10 @@ MakeRule Define {
 MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
-    -script             {eval DeleteFiles [Platform Executables omfsh] \
+   -script             {eval DeleteFiles [concat \
+                            [Platform Executables omfsh] \
                             [Platform Executables filtersh] \
-                            [Platform Specific appindex.tcl]}
+                            [Platform Specific appindex.tcl]]}
 }
 
 MakeRule Define {

@@ -33,7 +33,7 @@ FlexoMEEnergy::FlexoMEEnergy(
     throw Oxs_ExtError(this, "E_field object not found or invalid.");
   }
 
-  const String backend = GetStringInitValue("backend","cpu");
+  const std::string backend = GetStringInitValue("backend","cpu");
   if(backend != "cpu" && backend != "cuda") {
     throw Oxs_ExtError(this,"FlexoMEEnergy backend must be cpu or cuda.");
   }

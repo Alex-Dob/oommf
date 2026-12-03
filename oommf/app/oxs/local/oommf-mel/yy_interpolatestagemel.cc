@@ -1,3 +1,6 @@
+#include <vector>
+
+#include <string>
 /* FILE: yy_interpolatestagemel.cc                 -*-Mode: c++-*-
  *
  * OOMMF magnetoelastic coupling extension module.
@@ -19,7 +22,6 @@
 #include "yy_interpolatestagemel.h"
 #include "yy_mel_util.h"
 
-OC_USE_STRING;
 
 /* End includes */
 
@@ -59,17 +61,17 @@ YY_InterpolateStageMEL::YY_InterpolateStageMEL(
   // set use_u_filelist or use_e_filelist
   SelectElasticityInputType();
 
-  String xform_type_string = GetStringInitValue("type","linear");
+  std::string xform_type_string = GetStringInitValue("type","linear");
   if(xform_type_string.compare("linear")==0) {
     interpolation_type = linear;
   } else if(xform_type_string.compare("cubic")==0) {
     interpolation_type = cubic;
-    String msg = String("Cubic interpolation not implemented yet.");
+    std::string msg = std::string("Cubic interpolation not implemented yet.");
     throw Oxs_ExtError(this,msg.c_str());
   } else {
-    String msg = String("Invalid interpolation type: \"")
+    std::string msg = std::string("Invalid interpolation type: \"")
       + xform_type_string
-      + String("\".  Should be linear or cubic.");
+      + std::string("\".  Should be linear or cubic.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -126,7 +128,7 @@ void YY_InterpolateStageMEL::ChangeDisplacementInitializer(
     OC_UINT4m stage, const Oxs_Mesh* mesh) const
 {
   // Setup displacement
-  vector<String> params1, params2;
+  std::vector<std::string> params1, params2;
   if(u_filelist.empty()) {
     // Use u_cmd to generate field initializer
     u_cmd1.SaveInterpResult();
@@ -146,40 +148,40 @@ void YY_InterpolateStageMEL::ChangeDisplacementInitializer(
     OC_UINT4m filecount = static_cast<OC_UINT4m>(u_filelist.size());
     if(index1 >= filecount) index1 = filecount - 1;
     if(index2 >= filecount) index2 = filecount - 1;
-    vector<String> options1, options2;
-    options1.push_back(String("file"));
-    options2.push_back(String("file"));
+    std::vector<std::string> options1, options2;
+    options1.push_back(std::string("file"));
+    options2.push_back(std::string("file"));
     options1.push_back(u_filelist[index1]);
     options2.push_back(u_filelist[index2]);
 
     Oxs_Box bbox;    mesh->GetBoundingBox(bbox);
     char buf[64];
-    options1.push_back(String("xrange"));
-    options2.push_back(String("xrange"));
+    options1.push_back(std::string("xrange"));
+    options2.push_back(std::string("xrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinX()),
                 static_cast<double>(bbox.GetMaxX()));
-    options1.push_back(String(buf));
-    options2.push_back(String(buf));
+    options1.push_back(std::string(buf));
+    options2.push_back(std::string(buf));
 
-    options1.push_back(String("yrange"));
-    options2.push_back(String("yrange"));
+    options1.push_back(std::string("yrange"));
+    options2.push_back(std::string("yrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinY()),
                 static_cast<double>(bbox.GetMaxY()));
-    options1.push_back(String(buf));
-    options2.push_back(String(buf));
+    options1.push_back(std::string(buf));
+    options2.push_back(std::string(buf));
 
-    options1.push_back(String("zrange"));
-    options2.push_back(String("zrange"));
+    options1.push_back(std::string("zrange"));
+    options2.push_back(std::string("zrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinZ()),
                 static_cast<double>(bbox.GetMaxZ()));
-    options1.push_back(String(buf));
-    options2.push_back(String(buf));
+    options1.push_back(std::string(buf));
+    options2.push_back(std::string(buf));
 
-    params1.push_back(String("Oxs_FileVectorField"));
-    params2.push_back(String("Oxs_FileVectorField"));
+    params1.push_back(std::string("Oxs_FileVectorField"));
+    params2.push_back(std::string("Oxs_FileVectorField"));
     params1.push_back(Nb_MergeList(options1));
     params2.push_back(Nb_MergeList(options2));
   }
@@ -194,8 +196,8 @@ void YY_InterpolateStageMEL::ChangeStrainInitializer(
     OC_UINT4m stage, const Oxs_Mesh* mesh) const
 {
   // Setup strain
-  vector<String> params_diag1, params_offdiag1;
-  vector<String> params_diag2, params_offdiag2;
+  std::vector<std::string> params_diag1, params_offdiag1;
+  std::vector<std::string> params_diag2, params_offdiag2;
   if( use_e_script ) {
     // Use e_*diag_cmd to generate field initializer
     e_diag_cmd1.SaveInterpResult();
@@ -225,37 +227,37 @@ void YY_InterpolateStageMEL::ChangeStrainInitializer(
     OC_UINT4m filecount = static_cast<OC_UINT4m>(e_diag_filelist.size());
     if(index1 >= filecount) index1 = filecount - 1;
     if(index2 >= filecount) index2 = filecount - 1;
-    vector<String> options_diag1, options_offdiag1;
-    vector<String> options_diag2, options_offdiag2;
+    std::vector<std::string> options_diag1, options_offdiag1;
+    std::vector<std::string> options_diag2, options_offdiag2;
     Oxs_Box bbox;    mesh->GetBoundingBox(bbox);
     char buf[64];
 
     // Diagonal elements
-    params_diag1.push_back(String("Oxs_FileVectorField"));
-    params_diag2.push_back(String("Oxs_FileVectorField"));
-    options_diag1.push_back(String("xrange"));
-    options_diag2.push_back(String("xrange"));
+    params_diag1.push_back(std::string("Oxs_FileVectorField"));
+    params_diag2.push_back(std::string("Oxs_FileVectorField"));
+    options_diag1.push_back(std::string("xrange"));
+    options_diag2.push_back(std::string("xrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinX()),
                 static_cast<double>(bbox.GetMaxX()));
-    options_diag1.push_back(String(buf));
-    options_diag2.push_back(String(buf));
-    options_diag1.push_back(String("yrange"));
-    options_diag2.push_back(String("yrange"));
+    options_diag1.push_back(std::string(buf));
+    options_diag2.push_back(std::string(buf));
+    options_diag1.push_back(std::string("yrange"));
+    options_diag2.push_back(std::string("yrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinY()),
                 static_cast<double>(bbox.GetMaxY()));
-    options_diag1.push_back(String(buf));
-    options_diag2.push_back(String(buf));
-    options_diag1.push_back(String("zrange"));
-    options_diag2.push_back(String("zrange"));
+    options_diag1.push_back(std::string(buf));
+    options_diag2.push_back(std::string(buf));
+    options_diag1.push_back(std::string("zrange"));
+    options_diag2.push_back(std::string("zrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinZ()),
                 static_cast<double>(bbox.GetMaxZ()));
-    options_diag1.push_back(String(buf));
-    options_diag2.push_back(String(buf));
-    options_diag1.push_back(String("file"));
-    options_diag2.push_back(String("file"));
+    options_diag1.push_back(std::string(buf));
+    options_diag2.push_back(std::string(buf));
+    options_diag1.push_back(std::string("file"));
+    options_diag2.push_back(std::string("file"));
     options_diag1.push_back(e_diag_filelist[index1]);
     options_diag2.push_back(e_diag_filelist[index2]);
 
@@ -263,31 +265,31 @@ void YY_InterpolateStageMEL::ChangeStrainInitializer(
     params_diag2.push_back(Nb_MergeList(options_diag2));
 
     // Off-diagonal elements
-    params_offdiag1.push_back(String("Oxs_FileVectorField"));
-    params_offdiag2.push_back(String("Oxs_FileVectorField"));
-    options_offdiag1.push_back(String("xrange"));
-    options_offdiag2.push_back(String("xrange"));
+    params_offdiag1.push_back(std::string("Oxs_FileVectorField"));
+    params_offdiag2.push_back(std::string("Oxs_FileVectorField"));
+    options_offdiag1.push_back(std::string("xrange"));
+    options_offdiag2.push_back(std::string("xrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinX()),
                 static_cast<double>(bbox.GetMaxX()));
-    options_offdiag1.push_back(String(buf));
-    options_offdiag2.push_back(String(buf));
-    options_offdiag1.push_back(String("yrange"));
-    options_offdiag2.push_back(String("yrange"));
+    options_offdiag1.push_back(std::string(buf));
+    options_offdiag2.push_back(std::string(buf));
+    options_offdiag1.push_back(std::string("yrange"));
+    options_offdiag2.push_back(std::string("yrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinY()),
                 static_cast<double>(bbox.GetMaxY()));
-    options_offdiag1.push_back(String(buf));
-    options_offdiag2.push_back(String(buf));
-    options_offdiag1.push_back(String("zrange"));
-    options_offdiag2.push_back(String("zrange"));
+    options_offdiag1.push_back(std::string(buf));
+    options_offdiag2.push_back(std::string(buf));
+    options_offdiag1.push_back(std::string("zrange"));
+    options_offdiag2.push_back(std::string("zrange"));
     Oc_Snprintf(buf,sizeof(buf),"%.17g %.17g",
                 static_cast<double>(bbox.GetMinZ()),
                 static_cast<double>(bbox.GetMaxZ()));
-    options_offdiag1.push_back(String(buf));
-    options_offdiag2.push_back(String(buf));
-    options_offdiag1.push_back(String("file"));
-    options_offdiag2.push_back(String("file"));
+    options_offdiag1.push_back(std::string(buf));
+    options_offdiag2.push_back(std::string(buf));
+    options_offdiag1.push_back(std::string("file"));
+    options_offdiag2.push_back(std::string("file"));
     options_offdiag1.push_back(e_offdiag_filelist[index1]);
     options_offdiag2.push_back(e_offdiag_filelist[index1]);
 
@@ -460,7 +462,7 @@ void YY_InterpolateStageMEL::SelectElasticityInputType()
       // As a failsafe, set up a dummy command that generates
       // a clear error message if in fact u_cmd is accidentally
       // called.
-      String dummy_cmd =
+      std::string dummy_cmd =
         "error \"Programming error; Oxs_StageZeeman script called"
         " from u_filelist mode.\" ;# ";
       u_cmd1.SetBaseCommand(InstanceName(),
@@ -476,7 +478,7 @@ void YY_InterpolateStageMEL::SelectElasticityInputType()
       /// Default number_of_stages in this case is the length
       /// of u_filelist.
     } else {  // use u_script
-      String u_script_string = GetStringInitValue("u_script");
+      std::string u_script_string = GetStringInitValue("u_script");
       u_cmd1.SetBaseCommand(InstanceName(),
                          director->GetMifInterp(),
                          u_script_string,1);
@@ -522,7 +524,7 @@ void YY_InterpolateStageMEL::SelectElasticityInputType()
       // As a failsafe, set up a dummy command that generates
       // a clear error message if in fact e_cmd is accidentally
       // called.
-      String dummy_cmd =
+      std::string dummy_cmd =
         "error \"Programming error; Oxs_StageZeeman script called"
         " from e_filelist mode.\" ;# ";
       e_diag_cmd1.SetBaseCommand(InstanceName(),
@@ -544,8 +546,8 @@ void YY_InterpolateStageMEL::SelectElasticityInputType()
       /// Default number_of_stages in this case is the length
       /// of e_diag_filelist.
     } else {  // use a script for strain
-      String e_diag_script_string = GetStringInitValue("e_diag_script");
-      String e_offdiag_script_string = GetStringInitValue("e_offdiag_script");
+      std::string e_diag_script_string = GetStringInitValue("e_diag_script");
+      std::string e_offdiag_script_string = GetStringInitValue("e_offdiag_script");
       e_diag_cmd1.SetBaseCommand(InstanceName(),
                          director->GetMifInterp(),
                          e_diag_script_string,1);

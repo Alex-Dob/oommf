@@ -25,6 +25,7 @@
 #include <climits>
 #include <cmath>        /* For floor() on Solaris with Forte compiler */
 #include <cstring>
+#include <regex>
 #include <string>
 
 #include "oc.h"
@@ -141,7 +142,7 @@ void Nb_ImgObj::LoadFile(const char* infilename)
 
   filename.Dup(infilename);
 
-  Nb_InputChannel chan;
+  Nb_InputChannel chan(interp);
   chan.OpenFile(filename,"binary");
 
   // See if file is a Microsoft .bmp format that we can read.
@@ -162,25 +163,23 @@ void Nb_ImgObj::LoadFile(const char* infilename)
   int byte1=0,byte2=0,byte3=0;
   if((byte1=chan.ReadChar())<0 || (byte2=chan.ReadChar())<0
                                || (byte3=chan.ReadChar())<0) {
-    if(chan.Close(interp)!=TCL_OK) {
-      // Close error.
       std::string errmsg
-        = std::string("Premature EOF reading header plus"
-                      " error closing input channel for file \"")
-        + std::string(filename.GetStr()) + std::string("\": ")
-        + std::string(Tcl_ErrnoMsg(Tcl_GetErrno()));
-      if(interp != nullptr) {
-        errmsg += std::string(" : ")
-          + std::string(Tcl_GetStringResult(interp));
+        = std::string("Premature EOF reading header for image file \"")
+        + std::string(filename.GetStr()) + std::string("\"");
+      std::string errorinfo;
+      std::string tclresult;
+      int exitcode = chan.Close(&errorinfo,&tclresult);
+      if(exitcode!=TCL_OK) { // Close error
+        errmsg += std::string(" : Plus close error ");
+        if(errorinfo.size()>0) {
+          errmsg += " : " + errorinfo;
+        }
+        if(tclresult.size()>0 && tclresult.compare(errorinfo) != 0) {
+          errmsg += " : " + tclresult;
+        }
+        errmsg += " : ";
       }
-      OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
-                            errmsg.c_str()));
-    }
-    std::string errmsg
-      = std::string("Premature EOF reading header on input channel for file \"")
-      + std::string(filename.GetStr()) + std::string("\"");
-    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
-                            errmsg.c_str()));
+      OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",errmsg));
   }
 
   if(byte1=='P' && byte2 == '3' && isspace(byte3)) {
@@ -193,8 +192,9 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     // Unsupported format.  Close and send to any2ppm for conversion.
     // Re-purpose chan to point to command channel.
     char buf[NB_IMGOBJ_CMDBUFSIZE];
-    if(chan.Close(interp)!=TCL_OK) {
-      // Close error.
+    if(chan.Close()!=TCL_OK) {
+      // Close error. If this every happens in real life we can try reporting
+      // extended error info from Nb_InputChannel::Close().
       std::string errmsg = std::string("Error closing input channel for file \"")
         + std::string(filename.GetStr()) + std::string("\": ")
         + std::string(Tcl_ErrnoMsg(Tcl_GetErrno()));
@@ -219,7 +219,32 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     Oc_AutoBuf nulldevice = Tcl_GetStringResult(interp);
     Tcl_ResetResult(interp);
 
-    // Construct command line for launching any2ppm
+    // Construct command line for launching any2ppm, which reads from a
+    // file and writes PPM output to stdout. The opened channel reads
+    // from any2ppm stdout. AFAIK this isn't documented, but with the
+    // TCL_STDOUT|TCL_STDERR flags to Tcl_OpenCommandChannel
+    // experimentation on Tcl 8.6 indicates that any stderr writes by
+    // any2ppm don't appear in the standard channel read stream but
+    // rather only show up when the channel is closed, namely in the
+    // interp results and the Tcl_GetReturnOptions -errorinfo value. The
+    // return value from Tcl_Close in this case is TCL_ERROR, but the
+    // Tcl_GetReturnOptions -errorcode value will reflect the actual
+    // any2ppm exit code --- if the exit code is zero, then -errorcode
+    // will be "NONE"; if non-zero then -errorcode will be the three
+    // element list
+    //
+    //    {CHILDSTATUS <pid> <exitcode>}
+    //
+    // Regardless, the "-noinfo" option to any2ppm should limit stderr
+    // output to just fatal errors, which should pair with a non-zero
+    // exit code.
+    //
+    // A workaround if this approach proves troublesome, would be to
+    // remove the TCL_STDERR flag from the Tcl_OpenCommandChannel call,
+    // and redirect stderr output to a temporary file, which in case of
+    // error, could be read and reported from before removing. With Tcl
+    // 8.6 and later a 'chan pipe' might be used in place of a temporary
+    // file.
     Oc_Snprintf(buf,sizeof(buf),"Oc_Application CommandLine any2ppm"
                 " -noinfo -format P6 -o - {%s}",
                 filename.GetStr());
@@ -239,16 +264,16 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     // any2ppm filter, so as a workaround just don't redirect stdin.
     // BTW, this is not an issue on Mac OS X/X11, but I'm not sure what
     // a reliable compile-time way to detect X11 vs. Aqua is.
-    Oc_Snprintf(buf,sizeof(buf),"%s 2> %s",Tcl_GetStringResult(interp),
-                nulldevice.GetStr());
+    Oc_Snprintf(buf,sizeof(buf),"%s",Tcl_GetStringResult(interp));
 #else
-    Oc_Snprintf(buf,sizeof(buf),"%s < %s 2> %s",Tcl_GetStringResult(interp),
-                nulldevice.GetStr(),nulldevice.GetStr());
+    Oc_Snprintf(buf,sizeof(buf),"%s < %s",Tcl_GetStringResult(interp),
+                nulldevice.GetStr());
 #endif
+
     Tcl_ResetResult(interp);
 
     // Parse command line
-    int argc;
+    Tcl_Size argc;
     const char ** argv;
     if(Tcl_SplitList(NULL,buf,&argc,&argv)!=TCL_OK) {
       Tcl_RestoreInterpState(interp, saved);
@@ -258,7 +283,15 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     }
 
     // Launch any2ppm command pipe
-    Tcl_Channel tmpchan = Tcl_OpenCommandChannel(interp,argc,argv,TCL_STDOUT);
+    Tcl_Channel tmpchan
+      = Tcl_OpenCommandChannel(interp,argc,argv,TCL_STDOUT|TCL_STDERR);
+    /// Note: The TCL_STDOUT|TCL_STDERR option in principle redirects
+    /// both stdout and stderr of the process to tmpchan. In practice it
+    /// seems that stdout goes to tmpchan, but stderr output only
+    /// appears when tmpchan is closed, where an error is raised and the
+    /// stderr output is copied to the interp result and the -errorinfo
+    /// field of the Tcl_GetReturnOptions dictionary. See the notes in
+    /// Nb_InputChannel::Close() for additional details.
     if(tmpchan==NULL) {
       Oc_Exception errmsg(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
                  NB_IMGOBJ_ERRBUFSIZE+strlen(Tcl_GetStringResult(interp)),
@@ -286,28 +319,27 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     // Read new file type info
     if((byte1=chan.ReadChar())<0 || (byte2=chan.ReadChar())<0
        || (byte3=chan.ReadChar())<0) {
-      if(chan.Close(interp)!=TCL_OK) {
-        // Close error.
-        std::string errmsg
-          = std::string("Premature EOF reading child process"
-                        " any2ppm output plus"
-                        " error closing input channel for file \"")
-          + std::string(filename.GetStr()) + std::string("\": ")
-          + std::string(Tcl_ErrnoMsg(Tcl_GetErrno()));
-        if(interp != nullptr) {
-          errmsg += std::string(" : ")
-            + std::string(Tcl_GetStringResult(interp));
+      std::string errmsg
+        = std::string("Premature EOF reading child process"
+                      " any2ppm output for file \"")
+        + std::string(filename.GetStr()) + std::string("\"");
+      std::string errorinfo;
+      std::string tclresult;
+      int exitcode = chan.Close(&errorinfo,&tclresult);
+      if(exitcode!=TCL_OK) { // Close error
+        errmsg += std::string(" : Command pipe exit code ")
+          + std::to_string(exitcode);
+        if(errorinfo.size()>0) {
+          errmsg += " : " + errorinfo;
         }
-        OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
-                              errmsg.c_str()));
+        if(tclresult.size()>0 && tclresult.compare(errorinfo) != 0) {
+          errmsg += " : " + tclresult;
+        }
+        errmsg += " : ";
       }
-      OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
-                            NB_IMGOBJ_ERRBUFSIZE+2000,
-                            "Premature EOF reading child process"
-                            " any2ppm output"
-                            " from file \"%.2000s\".",
-                            filename.GetStr()));
+      OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",errmsg));
     }
+
     if(byte1=='P' && byte2 == '3' && isspace(byte3)) {
       image_type = P3;
     } else if(byte1=='P' && byte2 == '6' && isspace(byte3)) {
@@ -316,11 +348,37 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     }
     if(image_type == IMG_UNKNOWN) {
       // Not a PPM file?
+      std::string errmsg = "Unrecognized any2ppm output";
+      std::string errorinfo;
+      std::string tclresult;
+      int exitcode = chan.Close(&errorinfo,&tclresult);
+      if(exitcode != 0
+         && !std::regex_search(errorinfo, std::regex("broken pipe\\s*$"))) {
+        // Close error (other than "broken pipe")
+        errmsg += std::string(" : Command pipe exit code ")
+                + std::to_string(exitcode);
+        if(errorinfo.size()>0) {
+          errmsg += " : " + errorinfo;
+        }
+        if(tclresult.size()>0 && tclresult.compare(errorinfo) != 0) {
+          errmsg += " : " + tclresult;
+        }
+      }
+      errmsg += " : Failure in PPM conversion for file \""
+        + filename + "\"";
+      if(byte1 != 'P') {
+        errmsg += " (byte1 " + std::to_string(byte1)
+          + " != " + std::to_string(int('P')) + ").";
+      } else if(byte2 != '3' && byte2 != '6') {
+        errmsg += " (byte2 " + std::to_string(byte2)
+          + " != " + std::to_string(int('3'))
+          +  "/"   + std::to_string(int('6')) + ").";
+      } else if(byte3 != ' ') {
+        errmsg += " (byte3 " + std::to_string(byte3)
+          + " != " + std::to_string(int(' ')) + ").";
+      }
       OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
-                 NB_IMGOBJ_ERRBUFSIZE+2000,
-                 "Failure (byte1 = %d != %d) in PPM conversion for file"
-                 " \"%.2000s\".",
-                 byte1,'P',filename.GetStr()));
+                            errmsg));
     }
   }
 
@@ -426,13 +484,21 @@ void Nb_ImgObj::LoadFile(const char* infilename)
     }
   }
 
-  if(chan.Close(interp)!=TCL_OK) {
-    // Close error.
-    std::string errmsg = std::string("Error closing input channel for file \"")
-      + std::string(filename.GetStr()) + std::string("\": ")
-      + std::string(Tcl_ErrnoMsg(Tcl_GetErrno()));
-    if(interp != nullptr) {
-      errmsg += std::string(" : ") + std::string(Tcl_GetStringResult(interp));
+  std::string errorinfo;
+  std::string tclresult;
+  int exitcode = chan.Close(&errorinfo,&tclresult);
+  if(exitcode != 0) {
+    // Close error --- this indicates that avf2ppm terminated with a
+    // non-zero exit code.
+    std::string errmsg
+      = std::string("Error closing avf2ppm pipeline for file \"")
+      + std::string(filename.GetStr()) + std::string("\": exitcode ")
+      + std::to_string(exitcode);
+    if(errorinfo.size()>0) {
+      errmsg += " : " + errorinfo;
+    }
+    if(tclresult.size()>0 && tclresult.compare(errorinfo) != 0) {
+      errmsg += " : " + tclresult;
     }
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_ImgObj","LoadFile",
                           errmsg.c_str()));

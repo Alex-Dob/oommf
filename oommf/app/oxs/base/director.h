@@ -34,10 +34,6 @@
 // uncommenting the following line.
 //#include "energy.h"   // Needed by MSVC++ 5?
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_EXCEPTION;
-OC_USE_STRING;
-
 /* End includes */
 
 // Forward declarations
@@ -79,6 +75,7 @@ OC_BOOL operator==(const OxsRunEvent&, const OxsRunEvent&);
 // 3D solver director
 class Oxs_Director {
 private:
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
   static void ExitProc(ClientData);
 
   Tcl_Interp* const interp;
@@ -92,9 +89,20 @@ private:
   /// if no problem is loaded.  Otherwise should equal problem_count.
   /// NB: ProbRun is disabled if problem_id==0.
 
-  String problem_name; // Name of MIF file providing current
+  std::string problem_name; // Name of MIF file providing current
   /// problem.  Might want to include some additional identifying
   /// information, such as perhaps a CRC?
+
+  // Log level and filename, as reported by the main Tcl interp at
+  // ProbInit time.
+  int log_level;
+  std::string log_filename;
+
+  // Routines to query main Tcl interp for log filename and level.
+  // These are called from Oxs_Director::ProbInit to set log_filename
+  // and log_level variables.
+  int RetrieveLogFilename(std::string& logname) const;
+  int RetrieveLogLevel(int& loglevel) const;
 
   int restart_flag;  // The restart_flag controls problem load
   /// behavior. If restart_flag is 0, then the problem is loaded fresh.
@@ -108,24 +116,44 @@ private:
   /// restart flag to specify whether CRC checking is performed
   /// to validate correspondence between MIF and restart files.
 
-  String restart_file_directory; // Default directory where checkpoint
+
+  // The restart_file_{directory,filename} variables hold values
+  // requested from environment variables or the command line. The shell
+  // scripts {oxsii,boxsi}.tcl are responsible for setting these values
+  // via the Oxs_Director::SetRestartFile{Dir,name} interface. The
+  // Oxs_Driver calls Oxs_Director::GetRestartFile{Dir,name} during
+  // problem initialization. If non-empty, these values override MIF
+  // file values.
+  std::string restart_file_directory; // Default directory where checkpoint
   /// files are written.  This will be ignored if checkpoint file name
-  /// (which can be set from the MIF file) is an absolute path.  Empty
-  /// string is equivalent to ".", which uses the directory holding
-  /// the problem MIF file.
+  /// (which can be set from the MIF file or command line) is an
+  /// absolute path.  Empty string is equivalent to ".", which uses the
+  /// directory holding the problem MIF file.
+
+  std::string restart_filename; // Restart filename. If this is a relative
+  /// path then it is joined to the restart_file_directory, q.v.
 
   // MIF object, which holds mif_interp, a slave of interp.  This is
-  // created inside ProbInit(), and is held until Release().  The
-  // MIF CRC and Parameters string are also determined at this time,
-  // and cached so that they are accessible without going through
-  // the global Tcl interp --- this allows the values to be used in
-  // child threads such as the one that handles saving checkpoints.
-  String mif_object;
-  String mif_parameters;
+  // created inside ProbInit(), and is held until Release().  The MIF
+  // file contents, CRC and Parameters string are also determined inside
+  // ProbInit() the Tcl Oxs_Mif ReadMif command returns, and are cached
+  // so that they are accessible without going through the global Tcl
+  // interp --- this allows the values to be used in child threads such
+  // as the one that handles saving checkpoints. Note, though, that
+  // these values are *not* available to Oxs_Ext object constructors, as
+  // those are run from inside Oxs_Mif ReadMif. Any Oxs_Ext code
+  // requiring these values should access them from their Init()
+  // routine, rather than their constructor.
+  std::string mif_object;
   OC_UINT4m mif_crc;
+  std::string mif_file_contents;
+  std::string mif_parameters;
 
   OC_UINT4m ComputeMifCrc();
-  String ReadMifParameters();
+  std::string CopyMifFileContents();
+  std::string ReadMifParameters();
+  /// NB: All three of these routines access the Tcl interp, and so must
+  ///     be called from the primary thread.
 
   // Problem release/director reset routines.
   void ForceRelease();
@@ -142,7 +170,7 @@ private:
   std::vector<Oxs_Ext*> ext_obj;  // Ordered list of instantiated
   /// Oxs_Ext objects.  This list "owns" the objects, and is responsible
   /// for their destruction.
-  std::map<String,Oxs_Ext*> ext_map; // Mapping of Ext names to objects
+  std::map<std::string,Oxs_Ext*> ext_map; // Mapping of Ext names to objects
   std::vector<Oxs_Energy*> energy_obj; // Ordered list of energy terms.
   /// This is a sublist of ext_obj.
   std::vector<Oxs_StateInitializer*> initstate_obj; // Ordered list of
@@ -200,7 +228,7 @@ private:
   //     replace with a hash container.
   struct WellKnownQuantityInfo {
     bool attach_request;
-    String derived_label;
+    std::string derived_label;
     WellKnownQuantityInfo() : attach_request(false) {}
     void Reset() {
       attach_request = false;
@@ -247,7 +275,7 @@ public:
 
   int ExtCreateAndRegister(const char* key,
                            const char* initstr,
-                           String& bad_specs);
+                           std::string& bad_specs);
   /// ExtCreateAndRegister is conceptually a helper class for ProbInit.
   /// In practice, it is called (through oxscmds.cc) by the Specify
   /// command in mif.tcl.
@@ -275,10 +303,20 @@ public:
   void SetRestartFileDir(const char* dirname) {
     restart_file_directory = dirname;
   }
-  const char* GetRestartFileDir() const {
-    return restart_file_directory.c_str();
+  std::string GetRestartFileDir() const {
+    return restart_file_directory;
   }
-  /// Default directory to use for storing restart (checkpoint) files
+  /// Environment or command line override of directory to use for
+  /// storing restart (checkpoint) files.
+
+  void SetRestartFilename(const char* dirname) {
+    restart_filename = dirname;
+  }
+  std::string GetRestartFilename() const {
+    return restart_filename;
+  }
+  /// Environment or command line override of filename for storing
+  /// restart (checkpoint) files.
 
   int ProbReset();
 
@@ -312,11 +350,19 @@ public:
   // loads.  (Checkpoint files contain the Oxs_SimState::SimStateStatus
   // values.)
 
-  OC_UINT4m GetCurrentStateId();
+  ID_TYPE GetCurrentStateId();
 
-  String GetMifHandle() const;
+  std::string GetMifHandle() const;
+
+  // NB: CopyMifFileContents(), ComputeMifCrc(), and ReadMifParameters()
+  //     are called inside ProbInit immediately following Oxs_MIF
+  //     ReadMif. In paricular, this means that the corresponding
+  //     GetMifFileContents, GetMifCrc, and GetMifParameters routines
+  //     CANNOT be called from inside Oxs_Ext constructors, but CAN be
+  //     called from Oxs_Ext::{Pre,,Post}Init() routines.
 
   OC_UINT4m GetMifCrc() const;
+  std::string GetMifCrcStr() const;
   /// Returns CRC of buffer representation of current MIF file.
   /// Throws an error if no problem is loaded.
 
@@ -325,23 +371,35 @@ public:
   }
   OC_BOOL CheckRestartCrc() const { return restart_crc_check_flag; }
 
-  String GetMifParameters() const;
+  std::string GetMifFileContents() const;
+  /// Returns MIF as read by Oc_Class Oxs_Mif.  NB: This routine just
+  /// returns the value stored in mif_file_contents, so it can be
+  /// called by child threads w/o having to enter the Tcl interp.
+  /// However, this also means that CopyMifFileContents() must
+  /// be called earlier on, from the main thread, to populate
+  /// mif_file_contents.
+
+  std::string GetMifParameters() const;
   /// Returns parameters string as stored in current MIF
   /// object.  Throws an error if no problem is loaded.
 
-  int CheckMifParameters(const String& test_params) const;
+  int CheckMifParameters(const std::string& test_params) const;
 
-  OC_BOOL GetMifOption(const char* label,String& value) const;
+  OC_BOOL GetMifOption(const char* label,std::string& value) const;
   /// Fills "value" with the value associated with "label".
   /// Returns 1 on success, or 0 if "label" has not been set.
   /// Throws an error if no problem is loaded.
   /// NOTE: "value" is guaranteed unchanged if return value is 0.
 
-  void GetAllMifOptions(std::map<String,String>& options) const;
-  /// Returns a map holding all MIF option label->value pairs.
+  void GetMifDefaultOptions(std::map<std::string,std::string>& options) const;
+  /// Returns a map holding all default MIF option label->value pairs.
   /// Throws an error if no problem is loaded.
 
-  String GetMifInterpName() const;
+  void GetMifCurrentOptions(std::map<std::string,std::string>& options) const;
+  /// Returns a map holding all current MIF option label->value pairs.
+  /// Throws an error if no problem is loaded.
+
+  std::string GetMifInterpName() const;
   /// Returns name for MIF child interpreter as known in the main Tcl
   /// interpreter (interp). Throws an error on failure. Use this routine
   /// to access the MIF interpreter from Tcl code. (Note: This result
@@ -351,11 +409,16 @@ public:
   Tcl_Interp* GetMifInterp() const;
   /// Returns a C-level pointer to the MIF child interpreter.
 
-  int GetLogFilename(String& logname) const;
-  /// Returns name of log file registered with FileLogger
-  /// in the main Tcl interpreter.
 
-  int GetDriverInstanceName(String& name) const;
+  // Log filename and level, recorded at problem init time.
+  std::string GetLogFilename() const {
+    return log_filename;
+  }
+  int GetLogLevel() const {
+    return log_level;
+  }
+
+  int GetDriverInstanceName(std::string& name) const;
 
   const Oxs_Driver* GetDriver() const {
     return driver;
@@ -389,7 +452,7 @@ public:
   /// indicates that the failure was caused by a naming conflict in
   /// ext_map, i.e., the instance name was already registered.
 
-  Oxs_Ext* FindExtObject(const String& id,OC_UINT4m& match_count) const;
+  Oxs_Ext* FindExtObject(const std::string& id,OC_UINT4m& match_count) const;
   /// Returns a pointer to the element of ext_map with instance id
   /// 'id'.  Returns NULL if the requested object is not (uniquely)
   /// found.  For convenience, some partial matches are allowed.  See
@@ -406,9 +469,9 @@ public:
   /// list than themselves.  Perhaps there should be some type of access
   /// control on this function?
 
-  String ListExtObjects() const;  // Mainly for debugging.
-  String ListEnergyObjects() const;  // Mainly for debugging.
-  String ListStateInitializerObjects() const;  // Mainly for debugging.
+  std::string ListExtObjects() const;  // Mainly for debugging.
+  std::string ListEnergyObjects() const;  // Mainly for debugging.
+  std::string ListStateInitializerObjects() const;  // Mainly for debugging.
 
   // The following output (de)registration routines throw exceptions
   // on failure. NOTE: All objects registering output are expected to
@@ -418,7 +481,7 @@ public:
   void RegisterOutput(Oxs_Output*);
   void DeregisterOutput(const Oxs_Output*);
   OC_BOOL IsRegisteredOutput(const Oxs_Output*) const;
-  void ListOutputObjects(std::vector<String> &outputs) const; // Returns
+  void ListOutputObjects(std::vector<std::string> &outputs) const; // Returns
   /// token list, sorted first by priority and second by registration
   /// order.
   int Output(const char* output_token,
@@ -427,14 +490,30 @@ public:
   int OutputCacheRequestIncrement(const char* output_token,
                                   OC_INT4m incr) const;
   void OutputNames(const char* output_token,
-                   std::vector<String>& label_value_names) const;
+                   std::vector<std::string>& label_value_names) const;
   /// Fills export label_value_names with label-value pairs for the
   /// output object associated with output_token. These pairs can be
-  /// used to directly initialize a Tcl dictionary.  The labels include
-  /// "owner", "name", "type", and "units".  Field outputs include an
-  /// additional field, "filename_script".
+  /// used to directly initialize a Tcl dictionary. All outputs
+  /// guarantee the base set:
+  ///
+  ///   "owner"   --- Name of Oxs_Ext owner, e.g. Oxs_UZeeman:Fred
+  ///   "name"    --- Name of output
+  ///   "type"    --- One of "scalar" / "scalar field" / "vector field"
+  ///   "units"   --- Output units
+  ///
+  /// Field outputs include additionally
+  ///
+  ///   "meshtype"   --- "rectangular"
+  ///   "datatype"   --- "binary" or "text"
+  ///   "precision"  ---   "4" | "8" | printf format, e.g., "%12.5e"
+  ///   "filename_script" --- Tcl script to generate output filename
+  ///   "writeheaders"    --- Not implemented, but either "0" or "1".
+  ///
+  /// Note that these are *all* string values, including "4", "8", "0"
+  /// and "1".
 
-  void GetAllScalarOutputs(std::vector<String>& triples);
+  void GetAllScalarOutputs(const std::string& format,
+                           std::vector<std::string>& triples) const;
   /// Returns a flat list of triples, (output name, units, value), for
   /// each registered scalar output.
 
@@ -514,7 +593,7 @@ public:
   // list and returns a read-only pointer to the one matching the
   // import id.  The import id must be positive.  The return value
   // is nullptr if no matching id is found.
-  const Oxs_SimState* FindExistingSimulationState(OC_UINT4m id) const;
+  const Oxs_SimState* FindExistingSimulationState(ID_TYPE id) const;
 
   // FindSuccessorSimulationStates scans through the simulation state
   // list and returns a vector of read-only pointers to any simulation
@@ -523,14 +602,14 @@ public:
   // consider adding iterator access if a need develops for additional
   // whole simulation state list searches.
   std::vector<const Oxs_SimState*>
-  FindSuccessorSimulationStates(OC_UINT4m prev_id) const;
+  FindSuccessorSimulationStates(ID_TYPE prev_id) const;
 
 #ifndef NDEBUG
-  String DumpSimulationStatesOverview() const {
-    String buf;
+  std::string DumpSimulationStatesOverview() const {
+    std::string buf;
     for(const auto& cit : simulation_state) {
       if(cit->ReadLockCount()>0 || cit->WriteLockCount()>0) {
-        buf += cit->DumpStateOverview() + String("\n");
+        buf += cit->DumpStateOverview() + std::string("\n");
         // If ReadLockCount() and WriteLockCount() are both
         // zero, then state is not in use.
       }
@@ -546,7 +625,7 @@ public:
   // states.  On success returns a pointer to the DONE state, otherwise
   // a null pointer.  The second routine is a variant that takes a
   // pointer to a state rather than the state id as input.
-  const Oxs_SimState* FindBaseStepState(OC_UINT4m id) const;
+  const Oxs_SimState* FindBaseStepState(ID_TYPE id) const;
   const Oxs_SimState* FindBaseStepState(const Oxs_SimState* stateptr) const;
 
 
@@ -598,8 +677,8 @@ public:
 
   void WellKnownQuantityAttachRequest(WellKnownQuantity quantity);
   void SetWellKnownQuantityLabel(WellKnownQuantity quantity,
-                                 const String& label);
-  String GetWellKnownQuantityLabel(WellKnownQuantity quantity) const;
+                                 const std::string& label);
+  std::string GetWellKnownQuantityLabel(WellKnownQuantity quantity) const;
   bool WellKnownQuantityRequestStatus(WellKnownQuantity quantity) const;
   bool WellKnownQuantityRequestStatus() const {
      // Returns true if any attach requests have been made.
@@ -607,7 +686,7 @@ public:
   }
 
   // Hook for develop tests
-  int DoDevelopTest(const String& subroutine, String& result_str,
+  int DoDevelopTest(const std::string& subroutine, std::string& result_str,
                     int argc,const char** argv);
 };
 

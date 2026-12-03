@@ -12,7 +12,7 @@
 # command, this file is sourced.
 
 # Other package requirements
-package require Tcl 8.5-
+package require Tcl 8.5 9
 package require Oc 2
 if {[catch {package require Nb 2}]} {
    # The Nb library is needed for socket connection account access
@@ -29,7 +29,7 @@ if {[catch {package require Nb 2}]} {
 Oc_CheckTclIndex Net
 
 # CVS 
-package provide Net 2.1a0
+package provide Net 2.1a4
 
 # Set up for autoloading of Net extension commands
 set _net(library) [file dirname [info script]]

@@ -23,7 +23,7 @@
 void Nb_TclObjArray::Free()
 {
   if(size>0) {
-    for(int i=0;i<size;i++) {
+    for(OC_INDEX i=0;i<size;i++) {
       Tcl_DecrRefCount(arr[i]);
     }
     delete[] arr;
@@ -32,7 +32,7 @@ void Nb_TclObjArray::Free()
   arr=NULL;
 }
 
-void Nb_TclObjArray::Alloc(int arrsize)
+void Nb_TclObjArray::Alloc(OC_INDEX arrsize)
 {
   if(arrsize<0) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_TclObjArray","Alloc",
@@ -47,7 +47,7 @@ void Nb_TclObjArray::Alloc(int arrsize)
   } else {
     arr = new Tcl_Obj*[arrsize];
     size=arrsize;
-    for(int i=0;i<size;i++) {
+    for(OC_INDEX i=0;i<size;i++) {
       arr[i] = Tcl_NewObj();
       Tcl_IncrRefCount(arr[i]);
     }
@@ -59,7 +59,7 @@ void Nb_TclObjArray::Alloc(int arrsize)
 // system.  We can included additional routines
 // when needed.
 void
-Nb_TclObjArray::WriteString(int index,const char* cptr)
+Nb_TclObjArray::WriteString(OC_INDEX index,const char* cptr)
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
@@ -76,17 +76,17 @@ Nb_TclObjArray::WriteString(int index,const char* cptr)
     Tcl_IncrRefCount(obj);
     Tcl_DecrRefCount(tmp);
   }
-  Tcl_SetStringObj(obj,cptr, static_cast<int>(strlen(cptr)));
+  Tcl_SetStringObj(obj,cptr, static_cast<Tcl_Size>(strlen(cptr)));
 }
 
 void
-Nb_TclObjArray::WriteString(int index,const String& str)
+Nb_TclObjArray::WriteString(OC_INDEX index,const std::string& str)
 {
   WriteString(index,str.c_str());
 }
 
 void
-Nb_TclObjArray::WriteDouble(int index,double val)
+Nb_TclObjArray::WriteDouble(OC_INDEX index,double val)
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
@@ -107,14 +107,15 @@ Nb_TclObjArray::WriteDouble(int index,double val)
 }
 
 void
-Nb_TclObjArray::WriteInt(int index,int val)
+Nb_TclObjArray::WriteInt(OC_INDEX index,OC_INT4m val)
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_TclObjArray",
                           "WriteInt",NB_TCLOBJARRAY_ERRBUFSIZE,
-                          "Array out-of-bounds; index=%d, int=%d",
-                          index,val));
+                          "Array out-of-bounds; index=%ld, int=%ld",
+                          static_cast<long>(index),
+                          static_cast<long>(val)));
   }
 #endif
   Tcl_Obj* obj = arr[index];
@@ -128,7 +129,7 @@ Nb_TclObjArray::WriteInt(int index,int val)
 }
 
 void
-Nb_TclObjArray::WriteLong(int index,long val)
+Nb_TclObjArray::WriteInt(OC_INDEX index,OC_INT8m val)
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
@@ -145,18 +146,18 @@ Nb_TclObjArray::WriteLong(int index,long val)
     Tcl_IncrRefCount(obj);
     Tcl_DecrRefCount(tmp);
   }
-  Tcl_SetLongObj(obj,val);
+  Tcl_SetWideIntObj(obj,val);
 }
 
 void
-Nb_TclObjArray::WriteList(int index,const Nb_TclObjArray& val)
+Nb_TclObjArray::WriteList(OC_INDEX index,const Nb_TclObjArray& val)
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_TclObjArray",
                           "WriteInt",NB_TCLOBJARRAY_ERRBUFSIZE,
-                          "Array out-of-bounds; index=%d, <list val>",
-                          index));
+                          "Array out-of-bounds; index=%ld, <list val>",
+                          static_cast<long>(index)));
   }
 #endif
   Tcl_Obj* obj = arr[index];
@@ -166,11 +167,29 @@ Nb_TclObjArray::WriteList(int index,const Nb_TclObjArray& val)
     Tcl_IncrRefCount(obj);
     Tcl_DecrRefCount(tmp);
   }
-  Tcl_SetListObj(obj,val.size,val.arr);
+  Tcl_SetListObj(obj,static_cast<Tcl_Size>(val.size),val.arr);
 }
 
-String
-Nb_TclObjArray::GetString(int index) const
+void
+Nb_TclObjArray::ReplaceObj(OC_INDEX index,NbTclObjPtr val)
+{ // Increments refcount on val, decrements refcount on
+  // current obj, and replaces current obj with val.
+#ifndef NDEBUG
+  if(index>=size || index<0) {
+    OC_THROW(Oc_Exception(__FILE__,__LINE__,"Nb_TclObjArray",
+                          "ReplaceObj",NB_TCLOBJARRAY_ERRBUFSIZE,
+                          "Array out-of-bounds; index=%d, Tcl_Obj*=%p",
+                          index,val));
+  }
+#endif
+  Tcl_Obj* obj = arr[index];
+  Tcl_IncrRefCount(val); // NB: Changing refcounts in this order
+  Tcl_DecrRefCount(obj); //     allows obj == val.
+  arr[index] = val;
+}
+
+std::string
+Nb_TclObjArray::GetString(OC_INDEX index) const
 {
 #ifndef NDEBUG
   if(index>=size || index<0) {
@@ -180,5 +199,5 @@ Nb_TclObjArray::GetString(int index) const
                           index));
   }
 #endif
-  return String(Tcl_GetString(arr[index]));
+  return std::string(Tcl_GetString(arr[index]));
 }

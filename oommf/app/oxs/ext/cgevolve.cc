@@ -39,8 +39,6 @@
 // read first.
 #include <algorithm>
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_CGEvolve);
 
@@ -152,19 +150,19 @@ Oxs_CGEvolve::Oxs_CGEvolve(
 
   energy_error_adj = GetRealInitValue("energy_precision",1e-14)/1e-14;
 
-  String method_name = GetStringInitValue("method","Fletcher-Reeves");
+  std::string method_name = GetStringInitValue("method","Fletcher-Reeves");
   if(method_name.compare("Fletcher-Reeves")==0) {
     basept.method = Basept_Data::FLETCHER_REEVES;
   } else if(method_name.compare("Polak-Ribiere")==0) {
     basept.method = Basept_Data::POLAK_RIBIERE;
   } else {
-    String msg=String("Invalid conjugate-gradient method request: ")
+    std::string msg=std::string("Invalid conjugate-gradient method request: ")
       + method_name
-      + String("\n Should be either Fletcher-Reeves or Polak-Ribiere.");
+      + std::string("\n Should be either Fletcher-Reeves or Polak-Ribiere.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
-  String preconditioner_type_name
+  std::string preconditioner_type_name
     = GetStringInitValue("preconditioner","none");
   std::transform(preconditioner_type_name.begin(),
                  preconditioner_type_name.end(),
@@ -177,9 +175,9 @@ Oxs_CGEvolve::Oxs_CGEvolve(
   } else if(preconditioner_type_name.compare("diagonal")==0) {
     preconditioner_type = Oxs_EnergyPreconditionerSupport::DIAGONAL;
   } else {
-    String msg=String("Invalid preconditioner type request: ")
+    std::string msg=std::string("Invalid preconditioner type request: ")
       + preconditioner_type_name
-      + String("\n Should be either none or diagonal.");
+      + std::string("\n Should be either none or diagonal.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
@@ -530,17 +528,17 @@ void Oxs_CGEvolve::InitializePreconditioner(const Oxs_SimState* state)
     pcd.state = state;
     pcd.val = &preconditioner_Ms_V;
     OC_INT4m count = 0;
-    vector<Oxs_Energy*> energy = director->GetEnergyObjects();
-    vector<Oxs_Energy*>::iterator ei = energy.begin();
+    std::vector<Oxs_Energy*> energy = director->GetEnergyObjects();
+    std::vector<Oxs_Energy*>::iterator ei = energy.begin();
     while(ei != energy.end()) {
       Oxs_EnergyPreconditionerSupport* eps
         = dynamic_cast<Oxs_EnergyPreconditionerSupport*>(*ei);
       if(eps != NULL && eps->IncrementPreconditioner(pcd) != 0) {
         ++count;
       } else {
-        String sbuf = String("Energy term \"")
-          + String((*ei)->InstanceName())
-          + String("\" does not support diagonal preconditioning.");
+        std::string sbuf = std::string("Energy term \"")
+          + std::string((*ei)->InstanceName())
+          + std::string("\" does not support diagonal preconditioning.");
         static Oxs_WarningMessage foo(-1);
         foo.Send(revision_info,OC_STRINGIFY(__LINE__),sbuf.c_str());
       }
@@ -672,7 +670,6 @@ void Oxs_CGEvolve::InitializePreconditioner(const Oxs_SimState* state)
 
   preconditioner_mesh_id = mesh->Id();
 }
-
 
 #if OOMMF_THREADS
 class _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadA : public Oxs_ThreadRunObj {
@@ -847,9 +844,9 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadA::Cmd(int threadnumber,
 class _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB : public Oxs_ThreadRunObj {
 public:
   static Oxs_JobControl<OC_REAL8m> job_basket;
-  static Oc_AlignedVector<Nb_Xpfloat> etemp;
-  static Oc_AlignedVector<Nb_Xpfloat> dtemp;
-  static Oc_AlignedVector<Nb_Xpfloat> stemp;
+  static Oc_AlignedVector<Xp_DoubleDouble> etemp;
+  static Oc_AlignedVector<Xp_DoubleDouble> dtemp;
+  static Oc_AlignedVector<Xp_DoubleDouble> stemp;
 
   const Oxs_Mesh* mesh;
   const Oxs_MeshValue<OC_REAL8m>* tmpenergy;
@@ -880,16 +877,16 @@ public:
 };
 
 Oxs_JobControl<OC_REAL8m> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::job_basket;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::etemp;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::dtemp;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::stemp;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::etemp;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::dtemp;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::stemp;
 
 
 void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::Cmd(int threadnumber,
                                                   void* /* data */)
 {
-  Nb_Xpfloat work_etemp = 0.0,   work_dtemp = 0.0,   work_stemp = 0.0;
-  Nb_Xpfloat work_etemp_b = 0.0, work_dtemp_b = 0.0, work_stemp_b = 0.0;
+  Xp_DoubleDouble work_etemp = 0.0,   work_dtemp = 0.0,   work_stemp = 0.0;
+  Xp_DoubleDouble work_etemp_b = 0.0, work_dtemp_b = 0.0, work_stemp_b = 0.0;
 
   while(1) {
     OC_INDEX istart,istop;
@@ -931,9 +928,9 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::Cmd(int threadnumber,
      for(j=0;j<jbreak;++j) {
        const ThreeVector& vtemp = sdir[j];
        OC_REAL8m scale_adj = sMs[j]/sqrt(1+offset_sq * vtemp.MagSq());
-       work_etemp.Accum((stenergy[j] - sbenergy[j]));
-       work_dtemp.Accum((smxHxm[j]*vtemp)*scale_adj);
-       work_stemp.Accum(smxHxm[j].MagSq()*scale_adj*scale_adj);
+       work_etemp += (stenergy[j] - sbenergy[j]);
+       work_dtemp += (smxHxm[j]*vtemp)*scale_adj;
+       work_stemp += smxHxm[j].MagSq()*scale_adj*scale_adj;
        /// See mjd's NOTES II, 29-May-2002, p156, which includes
        /// the derivation of the scale_adj term above.
      }
@@ -974,17 +971,17 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::Cmd(int threadnumber,
        Oc_Duet mh_magsq = mhx*mhx + mhy*mhy + mhz*mhz;
        Oc_Duet mh_dot_vt = mhx*vtx + mhy*vty + mhz*vtz;
 
-       Nb_XpfloatDualAccum(work_etemp,work_etemp_b,(ste-sbe));
-       Nb_XpfloatDualAccum(work_dtemp,work_dtemp_b,mh_dot_vt*scale_adj);
-       Nb_XpfloatDualAccum(work_stemp,work_stemp_b,
+       Xp_DualAccum(work_etemp,work_etemp_b,(ste-sbe));
+       Xp_DualAccum(work_dtemp,work_dtemp_b,mh_dot_vt*scale_adj);
+       Xp_DualAccum(work_stemp,work_stemp_b,
                            mh_magsq*scale_adj*scale_adj);
      }
      for(;j<jsize;++j) {
        const ThreeVector& vtemp = sdir[j];
        OC_REAL8m scale_adj = sMs[j]/sqrt(1+offset_sq * vtemp.MagSq());
-       work_etemp.Accum((stenergy[j] - sbenergy[j]));
-       work_dtemp.Accum((smxHxm[j]*vtemp)*scale_adj);
-       work_stemp.Accum(smxHxm[j].MagSq()*scale_adj*scale_adj);
+       work_etemp += stenergy[j] - sbenergy[j];
+       work_dtemp += (smxHxm[j]*vtemp)*scale_adj;
+       work_stemp += smxHxm[j].MagSq()*scale_adj*scale_adj;
      }
 
     } else { // Cell volumes vary by cell
@@ -993,9 +990,9 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::Cmd(int threadnumber,
        OC_REAL8m vol = mesh->Volume(istart+j);
        const ThreeVector& vtemp = sdir[j];
        OC_REAL8m scale_adj = sMs[j]*vol/sqrt(1+offset_sq * vtemp.MagSq());
-       work_etemp.Accum((stenergy[j] - sbenergy[j]) * vol);
-       work_dtemp.Accum((smxHxm[j]*vtemp)*scale_adj);
-       work_stemp.Accum(smxHxm[j].MagSq()*scale_adj*scale_adj);
+       work_etemp += (stenergy[j] - sbenergy[j]) * vol;
+       work_dtemp += (smxHxm[j]*vtemp)*scale_adj;
+       work_stemp += smxHxm[j].MagSq()*scale_adj*scale_adj;
        /// See mjd's NOTES II, 29-May-2002, p156, which includes
        /// the derivation of the scale_adj term above.
      }
@@ -1038,18 +1035,18 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::Cmd(int threadnumber,
        Oc_Duet mh_magsq = mhx*mhx + mhy*mhy + mhz*mhz;
        Oc_Duet mh_dot_vt = mhx*vtx + mhy*vty + mhz*vtz;
 
-       Nb_XpfloatDualAccum(work_etemp,work_etemp_b,(ste-sbe)*vol);
-       Nb_XpfloatDualAccum(work_dtemp,work_dtemp_b,mh_dot_vt*scale_adj);
-       Nb_XpfloatDualAccum(work_stemp,work_stemp_b,
+       Xp_DualAccum(work_etemp,work_etemp_b,(ste-sbe)*vol);
+       Xp_DualAccum(work_dtemp,work_dtemp_b,mh_dot_vt*scale_adj);
+       Xp_DualAccum(work_stemp,work_stemp_b,
                            mh_magsq*scale_adj*scale_adj);
      }
      for(;j<jsize;++j) {
        OC_REAL8m vol = mesh->Volume(istart+j);
        const ThreeVector& vtemp = sdir[j];
        OC_REAL8m scale_adj = sMs[j]*vol/sqrt(1+offset_sq * vtemp.MagSq());
-       work_etemp.Accum((stenergy[j] - sbenergy[j]) * vol);
-       work_dtemp.Accum((smxHxm[j]*vtemp)*scale_adj);
-       work_stemp.Accum(smxHxm[j].MagSq()*scale_adj*scale_adj);
+       work_etemp += (stenergy[j] - sbenergy[j]) * vol;
+       work_dtemp += (smxHxm[j]*vtemp)*scale_adj;
+       work_stemp += smxHxm[j].MagSq()*scale_adj*scale_adj;
      }
     }
   }
@@ -1068,7 +1065,7 @@ public:
   // Note: The following are static, so only one "set" of this class may
   // be run at one time.
   static Oxs_JobControl<OC_REAL8m> job_basket;
-  static Oc_AlignedVector<Nb_Xpfloat> etemp;
+  static Oc_AlignedVector<Xp_DoubleDouble> etemp;
   const Oxs_Mesh* mesh;
   const Oxs_MeshValue<OC_REAL8m>* energy;
 
@@ -1086,15 +1083,15 @@ public:
 };
 
 Oxs_JobControl<OC_REAL8m> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::job_basket;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::etemp;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::etemp;
 
 void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::Cmd(int threadnumber,
                                                   void* /* data */)
 {
-  Nb_Xpfloat work_etemp_a = 0.0;
-  Nb_Xpfloat work_etemp_b = 0.0;
-  Nb_Xpfloat work_etemp_c = 0.0;
-  Nb_Xpfloat work_etemp_d = 0.0;
+  Xp_DoubleDouble work_etemp_a = 0.0;
+  Xp_DoubleDouble work_etemp_b = 0.0;
+  Xp_DoubleDouble work_etemp_c = 0.0;
+  Xp_DoubleDouble work_etemp_d = 0.0;
 
   const OC_REAL8m* const senergy  = &((*energy)[OC_INDEX(0)]);
   const Oxs_Mesh* const smesh = mesh;
@@ -1118,7 +1115,7 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::Cmd(int threadnumber,
     const OC_UINDEX ALIGNMENT = 16;  // In bytes
     const OC_INDEX ibreak = istart + (OC_UINDEX(senergy+istart)%ALIGNMENT)/8;
     for(i=istart;i<ibreak;++i) {
-      work_etemp_a.Accum(senergy[i] * smesh->Volume(i));
+      work_etemp_a += senergy[i] * smesh->Volume(i);
     }
 
     Oc_Duet seA, seB, seC, seD;
@@ -1137,14 +1134,14 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::Cmd(int threadnumber,
       seC.LoadAligned(senergy[i+4]); seC *= vC;
       seD.LoadAligned(senergy[i+6]); seD *= vD;
       smesh->VolumeQuad(i+12,vC,vD);
-      Nb_XpfloatDualAccum(work_etemp_a,work_etemp_b,seA);
-      Nb_XpfloatDualAccum(work_etemp_c,work_etemp_d,seB);
-      Nb_XpfloatDualAccum(work_etemp_a,work_etemp_b,seC);
-      Nb_XpfloatDualAccum(work_etemp_c,work_etemp_d,seD);
+      Xp_DualAccum(work_etemp_a,work_etemp_b,seA);
+      Xp_DualAccum(work_etemp_c,work_etemp_d,seB);
+      Xp_DualAccum(work_etemp_a,work_etemp_b,seC);
+      Xp_DualAccum(work_etemp_c,work_etemp_d,seD);
     }
 
     for(;i<istop;++i) {
-      work_etemp_a.Accum(senergy[i] * smesh->Volume(i));
+      work_etemp_a += senergy[i] * smesh->Volume(i);
     }
   }
 
@@ -1158,8 +1155,8 @@ void _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::Cmd(int threadnumber,
 class _Oxs_CGEvolve_SetBasePoint_ThreadA : public Oxs_ThreadRunObj {
 public:
   static Oxs_JobControl<ThreeVector> job_basket;
-  static Oc_AlignedVector<Nb_Xpfloat> gamma_sum;
-  static Oc_AlignedVector<Nb_Xpfloat> g_sum_sq;
+  static Oc_AlignedVector<Xp_DoubleDouble> gamma_sum;
+  static Oc_AlignedVector<Xp_DoubleDouble> g_sum_sq;
 
   // Imports
   const Oxs_MeshValue<ThreeVector>* preconditioner_Ms2_V2;
@@ -1186,13 +1183,13 @@ public:
 };
 
 Oxs_JobControl<ThreeVector> _Oxs_CGEvolve_SetBasePoint_ThreadA::job_basket;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadA::gamma_sum;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadA::gamma_sum;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq;
 
 void _Oxs_CGEvolve_SetBasePoint_ThreadA::Cmd(int threadnumber,
                                              void* /* data */)
 {
-  Nb_Xpfloat work_gamma_sum = 0.0, work_g_sum_sq = 0.0;
+  Xp_DoubleDouble work_gamma_sum = 0.0, work_g_sum_sq = 0.0;
   while(1) {
     OC_INDEX istart,istop;
     job_basket.GetJob(threadnumber,istart,istop);
@@ -1217,15 +1214,15 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadA::Cmd(int threadnumber,
     if(method != POLAK_RIBIERE) {
       // Fletcher-Reeves method
       OC_INDEX j;
-      Nb_Xpfloat work_g_sum_sq_0 = 0.0, work_g_sum_sq_1 = 0.0;
-      Nb_Xpfloat work_g_sum_sq_2 = 0.0, work_g_sum_sq_3 = 0.0;
+      Xp_DoubleDouble work_g_sum_sq_0 = 0.0, work_g_sum_sq_1 = 0.0;
+      Xp_DoubleDouble work_g_sum_sq_2 = 0.0, work_g_sum_sq_3 = 0.0;
 
       const OC_INDEX jbreak = (OC_UINDEX(sP)%ALIGNMENT)/8;
 
       for(j=0;j<jbreak;++j) {
-        work_g_sum_sq.Accum(sbest_mxHxm[j].x*sbest_mxHxm[j].x*sP[j].x);
-        work_g_sum_sq.Accum(sbest_mxHxm[j].y*sbest_mxHxm[j].y*sP[j].y);
-        work_g_sum_sq.Accum(sbest_mxHxm[j].z*sbest_mxHxm[j].z*sP[j].z);
+        work_g_sum_sq += sbest_mxHxm[j].x*sbest_mxHxm[j].x*sP[j].x;
+        work_g_sum_sq += sbest_mxHxm[j].y*sbest_mxHxm[j].y*sP[j].y;
+        work_g_sum_sq += sbest_mxHxm[j].z*sbest_mxHxm[j].z*sP[j].z;
         // preconditioner has (Ms[i]*mesh->Volume(i))^2 built in.
       }
 #if OC_USE_SSE
@@ -1259,18 +1256,18 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadA::Cmd(int threadnumber,
           b4.LoadAligned(sP[j+2].z);          a4 *= b4;
           b5.LoadAligned(sP[j+3].y);          a5 *= b5;
 
-          Nb_XpfloatDualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a0);
-          Nb_XpfloatDualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a1);
-          Nb_XpfloatDualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a2);
-          Nb_XpfloatDualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a3);
-          Nb_XpfloatDualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a4);
-          Nb_XpfloatDualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a5);
+          Xp_DualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a0);
+          Xp_DualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a1);
+          Xp_DualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a2);
+          Xp_DualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a3);
+          Xp_DualAccum(work_g_sum_sq_0,work_g_sum_sq_1,a4);
+          Xp_DualAccum(work_g_sum_sq_2,work_g_sum_sq_3,a5);
         }
       }
       for(;j<jsize;++j) {
-        work_g_sum_sq.Accum(sbest_mxHxm[j].x*sbest_mxHxm[j].x*sP[j].x);
-        work_g_sum_sq.Accum(sbest_mxHxm[j].y*sbest_mxHxm[j].y*sP[j].y);
-        work_g_sum_sq.Accum(sbest_mxHxm[j].z*sbest_mxHxm[j].z*sP[j].z);
+        work_g_sum_sq += sbest_mxHxm[j].x*sbest_mxHxm[j].x*sP[j].x;
+        work_g_sum_sq += sbest_mxHxm[j].y*sbest_mxHxm[j].y*sP[j].y;
+        work_g_sum_sq += sbest_mxHxm[j].z*sbest_mxHxm[j].z*sP[j].z;
       }
       work_g_sum_sq += work_g_sum_sq_0 + work_g_sum_sq_1;
       work_g_sum_sq += work_g_sum_sq_2 + work_g_sum_sq_3;
@@ -1281,14 +1278,14 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadA::Cmd(int threadnumber,
       for(OC_INDEX j=0;j<jsize;++j) {
 	ThreeVector temp = sbest_mxHxm[j];
         // preconditioner has (Ms[i]*mesh->Volume(i))^2 built in.
-        work_g_sum_sq.Accum(temp.x*temp.x*sP[j].x);
-        work_g_sum_sq.Accum(temp.y*temp.y*sP[j].y);
-        work_g_sum_sq.Accum(temp.z*temp.z*sP[j].z);
+        work_g_sum_sq += temp.x*temp.x*sP[j].x;
+        work_g_sum_sq += temp.y*temp.y*sP[j].y;
+        work_g_sum_sq += temp.z*temp.z*sP[j].z;
 	temp -= sbase_mxHxm[j];  // Polak-Ribiere adjustment
 	sbase_mxHxm[j] = sbest_mxHxm[j];
-        work_gamma_sum.Accum(temp.x*sbest_mxHxm[j].x*sP[j].x);
-        work_gamma_sum.Accum(temp.y*sbest_mxHxm[j].y*sP[j].y);
-        work_gamma_sum.Accum(temp.z*sbest_mxHxm[j].z*sP[j].z);
+        work_gamma_sum += temp.x*sbest_mxHxm[j].x*sP[j].x;
+        work_gamma_sum += temp.y*sbest_mxHxm[j].y*sP[j].y;
+        work_gamma_sum += temp.z*sbest_mxHxm[j].z*sP[j].z;
       }
     }
   }
@@ -1300,9 +1297,9 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadA::Cmd(int threadnumber,
 class _Oxs_CGEvolve_SetBasePoint_ThreadB : public Oxs_ThreadRunObj {
 public:
   static Oxs_JobControl<OC_REAL8m> job_basket;
-  static Oc_AlignedVector<Nb_Xpfloat> normsumsq; // Export
-  static Oc_AlignedVector<Nb_Xpfloat> Ep;        // Export
-  static Oc_AlignedVector<Nb_Xpfloat> gradsumsq; // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> normsumsq; // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> Ep;        // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> gradsumsq; // Export
   static std::vector<OC_REAL8m> maxmagsq;   // Export
 
   // Imports
@@ -1335,17 +1332,17 @@ public:
 
 Oxs_JobControl<OC_REAL8m> _Oxs_CGEvolve_SetBasePoint_ThreadB::job_basket;
 std::vector<OC_REAL8m>  _Oxs_CGEvolve_SetBasePoint_ThreadB::maxmagsq;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadB::normsumsq;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadB::Ep;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadB::gradsumsq;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadB::normsumsq;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadB::Ep;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadB::gradsumsq;
 
 void _Oxs_CGEvolve_SetBasePoint_ThreadB::Cmd(int threadnumber,
                                              void* /* data */)
 {
   OC_REAL8m maxmagsq0=0.0;
-  Nb_Xpfloat normsumsq0=0.0, normsumsq1=0.0;
-  Nb_Xpfloat Ep0=0.0, Ep1=0.0;
-  Nb_Xpfloat gradsumsq0=0.0, gradsumsq1=0.0;
+  Xp_DoubleDouble normsumsq0=0.0, normsumsq1=0.0;
+  Xp_DoubleDouble Ep0=0.0, Ep1=0.0;
+  Xp_DoubleDouble gradsumsq0=0.0, gradsumsq1=0.0;
   Oc_Duet maxmagsq_pair(0,0);
 
   while(1) {
@@ -1428,13 +1425,13 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadB::Cmd(int threadnumber,
       Oc_Duet magsq = tx*tx + (ty*ty + tz*tz);
       maxmagsq_pair.KeepMax(magsq);
 
-      Nb_XpfloatDualAccum(normsumsq0,normsumsq1,magsq);
+      Xp_DualAccum(normsumsq0,normsumsq1,magsq);
 
       Oc_Duet MsV; MsV.LoadAligned(sMs_V[j]);
       Oc_Duet sum = (tx*tqx + ty*tqy + tz*tqz) * MsV;
       Oc_Duet gsum = (tqx*tqx + tqy*tqy + tqz*tqz) * MsV * MsV;
-      Nb_XpfloatDualAccum(Ep0,Ep1,sum);
-      Nb_XpfloatDualAccum(gradsumsq0,gradsumsq1,gsum);
+      Xp_DualAccum(Ep0,Ep1,sum);
+      Xp_DualAccum(gradsumsq0,gradsumsq1,gsum);
     }
     for(;j<jsize;++j) {
       ThreeVector temp = smxHxm[j];
@@ -1458,13 +1455,13 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadB::Cmd(int threadnumber,
   }
   maxmagsq[threadnumber] = maxmagsq0;
 
-  normsumsq0.Accum(normsumsq1);
+  normsumsq0 += normsumsq1;
   normsumsq[threadnumber] = normsumsq0;
 
-  Ep0.Accum(Ep1);
+  Ep0 += Ep1;
   Ep[threadnumber] = Ep0;
 
-  gradsumsq0.Accum(gradsumsq1);
+  gradsumsq0 += gradsumsq1;
   gradsumsq[threadnumber] = gradsumsq0;
 }
 
@@ -1472,9 +1469,9 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadB::Cmd(int threadnumber,
 class _Oxs_CGEvolve_SetBasePoint_ThreadC : public Oxs_ThreadRunObj {
 public:
   static Oxs_JobControl<OC_REAL8m> job_basket;
-  static Oc_AlignedVector<Nb_Xpfloat> sumsq;     // Export
-  static Oc_AlignedVector<Nb_Xpfloat> Ep;        // Export
-  static Oc_AlignedVector<Nb_Xpfloat> gradsumsq; // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> sumsq;     // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> Ep;        // Export
+  static Oc_AlignedVector<Xp_DoubleDouble> gradsumsq; // Export
   static std::vector<OC_REAL8m> maxmagsq;   // Export
 
   // Imports
@@ -1502,17 +1499,17 @@ public:
 };
 
 Oxs_JobControl<OC_REAL8m> _Oxs_CGEvolve_SetBasePoint_ThreadC::job_basket;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadC::sumsq;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadC::Ep;
-Oc_AlignedVector<Nb_Xpfloat> _Oxs_CGEvolve_SetBasePoint_ThreadC::gradsumsq;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadC::sumsq;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadC::Ep;
+Oc_AlignedVector<Xp_DoubleDouble> _Oxs_CGEvolve_SetBasePoint_ThreadC::gradsumsq;
 std::vector<OC_REAL8m> _Oxs_CGEvolve_SetBasePoint_ThreadC::maxmagsq;
 
 void _Oxs_CGEvolve_SetBasePoint_ThreadC::Cmd(int threadnumber,
                                              void* /* data */)
 {
-  Nb_Xpfloat sumsq_0 = 0.0, sumsq_1 = 0.0;
-  Nb_Xpfloat Ep_0 = 0.0, Ep_1 = 0.0;
-  Nb_Xpfloat gradsumsq0=0.0, gradsumsq1=0.0;
+  Xp_DoubleDouble sumsq_0 = 0.0, sumsq_1 = 0.0;
+  Xp_DoubleDouble Ep_0 = 0.0, Ep_1 = 0.0;
+  Xp_DoubleDouble gradsumsq0=0.0, gradsumsq1=0.0;
   OC_REAL8m maxmagsq_local(0.0);
   Oc_Duet maxmagsq_pair(0.0,0.0);
 
@@ -1546,9 +1543,9 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadC::Cmd(int threadnumber,
 
       OC_REAL8m magsq = sbase_direction[j].MagSq();
       if(magsq>maxmagsq_local) maxmagsq_local = magsq;
-      sumsq_0.Accum(sbase_direction[j].x*sbase_direction[j].x);
-      sumsq_0.Accum(sbase_direction[j].y*sbase_direction[j].y);
-      sumsq_0.Accum(sbase_direction[j].z*sbase_direction[j].z);
+      sumsq_0 += sbase_direction[j].x*sbase_direction[j].x;
+      sumsq_0 += sbase_direction[j].y*sbase_direction[j].y;
+      sumsq_0 += sbase_direction[j].z*sbase_direction[j].z;
       /// See mjd's NOTES II, 29-May-2002, p156.
     }
     Oc_Duet Ntx,Nty,Ntz;
@@ -1558,37 +1555,37 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadC::Cmd(int threadnumber,
       Oxs_ThreeVectorPairLoadAligned(sbest_mxHxm+j,Ntx,Nty,Ntz);
       Oxs_ThreeVectorPairLoadAligned(sP+j,Nsx,Nsy,Nsz);
       Nmsv.LoadAligned(sMs_V[j]);
-    }
-    for(;j+3<jsize;j+=2) { // asdf +3
-      Oc_Prefetch<Ocpd_T0>((const char *)(sbest_mxHxm+j+8));
-      Oc_Prefetch<Ocpd_T0>((const char *)(sP+j+8));
-      Oc_Prefetch<Ocpd_T0>((const char *)(sMs_V+j+8));
-      Oc_Duet tx=Ntx, ty=Nty, tz=Ntz;
-      Oc_Duet msv=Nmsv;
-      Oc_Duet gsum = (tx*tx + ty*ty + tz*tz) * msv * msv;
-      Nb_XpfloatDualAccum(gradsumsq0,gradsumsq1,gsum);
+      for(;j+3<jsize;j+=2) { // asdf +3
+        Oc_Prefetch<Ocpd_T0>((const char *)(sbest_mxHxm+j+8));
+        Oc_Prefetch<Ocpd_T0>((const char *)(sP+j+8));
+        Oc_Prefetch<Ocpd_T0>((const char *)(sMs_V+j+8));
+        Oc_Duet tx=Ntx, ty=Nty, tz=Ntz;
+        Oc_Duet msv=Nmsv;
+        Oc_Duet gsum = (tx*tx + ty*ty + tz*tz) * msv * msv;
+        Xp_DualAccum(gradsumsq0,gradsumsq1,gsum);
 
-      Oxs_ThreeVectorPairLoadAligned(sbest_mxHxm+j+2,Ntx,Nty,Ntz);
+        Oxs_ThreeVectorPairLoadAligned(sbest_mxHxm+j+2,Ntx,Nty,Ntz);
 
-      Oc_Duet sx=Nsz, sy=Nsy, sz=Nsz;
-      Oxs_ThreeVectorPairLoadAligned(sP+j+2,Nsx,Nsy,Nsz);
+        Oc_Duet sx=Nsz, sy=Nsy, sz=Nsz;
+        Oxs_ThreeVectorPairLoadAligned(sP+j+2,Nsx,Nsy,Nsz);
 
-      sx *= tx;  sy *= ty;  sz *= tz;
-      tx *= sx;  ty *= sy;  tz *= sz;
+        sx *= tx;  sy *= ty;  sz *= tz;
+        tx *= sx;  ty *= sy;  tz *= sz;
 
-      Nmsv.LoadAligned(sMs_V[j+2]);
+        Nmsv.LoadAligned(sMs_V[j+2]);
 
-      Oc_Duet esummand = (tx+ty+tz)*msv;
+        Oc_Duet esummand = (tx+ty+tz)*msv;
 
-      Oxs_ThreeVectorPairStreamAligned(sx,sy,sz,sbase_direction+j);
-      sx *= sx;  sy *= sy;  sz *= sz;
+        Oxs_ThreeVectorPairStreamAligned(sx,sy,sz,sbase_direction+j);
+        sx *= sx;  sy *= sy;  sz *= sz;
 
-      Nb_XpfloatDualAccum(Ep_0,Ep_1,esummand);
-      Oc_Duet magsq(sx+sy+sz);
-      Nb_XpfloatDualAccum(sumsq_0,sumsq_1,sx);
-      Nb_XpfloatDualAccum(sumsq_0,sumsq_1,sy);
-      Nb_XpfloatDualAccum(sumsq_0,sumsq_1,sz);
-      maxmagsq_pair.KeepMax(magsq);
+        Xp_DualAccum(Ep_0,Ep_1,esummand);
+        Oc_Duet magsq(sx+sy+sz);
+        Xp_DualAccum(sumsq_0,sumsq_1,sx);
+        Xp_DualAccum(sumsq_0,sumsq_1,sy);
+        Xp_DualAccum(sumsq_0,sumsq_1,sz);
+        maxmagsq_pair.KeepMax(magsq);
+      }
     }
     for(;j<jsize;++j) {
       sbase_direction[j] = sbest_mxHxm[j];
@@ -1599,20 +1596,20 @@ void _Oxs_CGEvolve_SetBasePoint_ThreadC::Cmd(int threadnumber,
       gradsumsq0 += (sbest_mxHxm[j].MagSq()*sMs_V[j]*sMs_V[j]);
       OC_REAL8m magsq = sbase_direction[j].MagSq();
       if(magsq>maxmagsq_local) maxmagsq_local = magsq;
-      sumsq_0.Accum(sbase_direction[j].x*sbase_direction[j].x);
-      sumsq_0.Accum(sbase_direction[j].y*sbase_direction[j].y);
-      sumsq_0.Accum(sbase_direction[j].z*sbase_direction[j].z);
+      sumsq_0 += sbase_direction[j].x*sbase_direction[j].x;
+      sumsq_0 += sbase_direction[j].y*sbase_direction[j].y;
+      sumsq_0 += sbase_direction[j].z*sbase_direction[j].z;
       /// See mjd's NOTES II, 29-May-2002, p156.
     }
   }
 
-  sumsq_0.Accum(sumsq_1);
+  sumsq_0 += sumsq_1;
   sumsq[threadnumber] = sumsq_0;
 
-  Ep_0.Accum(Ep_1);
+  Ep_0 += Ep_1;
   Ep[threadnumber] = Ep_0;
 
-  gradsumsq0.Accum(gradsumsq1);
+  gradsumsq0 += gradsumsq1;
   gradsumsq[threadnumber] = gradsumsq0;
 
   if(maxmagsq_pair.GetA()>maxmagsq_local) {
@@ -1719,8 +1716,8 @@ void Oxs_CGEvolve::GetEnergyAndmxHxm
   }
 #endif // REPORT_TIME
   if(ocee.pE_pt != 0.0) {
-    String msg =
-      String("Oxs_CGEvolve::GetEnergyAndmxHxm:"
+    std::string msg =
+      std::string("Oxs_CGEvolve::GetEnergyAndmxHxm:"
              " At least one energy object is time varying; this"
              " property is not supported by minimization evolvers.");
     throw Oxs_Ext::Error(this,msg.c_str());
@@ -1736,12 +1733,12 @@ TS(timer[8].Start()); /**/ // 2 secs
 #endif // REPORT_TIME_CGDEVEL
 
 #if !OOMMF_THREADS
-  Nb_Xpfloat total_energy = 0.0;
+  Xp_DoubleDouble total_energy = 0.0;
   const OC_INDEX vecsize = mesh->Size();
   for(OC_INDEX i=0;i<vecsize;++i) {
-    total_energy.Accum(export_energy[i] * mesh->Volume(i));
+    total_energy += export_energy[i] * mesh->Volume(i);
   }
-  state->AddDerivedData("Total energy",total_energy.GetValue());
+  state->AddDerivedData("Total energy",total_energy.Hi());
 #else // OOMMF_THREADS
   {
     const int thread_count = Oc_GetMaxThreadCount();
@@ -1754,15 +1751,15 @@ TS(timer[8].Start()); /**/ // 2 secs
     Oxs_ThreadTree threadtree;
     threadtree.LaunchTree(threadC,0);
 
-    Nb_Xpfloat etemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::etemp[0];
+    Xp_DoubleDouble etemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::etemp[0];
     for(int i=1;i<thread_count;++i) {
       etemp += _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadC::etemp[i];
     }
-    if(!isfinite(etemp.GetValue())) {
+    if(!Xp_IsFinite(etemp.Hi())) {
       throw Oxs_ExtError(this,"Floating point overflow detected"
                          " in energy density computation.");
     }
-    state->AddDerivedData("Total energy",etemp.GetValue());
+    state->AddDerivedData("Total energy",etemp.Hi());
   }
 #endif // OOMMF_THREADS
 
@@ -1837,7 +1834,7 @@ void Oxs_CGEvolve::GetRelativeEnergyAndDerivative(
 
 #if !OOMMF_THREADS
   OC_INDEX i;
-  Nb_Xpfloat etemp = 0.0;
+  Xp_DoubleDouble etemp = 0.0;
   const OC_INDEX vecsize = mesh->Size();
   OC_REAL8m cell_volume = 0.0;
   const Oxs_MeshValue<OC_REAL8m>& new_E  = endpt.energy;
@@ -1845,28 +1842,28 @@ void Oxs_CGEvolve::GetRelativeEnergyAndDerivative(
   const Oxs_MeshValue<ThreeVector>& new_mxHxm = endpt.mxHxm;
   if(mesh->HasUniformCellVolumes(cell_volume)) {
     for(i=0;i<vecsize;++i) {
-      etemp.Accum(new_E[i] - best_E[i]);
+      etemp += (new_E[i] - best_E[i]);
     }
-    relenergy = etemp.GetValue() * cell_volume;
+    relenergy = etemp.Hi() * cell_volume;
   } else {
     for(i=0;i<vecsize;++i) {
-      etemp.Accum((new_E[i] - best_E[i]) * mesh->Volume(i));
+      etemp += (new_E[i] - best_E[i]) * mesh->Volume(i);
     }
-    relenergy = etemp.GetValue();
+    relenergy = etemp.Hi();
   }
 
-  Nb_Xpfloat dtemp = 0.0;
-  Nb_Xpfloat stemp = 0.0;
+  Xp_DoubleDouble dtemp = 0.0;
+  Xp_DoubleDouble stemp = 0.0;
   OC_REAL8m offset_sq = offset*offset;
   for(i=0;i<vecsize;++i) {
     const ThreeVector& vtemp = basept.direction[i];
     OC_REAL8m scale_adj = Ms_V[i]/sqrt(1+offset_sq * vtemp.MagSq());
-    dtemp.Accum((new_mxHxm[i]*vtemp)*scale_adj);
-    stemp.Accum(new_mxHxm[i].MagSq()*scale_adj*scale_adj);
+    dtemp += (new_mxHxm[i]*vtemp)*scale_adj;
+    stemp += new_mxHxm[i].MagSq()*scale_adj*scale_adj;
   }
 
-  derivative = -MU0 * dtemp.GetValue();
-  grad_norm = sqrt(stemp.GetValue());
+  derivative = -MU0 * dtemp.Hi();
+  grad_norm = sqrt(stemp.Hi());
   /// See mjd's NOTES II, 29-May-2002, p156, which includes
   /// the derivation of the scale_adj term above.
 #else // OOMMF_THREADS
@@ -1887,22 +1884,24 @@ void Oxs_CGEvolve::GetRelativeEnergyAndDerivative(
     Oxs_ThreadTree threadtree;
     threadtree.LaunchTree(threadB,0);
 
-    Nb_Xpfloat etemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::etemp[0];
-    Nb_Xpfloat dtemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::dtemp[0];
-    Nb_Xpfloat stemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::stemp[0];
+    Xp_DoubleDouble etemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::etemp[0];
+    Xp_DoubleDouble dtemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::dtemp[0];
+    Xp_DoubleDouble stemp = _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::stemp[0];
     for(int i=1;i<thread_count;++i) {
       etemp += _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::etemp[i];
       dtemp += _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::dtemp[i];
       stemp += _Oxs_CGEvolve_GetEnergyAndmxHxm_ThreadB::stemp[i];
     }
-    relenergy = etemp.GetValue();
-    derivative = -MU0 * dtemp.GetValue();
-    grad_norm = sqrt(stemp.GetValue());
-    if(!isfinite(relenergy)
-       || !isfinite(derivative) || !isfinite(grad_norm)) {
+    dtemp *= -MU0;
+    stemp = sqrt(stemp);
+    if(!Xp_IsFinite(etemp.Hi())
+       || !Xp_IsFinite(dtemp.Hi()) || !Xp_IsFinite(stemp.Hi())) {
       throw Oxs_ExtError(this,"Floating point overflow detected"
                " in relative energy and derivative computation.");
     }
+    relenergy  = etemp.Hi();
+    derivative = dtemp.Hi();
+    grad_norm  = stemp.Hi();
 
     OC_REAL8m cell_volume = 0.0;
     if(mesh->HasUniformCellVolumes(cell_volume)) {
@@ -2332,7 +2331,7 @@ OC_REAL8m Oxs_CGEvolve::FindCubicMinimum
       lambda = -c/(2*b);
     }
   } else {
-    OC_REAL8m scale = 1.0/(abs(Ediff) + abs(lEp) + abs(rEp));
+    OC_REAL8m scale = 1.0/(std::abs(Ediff) + std::abs(lEp) + std::abs(rEp));
     a *= scale;  b *= scale;  c *= scale; // Overflow protection
     // Might need to check against aggressive compiler optimization
     // re-ordering the "*= scale" above and the computation of disc
@@ -2610,14 +2609,17 @@ void Oxs_CGEvolve::FindLineMinimumStep
   OC_REAL8m rEp = bracket.right.Ep;
   OC_REAL8m Ediff = (bracket.right.E - bracket.left.E)/span;
   OC_REAL8m Eslack = energy_slack/span;
-  if(!isfinite(Ediff)) {
-     // Overflow; use alternate scheme. Note that this approach can
-     // cause lEp to underflow to zero, which FindCubicMinimum doesn't
-     // like.
-     lEp = bracket.left.Ep * span;
-     rEp = bracket.right.Ep * span;
-     Ediff = bracket.right.E - bracket.left.E;
-     Eslack = energy_slack;
+  if(!Xp_IsFinite(Ediff)) {
+    // Overflow; use alternate scheme. Note that this approach can
+    // cause lEp to underflow to zero, which FindCubicMinimum doesn't
+    // like.
+    // NB: Check with Xp_IsFinite(Ediff) instead of std::isfinite(Ediff)
+    //     to allow infinity checks in code built with compiler -fast
+    //     type flags that assume finite math.
+    lEp = bracket.left.Ep * span;
+    rEp = bracket.right.Ep * span;
+    Ediff = bracket.right.E - bracket.left.E;
+    Eslack = energy_slack;
   }
 
   // Compute cubic estimate and approximate error using E and Ep.  See
@@ -2873,9 +2875,9 @@ void Oxs_CGEvolve::AdjustDirection
 (const Oxs_SimState* cstate,
  OC_REAL8m gamma,
  OC_REAL8m& maxmagsq,
- Nb_Xpfloat& work_normsumsq,
- Nb_Xpfloat& work_gradsumsq,
- Nb_Xpfloat& work_Ep)
+ Xp_DoubleDouble& work_normsumsq,
+ Xp_DoubleDouble& work_gradsumsq,
+ Xp_DoubleDouble& work_Ep)
 { //   Performs operation direction = torque + gamma*old_direction,
   // and returns some related values.  Intended solely for internal
   // use by Oxs_CGEvolve::SetBasePoint method.
@@ -2908,25 +2910,25 @@ void Oxs_CGEvolve::AdjustDirection
 
     OC_REAL8m magsq = temp.MagSq();
     if(magsq>maxmagsq) maxmagsq = magsq;
-    work_normsumsq.Accum(temp.x*temp.x);
-    work_normsumsq.Accum(temp.y*temp.y);
-    work_normsumsq.Accum(temp.z*temp.z);
-    Nb_Xpfloat work_temp = temp.x * bestpt_mxHxm[i].x;
-    work_temp.Accum(temp.y * bestpt_mxHxm[i].y);
-    work_temp.Accum(temp.z * bestpt_mxHxm[i].z);
+    work_normsumsq += temp.x*temp.x;
+    work_normsumsq += temp.y*temp.y;
+    work_normsumsq += temp.z*temp.z;
+    Xp_DoubleDouble work_temp = temp.x * bestpt_mxHxm[i].x;
+    work_temp += temp.y * bestpt_mxHxm[i].y;
+    work_temp += temp.z * bestpt_mxHxm[i].z;
     work_temp *= Ms_V[i];
-    work_Ep.Accum(work_temp);
+    work_Ep += work_temp;
     /// See mjd's NOTES II, 29-May-2002, p156.
-    work_gradsumsq.Accum(bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i]);
+    work_gradsumsq += bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i];
   }
 }
 
  void Oxs_CGEvolve::KludgeDirection(const Oxs_SimState* cstate,
                                     OC_REAL8m kludge,
                                     OC_REAL8m& maxmagsq,
-                                    Nb_Xpfloat& work_normsumsq,
-                                    Nb_Xpfloat& work_gradsumsq,
-                                    Nb_Xpfloat& work_Ep)
+                                    Xp_DoubleDouble& work_normsumsq,
+                                    Xp_DoubleDouble& work_gradsumsq,
+                                    Xp_DoubleDouble& work_Ep)
  { // Similar to AdjustDirection, but performs
    //   new_direction = old_direction + kludge*torque
    // instead of
@@ -2939,9 +2941,9 @@ void Oxs_CGEvolve::AdjustDirection
   // Per-thread workspace
   const int number_of_threads = Oc_GetMaxThreadCount();
   std::vector<OC_REAL8m> thread_maxmagsq(number_of_threads,0.0);
-  Oc_AlignedVector<Nb_Xpfloat> thread_normsumsq(number_of_threads,0.0);
-  Oc_AlignedVector<Nb_Xpfloat> thread_gradsumsq(number_of_threads,0.0);
-  Oc_AlignedVector<Nb_Xpfloat> thread_Ep(number_of_threads,0.0);
+  Oc_AlignedVector<Xp_DoubleDouble> thread_normsumsq(number_of_threads,0.0);
+  Oc_AlignedVector<Xp_DoubleDouble> thread_gradsumsq(number_of_threads,0.0);
+  Oc_AlignedVector<Xp_DoubleDouble> thread_Ep(number_of_threads,0.0);
 
   // Run threads
   Oxs_RunThreaded<ThreeVector,std::function<void(OC_INT4m,OC_INDEX,OC_INDEX)> >
@@ -2949,9 +2951,9 @@ void Oxs_CGEvolve::AdjustDirection
      [&](OC_INT4m thread_id,OC_INDEX istart,OC_INDEX istop) {
 
       OC_REAL8m thd_maxmagsq = thread_maxmagsq[thread_id]; // Thread local copy
-      Nb_Xpfloat thd_normsumsq = 0.0;                      // Ditto
-      Nb_Xpfloat thd_gradsumsq = 0.0;                      // Ditto
-      Nb_Xpfloat thd_Ep        = 0.0;                      // Ditto
+      Xp_DoubleDouble thd_normsumsq = 0.0;                      // Ditto
+      Xp_DoubleDouble thd_gradsumsq = 0.0;                      // Ditto
+      Xp_DoubleDouble thd_Ep        = 0.0;                      // Ditto
 
       for(OC_INDEX i=istart;i<istop;++i) {
         const ThreeVector& pc = preconditioner_Ms_V[i];
@@ -2972,16 +2974,16 @@ void Oxs_CGEvolve::AdjustDirection
 
         OC_REAL8m magsq = temp.MagSq();
         if(magsq>thd_maxmagsq) thd_maxmagsq = magsq;
-        thd_normsumsq.Accum(temp.x*temp.x);
-        thd_normsumsq.Accum(temp.y*temp.y);
-        thd_normsumsq.Accum(temp.z*temp.z);
-        Nb_Xpfloat work_temp = temp.x * bestpt_mxHxm[i].x;
-        work_temp.Accum(temp.y * bestpt_mxHxm[i].y);
-        work_temp.Accum(temp.z * bestpt_mxHxm[i].z);
+        thd_normsumsq += temp.x*temp.x;
+        thd_normsumsq += temp.y*temp.y;
+        thd_normsumsq += temp.z*temp.z;
+        Xp_DoubleDouble work_temp = temp.x * bestpt_mxHxm[i].x;
+        work_temp += temp.y * bestpt_mxHxm[i].y;
+        work_temp += temp.z * bestpt_mxHxm[i].z;
         work_temp *= Ms_V[i];
-        thd_Ep.Accum(work_temp);
+        thd_Ep += work_temp;
         /// See mjd's NOTES II, 29-May-2002, p156.
-        thd_gradsumsq.Accum(bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i]);
+        thd_gradsumsq += bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i];
       }
       thread_maxmagsq[thread_id] = thd_maxmagsq;
       thread_normsumsq[thread_id] += thd_normsumsq;
@@ -3126,42 +3128,42 @@ void Oxs_CGEvolve::SetBasePoint
     gamma = new_g_sum_sq = 0.0;
     if(basept.method != Basept_Data::POLAK_RIBIERE) {
       // Fletcher-Reeves method
-      Nb_Xpfloat work_sum = 0.0;
+      Xp_DoubleDouble work_sum = 0.0;
       for(i=0;i<size;i++) {
         // Note: preconditioner has (Ms[i]*mesh->Volume(i))^2 built in.
-        work_sum.Accum(bestpt_mxHxm[i].x*bestpt_mxHxm[i].x
-                       *preconditioner_Ms2_V2[i].x);
-        work_sum.Accum(bestpt_mxHxm[i].y*bestpt_mxHxm[i].y
-                       *preconditioner_Ms2_V2[i].y);
-        work_sum.Accum(bestpt_mxHxm[i].z*bestpt_mxHxm[i].z
-                       *preconditioner_Ms2_V2[i].z);
+        work_sum += bestpt_mxHxm[i].x*bestpt_mxHxm[i].x
+                    *preconditioner_Ms2_V2[i].x;
+        work_sum += bestpt_mxHxm[i].y*bestpt_mxHxm[i].y
+                    *preconditioner_Ms2_V2[i].y;
+        work_sum += bestpt_mxHxm[i].z*bestpt_mxHxm[i].z
+                    *preconditioner_Ms2_V2[i].z;
       }
-      gamma = new_g_sum_sq = work_sum.GetValue();
+      gamma = new_g_sum_sq = work_sum.Hi();
     } else {
       // Polak-Ribiere method
-      Nb_Xpfloat work_sum = 0.0;
-      Nb_Xpfloat work_gamma = 0.0;
+      Xp_DoubleDouble work_sum = 0.0;
+      Xp_DoubleDouble work_gamma = 0.0;
       for(i=0;i<size;i++) {
 	ThreeVector temp = bestpt_mxHxm[i];
         const ThreeVector& scale = preconditioner_Ms2_V2[i];
         // Note: preconditioner has (Ms[i]*mesh->Volume(i))^2 built in.
-        work_sum.Accum(temp.x*temp.x*scale.x);
-        work_sum.Accum(temp.y*temp.y*scale.y);
-        work_sum.Accum(temp.z*temp.z*scale.z);
+        work_sum += temp.x*temp.x*scale.x;
+        work_sum += temp.y*temp.y*scale.y;
+        work_sum += temp.z*temp.z*scale.z;
 #if 0
 	temp -= basept.mxHxm[i];  // Polak-Ribiere adjustment
 	gamma += temp.x*bestpt_mxHxm[i].x*scale.x
                + temp.y*bestpt_mxHxm[i].y*scale.y
                + temp.z*bestpt_mxHxm[i].z*scale.z;
 #else
-        work_gamma.Accum((temp.x-basept.mxHxm[i].x)*temp.x*scale.x);
-        work_gamma.Accum((temp.y-basept.mxHxm[i].y)*temp.y*scale.y);
-        work_gamma.Accum((temp.z-basept.mxHxm[i].z)*temp.z*scale.z);
+        work_gamma += (temp.x-basept.mxHxm[i].x)*temp.x*scale.x;
+        work_gamma += (temp.y-basept.mxHxm[i].y)*temp.y*scale.y;
+        work_gamma += (temp.z-basept.mxHxm[i].z)*temp.z*scale.z;
 #endif
         basept.mxHxm[i] = bestpt_mxHxm[i];
       }
-      new_g_sum_sq = work_sum.GetValue();
-      gamma = work_gamma.GetValue();
+      new_g_sum_sq = work_sum.Hi();
+      gamma = work_gamma.Hi();
     }
     gamma /= basept.g_sum_sq;
 #else // !OOMMF_THREADS
@@ -3188,9 +3190,9 @@ void Oxs_CGEvolve::SetBasePoint
         _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq[0] +=
           _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq[i];
       }
-      gamma  = _Oxs_CGEvolve_SetBasePoint_ThreadA::gamma_sum[0].GetValue();
+      gamma  = _Oxs_CGEvolve_SetBasePoint_ThreadA::gamma_sum[0].Hi();
       gamma /= basept.g_sum_sq;
-      new_g_sum_sq = _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq[0].GetValue();
+      new_g_sum_sq = _Oxs_CGEvolve_SetBasePoint_ThreadA::g_sum_sq[0].Hi();
     }
 #endif // !OOMMF_THREADS
 
@@ -3210,12 +3212,12 @@ void Oxs_CGEvolve::SetBasePoint
     OC_REAL8m maxmagsq, normsumsq;
 #if !OOMMF_THREADS
     {
-      Nb_Xpfloat work_normsumsq,work_Ep,work_gradsumsq;
+      Xp_DoubleDouble work_normsumsq,work_Ep,work_gradsumsq;
       AdjustDirection(cstate,gamma,maxmagsq,work_normsumsq,
                       work_gradsumsq,work_Ep);
-      normsumsq = work_normsumsq.GetValue();
-      bracket.left.grad_norm = sqrt(work_gradsumsq.GetValue());
-      Ep = work_Ep.GetValue();
+      normsumsq = work_normsumsq.Hi();
+      bracket.left.grad_norm = sqrt(work_gradsumsq.Hi());
+      Ep = work_Ep.Hi();
     }
 #else // OOMMF_THREADS /////////////////////////////////////////////////
     {
@@ -3249,10 +3251,10 @@ void Oxs_CGEvolve::SetBasePoint
           += _Oxs_CGEvolve_SetBasePoint_ThreadB::gradsumsq[i];
       }
       maxmagsq = _Oxs_CGEvolve_SetBasePoint_ThreadB::maxmagsq[0];
-      normsumsq = _Oxs_CGEvolve_SetBasePoint_ThreadB::normsumsq[0].GetValue();
-      Ep = _Oxs_CGEvolve_SetBasePoint_ThreadB::Ep[0].GetValue();
+      normsumsq = _Oxs_CGEvolve_SetBasePoint_ThreadB::normsumsq[0].Hi();
+      Ep = _Oxs_CGEvolve_SetBasePoint_ThreadB::Ep[0].Hi();
       bracket.left.grad_norm
-        = sqrt(_Oxs_CGEvolve_SetBasePoint_ThreadB::gradsumsq[0].GetValue());
+        = sqrt(_Oxs_CGEvolve_SetBasePoint_ThreadB::gradsumsq[0].Hi());
     }
 #endif // OOMMF_THREADS ////////////////////////////////////////////////
 
@@ -3309,12 +3311,12 @@ void Oxs_CGEvolve::SetBasePoint
           }
           alpha *= (1.0 + 1024*OC_REAL8m_EPSILON);
         }
-        Nb_Xpfloat work_normsumsq,work_Ep,work_gradsumsq;
+        Xp_DoubleDouble work_normsumsq,work_Ep,work_gradsumsq;
         KludgeDirection(cstate,alpha,maxmagsq,work_normsumsq,
                         work_gradsumsq,work_Ep);
-        normsumsq = work_normsumsq.GetValue();
-        bracket.left.grad_norm = sqrt(work_gradsumsq.GetValue());
-        Ep = work_Ep.GetValue();
+        normsumsq = work_normsumsq.Hi();
+        bracket.left.grad_norm = sqrt(work_gradsumsq.Hi());
+        Ep = work_Ep.Hi();
       }
       basept.direction_max_mag = sqrt(maxmagsq);
       basept.direction_norm = sqrt(normsumsq);
@@ -3342,9 +3344,9 @@ void Oxs_CGEvolve::SetBasePoint
     const OC_INDEX size = mesh->Size();
     OC_REAL8m maxmagsq = 0.0;
     OC_REAL8m sumsq = 0.0;
-    Nb_Xpfloat work_Ep = 0.0;
-    Nb_Xpfloat work_sumsq = 0.0;
-    Nb_Xpfloat work_gradsumsq = 0.0;
+    Xp_DoubleDouble work_Ep = 0.0;
+    Xp_DoubleDouble work_sumsq = 0.0;
+    Xp_DoubleDouble work_gradsumsq = 0.0;
     for(OC_INDEX i=0;i<size;i++) {
       basept.direction[i] = bestpt_mxHxm[i];
       basept.direction[i].x *= preconditioner_Ms_V[i].x;
@@ -3352,23 +3354,23 @@ void Oxs_CGEvolve::SetBasePoint
       basept.direction[i].z *= preconditioner_Ms_V[i].z;
       // Note: Preconditioner has Ms[i]*mesh->Volume(i) built in.
 
-      Nb_Xpfloat work_temp = basept.direction[i].x * bestpt_mxHxm[i].x;
-      work_temp.Accum(basept.direction[i].y * bestpt_mxHxm[i].y);
-      work_temp.Accum(basept.direction[i].z * bestpt_mxHxm[i].z);
+      Xp_DoubleDouble work_temp = basept.direction[i].x * bestpt_mxHxm[i].x;
+      work_temp += basept.direction[i].y * bestpt_mxHxm[i].y;
+      work_temp += basept.direction[i].z * bestpt_mxHxm[i].z;
       work_temp *= Ms_V[i];
-      work_Ep.Accum(work_temp);
-      work_gradsumsq.Accum(bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i]);
+      work_Ep += work_temp;
+      work_gradsumsq += bestpt_mxHxm[i].MagSq()*Ms_V[i]*Ms_V[i];
 
       OC_REAL8m magsq = basept.direction[i].MagSq();
       if(magsq>maxmagsq) maxmagsq = magsq;
-      work_sumsq.Accum(basept.direction[i].x*basept.direction[i].x);
-      work_sumsq.Accum(basept.direction[i].y*basept.direction[i].y);
-      work_sumsq.Accum(basept.direction[i].z*basept.direction[i].z);
+      work_sumsq += basept.direction[i].x*basept.direction[i].x;
+      work_sumsq += basept.direction[i].y*basept.direction[i].y;
+      work_sumsq += basept.direction[i].z*basept.direction[i].z;
       /// See mjd's NOTES II, 29-May-2002, p156.
     }
-    sumsq = work_sumsq.GetValue();
-    Ep = work_Ep.GetValue();
-    bracket.left.grad_norm = sqrt(work_gradsumsq.GetValue());
+    sumsq = work_sumsq.Hi();
+    Ep = work_Ep.Hi();
+    bracket.left.grad_norm = sqrt(work_gradsumsq.Hi());
 #else // !OOMMF_THREADS
     OC_REAL8m maxmagsq, sumsq;
     {
@@ -3399,10 +3401,10 @@ void Oxs_CGEvolve::SetBasePoint
           += _Oxs_CGEvolve_SetBasePoint_ThreadC::gradsumsq[i];
       }
       maxmagsq = _Oxs_CGEvolve_SetBasePoint_ThreadC::maxmagsq[0];
-      sumsq = _Oxs_CGEvolve_SetBasePoint_ThreadC::sumsq[0].GetValue();
-      Ep = _Oxs_CGEvolve_SetBasePoint_ThreadC::Ep[0].GetValue();
+      sumsq = _Oxs_CGEvolve_SetBasePoint_ThreadC::sumsq[0].Hi();
+      Ep = _Oxs_CGEvolve_SetBasePoint_ThreadC::Ep[0].Hi();
       bracket.left.grad_norm
-        = sqrt(_Oxs_CGEvolve_SetBasePoint_ThreadC::gradsumsq[0].GetValue());
+        = sqrt(_Oxs_CGEvolve_SetBasePoint_ThreadC::gradsumsq[0].Hi());
     }
 #endif // !OOMMF_THREADS
 

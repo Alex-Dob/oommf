@@ -70,6 +70,7 @@
 #ifndef _OXS_KEY
 #define _OXS_KEY
 
+#include "lock.h"
 #include "oc.h"
 #include "oxsexcept.h"  // Needed in template definitions
 
@@ -84,7 +85,8 @@ template<class T> class Oxs_Key
 {
   friend class Oxs_ConstKey<T>;
 private:
-  OC_UINT4m id;
+  using ID_TYPE = Oxs_Lock::ID_TYPE;
+  ID_TYPE id;
   enum Lock_Held { DEP, READ, WRITE, INVALID } lock;
   // lock==INVALID iff id==0 and ptr==NULL
   T* ptr;
@@ -123,7 +125,7 @@ public:
   /// Same behavior as copy constructor, after releasing
   /// any locks on current object.
 
-  OC_UINT4m ObjectId() const { return id; }
+  ID_TYPE ObjectId() const { return id; }
 
   // SameState is useful to detect changes in the lock object
   // when the key is holding a dep lock.
@@ -170,7 +172,8 @@ template<class T> class Oxs_ConstKey
   friend class Oxs_ConstKeyFob<T>; // Needed by Oxs_ConstKeyFob<T>(const
                                   /// Oxs_ConstKey<T>&) constructor.
 protected:
-  OC_UINT4m id;
+  using ID_TYPE = Oxs_Lock::ID_TYPE;
+  ID_TYPE id;
   T* ptr;
   enum Lock_Held { DEP, READ, INVALID } lock;
   // lock==INVALID iff id==0 and ptr==NULL
@@ -208,7 +211,7 @@ public:
   /// Same behavior as copy constructor, after releasing
   /// any locks on current object.
 
-  OC_UINT4m ObjectId() const { return id; }
+  ID_TYPE ObjectId() const { return id; }
 
   // SameState is useful to detect changes in the lock object
   // when the key is holding a dep lock.
@@ -249,9 +252,9 @@ public:
 template<class T> class Oxs_ConstKeyFob : public Oxs_ConstKey<T>
 {
 public:
-  Oxs_ConstKeyFob<T>() = default;
+  Oxs_ConstKeyFob() = default;
 
-  Oxs_ConstKeyFob<T>(const Oxs_ConstKeyFob<T>& other)
+  Oxs_ConstKeyFob(const Oxs_ConstKeyFob<T>& other)
   : Oxs_ConstKey<T>(static_cast<const Oxs_ConstKey<T>&>(other))
   {
     if(other.lock == Oxs_ConstKey<T>::DEP) {
@@ -263,7 +266,7 @@ public:
     }
   }
 
-  Oxs_ConstKeyFob<T>(const Oxs_ConstKey<T>& other)
+  Oxs_ConstKeyFob(const Oxs_ConstKey<T>& other)
   : Oxs_ConstKey<T>(other) {
     if(other.lock == Oxs_ConstKey<T>::DEP) {
       this->GetDepReference();
@@ -328,7 +331,7 @@ void Oxs_Key<T>::Set(T* tptr)
 template<class T>
 void Oxs_Key<T>::Swap(Oxs_Key<T>& other)
 { // Note: This works okay also if this==&other
-  OC_UINT4m   tmpid=id;      id=other.id;      other.id=tmpid;
+  ID_TYPE     tmpid=id;      id=other.id;      other.id=tmpid;
   T*         tmpptr=ptr;    ptr=other.ptr;    other.ptr=tmpptr;
   Lock_Held tmplock=lock;  lock=other.lock;  other.lock=tmplock;
 }
@@ -496,7 +499,7 @@ void Oxs_ConstKey<T>::Set(T* tptr)
 template<class T>
 void Oxs_ConstKey<T>::Swap(Oxs_ConstKey<T>& other)
 { // Note: This works okay also if this==&other
-  OC_UINT4m      tmpid=id;      id=other.id;      other.id=tmpid;
+  ID_TYPE     tmpid=id;      id=other.id;      other.id=tmpid;
   T*         tmpptr=ptr;    ptr=other.ptr;    other.ptr=tmpptr;
   Lock_Held tmplock=lock;  lock=other.lock;  other.lock=tmplock;
 }

@@ -73,7 +73,7 @@ private:
                   OC_REAL8m& new_stepsize);
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 

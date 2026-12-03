@@ -1,0 +1,190 @@
+Only in xf_thermheunevolve: versdate.txt
+diff -ru xf_thermheunevolve/xf_thermheunevolve.cc xf_thermheunevolve-new/xf_thermheunevolve.cc
+--- xf_thermheunevolve/xf_thermheunevolve.cc	2017-10-06 15:10:51.193677000 -0400
++++ xf_thermheunevolve-new/xf_thermheunevolve.cc	2026-02-26 18:54:07.000000000 -0500
+@@ -11,10 +11,10 @@
+  *
+  */
+ 
+-#include <float.h>
++#include <cfloat>
+ #include <string>
+-#include <stdlib.h>
+-#include <time.h>
++#include <cstdlib>
++#include <ctime>
+ 
+ #include "nb.h"
+ #include "director.h"
+@@ -25,7 +25,7 @@
+ #include "key.h"
+ #include "energy.h"             // Needed to make MSVC++ 5 happy
+ 
+-OC_USE_STRING;
++using String = std::string;
+ 
+ // Oxs_Ext registration support
+ OXS_EXT_REGISTER(Xf_ThermHeunEvolve);
+@@ -75,8 +75,8 @@
+     max_step_decrease(0.03125), max_step_increase_limit(4.0),
+     max_step_increase_adj_ratio(1.9),
+     reject_goal(0.05), reject_ratio(0.05),
+-    KBoltzmann(1.38062e-23),tmpStepsize(1e-17),
+-    has_tempscript(0),temperature(0.),
++    KBoltzmann(1.38062e-23),temperature(0.),
++    tmpStepsize(1e-17),has_tempscript(0),gaus2_isset(0),
+     energy_state_id(0),next_timestep(1e-27),
+     rkstep_ptr(NULL)
+ {
+@@ -207,7 +207,7 @@
+ 								 cmdoptreq));
+   }
+   if(HasInitValue("uniform_seed")) {
+-    srand(time(NULL));
++    srand(static_cast<unsigned int>(time(nullptr)));
+     uniform_seed = GetIntInitValue("uniform_seed",(rand() % 65533 + 2)); // Default seed value is time dependent
+     has_unifSeed = 1;
+   } else {
+@@ -266,17 +266,17 @@
+   VerifyAllInitArgsUsed();
+ 
+   // Setup outputs
+-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
++  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
+      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
+-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
++  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
+      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
+-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
++  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
+      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
+-  temperature_output.Setup(this,InstanceName(),"Temperature","K",0,
++  temperature_output.Setup(this,InstanceName(),"Temperature","K",
+      &Xf_ThermHeunEvolve::UpdateTemperatureOutputs);
+-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
++  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
+      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
+-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
++  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
+      &Xf_ThermHeunEvolve::UpdateDerivedOutputs);
+ 
+   // Register outputs
+@@ -328,6 +328,18 @@
+ {
+   mesh_id = 0; // Mark update in progress
+ 
++#if 0
++  // Is this Oxs_RectangularMesh downcast check needed? No portion of
++  // the Oxs_RectangularMesh-specific interface is ever called by class
++  // Xf_ThermHeunEvolve. As is, this check prevents use of this class
++  // with periodic rectangular meshes. If PBC is OK, but rectangular
++  // geometry is required, then the downcast check could be changed to
++  // Oxs_CommonRectangularMesh. If the mesh geometry doesn't matter, but
++  // uniform cell volume is needed, then one can check by calling
++  // Oxs_Mesh::HasUniformCellVolumes(). But it looks like the only place
++  // the cell volume is used is in ::Calculate_dm_dt(), which calls the
++  // generic Oxs_Mesh::Volume(i) routine returning the volume of cell
++  // "i" specifically.  -mjd, 20-Aug-2025
+   const Oxs_RectangularMesh* rmesh
+     = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
+   if(rmesh==NULL) {
+@@ -335,9 +347,10 @@
+       " is not an Oxs_RectangularMesh object.";
+     throw Oxs_ExtError(msg.c_str());
+   }
+-
++#endif
++  
+   const OC_INDEX size = mesh->Size();
+-  OC_INDEX i,j;
++  OC_INDEX i;
+ 
+   alpha_init->FillMeshValue(mesh,alpha);
+   gamma_init->FillMeshValue(mesh,gamma);
+@@ -718,7 +731,11 @@
+   nstate.stage_iteration_count = cstate.stage_iteration_count + 1;
+ 
+   // Additional timestep control
++#if OOMMF_API_INDEX < 20230325
+   driver->FillStateSupplemental(nstate);
++#else
++  driver->FillStateSupplemental(cstate,nstate);
++#endif
+ 
+   // Check for forced step.
+   // Note: The driver->FillStateSupplemental call may increase the
+@@ -1028,7 +1045,7 @@
+   GetEnergyDensity(next_state_key.GetReadReference(),temp_energy,
+                    &vtmpA,NULL,pE_pt);
+   UpdateHfluct(cstate->mesh);// Update the random field before calculating slopes
+-  Oxs_SimState& workstate = next_state_key.GetWriteReference();
++  // Oxs_SimState& workstate = next_state_key.GetWriteReference();
+   tmpStepsize = stepsize;
+   Calculate_dm_dt(next_state_key.GetReadReference(),vtmpA,pE_pt,
+                   vtmpA,max_dm_dt,dE_dt,timestep_lower_bound);
+@@ -1896,7 +1913,7 @@
+ OC_BOOL
+ Xf_ThermHeunEvolve::Step(const Oxs_TimeDriver* driver,
+                       Oxs_ConstKey<Oxs_SimState> current_state_key,
+-                      const Oxs_DriverStepInfo& step_info,
++                      Oxs_DriverStepInfo& step_info,
+                       Oxs_Key<Oxs_SimState>& next_state_key)
+ {
+   const OC_REAL8m bad_energy_cut_ratio = 0.75;
+@@ -1912,7 +1929,7 @@
+   OC_BOOL start_dm_active=0;
+   if(next_timestep<=0.0 ||
+      (cstate.stage_iteration_count<1
+-      && step_info.current_attempt_count==0)) {
++      && step_info.GetCurrentAttemptCount()==0)) {
+     if(cstate.stage_number==0
+        || stage_init_step_control == SISC_START_DM) {
+       start_dm_active = 1;
+@@ -2295,7 +2312,7 @@
+ // Box-Muller algorithm, see W.H. Press' "Numerical recipes" chapter7.2 for details
+ // the above generator is found there also. Modified from original function within
+ // thetaevolve class to use Oc_UnifRand instead
+-OC_REAL8m R, gaus1, FAC;
++OC_REAL8m R, gaus1=0.0, FAC;
+ 
+ 	if (!gaus2_isset) {
+ 		R = 1.;
+diff -ru xf_thermheunevolve/xf_thermheunevolve.h xf_thermheunevolve-new/xf_thermheunevolve.h
+--- xf_thermheunevolve/xf_thermheunevolve.h	2017-10-06 15:10:51.196681000 -0400
++++ xf_thermheunevolve-new/xf_thermheunevolve.h	2025-08-20 17:09:30.000000000 -0400
+@@ -27,6 +27,8 @@
+ 
+ #include "timeevolver.h"
+ 
++using std::vector;
++
+ /* End includes */
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -53,7 +55,7 @@
+ 
+ class Xf_ThermHeunEvolve:public Oxs_TimeEvolver {
+ private:
+-  mutable OC_UINT4m mesh_id;
++  mutable Oxs_SimState::ID_TYPE mesh_id;
+ 
+   void UpdateMeshArrays(const Oxs_Mesh*);
+ 
+@@ -164,7 +166,7 @@
+   StageInitStepControl stage_init_step_control;
+ 
+   // Data cached from last state
+-  OC_UINT4m energy_state_id;
++  Oxs_SimState::ID_TYPE energy_state_id;
+   Oxs_MeshValue<OC_REAL8m> energy;
+   OC_REAL8m next_timestep;
+ 
+@@ -313,7 +315,7 @@
+   virtual  OC_BOOL
+   Step(const Oxs_TimeDriver* driver,
+        Oxs_ConstKey<Oxs_SimState> current_state,
+-       const Oxs_DriverStepInfo& step_info,
++       Oxs_DriverStepInfo& step_info,
+        Oxs_Key<Oxs_SimState>& next_state);
+   // Returns true if step was successful, false if
+   // unable to step as requested.

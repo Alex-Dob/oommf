@@ -14,6 +14,8 @@
 #ifndef _ANV_SPINTEVOLVE
 #define _ANV_SPINTEVOLVE
 
+#include <vector>
+
 #include "nb.h"
 
 #include "threevector.h"
@@ -43,7 +45,7 @@ private:
 
 	// Support for time varying current:
   OC_BOOL has_u_profile;
-  vector<Nb_TclCommandLineOption> u_profile_opts;
+  std::vector<Nb_TclCommandLineOption> u_profile_opts;
   Nb_TclCommand u_profile_cmd;
   OC_REAL8m EvaluateuProfileScript(OC_UINT4m stage,OC_REAL8m stage_time,
                                 OC_REAL8m total_time) const;

@@ -1,3 +1,4 @@
+#include <string>
 /* FILE: yy_interpolatestagemel.h                 -*-Mode: c++-*-
  *
  * OOMMF magnetoelastic coupling extension module.
@@ -23,7 +24,6 @@
 
 #include "yy_mel_util.h"
 
-OC_USE_STRING; // typedef std::string String
 
 /* End includes */
 
@@ -46,7 +46,7 @@ private:
   // stopping_time, identical to the one specified in the Oxs_TimeDriver.
   // This an ugly hack but I suppose the risk of accidentally setting a
   // wrong list is relatively low.
-  vector<OC_REAL8m> stopping_time;  // Seconds
+  std::vector<OC_REAL8m> stopping_time;  // Seconds
   OC_BOOL VerifyLastStageDoneCondition(const Oxs_SimState& state) const;
   OC_REAL8m GetWorkingStageStoppingTime(const Oxs_SimState& state) const;
 
@@ -71,8 +71,8 @@ private:
   // between the file list and the Tcl command is made by the length of the
   // file list; when it is >0, file list is used, otherwise *_cmd is called
   // with the stage number as the single appended argument.
-  vector<String> u_filelist;
-  vector<String> e_diag_filelist, e_offdiag_filelist;
+  std::vector<std::string> u_filelist;
+  std::vector<std::string> e_diag_filelist, e_offdiag_filelist;
   Nb_TclCommand u_cmd1, e_diag_cmd1, e_offdiag_cmd1;
   Nb_TclCommand u_cmd2, e_diag_cmd2, e_offdiag_cmd2;
 

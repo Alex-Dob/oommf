@@ -5,11 +5,13 @@
 # Last modified on: $Date: 2015/03/25 16:43:14 $
 # Last modified by: $Author: dgp $
 
-# Verify that C++ portion of this version of the Mmdispcmds extension 
+# Verify that C++ portion of this version of the Mmdispcmds extension
 # has been initialized
 #
 # NOTE: version number below must match that in ./mmdispcmds.h
-package require -exact Mmdispcmds 2.1a0
+package require -exact Mmdispcmds 2.1a4
+
+package require Oc
 
 Oc_CheckTclIndex Mmdispcmds
 

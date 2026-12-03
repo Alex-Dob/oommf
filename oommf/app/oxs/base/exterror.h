@@ -10,8 +10,6 @@
 #include <string>
 
 #include "oc.h"
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
 
 class Oxs_Ext; // Forward declaration
 
@@ -19,17 +17,19 @@ class Oxs_Ext; // Forward declaration
 
 struct Oxs_ExtError {
   protected:
-    String msg;
+    std::string msg;
   public:
     Oxs_ExtError(const char* errmsg);
-    Oxs_ExtError(const String& errmsg);
+    Oxs_ExtError(const std::string& errmsg);
     Oxs_ExtError(const Oxs_Ext* obj,const char* errmsg);
-    Oxs_ExtError(const Oxs_Ext* obj,const String& errmsg);
+    Oxs_ExtError(const Oxs_Ext* obj,const std::string& errmsg);
+    Oxs_ExtError(const Oxs_Ext* obj,const std::string& errmsg,
+                 const char* file,int lineno);
     virtual ~Oxs_ExtError() {}
-    operator String() const { return msg; }
+    operator std::string() const { return msg; }
     const char* c_str() const { return msg.c_str(); }
-    void Prepend(const String& prefix);
-    void Postpend(const String& suffix);
+    void Prepend(const std::string& prefix);
+    void Postpend(const std::string& suffix);
   };
 
   // A couple specializations of Oxs_ExtError for MakeNew().  We

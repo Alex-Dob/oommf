@@ -28,6 +28,7 @@ static int oommf_thread_count = 1;
 int Oc_GetMaxThreadCount() { return oommf_thread_count; }
 
 void Oc_SetMaxThreadCount(int threads) {
+  /// Must only be called from main thread!!!
   if(threads<1) {
     OC_THROW(Oc_Exception(__FILE__,__LINE__,"",
                           "Oc_SetMaxThreadCount",

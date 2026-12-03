@@ -43,7 +43,7 @@ private:
   // of the CalcEnergy routines.  (Well, currently just 12NgbrZD1.)
   // They are "mutable" so they can be changed from inside the
   // (const) CalcEnergy routines.
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Nb_2DArrayWrapper<OC_REAL8m> xcoef;
   mutable Nb_2DArrayWrapper<OC_REAL8m> ycoef;
   mutable Nb_2DArrayWrapper<OC_REAL8m> zcoef;

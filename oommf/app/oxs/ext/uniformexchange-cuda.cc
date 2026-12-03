@@ -1,3 +1,4 @@
+#include <string>
 #include "rectangularmesh.h"
 #include "uniformexchange.h"
 
@@ -10,8 +11,6 @@
 #include <climits>
 #include <cstddef>
 #include <type_traits>
-
-OC_USE_STRING;
 
 class Oxs_UniformExchangeCuda {
 public:
@@ -52,14 +51,14 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
   char error[512] = {};
   if(!cuda_exchange || cuda_exchange->cells != cells) {
     auto next = std::make_shared<Oxs_UniformExchangeCuda>(cells,error,sizeof(error));
-    if(!next->plan) throw Oxs_ExtError(this,String("CUDA exchange initialization failed: ") + error);
+    if(!next->plan) throw Oxs_ExtError(this,std::string("CUDA exchange initialization failed: ") + error);
     cuda_exchange = std::move(next);
   }
   auto& cuda = *cuda_exchange;
   if(cuda.cached_ms_inverse != state.Ms_inverse) {
     if(!Oxs_CudaExchangeSetMsInverse(cuda.plan.get(),state.Ms_inverse->GetPtr(),
                                      error,sizeof(error))) {
-      throw Oxs_ExtError(this,String("CUDA exchange calculation failed: ") + error);
+      throw Oxs_ExtError(this,std::string("CUDA exchange calculation failed: ") + error);
     }
     cuda.cached_ms_inverse = state.Ms_inverse;
   }
@@ -86,7 +85,7 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
   cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),
                                     view.spins,view.device,reused,sum_output,partials.device,cuda.deferred,grid,
                                     -2.0/MU0,cuda.layout,error,sizeof(error));
-  if(!cuda.output) throw Oxs_ExtError(this,String("CUDA exchange calculation failed: ") + error);
+  if(!cuda.output) throw Oxs_ExtError(this,std::string("CUDA exchange calculation failed: ") + error);
   if(partials.device && !cuda.deferred) Oxs_CudaSpinScope::CancelPartials(state,partial_count);
   cuda.partials = cuda.deferred && partials.host ? partials.host : cuda.output+cuda.layout.partial;
   if(share_spins) {

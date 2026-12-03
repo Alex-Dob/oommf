@@ -66,7 +66,7 @@ private:
   // of the CalcEnergy routines.  (Well, currently just 12NgbrZD1.)
   // They are "mutable" so they can be changed from inside the
   // (const) CalcEnergy routines.
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Nb_2DArrayWrapper<OC_REAL8m> xcoef;
   mutable Nb_2DArrayWrapper<OC_REAL8m> ycoef;
   mutable Nb_2DArrayWrapper<OC_REAL8m> zcoef;
@@ -83,9 +83,9 @@ private:
   /// Sets "coef" and "integ" arrays for use by NGBR_12_ZD1 kernel.
 
   // Support for threaded maxdot calculations
-  mutable vector<OC_REAL8m> maxdot;
+  mutable std::vector<OC_REAL8m> maxdot;
   bool profile = false;
-  mutable vector<double> profile_worker_seconds;
+  mutable std::vector<double> profile_worker_seconds;
   mutable double profile_seconds = 0.0;
   mutable unsigned long long profile_calls = 0;
 
@@ -198,13 +198,13 @@ private:
   Oxs_ScalarOutput<Oxs_UniformExchange> stage_maxspinangle_output;
   Oxs_ScalarOutput<Oxs_UniformExchange> run_maxspinangle_output;
   void UpdateDerivedOutputs(const Oxs_SimState& state);
-  String MaxSpinAngleStateName() const {
+  std::string MaxSpinAngleStateName() const {
     return DataName("Max Spin Angle");
   }
-  String StageMaxSpinAngleStateName() const {
+  std::string StageMaxSpinAngleStateName() const {
     return DataName("Stage Max Spin Angle");
   }
-  String RunMaxSpinAngleStateName() const {
+  std::string RunMaxSpinAngleStateName() const {
     return DataName("Run Max Spin Angle");
   }
 

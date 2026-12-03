@@ -1,16 +1,17 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
-<TITLE>OOMMF Documentation</TITLE>
-<META NAME="description" CONTENT="OOMMF Documentation">
+<TITLE>OOMMF User's Guide</TITLE>
+<META NAME="description" CONTENT="OOMMF User's Guide">
 <META NAME="keywords" CONTENT="userguide">
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
@@ -18,22 +19,24 @@
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html56"
-  HREF="Disclaimer.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up_g.gif"> 
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev_g.gif">  
-<A NAME="tex2html54"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Disclaimer.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up_g.png"> 
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev_g.png">  
+<A ID="tex2html79"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html57"
-  HREF="Disclaimer.html">Disclaimer</A>
+<B> Next:</B> <A
+ HREF="Disclaimer.html">Disclaimer</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
 <P>
@@ -45,27 +48,27 @@
     
 <P>
 <BR>
-<DIV ALIGN="CENTER">
-<FONT SIZE="+2"><B> OOMMF
+<DIV class="CENTER">
+<SPAN CLASS="XLARGE"><B> OOMMF
 <BR>
 User's Guide
 <BR>
 <BR>
-<BR><FONT SIZE="+1">September 27, 2023
+<BR><SPAN CLASS="LARGE">November 12, 2026
 <BR>
 <BR>
 <BR>
-This manual documents release 2.1a0.
+This manual documents release 2.1a4.
 <BR>
 <BR>
-</FONT></B></FONT></DIV>
+</SPAN></B></SPAN></DIV>
 <BR>
 This manual describes
-<A NAME="tex2html4"
+<A ID="tex2html6"
   HREF="https://math.nist.gov/oommf/">OOMMF</A>
 (Object
 Oriented Micromagnetic Framework), a public domain micromagnetics
-program developed at the <A NAME="tex2html5"
+program developed at the <A ID="tex2html7"
   HREF="https://www.nist.gov/">National Institute of
 Standards and Technology</A>.  The program is
 designed to be portable, flexible, and extensible, with a user-friendly
@@ -74,208 +77,219 @@ systems include a wide range of Unix, Windows, and macOS platforms.
 <BR>
 
 <P>
-<A NAME="500"></A>
-<A NAME="501"></A>
-<A NAME="502"></A>
-<A NAME="503"></A>
-<A NAME="504"></A>
-<A NAME="505"></A>
-<A NAME="506"></A>
-<A NAME="507"></A>
-<A NAME="508"></A>
-<A NAME="509"></A>
-<A NAME="510"></A>
-<A NAME="511"></A>
-<A NAME="512"></A>
-<A NAME="513"></A>
-<A NAME="514"></A>
-<A NAME="515"></A>
-<A NAME="516"></A>
-<A NAME="517"></A>
-<A NAME="518"></A>
-<A NAME="519"></A>
-<A NAME="520"></A>
-<A NAME="521"></A>
-<A NAME="522"></A>
-<A NAME="637"></A>
+<A ID="545"></A>
+<A ID="546"></A>
+<A ID="547"></A>
+<A ID="548"></A>
+<A ID="549"></A>
+<A ID="550"></A>
+<A ID="551"></A>
+<A ID="552"></A>
+<A ID="553"></A>
+<A ID="554"></A>
+<A ID="555"></A>
+<A ID="556"></A>
+<A ID="557"></A>
+<A ID="558"></A>
+<A ID="559"></A>
+<A ID="560"></A>
+<A ID="561"></A>
+<A ID="562"></A>
+<A ID="563"></A>
+<A ID="564"></A>
+<A ID="565"></A>
+<A ID="566"></A>
+<A ID="567"></A>
+<A ID="685"></A>
 
-<A NAME="525"></A>
-<A NAME="526"></A>
-<A NAME="527"></A>
-<A NAME="528"></A>
-<A NAME="529"></A>
-<A NAME="530"></A>
+<A ID="570"></A>
+<A ID="571"></A>
+<A ID="572"></A>
+<A ID="573"></A>
+<A ID="574"></A>
+<A ID="575"></A>
 
 <P>
 
-<BR> <HR>
+<BR><HR>
 <!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"></A>
+<A ID="CHILD_LINKS"></A>
 
-<UL>
-<LI><A NAME="tex2html58"
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html81"
   HREF="Disclaimer.html">Disclaimer</A>
-<LI><A NAME="tex2html59"
+<LI><A ID="tex2html82"
   HREF="Overview_OOMMF.html">Overview of OOMMF</A>
-<LI><A NAME="tex2html60"
+<LI><A ID="tex2html83"
   HREF="Installation.html">Installation</A>
 <UL>
-<LI><A NAME="tex2html61"
+<LI><A ID="tex2html84"
   HREF="Requirements.html">Requirements</A>
-<LI><A NAME="tex2html62"
+<LI><A ID="tex2html85"
   HREF="Basic_Installation.html">Basic Installation</A>
-<LI><A NAME="tex2html63"
+<LI><A ID="tex2html86"
   HREF="Advanced_Installation.html">Advanced Installation</A>
-<LI><A NAME="tex2html64"
+<LI><A ID="tex2html87"
   HREF="Platform_Specific_Installat.html">Platform Specific Installation Issues</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html65"
+<LI><A ID="tex2html88"
   HREF="quickstart.html">Quick Start: Example OOMMF Session</A>
-<LI><A NAME="tex2html66"
+<LI><A ID="tex2html89"
   HREF="OOMMF_Architecture_Overview.html">OOMMF Architecture Overview</A>
-<LI><A NAME="tex2html67"
+<LI><A ID="tex2html90"
   HREF="Command_Line_Launching.html">Command Line Launching</A>
-<LI><A NAME="tex2html68"
+<LI><A ID="tex2html91"
   HREF="OOMMF_Launcher_Control_Inte.html">OOMMF Launcher/Control Interface: mmLaunch</A>
-<LI><A NAME="tex2html69"
+<LI><A ID="tex2html92"
   HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
 <UL>
-<LI><A NAME="tex2html70"
+<LI><A ID="tex2html93"
   HREF="OOMMF_eXtensible_Solver_Int.html">OOMMF eXtensible Solver Interactive Interface:
 Oxsii</A>
-<LI><A NAME="tex2html71"
-  HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch Interface: boxsi</A>
-<LI><A NAME="tex2html72"
+<LI><A ID="tex2html94"
+  HREF="OOMMF_eXtensible_Solver_Bat.html">OOMMF eXtensible Solver Batch Interface: Boxsi</A>
+<LI><A ID="tex2html95"
   HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<LI><A NAME="tex2html73"
+<LI><A ID="tex2html96"
   HREF="Contributed_Oxs_Ext_Child_C.html">Contributed Oxs_Ext Child Classes</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html74"
+<LI><A ID="tex2html97"
   HREF="Micromagnetic_Problem_Edito.html">Micromagnetic Problem Editor: mmProbEd</A>
-<LI><A NAME="tex2html75"
+<LI><A ID="tex2html98"
   HREF="Micromagnetic_Problem_File_.html">Micromagnetic Problem File Source: FileSource</A>
-<LI><A NAME="tex2html76"
+<LI><A ID="tex2html99"
   HREF="2D_Micromagnetic_Solver.html">The 2D Micromagnetic Solver</A>
 <UL>
-<LI><A NAME="tex2html77"
+<LI><A ID="tex2html100"
   HREF="2D_Micromagnetic_Interactiv.html">The 2D Micromagnetic Interactive Solver: mmSolve2D</A>
-<LI><A NAME="tex2html78"
+<LI><A ID="tex2html101"
   HREF="OOMMF_2D_Micromagnetic_Solv.html">OOMMF 2D Micromagnetic Solver Batch System</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html79"
+<LI><A ID="tex2html102"
   HREF="Data_Table_Display_mmDataTa.html">Data Table Display: mmDataTable</A>
-<LI><A NAME="tex2html80"
+<LI><A ID="tex2html103"
   HREF="Data_Graph_Display_mmGraph.html">Data Graph Display: mmGraph</A>
-<LI><A NAME="tex2html81"
+<LI><A ID="tex2html104"
   HREF="Vector_Field_Display_mmDisp.html">Vector Field Display: mmDisp</A>
-<LI><A NAME="tex2html82"
+<LI><A ID="tex2html105"
   HREF="Data_Archive_mmArchive.html">Data Archive: mmArchive</A>
-<LI><A NAME="tex2html83"
+<LI><A ID="tex2html106"
   HREF="Documentation_Viewer_mmHelp.html">Documentation Viewer: mmHelp</A>
-<LI><A NAME="tex2html84"
+<LI><A ID="tex2html107"
   HREF="Command_Line_Utilities.html">Command Line Utilities</A>
 <UL>
-<LI><A NAME="tex2html85"
+<LI><A ID="tex2html108"
   HREF="Bitmap_File_Format_Conversi.html">Bitmap File Format Conversion:
           any2ppm</A>
-<LI><A NAME="tex2html86"
+<LI><A ID="tex2html109"
   HREF="Making_Data_Tables_from_Vec.html">Making Data Tables from Vector Fields:
           avf2odt</A>
-<LI><A NAME="tex2html87"
+<LI><A ID="tex2html110"
   HREF="Vector_Field_File_Format_Co.html">Vector Field File Format Conversion:
           avf2ovf</A>
-<LI><A NAME="tex2html88"
+<LI><A ID="tex2html111"
   HREF="Making_Bitmaps_from_Vector_.html">Making Bitmaps from Vector Fields:
             avf2ppm</A>
-<LI><A NAME="tex2html89"
-  HREF="Making_PostScript_from_Vect.html">Making PostScript from Vector Fields:
+<LI><A ID="tex2html112"
+  HREF="Making_PostScript_Scalable_.html">Making PostScript and Scalable Vector Graphics from Vector Fields:
             avf2ps</A>
-<LI><A NAME="tex2html90"
+<LI><A ID="tex2html113"
+  HREF="Making_Scalable_Vector_Grap.html">Making Scalable Vector Graphics from Vector Fields:
+            avf2svg</A>
+<LI><A ID="tex2html114"
   HREF="Vector_Field_File_Differenc.html">Vector Field File Difference:
           avfdiff</A>
-<LI><A NAME="tex2html91"
+<LI><A ID="tex2html115"
   HREF="Field_from_Magnetization_3D.html">Field from Magnetization (3D):
             computefield</A>
-<LI><A NAME="tex2html92"
+<LI><A ID="tex2html116"
   HREF="Cyclic_Redundancy_Check_crc.html">Cyclic Redundancy Check: crc32</A>
-<LI><A NAME="tex2html93"
+<LI><A ID="tex2html117"
   HREF="Killing_OOMMF_Processes_kil.html">Killing OOMMF Processes: killoommf</A>
-<LI><A NAME="tex2html94"
+<LI><A ID="tex2html118"
   HREF="Last_Oxsii_Boxsi_Run_lastjo.html">Last Oxsii/Boxsi Run:
             lastjob</A>
-<LI><A NAME="tex2html95"
+<LI><A ID="tex2html119"
   HREF="OOMMF_Host_Server_launchhos.html">The OOMMF Host Server:
    launchhost</A>
-<LI><A NAME="tex2html96"
+<LI><A ID="tex2html120"
   HREF="Oxs_Log_File_Review_logrevi.html">Oxs Log File Review: logreview</A>
-<LI><A NAME="tex2html97"
-  HREF="H_Fields_from_Magnetization.html"><B>H</B> Fields from Magnetization (2D):
+<LI><A ID="tex2html121"
+  HREF="H_Fields_from_Magnetization.html"><SPAN  CLASS="textbf">H</SPAN> Fields from Magnetization (2D):
             mag2hfield</A>
-<LI><A NAME="tex2html98"
+<LI><A ID="tex2html122"
   HREF="mifconvert.html">MIF Format Conversion: mifconvert</A>
-<LI><A NAME="tex2html99"
+<LI><A ID="tex2html123"
+  HREF="PyMIF_to_MIF_Tcl_Format_Con.html">PyMIF to MIF/Tcl Format Conversion: mifpy2tcl</A>
+<LI><A ID="tex2html124"
   HREF="Process_Nicknames_nickname.html">Process Nicknames: nickname</A>
-<LI><A NAME="tex2html100"
+<LI><A ID="tex2html125"
   HREF="ODT_Derived_Quantity_Calcul.html">ODT Derived Quantity Calculator: odtcalc</A>
-<LI><A NAME="tex2html101"
+<LI><A ID="tex2html126"
   HREF="ODT_Table_Concatenation_odt.html">ODT Table Concatenation: odtcat</A>
-<LI><A NAME="tex2html102"
+<LI><A ID="tex2html127"
   HREF="ODT_Column_Extraction_odtco.html">ODT Column Extraction: odtcols</A>
-<LI><A NAME="tex2html103"
+<LI><A ID="tex2html128"
   HREF="Oxs_Package_Management_oxsp.html">Oxs Package Management:
             oxspkg</A>
-<LI><A NAME="tex2html104"
+<LI><A ID="tex2html129"
   HREF="Oxs_Regression_Tests_oxsreg.html">Oxs Regression Tests:
             oxsregression</A>
-<LI><A NAME="tex2html105"
+<LI><A ID="tex2html130"
   HREF="OOMMF_Process_ID_Informatio.html">OOMMF and Process ID Information: pidinfo</A>
-<LI><A NAME="tex2html106"
+<LI><A ID="tex2html131"
   HREF="Platform_Independent_Make_p.html">Platform-Independent Make:
             pimake</A>
+<LI><A ID="tex2html132"
+  HREF="Suspending_Oxs_Processes_su.html">Suspending Oxs Processes: suspend</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html107"
+<LI><A ID="tex2html133"
   HREF="Problem_Specification_File_.html">Problem Specification File Formats (MIF)</A>
 <UL>
-<LI><A NAME="tex2html108"
-  HREF="MIF_1.1.html">MIF 1.1</A>
-<LI><A NAME="tex2html109"
-  HREF="MIF_1.2.html">MIF 1.2</A>
-<LI><A NAME="tex2html110"
-  HREF="MIF_2.1.html">MIF 2.1</A>
-<LI><A NAME="tex2html111"
-  HREF="MIF_2.2.html">MIF 2.2</A>
-<LI><A NAME="tex2html112"
-  HREF="Tips_for_writing_MIF_2.x_fi.html">Tips for writing MIF 2.x files</A>
+<LI><A ID="tex2html134"
+  HREF="MIF_1_1.html">MIF 1.1</A>
+<LI><A ID="tex2html135"
+  HREF="MIF_1_2.html">MIF 1.2</A>
+<LI><A ID="tex2html136"
+  HREF="MIF_2_1.html">MIF 2.1</A>
+<LI><A ID="tex2html137"
+  HREF="MIF_2_2.html">MIF 2.2</A>
+<LI><A ID="tex2html138"
+  HREF="Tips_for_writing_MIF_2_x_fi.html">Tips for writing MIF 2.x files</A>
+<LI><A ID="tex2html139"
+  HREF="PyMIF_1_0.html">PyMIF 1.0</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html113"
+<LI><A ID="tex2html140"
   HREF="Data_Table_File_Format_ODT.html">Data Table File Format (ODT)</A>
-<LI><A NAME="tex2html114"
+<LI><A ID="tex2html141"
   HREF="Vector_Field_File_Format_OV.html">Vector Field File Format (OVF)</A>
 <UL>
-<LI><A NAME="tex2html115"
-  HREF="OVF_0.0_format.html">The OVF 0.0 format</A>
-<LI><A NAME="tex2html116"
-  HREF="OVF_1.0_format.html">The OVF 1.0 format</A>
-<LI><A NAME="tex2html117"
-  HREF="OVF_2.0_format.html">The OVF 2.0 format</A>
+<LI><A ID="tex2html142"
+  HREF="OVF_0_0_format.html">The OVF 0.0 format</A>
+<LI><A ID="tex2html143"
+  HREF="OVF_1_0_format.html">The OVF 1.0 format</A>
+<LI><A ID="tex2html144"
+  HREF="OVF_2_0_format.html">The OVF 2.0 format</A>
 </UL>
 <BR>
-<LI><A NAME="tex2html118"
+<LI><A ID="tex2html145"
+  HREF="Integer_Field_File_Format_O.html">Integer Field File Format (OIF)</A>
+<LI><A ID="tex2html146"
   HREF="Troubleshooting.html">Troubleshooting</A>
-<LI><A NAME="tex2html119"
+<LI><A ID="tex2html147"
   HREF="Credits.html">Credits</A>
-<LI><A NAME="tex2html120"
+<LI><A ID="tex2html148"
   HREF="bibliography.html">Bibliography</A>
-<LI><A NAME="tex2html121"
+<LI><A ID="tex2html149"
   HREF="docindex.html">Index</A>
 </UL>
 <!--End of Table of Child-Links-->
-<BR> <HR>
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><HR>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

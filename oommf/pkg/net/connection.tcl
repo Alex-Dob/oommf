@@ -273,7 +273,7 @@ Oc_Class Net_Connection {
            return
         }
         if {!$ready} {
-            error "connection not ready"
+           error "connection not ready (Net_Connection Tell/[info hostname]/[pid])"
         }
         Oc_Log Log "$this Put [concat tell $args]" status $class
         $link Put [concat tell $args]
@@ -284,11 +284,12 @@ Oc_Class Net_Connection {
           # Query request during $this shutdown won't be honored.
           # Should we ignore or raise an error?  For production work,
           # it may be safer to ignore...
+          if {[string match bye $args]} { return -1 }
           Oc_Log Log "Query request during Net_Connection shutdown" \
               warning $class
        }
        if {!$ready} {
-          error "connection not ready"
+          error "connection not ready (Net_Connection Query/[info hostname]/[pid])"
        }
        set mid [incr id]
        array set toe [list $mid [after $timeout $this Timeout $mid]]
@@ -330,7 +331,7 @@ Oc_Class Net_Connection {
        # input except Reply and tell netconn messages.  Calls $this
        # Delete when all queued replies have been received.
        set rawmessage [$link Get]
-       Oc_Log Log "$this Received raw message: $rawmessage" status $class
+       Oc_Log Log "$this SafeCloseReceive raw message: $rawmessage" status $class
        # Test for list structure
        if {[catch {set rawmessage [lrange $rawmessage 0 end]} msg] \
               || [llength $msg]<1} {
@@ -382,6 +383,7 @@ Oc_Class Net_Connection {
 
     private variable inside_SafeClose = 0
     method SafeClose {} {
+       Oc_Log Log "$this SafeClose" status $class
        if {![info exists inside_SafeClose] ||
            $inside_SafeClose} {
           return ;# Recursive callback.
@@ -430,12 +432,11 @@ Oc_Class Net_Connection {
        # path the $this Destructor doesn't need to call the $link
        # destructor (since that is the event being handled), which we
        # ensure by unsetting link before calling $this Delete.
+       Oc_Log Log "$this LinkDelete" status $class
        catch {unset link}
-       if {[info exists inside_SafeClose] && $inside_SafeClose} {
-          # SafeClose in process. Return and let SafeClose generate
-          # destructor call when complete.
-          return
-       }
+       # At this point link is dead, so no more messages can be sent
+       # or received. Thus there is nothing more for $this to do
+       # but delete itself.
        $this Delete
     }
 

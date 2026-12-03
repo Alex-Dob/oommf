@@ -8,20 +8,20 @@ set config [Oc_Config RunPlatform]
 
 set scriptfn [Oc_DirectPathname [info script]]
 if {![string match [string tolower [file rootname [file tail $scriptfn]]] \
-        [$config GetValue platform_name]]} {
-    error "Configuration file '$scriptfn'
+         [$config GetValue platform_name]]} {
+   error "Configuration file '$scriptfn'
 sourced by '[$config GetValue platform_name]'"
 }
 
 set localfn [file join [file dirname $scriptfn] local \
                 [file tail $scriptfn]]
 if {[file readable $localfn]} {
-    if {[catch {source $localfn} msg]} {
-        global errorInfo errorCode
-	set msg [join [split $msg \n] \n\t]
-	error "Error sourcing local platform file:\n    $localfn:\n\t$msg" \
-		$errorInfo $errorCode
-    }
+   if {[catch {source $localfn} msg]} {
+      global errorInfo errorCode
+      set msg [join [split $msg \n] \n\t]
+      error "Error sourcing local platform file:\n    $localfn:\n\t$msg" \
+         $errorInfo $errorCode
+   }
 }
 
 if {[catch {$config GetValue program_compiler_c++_override}] \
@@ -41,6 +41,31 @@ if {[info exists env(OOMMF_C++)]} {
 } elseif {[info exists env(OOMMF_CPP)]} {
    $config SetValue program_compiler_c++_override $env(OOMMF_CPP)
 }
+
+if {![catch {$config GetValue program_compiler_c++_override} \
+         compiler_override_check]} {
+   # For known compilers check that an appropriate compile-only
+   # flag is specified.
+   if {[lsearch -exact $compiler_override_check -c]<0 \
+          && [lsearch -exact $compiler_override_check /c]<0} {
+      switch -exact [lindex $compiler_override_check 0] {
+         g++ -
+         pgc++ -
+         icpc {
+            lappend compiler_override_check -c
+            $config SetValue program_compiler_c++_override \
+               $compiler_override_check
+         }
+         icx -
+         cl {
+            lappend compiler_override_check /c
+            $config SetValue program_compiler_c++_override \
+               $compiler_override_check
+         }
+      }
+   }
+}
+unset compiler_override_check
 
 # Support for the automated buildtest scripts
 if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
@@ -105,6 +130,15 @@ $config SetValue program_compiler_c++ {cl /c}
 # MINGW + gcc
 #$config SetValue program_compiler_c++ {g++ -c}
 #
+# Intel C++
+# <URL:https://www.intel.com/content/www/us/en/developer/tools/oneapi/dpc-compiler.html
+# NOTE: icx and icpx run the same C++ compiler, the main difference
+# being that icx uses Windows-style options and icpx uses Linux-style.
+# The Intel compiler docs recommend using icx on Windows.
+# Update, July 2024: Other Intel documentation says icx is the C
+# compiler and icpx is C++, which seems to make more sense. YMMV.
+
+#$config SetValue program_compiler_c++ {icx /c}
 
 ########################################################################
 # SUPPORT PROCEDURES
@@ -113,11 +147,11 @@ $config SetValue program_compiler_c++ {cl /c}
 # provide appropriate cpu-specific and compiler version-specific
 # optimization flags.
 source [file join [file dirname [Oc_DirectPathname [info script]]]  \
-         cpuguess-windows-x86_64.tcl]
+           cpuguess-windows-x86_64.tcl]
 
 # Miscellaneous processing routines
 source [file join [file dirname [Oc_DirectPathname [info script]]]  \
-         misc-support.tcl]
+           misc-support.tcl]
 
 # On Windows, child threads get the system default x87 control word,
 # which in particular means the floating point precision is set to use a
@@ -129,10 +163,6 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 # parent thread to its children.
 $config SetValue \
    program_compiler_c++_property_init_thread_fpu_control_word 1
-
-# Miscellaneous processing routines
-source [file join [file dirname [Oc_DirectPathname [info script]]]  \
-         misc-support.tcl]
 
 ########################################################################
 # LOCAL CONFIGURATION
@@ -243,7 +273,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string (regexp match):
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -312,13 +344,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/windows-x86_64.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 8 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 8.
@@ -349,7 +375,7 @@ if {[catch {$config GetValue thread_count}]} {
 }
 
 if {[catch {$config GetValue program_compiler_c++_override} compiler] == 0} {
-    $config SetValue program_compiler_c++ $compiler
+   $config SetValue program_compiler_c++ $compiler
 }
 
 # The absolute, native filename of the null device
@@ -374,17 +400,17 @@ if {[catch {$config GetValue program_compiler_c++} ccbasename]} {
    set ccbasename [file tail [lindex $ccbasename 0]]
 }
 
-# Microsoft Visual C++ compiler
 if {[string match cl $ccbasename]} {
+   #### ...for Microsoft Visual C++ compiler ###########################
    catch {unset cl_libs}
    set compilestr [$config GetValue program_compiler_c++]
    if {![info exists cl_version]} {
       set cl_version [GuessClVersion [lindex $compilestr 0]]
    }
-   if {![string match {} $cl_version] && [lindex $cl_version 0]<12} {
+   if {![string match {} $cl_version] && [lindex $cl_version 0]<14} {
       puts stderr "WARNING: This version of OOMMF requires\
-                   Visual C++ 12.0 (aka Visual Studio 2013)\
-                   or later (C++ 11 support)"
+                   Visual C++ 14.0 (aka Visual Studio 2015)\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetClBannerVersion  [lindex $compilestr 0]]
@@ -397,7 +423,7 @@ if {[string match cl $ccbasename]} {
       # /EHs enables C++ exceptions without SEH exceptions, and /EHc
       # sets extern "C" to default to nothrow.
       if {[catch {$config \
-           GetValue program_compiler_c++_async_exception_handling} _eh]} {
+            GetValue program_compiler_c++_async_exception_handling} _eh]} {
          set _eh POSIX ;# Default setting
          $config SetValue program_compiler_c++_async_exception_handling $_eh
       }
@@ -520,8 +546,9 @@ if {[string match cl $ccbasename]} {
    $config SetValue program_compiler_c++_option_src {format "\"/Tp%s\""}
    $config SetValue program_compiler_c++_option_inc {format "\"/I%s\""}
    $config SetValue program_compiler_c++_option_warn {
-      Platform Index [list {} {/W4 /wd4505 /wd4702 /wd4127}]
+      Platform Index [list {} {/WX /W4 /wd4505 /wd4702 /wd4127}]
    }
+   # Note: /WX compiler option treats warnings as errors
 
    #   Warning C4505 is about removal of unreferenced local functions.
    # This seems to be a common occurrence when using templates with the
@@ -533,9 +560,56 @@ if {[string match cl $ccbasename]} {
    # occurs intentionally many places in the code, either for
    # readability or as a consequence of supporting multiple platforms.
    #
+
+   # Debug options:
+   #   The options for producing debug info with the cl compiler are
+   # "/Z7" or "/Zi". The latter is "old-style" which embeds the debug
+   # information inside the .obj output. The latter, "/Zi", creates a
+   # separate "Program Database" file, vc140.pdb, that stores debug info
+   # for all .obj files in that directory. On OOMMF code this reduces
+   # the debug file footprint by about 30%. However, if multiple
+   # instances of cl are run in parallel, creating multiple .obj's
+   # concurrently, then vc140.pdb can be corrupted. The compiler will
+   # issue a warning when this is detected, and recommend adding the
+   # "/FS" flag to the compile line. This causes all cl writes to
+   # vc140.pdb to be synchronized through a separate process. The docs
+   # warn that this synchronization may increase build times, but that
+   # is not noticeable with OOMMF builds.
+   #   The /FS flag works a treat for the compile phase, but causes problems
+   # in the link phase. AFAICT link doesn't accept /FS or equivalent. link
+   # only makes read access to vc140.pdb, so sychronization between multiple
+   # link processes is not an issue. The problem, which doesn't seem to
+   # be addressed by the Visual Studio toolkit, is that if cl and link
+   # processes are running simultaneously then link may try to read from
+   # vc140.pdb while cl is writing to it, which produces a linker warning
+   # of the form
+   #
+   #    ovfsum.obj : warning LNK4099: PDB 'vc140.pdb' was not found with
+   #    'ovfsum.obj' or at 'C:\Users\fred\oommf\dvl\windows-x86_64\vc140.pdb';
+   #    linking object as if no debug info
+   #
+   # This is a warning, not an error, so unless link is run with the /wx
+   # option the build will keep going and the build can finish w/o
+   # errors.
+   #   There are several workarounds: One could hold up the link phase
+   # until all cl runs in a given directory have finished. Indeed,
+   # although I haven't checked, if all the link-output executables in a
+   # directory depend on the same set of object files, then this should
+   # naturally occur. The problem case I know about is oommf/dvl/, which
+   # holds a large number of independent programs, i.e., there are
+   # separate source and executable files w/o any dependency between
+   # them. In this case cl could be instructed to direct debug info to
+   # non-conflicting .pdb files (cf. the /Fd option) rather than dumping
+   # all into vc140.pdb.
+   #   But, regardless, the simplest solution at present (June 2026)
+   # appears to just eschew "/Zi" in favor of "/Z7".
    $config SetValue program_compiler_c++_option_debug {
-      Platform Index [list {} {/Zi /Fdwindows-x86_64/}]
+      Platform Index [list {} {/Z7}]
    }
+   #  $config SetValue program_compiler_c++_option_debug {
+   #     Platform Index [list {} {/Zi /FS /Fdwindows-x86_64/}]
+   #  }
+
    $config SetValue program_compiler_c++_option_def {format "\"/D%s\""}
 
    # Use OOMMF supplied erf() error function
@@ -594,7 +668,8 @@ if {[string match cl $ccbasename]} {
    # library files to create an executable binary.
    # Microsoft Visual C++'s linker
    $config SetValue program_linker {link}
-   $config SetValue program_linker_option_debug {format "/DEBUG"}
+   $config SetValue program_linker_option_debug {format "/DEBUG /wx"}
+   ## NB: Linker option /wx makes warnings fatal.
    $config SetValue program_linker_option_obj {format \"%s\"}
    $config SetValue program_linker_option_out {format "\"/OUT:%s\""}
    $config SetValue program_linker_option_lib {format \"%s\"}
@@ -605,7 +680,8 @@ if {[string match cl $ccbasename]} {
    #   apps to the same taskbar group in Windows 7.
    # Note 3: ntdll.lib is used in processing structured exception codes.
    lappend cl_libs user32.lib advapi32.lib
-   if {![catch {$config GetValue program_compiler_c++_async_exception_handling} _]
+   if {![catch {$config GetValue \
+                   program_compiler_c++_async_exception_handling} _]
        && [string compare -nocase SEH $_]==0} {
       lappend cl_libs ntdll.lib
    }
@@ -618,15 +694,15 @@ if {[string match cl $ccbasename]} {
    unset cl_version
    unset cl_major_version
 } elseif {[string match g++* $ccbasename]} {
-   # ... for MINGW + GNU g++ C++ compiler
+   #### ...for MINGW + GNU g++ C++ compiler ############################
    if {![info exists gcc_version]} {
       set gcc_version [GuessGccVersion \
                           [lindex [$config GetValue program_compiler_c++] 0]]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++ 11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
       [list GetGccBannerVersion  \
@@ -670,8 +746,8 @@ if {[string match cl $ccbasename]} {
    #    unset cpuopts
    #
 
-   # C++11 support
-   lappend opts -std=c++11
+   # C++14 support
+   set opts -std=c++14
 
    # The gcc x86 toolchain supports 80-bit long doubles, and the "L"
    # length modifier (e.g., %Le, %Lf, %Lg, %La) to the printf family for
@@ -759,7 +835,8 @@ if {[string match cl $ccbasename]} {
 
    # Aggressive optimization flags, some of which are specific to
    # particular gcc versions, but are all processor agnostic.
-   set valuesafeopts [concat $opts [GetGccValueSafeOptFlags $gcc_version $optlevel]]
+   set valuesafeopts [concat $opts \
+                         [GetGccValueSafeOptFlags $gcc_version $optlevel]]
    set opts [concat $opts [GetGccGeneralOptFlags $gcc_version $optlevel]]
 
    if {[info exists cpuopts] && [llength $cpuopts]>0} {
@@ -860,25 +937,286 @@ if {[string match cl $ccbasename]} {
    #       Pick one:
    # $config SetValue program_linker [list $ccbasename]
    $config SetValue program_linker \
-       [list $ccbasename -static-libgcc -static-libstdc++]
+      [list $ccbasename -static-libgcc -static-libstdc++]
 
    $config SetValue program_linker_option_obj {format \"%s\"}
    $config SetValue program_linker_option_out {format "-o \"%s\""}
    $config SetValue program_linker_option_lib {format \"%s\"}
-   proc fufufubar { subsystem } {
+   # Precede "proc" with a backslash to not confuse Emacs Tcl mode into
+   # messing up indents
+   \proc fufufubar { subsystem } {
       if {[string match CONSOLE $subsystem]} {
          return "-Wl,--subsystem,console"
       }
       return "-Wl,--subsystem,windows"
    }
+
    $config SetValue program_linker_option_sub {fufufubar}
    $config SetValue program_linker_uses_-L-l {1}
    $config SetValue TK_LIBS {}
    $config SetValue TCL_LIBS {}
 
    unset gcc_version
+} elseif {[string match icx* $ccbasename]} {
+   #### ... for Intel C++ compiler #####################################
+   set compilestr [$config GetValue program_compiler_c++]
+   if {![info exists icx_version]} {
+      set icx_version [GuessIcxVersion [lindex $compilestr 0]]
+   }
+   if {![string match {} $icx_version]} {
+      puts stderr "WARNING: Unrecognized Intel C++ version"
+   }
+   # If necessary, tweak compilestr and replace config setting
+   # $config SetValue program_compiler_c++ $compilestr
+   unset compilestr
+
+   # Banner string reported by oommf +platform
+   $config SetValue program_compiler_c++_banner_cmd \
+      [list GetIcxBannerVersion  \
+          [lindex [$config GetValue program_compiler_c++] 0]]
+
+   # CPU model architecture specific options.  To override, set value
+   # program_compiler_c++_cpu_arch in
+   # oommf/config/platform/local/windows-x86_64.tcl.
+   if {[catch {$config GetValue program_compiler_c++_cpu_arch} cpu_arch]} {
+      set cpu_arch generic
+   }
+
+   set cpuopts {}
+   if {![string match generic [string tolower $cpu_arch]]} {
+      # Arch specific build.  If cpu_arch is "host", then use compiler
+      # host flag.  Otherwise, assume user knows what he is doing and
+      # has inserted an appropriate cpu_arch string, i.e., one that
+      # matches the format and known types as returned from GuessCpu.
+      if {[string match host $cpu_arch]} {
+         set cpuopts [list /QxHost]
+      } else {
+         set cpuopts [GetIcxCpuOptFlags $icx_version $cpu_arch]
+      }
+   }
+   unset cpu_arch
+   # You can override the above results by directly setting or
+   # unsetting the cpuopts variable, e.g.,
+   #
+   #    set cpuopts [list /arch:SSE2]
+   # or
+   #    unset cpuopts
+   #
+
+   # Disable some default warnings in the opts switch, as opposed
+   # to the warnings switch below, so that these warnings are always
+   # muted, even if '-warn' option in file options.tcl is disabled.
+   set nowarn [list /nologo /Wno-deprecated-declarations]
+
+   # Exception handling: /EHa enables C++ exceptions with SEH
+   # exceptions, /EHs enables C++ exceptions without SEH exceptions, and
+   # /EHc sets extern "C" to default to nothrow.
+   if {[catch {$config \
+                  GetValue program_compiler_c++_async_exception_handling} eh]} {
+      set eh POSIX ;# Default setting
+      $config SetValue program_compiler_c++_async_exception_handling $eh
+   }
+   if {[string compare -nocase SEH $eh]==0} {
+      set eh /EHac
+   } else {
+      set eh /EHsc
+   }
+
+   # User-requested optimization level
+   if {[catch {Oc_Option GetValue Platform optlevel} optlevel]} {
+      set optlevel 2 ;# Default
+   }
+
+   # Aggressive optimization flags, some of which are specific to
+   # particular cl versions, but are all processor agnostic.
+   set opts [GetIcxGeneralOptFlags $icx_version $optlevel]
+   set valuesafeopts [GetIcxValueSafeOptFlags $icx_version $optlevel]
+
+   set opts [concat $opts $cpuopts $nowarn $eh]
+   set valuesafeopts [concat $valuesafeopts $cpuopts $nowarn $eh]
+   unset cpuopts nowarn eh
+
+
+   # Wide floating point type. Defaults to "double". Change to "long double"
+   # for somewhat slower runs with extra precision (experimental).
+   if {[catch {$config GetValue program_compiler_c++_typedef_realwide}]} {
+      # Not set
+      $config SetValue program_compiler_c++_typedef_realwide "double"
+   }
+   if {[string match "long double" \
+           [$config GetValue program_compiler_c++_typedef_realwide]]} {
+      lappend opts /Qlong-double
+      lappend valuesafeopts /Qlong-double
+      # The Intel C++ compiler default has 8 byte long double (same as
+      # double).  The /Qlong-double switch changes long double to 10 bytes.
+   }
+
+   # Make user requested tweaks to compile line options
+   set opts [LocalTweakOptFlags $config $opts]
+   set valuesafeopts [LocalTweakValueSafeOptFlags $config $valuesafeopts]
+   if {[lsearch -exact $opts /fast]>=0 || [lsearch -glob $opts /Qipo]>=0} {
+      set compile_ipo 1
+   } else {
+      set compile_ipo 0
+   }
+
+   # NOTE: If you want good performance, be sure to edit ../options.tcl
+   #  or ../local/options.tcl to include the line
+   #    Oc_Option Add * Platform cflags {-def NDEBUG}
+   #  so that the NDEBUG symbol is defined during compile.
+   $config SetValue program_compiler_c++_option_opt \
+      "format \"$opts\""
+   $config SetValue program_compiler_c++_option_valuesafeopt \
+      "format \"$valuesafeopts\""
+   $config SetValue program_compiler_c++_option_out {format "\"/Fo%s\""}
+   $config SetValue program_compiler_c++_option_src {format "\"/Tp%s\""}
+   $config SetValue program_compiler_c++_option_inc {format "\"/I%s\""}
+   $config SetValue program_compiler_c++_option_def {format "\"/D%s\""}
+   $config SetValue program_compiler_c++_option_debug {
+      Platform Index [list {} {/Zi /Fdwindows-x86_64/}]
+   }
+
+   $config SetValue program_compiler_c++_option_warn {
+      format "/Wall /WX"
+      # /WX treats all warnings as errors.
+      # Use /Wno-... to disable individual warnings
+      # /Wno-unknown-pragmas : icx docs state that
+      #   fp_contract is a known pragma, but icx version
+      #   2024.0.0 says otherwise. Instead, though,
+      #      pragma clang fp contract (off)
+      #   seems OK?!
+   }
+
+   # Use OOMMF supplied erf() error function
+   # $config SetValue program_compiler_c++_property_no_erf 1
+
+   # Use _hypot() in place of hypot()
+   # $config SetValue program_compiler_c++_property_use_underscore_hypot 1
+
+   # Use _getpid() in place of getpid()
+   # $config SetValue program_compiler_c++_property_use_underscore_getpid 1
+
+   # Under the Microsoft Visual C++ compiler, 80-bit floating point
+   # is not supported; both double and long double are 64-bits. and
+   # there are no extra precision intermediate values.
+   $config SetValue program_compiler_c++_property_fp_double_extra_precision 0
+
+   # The program to run on this platform to create a single library file out
+   # of many object files.
+   ## $config SetValue program_libmaker {link /lib}
+   ## $config SetValue program_libmaker {lib}
+   if {!$compile_ipo} {
+      $config SetValue program_libmaker {xilib}
+   } else {
+      # For .obj's built with the icx /fast or /Qipo switch, it seems
+      # that one has to build libraries using the llvm-lib tool. This
+      # tool is not on the default path set up by setvars.bat in the icx
+      # 2024.0.0 release (Build 20231017), but instead in the "compiler"
+      # subdirectory of the icx directory. The compiler docs suggest
+      # using the --print-prog-name=llvm-lib switch to 'icpx -fsycl' or
+      # 'dpcpp' to find llvm-lib, so try those first, but in case those
+      # don't work (dpcpp is already deprecated) fall back to checking
+      # in the parent directory to icx and its subdirectories.
+      # NB: Unfortunately, AFAICT the icx and dpcpp --print-prog-name
+      # calls don't return an error on look-up failure. So we need to
+      # explicitly check each return.
+      set icxlib_found 0
+      if {![catch {exec icx /nologo /clang:--print-prog-name=llvm-lib 2>nul:} icxlib] \
+             && ([file executable $icxlib] || [file executable ${icxlib}.exe])} {
+         set icxlib_found 1
+      }
+      if {!$icxlib_found && \
+             ![catch {exec dpcpp --print-prog-name=llvm-lib 2>nul:} icxlib] \
+             && ([file executable $icxlib] || [file executable ${icxlib}.exe])} {
+         set icxlib_found 1
+      }
+      if {!$icxlib_found} {
+         set icxdir [file dirname [Oc_FindExecutable icx.exe]]
+         set matchlist [Oc_FindFiles [file dirname $icxdir] llvm-lib.exe]
+         unset icxdir
+         if {[llength $matchlist]==1} {
+            set icxlib [lindex $matchlist 0]
+            if {[file executable $icxlib]} {
+               set icxlib_found 1
+            }
+         }
+         unset matchlist
+      }
+      if {$icxlib_found} {
+         $config SetValue program_libmaker [list $icxlib]
+      } else {
+         error "Unable to locate llvm-lib library maker"
+      }
+      unset icxlib_found icxlib
+   }
+
+   $config SetValue program_libmaker_option_obj {format \"%s\"}
+   $config SetValue program_libmaker_option_out {format "\"/OUT:%s\""}
+
+   # The program to run on this platform to link together object files and
+   # library files to create an executable binary.
+   # Order dependence issue using icx to run linker:
+   #
+   #   The only way I've found to specify the subsystem (windows vs
+   #   console) when linking with icx is with the /link option. However,
+   #   it seems that everything on the command line after /link is fed
+   #   to the linker. The linker wants the output file specified with
+   #   the /OUT: switch. OTOH, icx wants /Fe for the executable. The
+   #   upshot is that if the output file appears on the command line
+   #   before /link then it must use /Fe, if it comes after it must use
+   #   /OUT:
+   #
+   #   The advantage to using icx rather than link is that I haven't
+   #   figured out a way to link obj's compiled with /Qipo (or /fast)
+   #   with link.
+   #
+   #   One hint: Including the -v option at the start of an icx command
+   #   will print what icx is doing behind the curtains.
+   #
+   ### $config SetValue program_linker {link}
+   ### $config SetValue program_linker {xilink}
+   if {!$compile_ipo} {
+      set linkcmdline icx
+   } else {
+      set linkcmdline "icx /Qipo"
+       # The docs say that on Windows the /Qipo option automatically
+       # sets -fuse-ld=lld.
+   }
+   $config SetValue program_linker $linkcmdline
+   unset linkcmdline
+   $config SetValue program_linker_option_debug {format "/DEBUG"}
+   $config SetValue program_linker_option_obj {format \"%s\"}
+   $config SetValue program_linker_option_lib {format \"%s\"}
+   $config SetValue program_linker_option_out {format "\"/OUT:%s\""}
+   $config SetValue program_linker_option_sub {format "\"/link/subsystem:%s\""}
+   ###   $config SetValue program_linker_option_out {format "\"/Fe%s\""}
+   ###   $config SetValue program_linker_option_sub {format "\"/SUBSYSTEM:%s\""}
+   # Note 1: advapi32 is needed for GetUserName function in Nb package.
+   # Note 2: shell32.lib is needed for SetCurrentProcessExplicitAppUserModelID
+   #   function called inside WinMain in pkg/oc/oc.cc to tie all OOMMF
+   #   apps to the same taskbar group in Windows 7.
+   # Note 3: ntdll.lib is used in processing structured exception codes.
+   set icx_libs [list user32.lib advapi32.lib]
+   if {![catch {$config GetValue \
+                   program_compiler_c++_async_exception_handling} _]
+       && [string compare -nocase SEH $_]==0} {
+      lappend icx_libs ntdll.lib
+   }
+   $config SetValue TK_LIBS $icx_libs
+   $config SetValue TCL_LIBS $icx_libs
+   $config SetValue program_linker_uses_-L-l {0}
+   $config SetValue program_linker_uses_-I-L-l {0}
+
+   unset icx_libs
+
 } else {
-   puts stderr "Warning: Requested compiler \"$ccbasename\" is not supported."
+   #### ...UNSUPPORTED COMPILERS #######################################
+   if {[string match icpx* $ccbasename]} {
+      puts stderr "Warning: Intel icpx compiler using Linux-style options is not supported."
+      puts stderr "         Use \"icx\" instead."
+   } else {
+      puts stderr "Warning: Requested compiler \"$ccbasename\" is not supported."
+   }
 }
 catch {unset ccbasename}
 

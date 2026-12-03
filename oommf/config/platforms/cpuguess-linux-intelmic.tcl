@@ -39,11 +39,16 @@ proc GetIcpcGeneralOptFlags { icpc_version } {
    if {0} {
       set opts [list -O2 -no-prec-div -ansi_alias \
                    -fp-model fast=2 -fp-speculation fast \
-                   -std=c++11]
+                   -std=c++14]
    } else {
-      set opts [list -std=c++11]
+      set opts [list -std=c++14]
    }
    return $opts
+}
+
+proc GetIcpcCpuOptFlags { icpc_version cpu_arch } {
+   # Not implemented
+   return
 }
 
 # Routine to guess the gcc version.  The import, gcc, is used via "exec

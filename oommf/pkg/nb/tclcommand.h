@@ -18,8 +18,6 @@
 
 #include "tclobjarray.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 // Use the TclObj interface with Tcl later than 8.0; earlier than that
@@ -34,29 +32,30 @@ OC_USE_STRING;
 
 // Wrapper for Tcl_SplitList().  This class makes sure memory allocated
 // by Tcl_SplitList() is released, even if normal execution path is
-// interrupted by an exception.
+// interrupted by an exception. The ::Split result is a Tcl return
+// value, TCL_OK (== 0) on success or TCL_ERROR on error.
 class Nb_SplitList
 {
 private:
-  int argc;
+  OC_INDEX argc;
   const char ** argv;
 public:
-  Nb_SplitList() : argc(0), argv(NULL) {}
+  Nb_SplitList() : argc(0), argv(nullptr) {}
   void Release();
   int Split(const char* argstr);
-  int Split(const String& argstr) { return Split(argstr.c_str()); }
-  int Count() const { return argc; }
-  const char* operator[](int n) const;
-  void FillParams(vector<String>& params) const;
+  int Split(const std::string& argstr) { return Split(argstr.c_str()); }
+  OC_INDEX Count() const { return argc; }
+  const char* operator[](OC_INDEX n) const;
+  void FillParams(std::vector<std::string>& params) const;
   ~Nb_SplitList();
 };
 
 ////////////////////////////////////////////////////////////////////////
 
 // Wrappers for Tcl_Merge().
-String Nb_MergeList(const vector<String>* args);
-String Nb_MergeList(const vector<String>& args);
-String Nb_MergeList(const Nb_TclObjArray& arr);
+std::string Nb_MergeList(const std::vector<std::string>* args);
+std::string Nb_MergeList(const std::vector<std::string>& args);
+std::string Nb_MergeList(const Nb_TclObjArray& arr);
 
 ////////////////////////////////////////////////////////////////////////
 
@@ -71,17 +70,17 @@ String Nb_MergeList(const Nb_TclObjArray& arr);
 class Nb_TclCommand
 {
 private:
-  String exception_prefix;
+  std::string exception_prefix;
   Tcl_Interp* interp;
-  mutable vector<Tcl_InterpState> result_stack;
+  mutable std::vector<Tcl_InterpState> result_stack;
   mutable OC_BOOL no_too_few_restores_warning; // If this is set,
   /// then no warning is raised on cleanup if there are unpopped
   /// results.  This is intended for exception handling.  It
   /// resets to 0 after each cleanup.
 #if NB_TCL_COMMAND_USE_STRING_INTERFACE
-  String command_base;  // Non-mutable!
-  mutable vector<String> command_args;
-  mutable String eval_result;
+  std::string command_base;  // Non-mutable!
+  mutable std::vector<std::string> command_args;
+  mutable std::string eval_result;
   mutable OC_BOOL eval_list_set;
   mutable Nb_SplitList eval_list; // Cached list version of eval_result
   void FillEvalList() const;
@@ -95,7 +94,7 @@ public:
   Nb_TclCommand();
   ~Nb_TclCommand();
 
-  void Dump(String& contents) const; // For debugging
+  void Dump(std::string& contents) const; // For debugging
 
   void SetBaseCommand(const char* exception_prefix_,
 		      Tcl_Interp* interp_,
@@ -104,7 +103,7 @@ public:
 
   void SetBaseCommand(const char* exception_prefix_,
 		      Tcl_Interp* interp_,
-		      const String& cmdbase,
+		      const std::string& cmdbase,
 		      int extra_args_count_) {
     SetBaseCommand(exception_prefix_,interp_,
                    cmdbase.c_str(),extra_args_count_);
@@ -117,22 +116,30 @@ public:
   void DiscardInterpResult() const;
 
   void SetCommandArg(int index,const char* arg) const;
-  void SetCommandArg(int index,const String& arg) const
+  void SetCommandArg(int index,const std::string& arg) const
     { SetCommandArg(index,arg.c_str()); }
   void SetCommandArg(int index,OC_INT4m arg) const;
-  void SetCommandArg(int index,OC_UINT4m arg) const;
+  void SetCommandArg(int index,OC_INT8m arg) const;
+  void SetCommandArg(int index,OC_UINT4m arg) const {
+    // Ensure static_cast<OC_INT8m>(arg) won't overflow:
+    static_assert(OC_INT4m_WIDTH < OC_INT8m_WIDTH,
+                  "Potential OC_UINT4m -> OC_INT8m conversion overflow.");
+    SetCommandArg(index,static_cast<OC_INT8m>(arg));
+  }
   void SetCommandArg(int index,OC_REAL8m arg) const;
 
 #if !NB_TCL_COMMAND_USE_STRING_INTERFACE
   void SetCommandArg(int index,const Nb_TclObjArray& arg) const;
+  void SetCommandArg(int index,Tcl_Obj* arg) const; // NB: Increments
+                                                   /// arg ref count.
 #endif
 
   void Eval() const;
 
-  String GetWholeResult() const;
+  std::string GetWholeResult() const;
 
   int GetResultListSize() const;
-  void GetResultListItem(int index,String& result) const;
+  void GetResultListItem(int index,std::string& result) const;
   void GetResultListItem(int index,OC_INT4m& result) const;
   void GetResultListItem(int index,OC_UINT4m& result) const;
   void GetResultListItem(int index,OC_REAL8m& result) const;
@@ -141,7 +148,7 @@ public:
 #elif !OC_REAL8m_IS_DOUBLE
   void GetResultListItem(int index,double& result) const;
 #endif
-  void GetResultList(vector<String>& result_list) const;
+  void GetResultList(std::vector<std::string>& result_list) const;
 };
 
 
@@ -175,18 +182,18 @@ public:
 class Nb_TclCommandLineOption
 {
 private:
-  String label; // Identifying string for option
+  std::string label; // Identifying string for option
   int param_count; // Number of parameters associated with option
   /// I'd like to make label and param_count const, but that would
   /// disallow operator=, which is needed if the class is used
   /// inside STL containers such as vector.
 public:
-  const String& Label() { return label; }
+  const std::string& Label() { return label; }
   int ParamCount() { return param_count; }
   int position; // Command line position; -1 indicates option
   /// not used.
   Nb_TclCommandLineOption() {};
-  Nb_TclCommandLineOption(String label_,int param_count_)
+  Nb_TclCommandLineOption(std::string label_,int param_count_)
     : label(label_), param_count(param_count_), position(-1) {}
 };
 OC_BOOL operator<(const Nb_TclCommandLineOption&, const Nb_TclCommandLineOption&);
@@ -195,7 +202,7 @@ OC_BOOL operator==(const Nb_TclCommandLineOption&, const Nb_TclCommandLineOption
 
 int Nb_ParseTclCommandLineRequest
 (const char* exception_prefix,
- vector<Nb_TclCommandLineOption>& options,
- const String& request_string);
+ std::vector<Nb_TclCommandLineOption>& options,
+ const std::string& request_string);
 
 #endif // _NB_TCLCOMMAND

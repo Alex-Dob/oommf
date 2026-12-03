@@ -85,6 +85,69 @@ proc GetGccBannerVersion { gcc } {
    return $banner
 }
 
+proc GetGccIncludeDirs { gcc } {
+   # testcmd option descriptions, from the GCC manual:
+   #
+   #   -E
+   #     Stop after the preprocessing stage; do not run the compiler
+   #     proper. The output is in the form of preprocessed source code,
+   #     which is sent to the standard output. Input files that don’t
+   #     require preprocessing are ignored.
+   #
+   #   -x language
+   #     Specify explicitly the language for the following input files
+   #     (rather than letting the compiler choose a default based on the
+   #     file name suffix).
+   #
+   #   -Wp,option
+   #     You can use -Wp,option to bypass the compiler driver and pass
+   #     option directly through to the preprocessor. If option contains
+   #     commas, it is split into multiple options at the
+   #     commas. However, many options are modified, translated or
+   #     interpreted by the compiler driver before being passed to the
+   #     preprocessor, and -Wp forcibly bypasses this phase. The
+   #     preprocessor’s direct interface is undocumented and subject to
+   #     change, so whenever possible you should avoid using -Wp and let
+   #     the driver handle the options instead.
+   #
+   # In particular, note that the preprocessor's interface is
+   # undocumented.  The code below was based on gcc 11.4.0. YMMV
+   set testcmd [concat | $gcc -E -Wp,-v -x c++ /dev/null 2>@1]
+   set incdirs [list]
+   catch {
+      set fptr [open $testcmd r]
+      set output [split [read -nonewline $fptr] "\n"]
+      close $fptr
+      foreach line $output {
+         if {[regexp {^(#|End of search|ignoring)} $line]} {
+            continue
+         }
+         if {[regexp {^\s*(/.*\S)\s*$} $line _ dir] \
+                && [lsearch -exact $incdirs $dir]<0 \
+                && [file isdirectory $dir]} {
+            lappend incdirs $dir
+         }
+      }
+   }
+   return $incdirs
+}
+
+proc GetGccLibDirs { gcc } {
+   set testcmd [concat | $gcc -print-search-dirs 2>@1]
+   set libdirs [list]
+   catch {
+      set fptr [open $testcmd r]
+      set output [split [read -nonewline $fptr] "\n"]
+      close $fptr
+      foreach line $output {
+         if {[regexp {^libraries:\s*=?(.*)$} $line _ dirs]} {
+            lappend libdirs {*}[split $dirs :]
+         }
+      }
+   }
+   return $libdirs
+}
+
 # Routine that returns aggressive, processor agnostic, optimization
 # flags for gcc.  The import is the gcc version, as returned by the
 # preceding GuessGccVersion proc.  Note that the flags accepted by gcc
@@ -104,15 +167,11 @@ proc GetGccGeneralOptFlags { gcc_version optlevel} {
          \"$gcc_version\""
    }
 
-   # Include flag for C++ 11 support, as available.  (Official gcc docs
+   # Include flag for C++ 14 support, as available.  (Official gcc docs
    # say -std=c++0x introduced in gcc 4.3, and -std=c++11 in gcc 4.7).
    set opts {}
-   if {$verA>4 || ($verA==4 && $verB>=3)} {
-      if {$verA==4 && $verB<7} {
-         lappend opts -std=c++0x
-      } else {
-         lappend opts -std=c++11
-      }
+   if {$verA>4 || ($verA==4 && $verB>=9)} {
+      lappend opts -std=c++14
    }
 
    # Lower level optimizations

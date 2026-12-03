@@ -12,7 +12,6 @@
  */
 
 #include "pbc_demag.h"
-#if !OOMMF_THREADS
 
 #include "pbc_util.h"
 
@@ -31,8 +30,20 @@
 #include "rectangularmesh.h"
 #include "demagcoef.h"
 
+#ifndef _PBC_DEMAG_2D_PARALLEL
+# if OOMMF_THREADS
+#  define _PBC_DEMAG_2D_PARALLEL 1
+# else
+#  define _PBC_DEMAG_2D_PARALLEL 0
+# endif
+#endif
 
-OC_USE_STRING;
+#if _PBC_DEMAG_2D_PARALLEL
+# include <algorithm>
+# include <future>
+#endif 
+
+using std::vector;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(PBC_Demag_2D);
@@ -51,6 +62,9 @@ OXS_EXT_REGISTER(PBC_Demag_2D);
 // legibility and maintenance; it should always be "2".
 #define ODTV_COMPLEXSIZE 2
 
+////////////////////////////////////////////////////////////////////////
+//// CODE COMMON TO BOTH OOMMF_THREADS == 0 and OOMMF_THREADS != 0 /////
+
 // Constructor
 
 PBC_Demag_2D::PBC_Demag_2D(
@@ -58,19 +72,23 @@ PBC_Demag_2D::PBC_Demag_2D(
         Oxs_Director* newdtr, // App director
         const char* argstr) // MIF input block parameters
 : Oxs_Energy(name, newdtr, argstr),
-rdimx(0), rdimy(0), rdimz(0),
-cdimx(0), cdimy(0), cdimz(0),
-adimx(0), adimy(0), adimz(0),
-mesh_id(0), A(0), Hxfrm(0), tensor_file_name(""),
-pbc_2d_error(0), xdim(0), ydim(0), zdim(0),
-sample_repeat_nx(0), sample_repeat_ny(0),
-asymptotic_radius(0), dipolar_radius(0),
-asymptotic_radius_sq(0), dipolar_radius_sq(0),
-Npbc_diag(), Npbc_offdiag(), Mtemp(0),
-embed_convolution(0), embed_block_size(0), cache_size(Oc_CacheSize()) {
-
+  rdimx(0), rdimy(0), rdimz(0),
+  cdimx(0), cdimy(0), cdimz(0),
+  adimx(0), adimy(0), adimz(0),
+  mesh_id(0), A(0), Hxfrm(0),
+  tensor_file_name(""), tensor_file_ovf_version(1),
+  pbc_2d_error(0), xdim(0), ydim(0), zdim(0), 
+  sample_repeat_nx(0), sample_repeat_ny(0),
+  asymptotic_radius(0), dipolar_radius(0),
+  asymptotic_radius_sq(0), dipolar_radius_sq(0),
+  Npbc_diag(), Npbc_offdiag(), Mtemp(0),
+#if OOMMF_THREADS
+  MaxThreadCount(Oc_GetMaxThreadCount()), embed_block_size(0),
+#endif
+  cache_size(static_cast<OC_INT4m>(Oc_CacheSize())) {
 
     tensor_file_name = GetStringInitValue("tensor_file_name", "");
+    tensor_file_ovf_version = GetIntInitValue("tensor_file_ovf_version", 1);
     pbc_2d_error = GetRealInitValue("tensor_error", 1e-10);
     asymptotic_radius = GetRealInitValue("asymptotic_radius", 32.0);
     dipolar_radius = GetRealInitValue("dipolar_radius", 10000.0);
@@ -154,7 +172,6 @@ PBC_Demag_2D::~PBC_Demag_2D() {
 
 OC_BOOL PBC_Demag_2D::Init() {
 
-
 #if REPORT_TIME
     Oc_TimeVal cpu, wall;
 
@@ -234,7 +251,7 @@ OC_BOOL PBC_Demag_2D::Init() {
 }
 
 void PBC_Demag_2D::ReleaseMemory() const { // Conceptually const
-    
+
     if (A != 0) {
         delete[] A;
         A = 0;
@@ -253,6 +270,458 @@ void PBC_Demag_2D::ReleaseMemory() const { // Conceptually const
 
 
 }
+
+void PBC_Demag_2D::LoadPbcDemagTensor(
+        const Oxs_CommonRectangularMesh* mesh
+        ) const {
+
+    load_from_file_success = 0;
+    if(tensor_file_name.length() == 0) return;
+
+    xdim = mesh->DimX();
+    ydim = mesh->DimY();
+    zdim = mesh->DimZ();
+
+    Npbc_diag.AdjustSize(mesh);
+    Npbc_offdiag.AdjustSize(mesh);
+
+    if(tensor_file_ovf_version<2) {
+        // Read tensor from two three-vector OVF version 1 files.
+        String diagname = tensor_file_name;
+        diagname += String("-diag.ovf");
+        String offdiagname = tensor_file_name;
+        offdiagname += String("-offdiag.ovf");
+
+        Vf_FileInput* vffi = NULL;
+        Vf_Mesh<OC_REAL8>* file_mesh = NULL;
+
+        // Ncorr_diag
+        Nb_DString dummy;
+        vffi = Vf_FileInput::NewReader(diagname.c_str(), &dummy);
+        if (vffi != NULL) {
+            file_mesh = vffi->NewMesh();
+            delete vffi;
+            if (file_mesh == NULL || !mesh->IsCompatible(file_mesh)) {
+                if (file_mesh != NULL) delete file_mesh;
+            } else {
+                mesh->FillMeshValueExact(file_mesh, Npbc_diag);
+                delete file_mesh;
+
+                // Ncorr_offdiag
+                vffi = Vf_FileInput::NewReader(offdiagname.c_str(), &dummy);
+                if (vffi != NULL) {
+                    file_mesh = vffi->NewMesh();
+                    delete vffi;
+                    if (file_mesh == NULL || !mesh->IsCompatible(file_mesh)) {
+                        if (file_mesh != NULL) delete file_mesh;
+                    } else {
+                        mesh->FillMeshValueExact(file_mesh, Npbc_offdiag);
+                        delete file_mesh;
+                        load_from_file_success = 1;
+                    }
+                }
+            }
+        }
+    } else { // tensor_file_ovf_version >= 2
+      // Read tensor from one six-vector OVF version 2 file.
+        String Nfilename = tensor_file_name;
+        if(Nfilename.find('.') == std::string::npos) {
+          Nfilename += std::string(".otf");
+        }
+        // Note: Use unique_ptrs to handle automatic deletion
+        Nb_DString dummy;
+        std::unique_ptr<Vf_FileInput>
+          vffi(Vf_FileInput::NewReader(Nfilename.c_str(), &dummy));
+        if(!vffi) return; // Failure
+        std::unique_ptr< Vf_GridVec<OC_REAL8> >
+          file_mesh(dynamic_cast< Vf_GridVec<OC_REAL8>* >(vffi->NewMesh()));
+        vffi.reset(); // Delete vffi
+        if(!file_mesh || !mesh->IsCompatible(file_mesh.get())
+           || file_mesh->GetValueDimension() != 6) {
+          return; // Failure
+        }
+
+        const OC_REAL8m scale = file_mesh->GetValueMultiplier();
+        std::vector<OC_REAL8m> onetensor(6);
+        for(OC_INDEX k=0;k<zdim;++k) {
+          for(OC_INDEX j=0;j<ydim;++j) {
+            for(OC_INDEX i=0;i<xdim;++i) {
+              file_mesh->GetNodeValue(i,j,k,onetensor);
+              Npbc_diag[mesh->Index(i,j,k)].Set(scale*onetensor[0],  // Nxx
+                                                scale*onetensor[3],  // Nyy
+                                                scale*onetensor[5]); // Nzz
+              Npbc_offdiag[mesh->Index(i,j,k)].Set(scale*onetensor[1],  // Nxy
+                                                   scale*onetensor[2],  // Nxz
+                                                   scale*onetensor[4]); // Nyz
+            }
+          }
+        }
+        load_from_file_success = 1;
+    }
+}
+
+void PBC_Demag_2D::SavePbcDemagTensor(
+        const Oxs_CommonRectangularMesh * mesh
+        ) const {
+
+    if (tensor_file_name.length() ==0 || load_from_file_success) {
+      return; // No save
+    }
+
+    if(tensor_file_ovf_version<2) {
+        // Write tensor to two three-vector OVF version 1 files.
+        String diagname = tensor_file_name;
+        // Write tensor as two OVF v1 3-vector files
+        diagname += String("-diag.ovf");
+        String offdiagname = tensor_file_name;
+        offdiagname += String("-offdiag.ovf");
+
+        mesh->WriteOvfFile(diagname.c_str(), 1,
+                "N-diag",
+                "PBC_Demag_2D::DemagTensors:"
+                " Nxx, Nyy, Nzz",
+                "1", "rectangular", "binary", "8", &Npbc_diag);
+        mesh->WriteOvfFile(offdiagname.c_str(), 1,
+                "N-offdiag",
+                "PBC_Demag_2D::DemagTensors:"
+                " Nxy, Nxz, Nyz",
+                "1", "rectangular", "binary", "8", &Npbc_offdiag);
+    } else {
+        // Write tensor to one six-vector OVF version 2 file.
+        std::string errors;
+        Vf_Ovf20FileHeader fileheader;
+        mesh->DumpGeometry(fileheader,
+                           Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular);
+        fileheader.title.Set("PBC_Demag_2D demag tensor field");
+        fileheader.valuedim.Set(6);  // 6 component field
+        fileheader.valuelabels.SetFromString("Nxx Nxy Nxz Nyy Nyz Nzz");
+        fileheader.valueunits.SetFromString("{} {} {} {} {} {}");
+        fileheader.desc.Set(std::string("PBC_Demag_2D demag tensor field:"
+                                        " Nxx, Nxy, Nxz, Nyy, Nyz, Nzz"));
+        fileheader.ovfversion = vf_ovf_latest;
+        if(!fileheader.IsValid(errors)) {
+          errors = std::string("PBC_Demag_2D::SavePbcDemagTensor:"
+                               " failed to create a valid OVF fileheaderN: ")
+            + errors;
+          OXS_THROW(Oxs_ProgramLogicError,errors);
+        }
+
+        // Select file format
+        Vf_OvfDataStyle datastyle = Vf_OvfDataStyle::vf_obin8;
+
+        // Collate 3-vector Npbc_diag {Nxx, Nyy, Nzz} and Npbc_offdiag
+        // {Nxy, Nxz, Nyz} arrays in a {Nxx, Nxy, Nxz, Nyy, Nyz, Nzz}
+        // 6-vector array
+        std::vector<OC_REAL8m> data;
+        assert(Npbc_diag.Size() == Npbc_offdiag.Size());
+        const OC_INDEX array_size = Npbc_diag.Size();
+        data.reserve(6*array_size);
+
+        // Write output tensor with same ordering as Npbc_*.
+        for(OC_INDEX i=0;i<array_size;++i) {
+          const ThreeVector& diag = Npbc_diag[i];
+          const ThreeVector& offdiag = Npbc_offdiag[i];
+          data.push_back(diag.x);     // Nxx
+          data.push_back(offdiag.x);  // Nxy
+          data.push_back(offdiag.y);  // Nxz
+          data.push_back(diag.y);     // Nyy
+          data.push_back(offdiag.z);  // Nyz
+          data.push_back(diag.z);     // Nzz
+        }
+          
+        Vf_Ovf20VecArrayConst data_array;
+        data_array.vector_dimension=6;
+        data_array.array_length=array_size;
+        data_array.data=data.data();
+
+        std::string wrkname = tensor_file_name;
+        if(wrkname.find('.') == std::string::npos) {
+          wrkname += std::string(".otf"); // Default tensor file suffix
+        }
+        Nb_FileChannel channel(wrkname.c_str(),"w");
+        fileheader.WriteHeader(channel);
+        fileheader.WriteData(channel,datastyle,nullptr,nullptr,data_array);
+        channel.Close();
+    }
+}
+
+void PBC_Demag_2D::CalculateDemagTensors(
+        const Oxs_CommonRectangularMesh* mesh
+        ) const {
+
+    ReleaseMemory();
+
+    Npbc_diag.AdjustSize(mesh);
+    Npbc_offdiag.AdjustSize(mesh);
+
+    OC_REALWIDE dx = mesh->EdgeLengthX();
+    OC_REALWIDE dy = mesh->EdgeLengthY();
+    OC_REALWIDE dz = mesh->EdgeLengthZ();
+
+    xdim = mesh->DimX();
+    ydim = mesh->DimY();
+    zdim = mesh->DimZ();
+    OC_INDEX xydim = xdim*ydim;
+
+
+    OC_REALWIDE maxedge = dx;
+    if (dy > maxedge) maxedge = dy;
+    if (dz > maxedge) maxedge = dz;
+    dx /= maxedge;
+    dy /= maxedge;
+    dz /= maxedge;
+
+
+    OC_REALWIDE x, y, z;
+
+    int gxx, gyy /*, gzz */;
+
+
+    gxx = sample_repeat_nx;
+    gyy = sample_repeat_ny;
+
+    if (gxx >= 0 && gyy >= 0) {
+
+        OC_INDEX index, i, j, k;
+
+        for (k = 0; k < zdim; k++) {
+            z = k*dz;
+            for (j = 0; j < ydim; j++) {
+                y = j*dy;
+                for (i = 0; i < xdim; i++) {
+                    x = i*dx;
+                    index = k * xydim + j * xdim + i;
+                    Npbc_diag[index].x = CalculateSingleTensorFinitely(xx, gxx, gyy, x, y, z, dx, dy, dz);
+                    Npbc_diag[index].y = CalculateSingleTensorFinitely(yy, gxx, gyy, x, y, z, dx, dy, dz);
+                    Npbc_diag[index].z = CalculateSingleTensorFinitely(zz, gxx, gyy, x, y, z, dx, dy, dz);
+                    Npbc_offdiag[index].x = CalculateSingleTensorFinitely(xy, gxx, gyy, x, y, z, dx, dy, dz);
+                    Npbc_offdiag[index].y = CalculateSingleTensorFinitely(xz, gxx, gyy, x, y, z, dx, dy, dz);
+                    Npbc_offdiag[index].z = CalculateSingleTensorFinitely(yz, gxx, gyy, x, y, z, dx, dy, dz);
+                }
+            }
+        }
+
+    } else {
+        gxx = FindG(xx, dx * dy*dz, xdim*dx, ydim * dy);
+        gyy = FindG(yy, dx * dy*dz, xdim*dx, ydim * dy);
+        // gzz = FindG(zz, dx * dy*dz, xdim*dx, ydim * dy);
+
+
+#if !_PBC_DEMAG_2D_PARALLEL
+        // Serial tensor element computation
+        OC_INDEX index, i, j, k;
+        for (k = 0; k < zdim; k++) {
+            z = k*dz;
+            for (j = 0; j < ydim; j++) {
+                y = j*dy;
+                for (i = 0; i < xdim; i++) {
+                    x = i*dx;
+                    index = k * xydim + j * xdim + i;
+                    Npbc_diag[index].x = CalculateSingleTensor(xx, gxx, x, y, z, dx, dy, dz);
+                    Npbc_diag[index].y = CalculateSingleTensor(yy, gyy, x, y, z, dx, dy, dz);
+                    //  Npbc_diag[index].z = CalculateSingleTensor(zz,gzz,x,y,z,dx,dy,dz);
+                    Npbc_diag[index].z = -(Npbc_diag[index].x + Npbc_diag[index].y);
+                    Npbc_offdiag[index].x = CalculateSingleTensor(xy, gxx, x, y, z, dx, dy, dz);
+                    Npbc_offdiag[index].y = CalculateSingleTensor(xz, gxx, x, y, z, dx, dy, dz);
+                    Npbc_offdiag[index].z = CalculateSingleTensor(yz, gxx, x, y, z, dx, dy, dz);
+                }
+            }
+        }
+#else // _PBC_DEMAG_2D_PARALLEL // Serial tensor elements computation
+        // Parallel tensor element computation
+        auto Nchunk = [this,dx,dy,dz,gxx,gyy]
+          (OC_INDEX offset_start,OC_INDEX offset_end) {
+          // Note: "this" is effectively a reference capture, i.e.,
+          //       changes to x/y/zdim and Npbc_diag/offdiag[] affect
+          //       the underlying variable. (Cf. C++11/14 vs C++17)
+          ThreeVector diag, offdiag;
+          for(OC_INDEX offset=offset_start; offset<offset_end; ++offset) {
+            const OC_INDEX k = offset/(xdim*ydim);
+            OC_REALWIDE z = k*dz;
+            const OC_INDEX j = (offset - k*xdim*ydim)/xdim;
+            OC_REALWIDE y = j*dy;
+            const OC_INDEX i = offset - k*xdim*ydim - j*xdim;
+            OC_REALWIDE x = i*dx;
+            diag.x = CalculateSingleTensor(xx, gxx, x, y, z, dx, dy, dz);
+            diag.y = CalculateSingleTensor(yy, gyy, x, y, z, dx, dy, dz);
+            //  diag.z = CalculateSingleTensor(zz,gzz,x,y,z,dx,dy,dz);
+            diag.z = -(diag.x + diag.y);
+            offdiag.x = CalculateSingleTensor(xy, gxx, x, y, z, dx, dy, dz);
+            offdiag.y = CalculateSingleTensor(xz, gxx, x, y, z, dx, dy, dz);
+            offdiag.z = CalculateSingleTensor(yz, gxx, x, y, z, dx, dy, dz);
+            Npbc_diag[offset] = diag;
+            Npbc_offdiag[offset] = offdiag;
+          }
+        };
+        {
+          constexpr OC_INDEX tasks_per_processor = 16; // Arbitrary?!
+          const OC_INDEX task_size = xdim*ydim*zdim;
+          const OC_INDEX chunk_size =
+            std::max(OC_INDEX(4),task_size/(tasks_per_processor*Oc_GetMaxThreadCount()));
+          std::vector< std::future<void> > bits;
+          OC_INDEX offset=0;
+          while(offset+chunk_size<=task_size) {
+            bits.push_back(std::async(std::launch::async,Nchunk,
+                                      offset,offset+chunk_size));
+            offset += chunk_size;
+          }
+          if(offset<task_size) {
+            bits.push_back(std::async(std::launch::async,Nchunk,
+                                      offset,task_size));
+          }
+          for(auto& onebit : bits) {
+            onebit.get(); // Sync
+          }
+        }
+#endif // _PBC_DEMAG_2D_PARALLEL
+
+        Npbc_diag[OC_INDEX(0)].z += 1.0;
+
+
+    }
+    //printf("gxx=%d  gyy=%d  gzz=%d\n", gxx, gyy, gzz);
+}
+
+
+int PBC_Demag_2D::FindG(
+        enum TensorComponent comp,
+        OC_REALWIDE v, OC_REALWIDE Tx, OC_REALWIDE Ty
+        ) const {
+
+    OC_REALWIDE tmp;
+
+    switch (comp) {
+        case xy:
+        case xz:
+        case yz:
+        case xx:
+            tmp = v / (4 * PI * (Tx * Tx) * sqrt(Tx * Tx + Ty * Ty) * pbc_2d_error);
+            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
+        case yy:
+            tmp = v / (4 * PI * (Ty * Ty) * sqrt(Tx * Tx + Ty * Ty) * pbc_2d_error);
+            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
+        case zz:
+            tmp = v * sqrt(Tx * Tx + Ty * Ty) / (4 * PI * (Tx * Ty * Tx * Ty) * pbc_2d_error);
+            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
+    }
+    return 0; // Dummy return
+}
+
+OC_REALWIDE PBC_Demag_2D::CalculateSingleTensor(
+        enum TensorComponent comp, int g, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
+        OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
+        ) const {
+    if(((comp == xy || comp == xz) && x == 0.0)
+       || ((comp == xy || comp == yz) && y == 0.0)
+       || ((comp == xz || comp == yz) && z == 0.0)) {
+      return 0.0;
+    }
+    OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
+    OC_REALWIDE* tmpx = new OC_REALWIDE[2 * g + 2];
+    OC_REALWIDE* tmpy = new OC_REALWIDE[2 * g + 1];
+    OC_REALWIDE tpx, tpy, radius_sq;
+    for (int i = -g; i <= g; i++) {
+        for (int j = -g; j <= g; j++) {
+            tpx = x + i*Tx;
+            tpy = y + j*Ty;
+            radius_sq = tpx * tpx + tpy * tpy + z*z;
+            if (radius_sq < asymptotic_radius_sq) {
+                tmpy[j + g] = DemagTensorNormal(comp, tpx, tpy, z, a, b, c);
+            } else if (radius_sq < dipolar_radius_sq) {
+                tmpy[j + g] = DemagTensorAsymptotic(comp, tpx, tpy, z, a, b, c);
+            } else {
+                //printf("%f\n", radius_sq);
+                tmpy[j + g] = DemagTensorDipolar(comp, tpx, tpy, z) * cof2;
+            }
+        }
+        tmpx[i + g] = AccurateSum(2 * g + 1, tmpy);
+    }
+
+    OC_REALWIDE X0 = (g + 0.5) * Tx;
+    OC_REALWIDE Y0 = (g + 0.5) * Ty;
+
+    tmpx[2 * g + 1] = DemagTensorInfinite(comp, x, y, z, X0, Y0) * cof2 / (Tx * Ty);
+
+    OC_REALWIDE result = AccurateSum(2 * g + 2, tmpx);
+
+    delete[] tmpx;
+    delete[] tmpy;
+
+    return result;
+}
+
+OC_REALWIDE PBC_Demag_2D::CalculateSingleTensorFinitely(
+        enum TensorComponent comp, int gx, int gy, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
+        OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
+        ) const {
+    if(((comp == xy || comp == xz) && x == 0.0)
+       || ((comp == xy || comp == yz) && y == 0.0)
+       || ((comp == xz || comp == yz) && z == 0.0)) {
+      return 0.0;
+    }
+    OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
+    OC_REALWIDE* tmpx = new OC_REALWIDE[2 * gx + 1];
+    OC_REALWIDE* tmpy = new OC_REALWIDE[2 * gy + 1];
+    OC_REALWIDE tpx, tpy, radius_sq;
+    for (int i = -gx; i <= gx; i++) {
+        for (int j = -gy; j <= gy; j++) {
+            tpx = x + i*Tx;
+            tpy = y + j*Ty;
+            radius_sq = tpx * tpx + tpy * tpy + z*z;
+            if (radius_sq < asymptotic_radius_sq) {
+                tmpy[j + gy] = DemagTensorNormal(comp, tpx, tpy, z, a, b, c);
+            } else if (radius_sq < dipolar_radius_sq) {
+                tmpy[j + gy] = DemagTensorAsymptotic(comp, tpx, tpy, z, a, b, c);
+            } else {
+                // printf("%f\n", radius_sq);
+                tmpy[j + gy] = DemagTensorDipolar(comp, tpx, tpy, z) * cof2;
+            }
+        }
+        tmpx[i + gx] = AccurateSum(2 * gy + 1, tmpy);
+    }
+
+    // OC_REALWIDE X0 = (gx + 0.5) * Tx;
+    // OC_REALWIDE Y0 = (gy + 0.5) * Ty;
+
+    //  tmpx[2 * gx + 1] = DemagTensorInfinite(comp, x, y, z, X0, Y0) * cof2 / (Tx * Ty);
+
+    OC_REALWIDE result = AccurateSum(2 * gx + 1, tmpx);
+
+    delete[] tmpx;
+    delete[] tmpy;
+
+    return result;
+}
+
+OC_REAL8m PBC_Demag_2D::GetTensorFromBuffer(
+        enum TensorComponent comp, OC_INDEX i, OC_INDEX j, OC_INDEX k
+        ) const {
+
+    OC_INDEX index = xdim * ydim * k + xdim * j + i;
+
+    switch (comp) {
+        case xx:
+            return Npbc_diag[index].x;
+        case yy:
+            return Npbc_diag[index].y;
+        case zz:
+            return Npbc_diag[index].z;
+        case xy:
+            return Npbc_offdiag[index].x;
+        case xz:
+            return Npbc_offdiag[index].y;
+        case yz:
+            return Npbc_offdiag[index].z;
+    }
+    return 0.0; // Dummy return
+}
+
+//// CODE COMMON TO BOTH OOMMF_THREADS == 0 and OOMMF_THREADS != 0 /////
+////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////
+////////////////// CODE UNIQUE TO OOMMF_THREADS == 0 ///////////////////
+#if !OOMMF_THREADS
 
 void PBC_Demag_2D::FillCoefficientArrays(const Oxs_CommonRectangularMesh* mesh) const { // This routine is conceptually const.
 
@@ -1283,307 +1752,6 @@ void PBC_Demag_2D::GetEnergy
 
 }
 
-void PBC_Demag_2D::LoadPbcDemagTensor(
-        const Oxs_CommonRectangularMesh* mesh
-        ) const {
-
-    xdim = mesh->DimX();
-    ydim = mesh->DimY();
-    zdim = mesh->DimZ();
-
-    Npbc_diag.AdjustSize(mesh);
-    Npbc_offdiag.AdjustSize(mesh);
-
-    load_from_file_success = 0;
-    if (tensor_file_name.length() > 0) {
-
-        String diagname = tensor_file_name;
-        diagname += String("-diag.ovf");
-        String offdiagname = tensor_file_name;
-        offdiagname += String("-offdiag.ovf");
-
-        Vf_FileInput* vffi = NULL;
-        Vf_Mesh* file_mesh = NULL;
-
-        // Ncorr_diag
-        Nb_DString dummy;
-        vffi = Vf_FileInput::NewReader(diagname.c_str(), &dummy);
-        if (vffi != NULL) {
-            file_mesh = vffi->NewMesh();
-            delete vffi;
-            if (file_mesh == NULL || !mesh->IsCompatible(file_mesh)) {
-                if (file_mesh != NULL) delete file_mesh;
-            } else {
-                mesh->FillMeshValueExact(file_mesh, Npbc_diag);
-                delete file_mesh;
-
-                // Ncorr_offdiag
-                vffi = Vf_FileInput::NewReader(offdiagname.c_str(), &dummy);
-                if (vffi != NULL) {
-                    file_mesh = vffi->NewMesh();
-                    delete vffi;
-                    if (file_mesh == NULL || !mesh->IsCompatible(file_mesh)) {
-                        if (file_mesh != NULL) delete file_mesh;
-                    } else {
-                        mesh->FillMeshValueExact(file_mesh, Npbc_offdiag);
-                        delete file_mesh;
-                        load_from_file_success = 1;
-                    }
-                }
-            }
-        }
-    }
-
-}
-
-void PBC_Demag_2D::SavePbcDemagTensor(
-        const Oxs_CommonRectangularMesh * mesh
-        ) const {
-
-    if (tensor_file_name.length() > 0 && !load_from_file_success) {
-        // Oxs_MeshValue<ThreeVector> Ncorr_diag;
-        // Oxs_MeshValue<ThreeVector> Ncorr_offdiag;
-        String diagname = tensor_file_name;
-        diagname += String("-diag.ovf");
-        String offdiagname = tensor_file_name;
-        offdiagname += String("-offdiag.ovf");
-
-
-        mesh->WriteOvfFile(diagname.c_str(), 1,
-                "N-diag",
-                "PBC_Demag_2D::DemagTensors:"
-                " Nxx, Nyy, Nzz",
-                "1", "rectangular", "binary", "8", &Npbc_diag, NULL);
-        mesh->WriteOvfFile(offdiagname.c_str(), 1,
-                "N-offdiag",
-                "PBC_Demag_2D::DemagTensors:"
-                " Nxy, Nxz, Nyz",
-                "1", "rectangular", "binary", "8", &Npbc_offdiag, NULL);
-    }
-
-}
-
-void PBC_Demag_2D::CalculateDemagTensors(
-        const Oxs_CommonRectangularMesh* mesh
-        ) const {
-
-    ReleaseMemory();
-
-    Npbc_diag.AdjustSize(mesh);
-    Npbc_offdiag.AdjustSize(mesh);
-
-    OC_REALWIDE dx = mesh->EdgeLengthX();
-    OC_REALWIDE dy = mesh->EdgeLengthY();
-    OC_REALWIDE dz = mesh->EdgeLengthZ();
-
-    xdim = mesh->DimX();
-    ydim = mesh->DimY();
-    zdim = mesh->DimZ();
-    OC_INDEX xydim = xdim*ydim;
-
-
-    OC_REALWIDE maxedge = dx;
-    if (dy > maxedge) maxedge = dy;
-    if (dz > maxedge) maxedge = dz;
-    dx /= maxedge;
-    dy /= maxedge;
-    dz /= maxedge;
-
-
-    OC_REALWIDE x, y, z;
-
-    int gxx, gyy /*, gzz */;
-
-
-    gxx = sample_repeat_nx;
-    gyy = sample_repeat_ny;
-
-    if (gxx >= 0 && gyy >= 0) {
-
-        OC_INDEX index, i, j, k;
-
-        for (k = 0; k < zdim; k++) {
-            z = k*dz;
-            for (j = 0; j < ydim; j++) {
-                y = j*dy;
-                for (i = 0; i < xdim; i++) {
-                    x = i*dx;
-                    index = k * xydim + j * xdim + i;
-                    Npbc_diag[index].x = CalculateSingleTensorFinitely(xx, gxx, gyy, x, y, z, dx, dy, dz);
-                    Npbc_diag[index].y = CalculateSingleTensorFinitely(yy, gxx, gyy, x, y, z, dx, dy, dz);
-                    Npbc_diag[index].z = CalculateSingleTensorFinitely(zz, gxx, gyy, x, y, z, dx, dy, dz);
-                    Npbc_offdiag[index].x = CalculateSingleTensorFinitely(xy, gxx, gyy, x, y, z, dx, dy, dz);
-                    Npbc_offdiag[index].y = CalculateSingleTensorFinitely(xz, gxx, gyy, x, y, z, dx, dy, dz);
-                    Npbc_offdiag[index].z = CalculateSingleTensorFinitely(yz, gxx, gyy, x, y, z, dx, dy, dz);
-                }
-            }
-        }
-
-    } else {
-        gxx = FindG(xx, dx * dy*dz, xdim*dx, ydim * dy);
-        gyy = FindG(yy, dx * dy*dz, xdim*dx, ydim * dy);
-        // gzz = FindG(zz, dx * dy*dz, xdim*dx, ydim * dy);
-
-
-        OC_INDEX index, i, j, k;
-
-        for (k = 0; k < zdim; k++) {
-            z = k*dz;
-            for (j = 0; j < ydim; j++) {
-                y = j*dy;
-                for (i = 0; i < xdim; i++) {
-                    x = i*dx;
-                    index = k * xydim + j * xdim + i;
-                    Npbc_diag[index].x = CalculateSingleTensor(xx, gxx, x, y, z, dx, dy, dz);
-                    Npbc_diag[index].y = CalculateSingleTensor(yy, gyy, x, y, z, dx, dy, dz);
-                    //  Npbc_diag[index].z = CalculateSingleTensor(zz,gzz,x,y,z,dx,dy,dz);
-                    Npbc_diag[index].z = -(Npbc_diag[index].x + Npbc_diag[index].y);
-                    Npbc_offdiag[index].x = CalculateSingleTensor(xy, gxx, x, y, z, dx, dy, dz);
-                    Npbc_offdiag[index].y = CalculateSingleTensor(xz, gxx, x, y, z, dx, dy, dz);
-                    Npbc_offdiag[index].z = CalculateSingleTensor(yz, gxx, x, y, z, dx, dy, dz);
-                }
-            }
-        }
-
-        Npbc_diag[OC_INDEX(0)].z += 1.0;
-
-
-    }
-    //printf("gxx=%d  gyy=%d  gzz=%d\n", gxx, gyy, gzz);
-
-
-
-}
-
-int PBC_Demag_2D::FindG(
-        enum TensorComponent comp,
-        OC_REALWIDE v, OC_REALWIDE Tx, OC_REALWIDE Ty
-        ) const {
-
-    OC_REALWIDE tmp;
-
-    switch (comp) {
-        case xy:
-        case xz:
-        case yz:
-        case xx:
-            tmp = v / (4 * PI * (Tx * Tx) * sqrt(Tx * Tx + Ty * Ty) * pbc_2d_error);
-            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
-        case yy:
-            tmp = v / (4 * PI * (Ty * Ty) * sqrt(Tx * Tx + Ty * Ty) * pbc_2d_error);
-            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
-        case zz:
-            tmp = v * sqrt(Tx * Tx + Ty * Ty) / (4 * PI * (Tx * Ty * Tx * Ty) * pbc_2d_error);
-            return (int) pow(tmp, 1 / OC_REALWIDE(3.0)) + 1;
-    }
-    return 0; // Dummy return
-}
-
-OC_REALWIDE PBC_Demag_2D::CalculateSingleTensor(
-        enum TensorComponent comp, int g, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
-        OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
-        ) const {
-
-    if ((comp == xy || comp == xz || comp == yz) && x * y == 0) return 0.0;
-
-    OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
-    OC_REALWIDE* tmpx = new OC_REALWIDE[2 * g + 2];
-    OC_REALWIDE* tmpy = new OC_REALWIDE[2 * g + 1];
-    OC_REALWIDE tpx, tpy, radius_sq;
-    for (int i = -g; i <= g; i++) {
-        for (int j = -g; j <= g; j++) {
-            tpx = x + i*Tx;
-            tpy = y + j*Ty;
-            radius_sq = tpx * tpx + tpy * tpy + z*z;
-            if (radius_sq < asymptotic_radius_sq) {
-                tmpy[j + g] = DemagTensorNormal(comp, tpx, tpy, z, a, b, c);
-            } else if (radius_sq < dipolar_radius_sq) {
-                tmpy[j + g] = DemagTensorAsymptotic(comp, tpx, tpy, z, a, b, c);
-            } else {
-                //printf("%f\n", radius_sq);
-                tmpy[j + g] = DemagTensorDipolar(comp, tpx, tpy, z) * cof2;
-            }
-        }
-        tmpx[i + g] = AccurateSum(2 * g + 1, tmpy);
-    }
-
-    OC_REALWIDE X0 = (g + 0.5) * Tx;
-    OC_REALWIDE Y0 = (g + 0.5) * Ty;
-
-    tmpx[2 * g + 1] = DemagTensorInfinite(comp, x, y, z, X0, Y0) * cof2 / (Tx * Ty);
-
-    OC_REALWIDE result = AccurateSum(2 * g + 2, tmpx);
-
-    delete[] tmpx;
-    delete[] tmpy;
-
-    return result;
-}
-
-OC_REALWIDE PBC_Demag_2D::CalculateSingleTensorFinitely(
-        enum TensorComponent comp, int gx, int gy, OC_REALWIDE x, OC_REALWIDE y, OC_REALWIDE z,
-        OC_REALWIDE a, OC_REALWIDE b, OC_REALWIDE c
-        ) const {
-
-    if ((comp == xy || comp == xz || comp == yz) && x * y == 0) return 0.0;
-
-    OC_REALWIDE Tx = xdim*a, Ty = ydim*b, cof2 = a * b * c / (4 * PI);
-    OC_REALWIDE* tmpx = new OC_REALWIDE[2 * gx + 1];
-    OC_REALWIDE* tmpy = new OC_REALWIDE[2 * gy + 1];
-    OC_REALWIDE tpx, tpy, radius_sq;
-    for (int i = -gx; i <= gx; i++) {
-        for (int j = -gy; j <= gy; j++) {
-            tpx = x + i*Tx;
-            tpy = y + j*Ty;
-            radius_sq = tpx * tpx + tpy * tpy + z*z;
-            if (radius_sq < asymptotic_radius_sq) {
-                tmpy[j + gy] = DemagTensorNormal(comp, tpx, tpy, z, a, b, c);
-            } else if (radius_sq < dipolar_radius_sq) {
-                tmpy[j + gy] = DemagTensorAsymptotic(comp, tpx, tpy, z, a, b, c);
-            } else {
-                // printf("%f\n", radius_sq);
-                tmpy[j + gy] = DemagTensorDipolar(comp, tpx, tpy, z) * cof2;
-            }
-        }
-        tmpx[i + gx] = AccurateSum(2 * gy + 1, tmpy);
-    }
-
-    // OC_REALWIDE X0 = (gx + 0.5) * Tx;
-    // OC_REALWIDE Y0 = (gy + 0.5) * Ty;
-
-    //  tmpx[2 * gx + 1] = DemagTensorInfinite(comp, x, y, z, X0, Y0) * cof2 / (Tx * Ty);
-
-    OC_REALWIDE result = AccurateSum(2 * gx + 1, tmpx);
-
-    delete[] tmpx;
-    delete[] tmpy;
-
-    return result;
-}
-
-OC_REAL8m PBC_Demag_2D::GetTensorFromBuffer(
-        enum TensorComponent comp, int i, int j, int k
-        ) const {
-
-    OC_INDEX index = xdim * ydim * k + xdim * j + i;
-
-    switch (comp) {
-        case xx:
-            return Npbc_diag[index].x;
-        case yy:
-            return Npbc_diag[index].y;
-        case zz:
-            return Npbc_diag[index].z;
-        case xy:
-            return Npbc_offdiag[index].x;
-        case xz:
-            return Npbc_offdiag[index].y;
-        case yz:
-            return Npbc_offdiag[index].z;
-    }
-    return 0.0; // Dummy return
-}
-
-
-
-#endif // OOMMF_THREADS
+#endif // !OOMMF_THREADS
+////////////////// CODE UNIQUE TO OOMMF_THREADS == 0 ///////////////////
+////////////////////////////////////////////////////////////////////////

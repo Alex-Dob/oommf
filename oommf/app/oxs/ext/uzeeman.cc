@@ -13,8 +13,6 @@
 #include "mesh.h"
 #include "uzeeman.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_UZeeman);
 
@@ -33,7 +31,7 @@ Oxs_UZeeman::Oxs_UZeeman(
   OC_REAL8m hmult = GetRealInitValue("multiplier",1.0);
 
   // Load Hrange data
-  vector<String> hrange;
+  std::vector<std::string> hrange;
   FindRequiredInitValue("Hrange",hrange);
 
   // Build up Happ vector from Hrange data
@@ -100,7 +98,7 @@ Oxs_UZeeman::Oxs_UZeeman(
     }
     if(step_count>0) Happ.push_back(h1);
   }
-  vector<ThreeVector>::iterator it = Happ.begin();
+  std::vector<ThreeVector>::iterator it = Happ.begin();
   while(it!=Happ.end()) {
     *it *= hmult;
     ++it;

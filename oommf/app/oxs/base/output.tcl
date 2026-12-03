@@ -1,6 +1,7 @@
 ##########################################################################
 # Class representing script interface to an output
 ##########################################################################
+package require Oc
 Oc_Class Oxs_Output {
    private array common closers
    private array common index
@@ -21,7 +22,33 @@ Oc_Class Oxs_Output {
    # check_exports used for field output.)
    private array common last_id
 
-   # Dictionary used to pass context to output filename scripts
+   # Base parameter set, label+value pairs filled from the linked C++
+   # Oxs_Output object.  These are set with object default values
+   # overwritten by MIF SetOptions values coincident with processing of the
+   # owning C++ Oxs_Ext Specify block. The base set guaranteed for all
+   # C++ Oxs_Output objects is
+   #
+   #   "owner"   --- Name of Oxs_Ext owner, e.g. Oxs_UZeeman:Fred
+   #   "name"    --- Name of output, e.g., Field
+   #   "type"    --- One of "scalar" / "scalar field" / "vector field"
+   #   "units"   --- Output units
+   #
+   # Field outputs include additionally
+   #
+   #   "meshtype"   --- "rectangular"
+   #   "datatype"   --- "binary" or "text"
+   #   "precision"  ---   "4" | "8" | printf format, e.g., "%12.5e"
+   #   "filename_script" --- Tcl script to generate output filename
+   #   "writeheaders"    --- Not implemented, but either "0" or "1".
+   #
+   # Unlike the "params" variable below, base_params is set up at
+   # Oxs_Output construction and is fixed throughout object lifetime.
+   const private variable base_params
+
+   # Dictionary used to pass context to output filename scripts. This
+   # is modified on each scalar/vector field output to reflect changes
+   # to the simulation state and Oxs_Destination settings. (One output
+   # may be tasked by multiple Oxs_Destination objects.)
    private variable params
 
    # We assume that all Oxs_Output objects existing at the same time
@@ -56,11 +83,10 @@ Oc_Class Oxs_Output {
    private variable check_id = 0
    private variable check_exports = {}
 
-   const public variable handle
-   const public variable name
+   const  public variable handle
+   const  public variable fullname ;# Full output name, e.g., Oxs_Demag::Field
    const private variable type
-   const public variable units
-   const public variable filename_script = {}
+   const  public variable units
 
    ClassConstructor {
       trace add variable index {write unset} [subst { uplevel #0 {
@@ -123,42 +149,48 @@ Oc_Class Oxs_Output {
          set opAssocList \[[list array get [$class GlobalName index]]\]
       } ;\# }]
    }
-   Constructor {_handle} {
-      set handle $_handle
-      set params [dict create state_id 0]
-      set namedict [dict create {*}[Oxs_OutputNames $handle]]
-      dict update namedict owner owner name id type type units units \
-         filename_script script {
-            set name "$owner:$id"
-            if {[info exists index($name)]} {
-               return -code error "Duplicate output name: $name"
-            }
-            if {[string match scalar $type]} {
-               if {[lsearch -exact $scalars $name] >= 0} {
-                  return -code error "Duplicate output name: $name"
-               }
-               lappend scalars $name
-               set directory($name) $this
-            } else {
-               # Register directly with the output list
-               if {![info exists protocol($type)]} {
-                  return -code error "No known protocol for sending output\
-                            of type $type"
-               }
-               dict set params ptype $protocol($type)
-               set index($name) $protocol($type)
-               set directory($name) $this
-               foreach d [Oxs_Destination Instances] {
-                  if {[string compare $index($name) [$d Cget -protocol]] == 0} {
-                     Oxs_Schedule New _ -output $name \
-                        -destination [$d Cget -name]
-                  }
-               }
-               if {[info exists script]} {
-                  set filename_script $script
-               }
+   Constructor {handle_import} {
+      # Import handle is a token pointing to the corresponding C++
+      # Oxs_Output object.
+      set handle $handle_import
+
+      # Fill immutable base_params via a tortuous path ending at C++
+      # Oxs_Output's GetNames() routine, which returns label+value pairs
+      # from the Oxs_Mif Option read when the Oxs_Ext owner's MIF Specify
+      # block was processed.
+      set base_params [dict create {*}[Oxs_OutputNames $handle]]
+
+      # Copy some of the data in base_params info instance variables.
+      set fullname "[dict get $base_params owner]:[dict get $base_params name]"
+      if {[info exists index($fullname)]} {
+         return -code error "Duplicate output fullname: $fullname"
+      }
+      set type [dict get $base_params type]
+      set units [dict get $base_params units]
+
+      # Register output
+      if {[string match scalar $type]} {
+         if {[lsearch -exact $scalars $fullname] >= 0} {
+            return -code error "Duplicate output fullname: $fullname"
+         }
+         lappend scalars $fullname
+         set directory($fullname) $this
+      } else {
+         # Register directly with the output list
+         if {![info exists protocol($type)]} {
+            return -code error "No known protocol for sending output\
+                                of type $type"
+         }
+         dict set base_params ptype $protocol($type)
+         set index($fullname) $protocol($type)
+         set directory($fullname) $this
+         foreach d [Oxs_Destination Instances] {
+            if {[string compare $index($fullname) [$d Cget -protocol]] == 0} {
+               Oxs_Schedule New _ -output $fullname -destination [$d Cget -name]
             }
          }
+      }
+
       if {![info exists driver]} {
          set driver [Oxs_DriverName]
          Oc_EventHandler New _ Oxs Release \
@@ -166,28 +198,30 @@ Oc_Class Oxs_Output {
       }
 
       # Stage value format, for embedding into filenames
-      foreach {step stage number_of_stages} [Oxs_GetRunStateCounts] break
+      lassign [Oxs_GetRunStateCounts] step stage number_of_stages
       if {$number_of_stages>99} {
          set digits [expr {int(floor(log(double($number_of_stages))))+1}]
          set stage_fmt "%0${digits}d"
       }
-      dict set params mif_interp [Oxs_GetMifInterpName]
-      dict set params units         $units
-      dict set params iteration_fmt $iteration_fmt
-      dict set params stage_fmt     $stage_fmt
-      dict set params name          $name
-      dict set params saniname      [Oxs_Output SanitizeFilename $name]
+      dict set base_params mif_interp [Oxs_GetMifInterpName]
+      dict set base_params iteration_fmt  $iteration_fmt
+      dict set base_params stage_fmt      $stage_fmt
+      dict set base_params fullname       $fullname
+      dict set base_params saniname       [Oxs_Output SanitizeString $fullname]
+
+      # Initalize state-sensitive params array
+      set params [dict create state_id 0]
    }
    Destructor {
       Oc_EventHandler Generate $this Delete
       Oc_EventHandler DeleteGroup $this
-      set idx [lsearch -exact $scalars $name]
+      set idx [lsearch -exact $scalars $fullname]
       if {$idx < 0} {
-         unset index($name)
+         unset index($fullname)
       } else {
          set scalars [lreplace $scalars $idx $idx]
       }
-      catch {unset directory($name)}
+      catch {unset directory($fullname)}
    }
 
    proc GetOutputNames {} {
@@ -227,10 +261,13 @@ Oc_Class Oxs_Output {
          }
          set last_id(DataTable,$dest) $id ;# Record current data id
       }
-      # Data to send, including file destination header
-      set basename [$dest Cget -basename]
+      # Data to send, including file destination header.
+      # Note: Both basename and scalar_output_format are suppose to be
+      #       guaranteed to exist in Oxs_Destination output_option sets.
+      set basename [$dest RetrieveOutputOption basename]
+      set data_format [$dest RetrieveOutputOption scalar_output_format]
       set header [list @Filename:$basename.odt {} 0]
-      set triples [Oxs_GetAllScalarOutputs]
+      set triples [Oxs_GetAllScalarOutputs $data_format]
       set triples [linsert $triples 0 $header]
 
       # We're sending DataTable data.  Set up an event to guarantee
@@ -244,14 +281,39 @@ Oc_Class Oxs_Output {
       return [$thread Send DataTable $triples]
    }
 
-   proc SanitizeFilename { namestring } {} {
-      # Tweaks namestring to make it filesystem friendly:
+   proc SanitizeString { str } {} {
+      # Tweaks import string to make it filesystem friendly:
       # 1) Replace each colon or run of colons with a hyphen
       # 2) Replace whitespace with an underscore
-      # 3) Replace each forward and backward slash with an underscore
-      regsub -all {:+} $namestring {-} filename
-      regsub -all "\[ \r\n\t]+" $filename {_} filename
-      regsub -all {[/\\]} $filename {_} filename
+      # 3) Replace each backward slash with an underscore
+      regsub -all {:+} $str {-} str
+      regsub -all "\[ \r\n\t]+" $str {_} str
+      regsub -all {[/\\]} $str {_} str
+      return $str
+   }
+
+   proc SanitizeFilename { namestring } {} {
+      # Tweaks namestring to make it filesystem friendly, using
+      # procedure in proc SanitizeString. However, we don't want to muck
+      # up path directory components so tweak only the file tail, i.e.,
+      # the bit following the last path separator (typically "/"). The
+      # Tcl "file" command is not (generally) available inside MIF
+      # files, so we can't expect the client to pre-process
+      # namestring. OTOH, 'file tail $namestring' splits on forward
+      # slashes, so we can't modify forward slashes in namestring. On
+      # Windows 'file tail' splits on both forward and backward slashes,
+      # and also at ':' if it looks like a drive separator, so YMMV.
+      set tail [file tail $namestring]
+      if {![string equal $namestring $tail]} {
+         set path [file dirname $namestring]
+      }
+      set tail [Oxs_Output SanitizeString $tail]
+
+      if {[info exists path]} {
+         set filename [file join $path $tail]
+      } else {
+         set filename $tail
+      }
       return $filename
    }
 
@@ -297,7 +359,7 @@ Oc_Class Oxs_Output {
       }
       return $basename-$saniname-$stage-$iteration$ext
    }
-   proc FillParams { id } {
+   proc GetStateParams { id } {
       # Return list of thoses part of params which depend on state_id but
       # not the individual Oxs_Output instance.
       set idx [lsearch -glob $scalars $driver:Iteration]
@@ -313,35 +375,81 @@ Oc_Class Oxs_Output {
       #     principle one could here completely delete params and
       #     rebuild from scratch. That would protect against reuse of
       #     out-of-date values, but may be somewhat slower (untested).
+
+      # Base params
+      set params [dict merge $params $base_params]
+
+      # State-dependent params
       set id [Oxs_GetCurrentStateId]
       if {$id != [dict get $params state_id]} {
-         # Refill base part of params
-         set updatelist [Oxs_Output FillParams $id]
+         set params [dict replace $params {*}[Oxs_Output GetStateParams $id]]
       }
-      lappend updatelist event $event basename [$dest Cget -basename]
-      set params [dict replace $params {*}$updatelist]
+
+      # Destination params
+      set dest_options [$dest GetAllOutputOptions]
+      # ...Standard options
+      foreach elt {basename} {
+         if {[dict exists $dest_options $elt]} {
+            set tmp [dict get $dest_options $elt]
+            if {![string match {} $tmp]} {
+               dict set params $elt $tmp
+            }
+         }
+      }
+      # ...Field options
+      if {[string equal "scalar field" $type]} {
+         set prefix "scalar"
+      } else {
+         set prefix "vector"
+      }
+      foreach suffix {filename_script meshtype writeheaders} {
+         if {[dict exists $dest_options ${prefix}_field_output_${suffix}]} {
+            set tmp [dict get $dest_options ${prefix}_field_output_${suffix}]
+            if {![string match {} $tmp]} {
+               dict set params $suffix $tmp
+            }
+         }
+      }
+      if {[dict exists $dest_options ${prefix}_field_output_format]} {
+         # Special handling to break output_format into components
+         set tmp [dict get $dest_options ${prefix}_field_output_format]
+         if {![string match {} $tmp]} {
+            lassign $tmp datatype precision
+            dict set params datatype $datatype
+            dict set params precision $precision
+         }
+      }
+
+      # Other
+      dict set params event $event
    }
+   method SendField {dest thread event} {
+      # Scalar/vector field output. The first two imports are
+      # Oxs_Destination and Net_Thread objects. The event import is one of
+      # Step, Stage, Done, and Interactive.
 
-   method Send {dest thread event} {
-      # The first two imports are Oxs_Destination, and Net_Thread
-      # objects. The event import is one of Step, Stage, Done, and
-      # Interactive.
-
-      # Send field output to $thread.
+      # Update output settings from $dest and $thread.
       $this FillParams $dest $thread $event
 
-      # Construct filename
-      if {[string match {} $filename_script]} {
+      # Construct filename. The Oxs_Destination instance filename_script
+      # has priority, but if that is empty then second priority is this
+      # Oxs_Output instance filename_script. If those are both empty then
+      # the fallback to the Oxs_Output class DefaultFieldFilename
+      set working_filename_script {}
+      if {[dict exists $params filename_script]} {
+         set working_filename_script [dict get $params filename_script]
+      }
+      if {[string match {} $working_filename_script]} {
          # Default file naming (handles scalar fields and vector fields)
          set filename [Oxs_Output DefaultFieldFilename $params]
       } else {
          # User file naming script
          set mif_interp [dict get $params mif_interp]
          if {[catch {
-            interp eval $mif_interp [list $filename_script $params]
+            interp eval $mif_interp [list $working_filename_script $params]
          } filename]} {
             return -code error "Error processing MIF script\
-                                $filename_script: $filename"
+                                $working_filename_script: $filename"
          }
          set filename [Oxs_Mif MakeFullPath $filename] ;# Otherwise
          ## a relative path is going to be interpreted relative to the
@@ -378,9 +486,19 @@ Oc_Class Oxs_Output {
       # Piece together a temporary file name
       set temp [Oc_TempName [file tail [dict get $params basename]] \
                    [file extension $filename]]
-      Oxs_OutputGet $handle $temp
 
-      # Send data
+      # Set output format
+      foreach var {meshtype datatype precision writeheaders} {
+         set $var [dict get $params $var]
+      }
+
+      # Write data to temp file
+      Oxs_OutputGet $handle \
+         -filename $temp      -meshtype $meshtype \
+         -datatype $datatype  -precision $precision \
+         -writeheaders $writeheaders]
+
+      # Pass temp file to destination app
       set msgid [$thread Send datafile [list $temp $filename]]
       dict set tmpfiles $thread $msgid $temp
       Oc_EventHandler New _ $thread Reply${msgid} \
@@ -409,6 +527,6 @@ Oc_Class Oxs_Output {
          return [$class SendDataTable $dest $thread $event]
       }
 
-      return [$output Send $dest $thread $event]
+      return [$output SendField $dest $thread $event]
    }
 }

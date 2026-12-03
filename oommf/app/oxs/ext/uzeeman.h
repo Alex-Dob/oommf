@@ -14,14 +14,12 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STD_NAMESPACE;
-
 /* End includes */
 
 class Oxs_UZeeman
   : public Oxs_ChunkEnergy, public Oxs_EnergyPreconditionerSupport {
 private:
-  vector<ThreeVector> Happ;  // Indexed off of state stage_number
+  std::vector<ThreeVector> Happ;  // Indexed off of state stage_number
 
   ThreeVector GetAppliedField(OC_UINT4m stage_number) const;
   /// Utility function. Indexes Happ off of stage_number with

@@ -14,7 +14,7 @@ Oc_DisableAutoSize .
 
 ########################### PROGRAM DOCUMENTATION ###################
 Oc_Main SetAppName mmDisp
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 regexp \\\044Date:(.*)\\\044 {$Date: 2015/11/24 23:19:21 $} _ date
 Oc_Main SetDate [string trim $date]
 # regexp \\\044Author:(.*)\\\044 {$Author: donahue $} _ author
@@ -291,6 +291,7 @@ proc ReadUserConfigFiles { filelist } {
          close $chan
       } errmsg]} {
          Ow_NonFatalError "Error reading configuration file $fn: $errmsg"
+         return
       }
       ApplyConfigString $cfg
    }
@@ -336,14 +337,6 @@ set FileId            0    ;# Incremented each time a new file is loaded.
                            ## file description, mesh type, etc.
 set RealFileId       0     ;# Incremented each time a non-empty file is
                            ## read.
-set SliceCompat     1      ;# This needs to be set for Tcl/Tk older than
-                           ## 8.3.  It causes slice display to use canvas
-                           ## raise/lower commands instead of itemconfigure
-                           ## -state hidden/normal.  The latter is faster,
-                           ## but first appears in Tcl/Tk 8.3.
-if {[package vcompare [package provide Tk] 8.3]>=0} {
-    set SliceCompat 0
-}
 
 # Initialize view_transform array, which is used for out-of-plane
 # rotations.
@@ -509,8 +502,8 @@ proc OMF_MeshInfo { command option } {
 
 ########################## DEBUGGING PROC'S ############################
 proc PrintDimensions { window } {
-    set width [$window cget -width]
-    if {[catch { set height [$window cget -height] }]} {
+    set width [winfo pixels .[$window cget -width]]
+    if {[catch { set height [winfo pixels . [$window cget -height]] }]} {
         set height "-1"
     }
     Oc_Log Log [format "%25s  Width=%3d, Height=%3d" $window $width \
@@ -631,6 +624,10 @@ proc GetScrollCenter { {xcenter_name {}} {ycenter_name {}} } {
     if {![string match {} $xcenter_name]} { upvar $xcenter_name xcenter }
     if {![string match {} $ycenter_name]} { upvar $ycenter_name ycenter }
     foreach {xmin ymin xmax ymax} [$canvas cget -scrollregion] {}
+    set xmin [winfo pixels . $xmin]
+    set ymin [winfo pixels . $ymin]
+    set xmax [winfo pixels . $xmax]
+    set ymax [winfo pixels . $ymax]
     set xdelta [expr {$xmax-$xmin}]
     set ydelta [expr {$ymax-$ymin}]
     if {$xdelta<=0. || $ydelta<=0.} {
@@ -661,6 +658,10 @@ proc SetScrollCenter { xcenter ycenter } {
     # should work even if canvas "confine" is turned off.
     global canvas plot_config
     foreach {xmin ymin xmax ymax} [$canvas cget -scrollregion] {}
+    set xmin [winfo pixels . $xmin]
+    set ymin [winfo pixels . $ymin]
+    set xmax [winfo pixels . $xmax]
+    set ymax [winfo pixels . $ymax]
     set xdelta [expr {$xmax-$xmin}]
     set ydelta [expr {$ymax-$ymin}]
     if {$xdelta<=0. || $ydelta<=0.} {
@@ -914,7 +915,7 @@ proc ResizeViewport { width height } {
 
 proc DisplayRotationTrace { name elt op } {
     global DisplayRotation plot_config
-    global canvas SliceCompat
+    global canvas
 
     # Round new rotation direction to nearest multiple of 90
     set rot [expr {90*round($DisplayRotation/90.)}]
@@ -955,14 +956,14 @@ proc DisplayRotationTrace { name elt op } {
 
     global watchcursor_windows
     Ow_PushWatchCursor $watchcursor_windows
-    DrawFrame $canvas $SliceCompat
+    DrawFrame $canvas
     PackViewport $new_width $new_height 1
     SetScrollCenter $new_xscrcenter $new_yscrcenter
     Ow_PopWatchCursor
 }
 
 proc SetScale { scale {redraw 1}} {
-    global plot_config canvas SliceCompat
+    global plot_config canvas
 
     # Enforce value limits
     set config [Oc_Config RunPlatform]
@@ -981,7 +982,7 @@ proc SetScale { scale {redraw 1}} {
     if {$redraw} {
         global watchcursor_windows
         Ow_PushWatchCursor $watchcursor_windows
-        DrawFrame $canvas $SliceCompat
+        DrawFrame $canvas
         PackViewport
         global XScrollState YScrollState
         if {!$XScrollState} { set xcenter 0.5 }
@@ -1006,12 +1007,12 @@ proc RefreshMaxDimensions {} {
 }
 
 proc RedrawDisplay {} {
-    global canvas SliceCompat
+    global canvas
     global watchcursor_windows
     Ow_PushWatchCursor $watchcursor_windows
     RefreshMaxDimensions
     UpdatePlotConfiguration
-    DrawFrame $canvas $SliceCompat
+    DrawFrame $canvas
     PackViewport
     Ow_PopWatchCursor
 }
@@ -1076,11 +1077,11 @@ proc FillDisplay { {w {}} {h {}} {dopack 1}} {
     set scale [SetZoom $w $h]
 
     if {$scale!=$plot_config(misc,zoom)} {
-        global canvas SliceCompat watchcursor_windows
+        global canvas watchcursor_windows
         OMF_SaveDisplayState
         set plot_config(misc,zoom) $scale
         Ow_PushWatchCursor $watchcursor_windows
-        DrawFrame $canvas $SliceCompat
+        DrawFrame $canvas
         if {$dopack} { PackViewport }
         $canvas xview moveto 0
         $canvas yview moveto 0
@@ -1220,49 +1221,21 @@ proc SetRelativeDisplayCenter { xc yc zc } {
     SetSliceCenter $slicecenter
 }
 
-proc ChangeView { newaxis } {
-    global plot_config
-    if { [string match $newaxis $plot_config(viewaxis)] } {
-        return ;# No change
-    }
-    # Put up watch cursor
-    global watchcursor_windows
-    Ow_PushWatchCursor $watchcursor_windows
-
-    global view_transform slicewidget canvas SliceCompat
-    global DisplayRotation plot_config
-
-    global AllowViewportResize
-    set keepAllowViewportResize $AllowViewportResize
-
-    set AllowViewportResize 0        ;# Changing view shouldn't
-    # UpdateViewportResizePermission ;# change viewport dimensions
-
-    foreach {xc yc zc} [GetRelativeDisplayCenter] { break }
-
-    set index "$plot_config(viewaxis),$newaxis"
-    set extra_rotation $view_transform($index,ipr)
-    CopyMesh 0 0 0 $view_transform($index)
-    set plot_config(viewaxis) $newaxis
-    SelectActiveMesh 0
-
-    # Zoom level is based on the display plane cell width.
-    # Changing the display plane potentially changes the
-    # display plane cell width (if the cells aren't cubes),
-    # so we need to reseat the zoom level.
-    SetZoom $plot_config(misc,zoom)
+proc SetupSliceSelection { axis {reset 0}} {
+    global slicewidget plot_config
 
     # Slice selection
-    foreach { slicemin slicemax slicerange} [GetSliceRange] { break }
+    lassign [GetSliceRange] slicemin slicemax slicerange
     $slicewidget AdjustRange $slicemin $slicemax
-    $slicewidget Configure -marklist [list $slicemin $slicemax] \
-            -scalestep [expr {$slicerange*0.01}]
-    set axlet [string index $newaxis 1]
-    set span $plot_config(viewaxis,${axlet}arrowspan)
-    if {[string match {} $span] || $span==0} {
+    $slicewidget Configure -marklist [list $slicemin $slicemax]
+
+    set axis [string index $axis 1]
+
+    set span $plot_config(viewaxis,${axis}arrowspan)
+    if {$reset || [string match {} $span] || $span==0} {
         set span [GetDefaultSliceSpan]
-        set plot_config(viewaxis,${axlet}arrowspan) $span
-        set plot_config(viewaxis,${axlet}pixelspan) $span
+        set plot_config(viewaxis,${axis}arrowspan) $span
+        set plot_config(viewaxis,${axis}pixelspan) $span
         set plot_config(viewaxis,center) \
                 [expr {($slicemin+$slicemax)/2.}]
     } elseif {$span<0} {
@@ -1277,55 +1250,125 @@ proc ChangeView { newaxis } {
                 {set plot_config(viewaxis,center) $slicemin}
         if {$center>$slicemax} \
                 {set plot_config(viewaxis,center) $slicemax}
-        set step [ConvertToEng $slicerange 4]
-        if {$plot_config(viewaxis,${axlet}arrowspan)>$slicerange} {
-            set plot_config(viewaxis,${axlet}arrowspan) $step
+
+        set aspan $plot_config(viewaxis,${axis}arrowspan)
+        if {$aspan==0} {
+            set aspan [GetDefaultSliceSpan]
+        } elseif {$aspan<0 || $aspan>$slicerange} {
+            set aspan [ConvertToEng $slicerange 4]
         }
-        if {$plot_config(viewaxis,${axlet}pixelspan)>$slicerange} {
-            set plot_config(viewaxis,${axlet}pixelspan) $step
+        set plot_config(viewaxis,${axis}arrowspan) $aspan
+
+        set pspan $plot_config(viewaxis,${axis}pixelspan)
+        if {$pspan==0} {
+            set pspan [GetDefaultSliceSpan]
+        } elseif {$pspan<0 || $span>$slicerange} {
+            set pspan [ConvertToEng $slicerange 4]
         }
+        set plot_config(viewaxis,${axis}pixelspan) $pspan
+        set span [expr {$aspan<$pspan ? $aspan : $pspan}]
     }
-
-    UpdatePlotConfiguration
-
-    # Note: DrawFrame (called below) does a call to
-    # InitializeSliceDisplay, which will impress the plot_config
-    # viewaxis,center and related settings above onto the display.
-    set spaceunits [GetMeshSpatialUnitString]
-    set plot_config(misc,spaceunits) $spaceunits
-    set tlabel [string toupper $axlet]
-    append tlabel "-slice"
-    if {![string match {} $spaceunits]} {
-        append tlabel " ($spaceunits)"
-    }
-    append tlabel ":"
-    $slicewidget Configure -label $tlabel
-
-    if {$extra_rotation!=0} {
-        set DisplayRotation [expr {$DisplayRotation + $extra_rotation}]
-        ## NB: DisplayRotationTrace has a DrawFrame call embedded in it.
+    if {50*$span < $slicerange} {
+       set smallstep [expr {0.5*$span}]
     } else {
-        DrawFrame $canvas $SliceCompat
+       set tmp [expr {round(50.0*$span/$slicerange)}]
+       # Make nice divisor (1,2,5 x 10^n)
+       set ltmp [expr {log10($tmp)}]
+       set iltmp [expr {int(floor($ltmp))}]
+       set fltmp [expr {pow(10,$ltmp-$iltmp)}]
+       if {$fltmp<=1.0} {
+          set fltmp 1
+       } elseif {$fltmp<=2.0} {
+          set fltmp 2
+       } elseif {$fltmp<=5.0} {
+          set fltmp 5
+       } else {
+          set fltmp 10
+       }
+       set tmp [expr {$fltmp*pow(10,$iltmp)}]
+       set smallstep [expr {0.5*$span/$tmp}]
     }
+    $slicewidget Configure -scalestep $smallstep \
+       -scalebigstep $span -scalebigstep_repeat_time 400
+}
 
-    UpdateCoordColors
-    # PackViewport {} {} 1
+proc ChangeView { newaxis } {
+   global plot_config
+   if { [string match $newaxis $plot_config(viewaxis)] } {
+      return ;# No change
+   }
+   # Put up watch cursor
+   global watchcursor_windows
+   Ow_PushWatchCursor $watchcursor_windows
 
-    # Set to translations to original values.
-    SetRelativeDisplayCenter $xc $yc $zc
-    $slicewidget ScaleForce commit ;# Adjust slice center to
-    ## value compatible with scale resolution
+   catch {
+      global view_transform slicewidget canvas
+      global DisplayRotation plot_config
 
-    # Reenable viewport resize switch to original setting
-    set AllowViewportResize $keepAllowViewportResize
-    # UpdateViewportResizePermission
+      global AllowViewportResize
+      set keepAllowViewportResize $AllowViewportResize
 
-    Ow_PopWatchCursor
+      set AllowViewportResize 0        ;# Changing view shouldn't
+      # UpdateViewportResizePermission ;# change viewport dimensions
+
+      foreach {xc yc zc} [GetRelativeDisplayCenter] { break }
+
+      set index "$plot_config(viewaxis),$newaxis"
+      set extra_rotation $view_transform($index,ipr)
+      CopyMesh 0 0 0 $view_transform($index)
+      set plot_config(viewaxis) $newaxis
+      SelectActiveMesh 0
+
+      # Zoom level is based on the display plane cell width.
+      # Changing the display plane potentially changes the
+      # display plane cell width (if the cells aren't cubes),
+      # so we need to reseat the zoom level.
+      SetZoom $plot_config(misc,zoom)
+
+      # Slice selection
+      SetupSliceSelection $newaxis
+      UpdatePlotConfiguration
+
+      # Note: DrawFrame (called below) does a call to
+      # InitializeSliceDisplay, which will impress the plot_config
+      # viewaxis,center and related settings above onto the display.
+      set spaceunits [GetMeshSpatialUnitString]
+      set plot_config(misc,spaceunits) $spaceunits
+      set tlabel [string toupper [string index $newaxis 1]]
+      append tlabel "-slice"
+      if {![string match {} $spaceunits]} {
+         append tlabel " ($spaceunits)"
+      }
+      append tlabel ":"
+      $slicewidget Configure -label $tlabel
+
+      if {$extra_rotation!=0} {
+         set DisplayRotation [expr {$DisplayRotation + $extra_rotation}]
+         ## NB: DisplayRotationTrace has a DrawFrame call embedded in it.
+      } else {
+         DrawFrame $canvas
+      }
+
+      UpdateCoordColors
+      # PackViewport {} {} 1
+
+      # Set to translations to original values.
+      SetRelativeDisplayCenter $xc $yc $zc
+      $slicewidget ScaleForce commit ;# Adjust slice center to
+      ## value compatible with scale resolution
+
+      # Reenable viewport resize switch to original setting
+      set AllowViewportResize $keepAllowViewportResize
+      # UpdateViewportResizePermission
+
+   } result opts
+   Ow_PopWatchCursor
+   return -options $opts $result
 }
 
 proc ReadFile { filename title {width {}} {height {}} {rot {}} \
         {autodispname {}}} {
-    global FileId RealFileId canvas SliceCompat
+    global FileId RealFileId canvas
     global DisplayRotation
     global DefaultViewportWidth DefaultViewportHeight
     global plot_config datascalewidget slicewidget
@@ -1336,255 +1379,226 @@ proc ReadFile { filename title {width {}} {height {}} {rot {}} \
     # makes an 'update idletasks' call.
     Ow_PushWatchCursor $watchcursor_windows
 
-    # Store current translations, relative to data region of
-    # the display, i.e., without the margins.  If r is a ratio
-    # with margin m and total length d, then the data ratio is
-    # r' = (rd-m)/(d-2m); the inverse of this relation is
-    # r  = (r'(d-2m)+m)/d.
-    GetScrollCenter cx cy
-    GetPlotExtents w h
-    set margin $plot_config(misc,margin)
-    if {$w<=2*$margin || $h<=2*$margin} {
-        global empty_mesh_fake_size
-        set margin 0
-        set w $empty_mesh_fake_size
-        set h $empty_mesh_fake_size
-    }
-    set cx [expr {($cx*$w-$margin)/($w-2*$margin)}]
-    set cy [expr {($cy*$h-$margin)/($h-2*$margin)}]
+   catch {
+      # Store current translations, relative to data region of
+      # the display, i.e., without the margins.  If r is a ratio
+      # with margin m and total length d, then the data ratio is
+      # r' = (rd-m)/(d-2m); the inverse of this relation is
+      # r  = (r'(d-2m)+m)/d.
+      GetScrollCenter cx cy
+      GetPlotExtents w h
+      set margin $plot_config(misc,margin)
+      if {$w<=2*$margin || $h<=2*$margin} {
+         global empty_mesh_fake_size
+         set margin 0
+         set w $empty_mesh_fake_size
+         set h $empty_mesh_fake_size
+      }
+      set cx [expr {($cx*$w-$margin)/($w-2*$margin)}]
+      set cy [expr {($cy*$h-$margin)/($h-2*$margin)}]
 
-    # Store current mesh type
-    set old_mesh_type [GetMeshType]
+      # Store current mesh type
+      set old_mesh_type [GetMeshType]
 
-    set shrinkwrap 0
-    if {[string match {} $width] || $width<1} {
-        set width $DefaultViewportWidth
-        set shrinkwrap 1
-    }
-    if {[string match {} $height] || $height<1} {
-        set height $DefaultViewportHeight
-        set shrinkwrap 1
-    }
-    if {[string match {} $rot]} {
-        set rot $DisplayRotation
-    }
+      set shrinkwrap 0
+      if {[string match {} $width] || $width<1} {
+         set width $DefaultViewportWidth
+         set shrinkwrap 1
+      }
+      if {[string match {} $height] || $height<1} {
+         set height $DefaultViewportHeight
+         set shrinkwrap 1
+      }
+      if {[string match {} $rot]} {
+         set rot $DisplayRotation
+      }
 
-    # Set defaults for all display parameters
-    if {![string match {} $autodispname]} {
-        upvar $autodispname autodisplay
-    } else {
-        # Default is to enable autodisplay
-        set autodisplay(sample)    1
-        set autodisplay(datascale) 1
-        set autodisplay(zoom)      1
-        set autodisplay(viewaxis)  1
-        set autodisplay(slice)     1
-    }
+      # Set defaults for all display parameters
+      if {![string match {} $autodispname]} {
+         upvar $autodispname autodisplay
+      } else {
+         # Default is to enable autodisplay
+         set autodisplay(sample)    1
+         set autodisplay(datascale) 1
+         set autodisplay(zoom)      1
+         set autodisplay(viewaxis)  1
+         set autodisplay(slice)     1
+      }
 
-    if {$autodisplay(zoom) || $plot_config(misc,zoom)==0.} {
-        set scale -1
-        set cx 0.5 ; set cy 0.5  ;# Auto-center too.
-    } else {
-        set scale $plot_config(misc,zoom)
-    }
+      if {$autodisplay(zoom) || $plot_config(misc,zoom)==0.} {
+         set scale -1
+         set cx 0.5 ; set cy 0.5  ;# Auto-center too.
+      } else {
+         set scale $plot_config(misc,zoom)
+      }
 
-    # If auto-sampling is requested, temporarily reconfigure
-    # plot_config to invoke auto-sampling.  (Note: The values
-    # in plot_config are reset directly into the new mesh, so
-    # it is not necessary to call UpdatePlotConfiguration.
-    if {$autodisplay(sample)} {
-        set arrow_autosample_save $plot_config(arrow,autosample)
-        set pixel_autosample_save $plot_config(pixel,autosample)
-        set plot_config(arrow,autosample) 1
-        set plot_config(pixel,autosample) 1
-    }
+      # If auto-sampling is requested, temporarily reconfigure
+      # plot_config to invoke auto-sampling.  (Note: The values
+      # in plot_config are reset directly into the new mesh, so
+      # it is not necessary to call UpdatePlotConfiguration.
+      if {$autodisplay(sample)} {
+         set arrow_autosample_save $plot_config(arrow,autosample)
+         set pixel_autosample_save $plot_config(pixel,autosample)
+         set plot_config(arrow,autosample) 1
+         set plot_config(pixel,autosample) 1
+      }
 
-    # Apply filter (based on filename extension), if applicable.
-    set tempfile [Nb_InputFilter FilterFile $filename decompress ovf]
-    if { [string match {} $tempfile] } {
-        # No filter match
-        set workname $filename
-    } else {
-        # Filter match
-        set workname $tempfile
-    }
+      # Apply filter (based on filename extension), if applicable.
+      set tempfile [Nb_InputFilter FilterFile $filename decompress ovf]
+      if { [string match {} $tempfile] } {
+         # No filter match
+         set workname $filename
+      } else {
+         # Filter match
+         set workname $tempfile
+      }
 
-    # Read file
-    ChangeMesh $workname $width $height $rot $scale
-    set is_empty_mesh [string match "Vf_EmptyMesh" [GetMeshType]]
-    if {![string match {} $title]} {
-        SetMeshTitle $title
-    }
+      # Read file
+      ChangeMesh $workname $width $height $rot $scale
+      set is_empty_mesh [string match "Vf_EmptyMesh" [GetMeshType]]
+      if {![string match {} $title]} {
+         SetMeshTitle $title
+      }
 
-    # Delete tempfile, if any
-    if { ![string match {} $tempfile] } {
-        file delete $tempfile
-    }
+      # Delete tempfile, if any
+      if { ![string match {} $tempfile] } {
+         file delete $tempfile
+      }
 
-    incr FileId
-    if {!$is_empty_mesh} {
-        incr RealFileId
-    }
+      incr FileId
+      if {!$is_empty_mesh} {
+         incr RealFileId
+      }
 
-    if {$plot_config(misc,viewportheight)<3} {
-        GetPlotExtents plot_config(misc,viewportwidth) \
-                plot_config(misc,viewportheight)
-    }
+      if {$plot_config(misc,viewportheight)<3} {
+         GetPlotExtents plot_config(misc,viewportwidth) \
+            plot_config(misc,viewportheight)
+      }
 
-    # Data scaling
-    set maxdatavalue [GetDataValueScaling]
-    set plot_config(misc,default_datascale) $maxdatavalue
-    if {$autodisplay(datascale)} {
-        set plot_config(misc,datascale) $maxdatavalue
-    } else {
-        SetDataValueScaling $plot_config(misc,datascale)
-    }
+      # Data scaling
+      set maxdatavalue [GetFrameValueScaling]
+      set plot_config(misc,default_datascale) $maxdatavalue
+      if {$autodisplay(datascale)} {
+         set plot_config(misc,datascale) $maxdatavalue
+      } else {
+         SetFrameValueScaling $plot_config(misc,datascale)
+      }
 
-    # View axis selection
-    if {$autodisplay(viewaxis) || \
-            [string compare {+z} $plot_config(viewaxis)]==0 } {
-        # Default view is from +z
-        set viewaxis {+z}
-        set plot_config(viewaxis) $viewaxis
-    } else {
-        # Mesh loads in with +z forward, so transform
-        # mesh to show desired axis
-        set viewaxis $plot_config(viewaxis)
-        CopyMesh 0 0 0 $view_transform(+z,$viewaxis)
-        SelectActiveMesh 0
-        # Zoom level is based on the display plane cell width.
-        # Changing the display plane potentially changes the
-        # display plane cell width (if the cells aren't cubes),
-        # so we need to reseat the zoom level.
-        if {!$autodisplay(zoom)} {
+      # View axis selection
+      if {$autodisplay(viewaxis) || \
+             [string compare {+z} $plot_config(viewaxis)]==0 } {
+         # Default view is from +z
+         set viewaxis {+z}
+         set plot_config(viewaxis) $viewaxis
+      } else {
+         # Mesh loads in with +z forward, so transform
+         # mesh to show desired axis
+         set viewaxis $plot_config(viewaxis)
+         CopyMesh 0 0 0 $view_transform(+z,$viewaxis)
+         SelectActiveMesh 0
+         # Zoom level is based on the display plane cell width.
+         # Changing the display plane potentially changes the
+         # display plane cell width (if the cells aren't cubes),
+         # so we need to reseat the zoom level.
+         if {!$autodisplay(zoom)} {
             SetZoom $scale
-        } else {
+         } else {
             SetZoom $w $h
-        }
-    }
+         }
+      }
 
-    # Slice selection
-    foreach { slicemin slicemax slicerange} [GetSliceRange] { break }
-    $slicewidget AdjustRange $slicemin $slicemax
-    $slicewidget Configure -marklist [list $slicemin $slicemax] \
-            -scalestep [expr {$slicerange*0.01}]
-    set axis [string index $plot_config(viewaxis) 1]
-    set span $plot_config(viewaxis,${axis}arrowspan)
-    if {$autodisplay(slice) || [string match {} $span]} {
-        set span [GetDefaultSliceSpan]
-        foreach i {x y z} {
+      # Slice selection
+      set reset $autodisplay(slice)
+      if {$reset} {
+         foreach i {x y z} {
             set plot_config(viewaxis,${i}arrowspan) {}
             set plot_config(viewaxis,${i}pixelspan) {}
-        }
-        set plot_config(viewaxis,${axis}arrowspan) $span
-        set plot_config(viewaxis,${axis}pixelspan) $span
-        set plot_config(viewaxis,center) \
-                [expr {($slicemin+$slicemax)/2.}]
-    } else {
-        set center $plot_config(viewaxis,center)
-        if {$center<$slicemin} \
-                {set plot_config(viewaxis,center) $slicemin}
-        if {$center>$slicemax} \
-                {set plot_config(viewaxis,center) $slicemax}
+         }
+      }
+      SetupSliceSelection $plot_config(viewaxis) $reset
+      $slicewidget ScaleForce commit ;# Adjust slice center to
+      ## value compatible with scale resolution
 
-        set span $plot_config(viewaxis,${axis}arrowspan)
-        if {$span==0} {
-            set span [GetDefaultSliceSpan]
-        } elseif {$span<0 || $span>$slicerange} {
-            set span [ConvertToEng $slicerange 4]
-        }
-        set plot_config(viewaxis,${axis}arrowspan) $span
+      # Note: DrawFrame (called below) does a call to
+      # InitializeSliceDisplay, which will impress the plot_config
+      # slice center and span settings above onto the display.
+      set spaceunits [GetMeshSpatialUnitString]
+      set plot_config(misc,spaceunits) $spaceunits
+      set tlabel [string toupper [string index $plot_config(viewaxis) 1]]
+      append tlabel "-slice"
+      if {![string match {} $spaceunits]} {
+         append tlabel " ($spaceunits)"
+      }
+      append tlabel ":"
+      $slicewidget Configure -label $tlabel
 
-        set span $plot_config(viewaxis,${axis}pixelspan)
-        if {$span==0} {
-            set span [GetDefaultSliceSpan]
-        } elseif {$span<0 || $span>$slicerange} {
-            set span [ConvertToEng $slicerange 4]
-        }
-        set plot_config(viewaxis,${axis}pixelspan) $span
-    }
-    $slicewidget ScaleForce commit ;# Adjust slice center to
-    ## value compatible with scale resolution
+      DrawFrame $canvas
+      GetFrameRotation DisplayRotation
+      UpdateCoordDisplay $DisplayRotation
+      GetZoom plot_config(misc,zoom)
+      SetArrowSubsamplingIncrement
 
-    # Note: DrawFrame (called below) does a call to
-    # InitializeSliceDisplay, which will impress the plot_config
-    # slice center and span settings above onto the display.
-    set spaceunits [GetMeshSpatialUnitString]
-    set plot_config(misc,spaceunits) $spaceunits
-    set tlabel [string toupper [string index $plot_config(viewaxis) 1]]
-    append tlabel "-slice"
-    if {![string match {} $spaceunits]} {
-        append tlabel " ($spaceunits)"
-    }
-    append tlabel ":"
-    $slicewidget Configure -label $tlabel
+      set tunits [GetFrameValueUnits]
+      set tlabel "Data Scale"
+      if {![string match {} $tunits]} {
+         append tlabel " ($tunits)"
+      }
+      append tlabel ":"
+      $datascalewidget Configure -label $tlabel \
+         -marklist $plot_config(misc,default_datascale)
+      set plot_config(misc,dataunits) $tunits
 
-    DrawFrame $canvas $SliceCompat
-    GetFrameRotation DisplayRotation
-    UpdateCoordDisplay $DisplayRotation
-    GetZoom plot_config(misc,zoom)
-    SetArrowSubsamplingIncrement
-
-    set tunits [GetDataValueUnit]
-    set tlabel "Data Scale"
-    if {![string match {} $tunits]} {
-        append tlabel " ($tunits)"
-    }
-    append tlabel ":"
-    $datascalewidget Configure -label $tlabel \
-            -marklist $plot_config(misc,default_datascale)
-    set plot_config(misc,dataunits) $tunits
-
-    # Subsample values that weren't in auto-sample mode should
-    # be removed from auto-sample mode.
-    if {$autodisplay(sample)} {
-        if {!$arrow_autosample_save} {
+      # Subsample values that weren't in auto-sample mode should
+      # be removed from auto-sample mode.
+      if {$autodisplay(sample)} {
+         if {!$arrow_autosample_save} {
             set plot_config(arrow,subsample) \
-                    [expr {abs($plot_config(arrow,subsample))}]
+               [expr {abs($plot_config(arrow,subsample))}]
             if {$plot_config(arrow,subsample)<=0.01} {
-                set plot_config(arrow,subsample) 0
+               set plot_config(arrow,subsample) 0
             }
-        }
-        if {!$pixel_autosample_save} {
+         }
+         if {!$pixel_autosample_save} {
             set plot_config(pixel,subsample) \
-                    [expr {abs($plot_config(pixel,subsample))}]
+               [expr {abs($plot_config(pixel,subsample))}]
             if {$plot_config(pixel,subsample)<=0.01} {
-                set plot_config(pixel,subsample) 0
+               set plot_config(pixel,subsample) 0
             }
-        }
-        set plot_config(arrow,autosample) $arrow_autosample_save
-        set plot_config(pixel,autosample) $pixel_autosample_save
-        UpdatePlotConfiguration
-    }
-    UpdateCoordColors
+         }
+         set plot_config(arrow,autosample) $arrow_autosample_save
+         set plot_config(pixel,autosample) $pixel_autosample_save
+         UpdatePlotConfiguration
+      }
+      UpdateCoordColors
 
-    GetPlotExtents w h
-    if {$shrinkwrap} {
-        if {$width>$w}  { set width $w }
-        if {$height>$h} { set height $h }
-    }
-    PackViewport $width $height 1
+      GetPlotExtents w h
+      if {$shrinkwrap} {
+         if {$width>$w}  { set width $w }
+         if {$height>$h} { set height $h }
+      }
+      PackViewport $width $height 1
 
-    # Reset translations to original values.  As noted above in
-    # conjuction with the GetScrollCenter call (q.v.), cx and cy
-    # store relative translation w/o margin, so we need to adjust
-    # for the margin before calling SetScrollCenter, using the
-    # relation
-    #   r  = (r'(d-2m)+m)/d.
-    # Note that w & h have been set by the GetPlotExtents call
-    # immediately preceding the PackViewport call.
-    set margin $plot_config(misc,margin)
-    if {$w<=2*$margin || $h<=2*$margin} {
-        global empty_mesh_fake_size
-        set margin 0
-        set w $empty_mesh_fake_size
-        set h $empty_mesh_fake_size
-    }
-    set cx [expr {($cx*($w-2*$margin)+$margin)/$w}]
-    set cy [expr {($cy*($h-2*$margin)+$margin)/$h}]
-    SetScrollCenter $cx $cy
-
-    Ow_PopWatchCursor
+      # Reset translations to original values.  As noted above in
+      # conjuction with the GetScrollCenter call (q.v.), cx and cy
+      # store relative translation w/o margin, so we need to adjust
+      # for the margin before calling SetScrollCenter, using the
+      # relation
+      #   r  = (r'(d-2m)+m)/d.
+      # Note that w & h have been set by the GetPlotExtents call
+      # immediately preceding the PackViewport call.
+      set margin $plot_config(misc,margin)
+      if {$w<=2*$margin || $h<=2*$margin} {
+         global empty_mesh_fake_size
+         set margin 0
+         set w $empty_mesh_fake_size
+         set h $empty_mesh_fake_size
+      }
+      set cx [expr {($cx*($w-2*$margin)+$margin)/$w}]
+      set cy [expr {($cy*($h-2*$margin)+$margin)/$h}]
+      SetScrollCenter $cx $cy
+   } result opts
+   Ow_PopWatchCursor
+   return -options $opts $result
 }
 
 # Save file dialog box variables and procs
@@ -1613,7 +1627,7 @@ proc SaveFileDialogTrace { name elt op } {
    global savefiledialog_subwidgets
    set optsbox $savefiledialog_subwidgets(optsbox)
    set gridtype [OMF_MeshInfo cget -gridtype]
-   if { [string match "Vf_GridVec3f" $gridtype] } {
+   if { [string match "Vf_GridVec" $gridtype] } {
       $optsbox GridsAllowedUpdate 1
    } else {
       $optsbox GridsAllowedUpdate 0
@@ -1628,7 +1642,7 @@ proc SaveOptionBoxSetup { widget frame } {
    OmfOpts New optsbox $frame \
       -outer_frame_options "-bd 0 -relief flat"
    set gridtype [OMF_MeshInfo cget -gridtype]
-   if { [string match "Vf_GridVec3f" $gridtype] } {
+   if { [string match "Vf_GridVec" $gridtype] } {
       $optsbox GridsAllowedUpdate 1
    } else {
       $optsbox GridsAllowedUpdate 0
@@ -1651,70 +1665,85 @@ proc SaveDescBoxSetup { widget frame } {
 }
 
 proc SaveFileCallback { widget } {
-    global plot_config view_transform savefiledialog_subwidgets
+   global plot_config view_transform savefiledialog_subwidgets
 
-    set errmsg {}
+   set errmsg {}
 
-    # Get filename
-    set filename [$widget GetFilename]
+   # Get filename
+   set filename [$widget GetFilename]
 
-    # Store OMF type data & desc strings into omfspec array,
-    # using the option name (w/o leading hyphen) as array index.
-    foreach { name value } [$savefiledialog_subwidgets(optsbox) GetState] {
-        set omfspec([string range $name 1 end]) $value
-    }
+   # Store OMF type data & desc strings into omfspec array,
+   # using the option name (w/o leading hyphen) as array index.
+   foreach { name value } [$savefiledialog_subwidgets(optsbox) GetState] {
+      set omfspec([string range $name 1 end]) $value
+   }
 
-    set desclist {}
-    lappend desclist -title \
-       [$savefiledialog_subwidgets(descbox) LookUp "Title:"]
-    lappend desclist -desc \
-       [$savefiledialog_subwidgets(descbox) LookUp "Desc:"]
-    foreach { name value } $desclist {
-        set omfspec([string range $name 1 end]) $value
-    }
+   set desclist {}
+   lappend desclist -title \
+      [$savefiledialog_subwidgets(descbox) LookUp "Title:"]
+   lappend desclist -desc \
+      [$savefiledialog_subwidgets(descbox) LookUp "Desc:"]
+   foreach { name value } $desclist {
+      set omfspec([string range $name 1 end]) $value
+   }
 
-    # Check to see if file already exists
-    if { [file exists $filename] } {
-        set answer [Ow_Dialog 1 "File Save: File exists" question \
-                "File $filename already exists. Overwrite?" \
-                {} 1 "Yes" "No" ]
-        if { $answer != 0 } {
-            lappend errmsg "ERROR: File exists; no overwrite requested."
-            return $errmsg
-        }
-    }
-    if { [string length $filename] == 0 } {
-        lappend errmsg "PROGRAMMING ERROR: Can't write to stdout in\
+   # Check to see if file already exists
+   if { [file exists $filename] } {
+      set answer [Ow_Dialog 1 "File Save: File exists" question \
+                     "File $filename already exists. Overwrite?" \
+                     {} 1 "Yes" "No" ]
+      if { $answer != 0 } {
+         lappend errmsg "ERROR: File exists; no overwrite requested."
+         return $errmsg
+      }
+   }
+   if { [string length $filename] == 0 } {
+      lappend errmsg "PROGRAMMING ERROR: Can't write to stdout in\
                 [Oc_Main GetAppName]"
-        return $errmsg
-    }
+      return $errmsg
+   }
 
-    global watchcursor_windows
-    Ow_PushWatchCursor $watchcursor_windows
+   global watchcursor_windows
+   Ow_PushWatchCursor $watchcursor_windows
 
-    # If viewaxis isn't +z, then make copy of mesh with +z forward,
-    # and write that.
-    set viewaxis $plot_config(viewaxis)
-    if {[string compare {+z} $viewaxis]!=0} {
-        CopyMesh 0 1 0 $view_transform($viewaxis,+z)
-        SelectActiveMesh 1
-    }
+   # If viewaxis isn't +z, then make copy of mesh with +z forward,
+   # and write that.
+   if {[catch { ;# Protect watch cursor
+      set viewaxis $plot_config(viewaxis)
+      if {[string compare {+z} $viewaxis]!=0} {
+         CopyMesh 0 1 0 $view_transform($viewaxis,+z)
+         SelectActiveMesh 1
+      }
+   } result opts]} {
+      Ow_PopWatchCursor
+      return -options $opts $result
+   }
 
-    # Write file
-    if { [catch {WriteMesh $filename $omfspec(datatype) $omfspec(gridtype) \
-            $omfspec(title) $omfspec(desc)} writeresult] } {
-        lappend errmsg $writeresult
-    }
+   # Write file
+   if {[GetMeshValueDimension]==3} {
+      # For improved portability and compatibility with
+      # third-party apps, write out in older OVF 1 format.
+      if { [catch {WriteMesh $filename $omfspec(datatype) $omfspec(gridtype) \
+                      $omfspec(title) $omfspec(desc)} writeresult] } {
+         lappend errmsg $writeresult
+      }
+   } else {
+      # Value dimensions other than 3 require OVF 2 format.
+      if { [catch {WriteMeshOVF2 $filename $omfspec(datatype) $omfspec(gridtype) \
+                      $omfspec(title) $omfspec(desc)} writeresult] } {
+         lappend errmsg $writeresult
+      }
+   }
 
-    if {[string compare {+z} $viewaxis]!=0} {
-        # Release mesh copy
-        SelectActiveMesh 0
-        FreeMesh 1
-    }
+   if {[string compare {+z} $viewaxis]!=0} {
+      # Release mesh copy
+      SelectActiveMesh 0
+      FreeMesh 1
+   }
 
-    Ow_PopWatchCursor
+   Ow_PopWatchCursor
 
-    return $errmsg
+   return $errmsg
 }
 
 array set open_autobox {
@@ -2127,7 +2156,7 @@ proc LaunchDialog { menuname itemlabel action } {
 proc UpdateCoordColors { args } {
     global plot_config coords_win
     set bgcolor $plot_config(misc,background)
-    set t [GetDataValueScaling]
+    set t [GetFrameValueScaling]
     if {$t<=0.0} {set t 1.0} ;# Safety
     set mt [expr {-1*$t}]
     set axiscolors [list \
@@ -2216,7 +2245,7 @@ proc ApplyPlotConfiguration { cfglist } {
 }
 
 proc PlotConfigurationCallback { cfgname } {
-    global plot_config canvas SliceCompat
+    global plot_config canvas
     upvar $cfgname cfg
 
     # Take appropriate actions
@@ -2282,7 +2311,7 @@ proc PlotConfigurationCallback { cfgname } {
     array set plot_config [array get cfg]
 
     UpdatePlotConfiguration
-    DrawFrame $canvas $SliceCompat
+    DrawFrame $canvas
     UpdateCoordColors
     PackViewport
     global XScrollState YScrollState
@@ -2386,10 +2415,10 @@ proc MakeCanvas {} {
     scrollbar $canvas_frame.yscroll \
 	    -command "CanvasConfine yview"  -orient vertical
     pack $canvas -side left -fill both -expand 1
-    set plot_config(misc,scrollcrossdim) [expr \
-	    {[$canvas_frame.yscroll cget -width] \
-	    + 2*[$canvas_frame.yscroll cget -borderwidth] \
-	    + 2*[$canvas_frame.yscroll cget -highlightthickness]}]
+    set plot_config(misc,scrollcrossdim) [expr {
+	[winfo pixels . [$canvas_frame.yscroll cget -width]]
+	+ 2*[winfo pixels . [$canvas_frame.yscroll cget -borderwidth]]
+	+ 2*[winfo pixels . [$canvas_frame.yscroll cget -highlightthickness]]}]
     frame $canvas_frame.yscrollbox.corner -borderwidth 2 -relief raised \
 	    -width $plot_config(misc,scrollcrossdim) \
 	    -height $plot_config(misc,scrollcrossdim)
@@ -2484,11 +2513,11 @@ bind $coords_win <Key-Right> {
     set DisplayRotation [expr {$temp*90}]
 }
 bind $coords_win <Configure> {
-    set bw [%W cget -borderwidth]
-    set ht [%W cget -highlightthickness]
+    set bw [winfo pixels . [%W cget -borderwidth]]
+    set ht [winfo pixels . [%W cget -highlightthickness]]
     set size [expr {%h - 2*$bw - 2*$ht}]
-    set cwidth [%W cget -width]
-    set cheight [%W cget -height]
+    set cwidth [winfo pixels . [%W cget -width]]
+    set cheight [winfo pixels . [%W cget -height]]
     if {$cwidth!=$size || $cheight!=$size} {
         %W configure -width $size -height $size
     }
@@ -2500,13 +2529,13 @@ set boxne [frame $ctrlbar.boxne]
 
 # Arrow subsampling
 proc SetArrowSubsampling { subsample } {
-    global plot_config canvas SliceCompat watchcursor_windows
+    global plot_config canvas watchcursor_windows
     if { $subsample == $plot_config(arrow,subsample) \
         || $plot_config(arrow,autosample) } { return }
     set plot_config(arrow,subsample) $subsample
     Ow_PushWatchCursor $watchcursor_windows
     UpdatePlotConfiguration
-    DrawFrame $canvas $SliceCompat
+    DrawFrame $canvas
     Ow_PopWatchCursor
 }
 set valmax [[Oc_Config RunPlatform] GetValue compiletime_flt_max]
@@ -2551,9 +2580,9 @@ proc ArrowAutosamplingUpdate {} {
     if {$plot_config(arrow,autosample)} {
         foreach {arr_rate pix_rate} [GetAutosamplingRates] { break }
         if {$plot_config(arrow,subsample)!=$arr_rate} {
-            global canvas SliceCompat watchcursor_windows
+            global canvas watchcursor_windows
             Ow_PushWatchCursor $watchcursor_windows
-            DrawFrame $canvas $SliceCompat
+            DrawFrame $canvas
             PackViewport
             Ow_PopWatchCursor
         }
@@ -2563,7 +2592,7 @@ proc ArrowAutosamplingUpdate {} {
 
 # Data value scaling
 proc SetDataScaling { newscale {redraw 1}} {
-    global plot_config canvas SliceCompat
+    global plot_config canvas
     if {[string match {} $newscale] || $newscale<=0} {
         # Illegal value; Reset to default
         set newscale $plot_config(misc,default_datascale)
@@ -2575,21 +2604,21 @@ proc SetDataScaling { newscale {redraw 1}} {
     set valmax [expr {[$config GetValue compiletime_dbl_max]/4.0}]
     if {$newscale>$valmax} { set newscale $valmax } ;# Safety
     if {$newscale!=$plot_config(misc,datascale)} {
-        set tempscale [SetDataValueScaling $newscale]
+        set tempscale [SetFrameValueScaling $newscale]
         if {$tempscale!=$plot_config(misc,datascale)} {
             OMF_SaveDisplayState
             set plot_config(misc,datascale) [format "%.8g" $newscale]
             if {$redraw} {
                 global watchcursor_windows
                 Ow_PushWatchCursor $watchcursor_windows
-                DrawFrame $canvas $SliceCompat
+                DrawFrame $canvas
                 Ow_PopWatchCursor
             }
         }
     }
 }
 
-set plot_config(misc,datascale) [GetDataValueScaling]
+set plot_config(misc,datascale) [GetFrameValueScaling]
 if {[catch {
    set minval [expr {pow(10,round(log10($plot_config(misc,datascale)))-1)}]
 }]} {
@@ -2600,7 +2629,7 @@ if {$minval == 0.0} {
 } else {
    set maxval [expr {$minval*100}]
 }
-set plot_config(misc,dataunits) [GetDataValueUnit]
+set plot_config(misc,dataunits) [GetFrameValueUnits]
 set tunits $plot_config(misc,dataunits)
 set tlabel "Data Scale"
 if {![string match {} $tunits]} {
@@ -2612,6 +2641,7 @@ Ow_EntryScale New datascalewidget $boxne.datascale \
         -variable plot_config(misc,datascale) -valuewidth 6 \
         -scalewidth 50 -rangemin $minval -rangemax $maxval \
         -scalestep 0.01 -displayfmt "%.3g" \
+        -scaleautocommit 250 \
         -outer_frame_options "-bd 2 -relief ridge" \
         -logscale 1 -autorange 1 \
         -marklist $plot_config(misc,default_datascale) -markwidth 2 \
@@ -2637,99 +2667,37 @@ lappend ctrlbar_entry_widgets [$zoomwidget Cget -winentry]
 
 
 # Slice control #################################
+proc SliceLevelInit {} {
+   # NB: A side effect of SliceLevelInit is that all pixel
+   # and arrow objects are hidden
+   global canvas plot_config
+   $canvas itemconfigure {pixels||arrows} -state hidden
 
-# SliceHideShow provides slice selection capability for older
-# versions of Tk.  SliceCompat should be set true for Tk older than
-# 8.3, in which case items are hidden/displayed by lowering/raising
-# them behind/above a backing rectangle. This is slower than using
-# the canvas itemconfigure -state hidden/normal command, which
-# appeared in Tcl/Tk 8.3.
-if {$SliceCompat} {
-    proc SliceLevelInit {} {
-        # NB: A side effect of SliceLevelInit is that all pixel
-        # and arrow objects are hidden
-        global canvas plot_config
-
-        # Lay down backing rectangle for slice display, and
-        # move all pixel and arrow objects behind it.
-        $canvas delete zslicerect  ;# Safety
-
-        eval {$canvas create rectangle} [GetBackingBox] \
-                -fill [$canvas cget -background] \
-                {-outline {} -width 0 -tag zslicerect}
-
-        $canvas lower zslicerect
-        $canvas lower arrows
-        $canvas lower pixels
-
-        # Create base level scaffolding
-        $canvas delete zslicescaf  ;# Safety
-        set levelcount [GetZsliceCount]
-
-        if {[string match {-?} $plot_config(viewaxis)]} {
-            # Position layers in reversed order for negative views
-            set i $levelcount
-            while { $i > 0 } {
-                incr i -1
-                $canvas create rectangle 0 0 0 0 \
-                        -fill {} -width 0 -outline {} \
-                        -tag "zslicescaf floorp$i"
-                $canvas create rectangle 0 0 0 0 \
-                        -fill {} -width 0 -outline {} \
-                        -tag "zslicescaf floora$i"
-            }
-        } else {
-            for {set i 0} {$i<$levelcount} {incr i} {
-                $canvas create rectangle 0 0 0 0 \
-                        -fill {} -width 0 -outline {} \
-                        -tag "zslicescaf floorp$i"
-                $canvas create rectangle 0 0 0 0 \
-                        -fill {} -width 0 -outline {} \
-                        -tag "zslicescaf floora$i"
-            }
-        }
-        $canvas raise "bdry"
-    }
-    proc SliceHideShow { hide_list show_list } {
-        global canvas
-        foreach item $hide_list { $canvas lower $item }
-        foreach item $show_list {
-            $canvas raise "$item" "floor$item"
-        }
-    }
-} else {
-    proc SliceLevelInit {} {
-        # NB: A side effect of SliceLevelInit is that all pixel
-        # and arrow objects are hidden
-        global canvas plot_config
-        $canvas itemconfigure {pixels||arrows} -state hidden
-
-        set levelcount [GetZsliceCount]
-        if {[string match {-?} $plot_config(viewaxis)]} {
-            # Position layers in reversed order for negative views
-            set i $levelcount
-            while { $i > 0 } {
-                incr i -1
-                $canvas raise p$i
-                $canvas raise a$i
-            }
-        } else {
-            for {set i 0} {$i<$levelcount} {incr i} {
-                $canvas raise p$i
-                $canvas raise a$i
-            }
-        }
-        $canvas raise "bdry"
-    }
-    proc SliceHideShow { hide_list show_list } {
-        global canvas
-        # In Tcl/Tk 8.3, itemconfigure accepts a tag sequence
-        # containing embedded boolean operators.
-        set hide_list [join $hide_list "||"]
-        $canvas itemconfigure $hide_list -state hidden
-        set show_list [join $show_list "||"]
-        $canvas itemconfigure $show_list -state normal
-    }
+   set levelcount [GetZsliceCount]
+   if {[string match {-?} $plot_config(viewaxis)]} {
+      # Position layers in reversed order for negative views
+      set i $levelcount
+      while { $i > 0 } {
+         incr i -1
+         $canvas raise p$i
+         $canvas raise a$i
+      }
+   } else {
+      for {set i 0} {$i<$levelcount} {incr i} {
+         $canvas raise p$i
+         $canvas raise a$i
+      }
+   }
+   $canvas raise "bdry"
+}
+proc SliceHideShow { hide_list show_list } {
+   global canvas
+   # In Tcl/Tk 8.3, itemconfigure accepts a tag sequence
+   # containing embedded boolean operators.
+   set hide_list [join $hide_list "||"]
+   $canvas itemconfigure $hide_list -state hidden
+   set show_list [join $show_list "||"]
+   $canvas itemconfigure $show_list -state normal
 }
 
 # GetMeshSliceLevels provides sign adjustment needed for
@@ -2935,29 +2903,35 @@ proc GetSliceRange {} {
 }
 
 proc GetDefaultSliceSpan {} {
-    # Returns default (auto) slice thickness for current view
-
-    # Note 1: Mesh uses rotated coordinates, so slice
-    #   direction is *always* z
-    # Note 2: Currently (6/2001) slice selection doesn't work
-    #   properly on irregular meshes (the subsampling routine,
-    #   GetClosest2D, ignores the z coordinate), so set the default
-    #   slice span for such meshes to the full z range.
-    foreach { slicemin slicemax slicerange } [GetSliceRange] { break }
-    if {![IsRectangularMesh]} {
-        set zstep $slicerange
-    } else {
-        foreach { xstep ystep zstep } [GetMeshCellSize] { break }
-        if {$zstep<=0.0} {set zstep 1} ;# Safety
-        if {$zstep>$slicerange} {set zstep $slicerange}
-        if {20*$zstep<$slicerange} {
-           # zstep is rather small to use directly, so change to
-           # a multiple of zstep such that 20*zstep is close to
-           # slicerange.
-           set zstep [expr {$zstep*round($slicerange/(20.*$zstep))}]
-        }
-    }
-    return [ConvertToEng $zstep 4]
+   # Returns default (auto) slice thickness for current view
+   #
+   # Note 1: Mesh uses rotated coordinates, so slice
+   #   direction is *always* z
+   #
+   # Note 2: Prior to March 2026, there was code to ensure $zstep was
+   # not smaller than $slicerange/20 to protect against absurdly small
+   # scale bar in the mmDisp Control Bar slice control. But displaying
+   # more than one cell thickness is confusing, especially for pixel
+   # display. Moreover the slicerange varies with viewaxis selection,
+   # leading to more confusion. Instead, just default to one cell
+   # thickness and allow the user to change
+   #
+   # Note 3: Prior to March 2026, there was separate handling for
+   # irregular meshes (i.e., if {![IsRectangularMesh} {...}),
+   # with the note:
+   #
+   #   Currently (6/2001) slice selection doesn't work
+   #   properly on irregular meshes (the subsampling routine,
+   #   GetClosest2D, ignores the z coordinate), so set the default
+   #   slice span for such meshes to the full z range.
+   #
+   # This appears to be fixed, but any failing examples should
+   # be reported and fixed.
+   lassign [GetSliceRange] slicemin slicemax slicerange
+   lassign [GetMeshCellSize] xstep ystep zstep
+   if {$zstep<=0.0} {set zstep 1} ;# Safety
+   if {$zstep>$slicerange} {set zstep $slicerange}
+   return [ConvertToEng $zstep 4]
 }
 
 proc SetSliceCenter { newcenter } {
@@ -3325,8 +3299,6 @@ $cf.yscroll configure -takefocus 0
 $cf.canvas  configure -takefocus 0
 $cf configure -takefocus 1
 
-bind $cf <Key-Escape>      { OMF_RecoverDisplayState }
-
 bind $cf <Key-Insert> {
     set newrate [expr {$plot_config(arrow,subsample)-1}]
     if {$newrate<0} {set newrate 0}
@@ -3505,6 +3477,9 @@ bind . <Control-Key-R> { ;# Shift-Ctrl-R
 
 bind . <Control-Key-space> { CenterPlotView }
 
+bind . <Key-Escape> { OMF_RecoverDisplayState }
+
+
 ###################### ADDITIONAL MOUSE BINDINGS ####################
 ### Canvas rectangle zoom-in
 # Zoom box foreground line color, A -> enlarge, B -> contract
@@ -3659,7 +3634,6 @@ proc OMF_DoZoom { v2x v2y } {
     global omfZoomBoxMinWidth omfZoomDirection
     global plot_config
     global XScrollState YScrollState
-    global SliceCompat
     if {$omfZoomDirection==0} return
 
     set clean_return "$canvas delete zoombox ; return"
@@ -3725,7 +3699,7 @@ proc OMF_DoZoom { v2x v2y } {
     Ow_PushWatchCursor $watchcursor_windows
     $canvas delete zoombox ;# Put old zoom box erase command on event
     ## loop *after* 'update idletask' call inside Ow_PushWatchCursor.
-    DrawFrame $canvas $SliceCompat
+    DrawFrame $canvas
     PackViewport
 
     # Center middle of zoom box.  If a scrollbar has been turned
@@ -3875,7 +3849,7 @@ proc OMF_ShowPosition { wx wy {verbose 0}} {
         set vx [ConvertToEng $vx $sigfigs]
         set vy [ConvertToEng $vy $sigfigs]
         set vz [ConvertToEng $vz $sigfigs]
-        set valueunits [string trim [GetDataValueUnit]]
+        set valueunits [string trim [GetFrameValueUnits]]
         if {[string match unknown $valueunits]} {
             set valueunits {}
         }
@@ -3982,8 +3956,9 @@ set DefaultViewportHeight \
 
 # Bind canvas resize proc
 bind $canvas_frame <Configure> {
-    set border \
-       [expr {2*[%W cget -borderwidth]+2*[%W cget -highlightthickness]}]
+    set border [expr {
+	2*[winfo pixels . [%W cget -borderwidth]]
+	+2*[winfo pixels . [%W cget -highlightthickness]]}]
     ResizeViewport [expr {%w-$border}] [expr {%h-$border}]
     # Note: The <Configure> resize request *includes* both -borderwidth
     #       & -highlightthickness!

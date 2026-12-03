@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>  // std::move
 #include <vector>
-#include <iostream>
+#include <fstream>
 
 #include "oc.h"
 #include "nb.h"
@@ -37,6 +37,107 @@ static const Oxs_WarningMessageRevisionInfo revision_info
 
 //////////////////////////////////////////////////////////////////////
 // CHECKPOINTING /////////////////////////////////////////////////////
+
+void
+Oxs_Driver::BackgroundCheckpoint::Setup
+(std::string filename,
+ bool use_default_name,
+ double interval,
+ std::string disposal)
+{ // Configure checkpointing. This routine is called from the
+  // Oxs_Driver constructor. Output filenames are handled in
+  // BackgroundCheckpoint::Init(), which is called from
+  // Oxs_Driver::PreInit() after all Oxs_Ext objects have
+  // finished their construction phase.
+  checkpoint_filename = filename;
+  add_default_checkpoint_suffix = use_default_name;
+  checkpoint_interval = interval;
+  checkpoint_time.ReadWallClock();
+  checkpoint_id = 0;
+  {
+    Oc_LockGuard lck(mutex);
+    checkpoint_writes = 0;
+    backup_request.Release(); // Release any backup in holding area
+    backup_inprogress.Release();
+    if(checkpoint_mode != OXSDRIVER_CMT_INVALID &&
+       checkpoint_mode != OXSDRIVER_CMT_DISABLED &&
+       checkpoint_mode != OXSDRIVER_CMT_FLUSHED) {
+      throw Oxs_BadCode("checkpoint_mode in improper state");
+    }
+    checkpoint_mode = OXSDRIVER_CMT_ENABLED;
+  }
+  SetDisposal(disposal);
+  Oc_AppendSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
+}
+
+void Oxs_Driver::BackgroundCheckpoint::Init()
+{
+  // Should be called from Oxs_Driver::PreInit(). It can't be called in
+  // the Oxs_Driver() constructor because if the default checkpoint
+  // filename is used we need to wait until the problem init phase
+  // before we can get the Mif file and parameters CRCs. OTOH, it must
+  // be called before the problem Init phase because other code (and,
+  // indeed Oxs_Driver itself) may need to know the file name for
+  // initialization purposes.
+  if(add_default_checkpoint_suffix) {
+    // Add default suffix to the checkpoint filename
+    checkpoint_filename += "-CRC_" + director->GetMifCrcStr()
+      + "-Params_" + Nb_ComputeCrcStr(director->GetMifParameters())
+      + ".restart";
+    add_default_checkpoint_suffix = false;
+  }
+  checkpoint_filename_mif = checkpoint_filename + "-mif";
+
+  std::string dirname = Oc_TclFileCmd("dirname",checkpoint_filename);
+  Nb_DString tmpchknamA = Nb_TempName(checkpoint_filename.c_str(),
+                                      "-oxs-checkpoint.tmp",
+                                      dirname.c_str());
+  Nb_DString tmpchknamB = Nb_TempName(checkpoint_filename.c_str(),
+                                      "-oxs-checkpoint.backup",
+                                      dirname.c_str());
+  Nb_Remove(tmpchknamA.GetStr());
+  Nb_Remove(tmpchknamB.GetStr());
+  /// Nb_TempName creates an empty file.  We don't need to keep these
+  /// around except when we're using them.  Note, however, that once
+  /// these files are deleted subsequent calls to Nb_TempName with the
+  /// same template may repeat the previous name.
+  checkpoint_filename_tmpA = tmpchknamA.GetStr(); // These should be
+  checkpoint_filename_tmpB = tmpchknamB.GetStr(); // absolute paths
+
+  assert(strcmp(checkpoint_filename.c_str(),
+                checkpoint_filename_tmpA.c_str())!=0);
+  assert(strcmp(checkpoint_filename.c_str(),
+                checkpoint_filename_tmpB.c_str())!=0);
+  assert(strcmp(checkpoint_filename_tmpA.c_str(),
+                checkpoint_filename_tmpB.c_str())!=0);
+}
+
+
+void  Oxs_Driver::BackgroundCheckpoint::Reset
+(const Oxs_SimState* start_state)
+{
+  Oc_RemoveSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
+  WaitForBackupThread(100,OXSDRIVER_CMT_DISABLED);
+  {
+    Oc_LockGuard lck(mutex);
+    // Note: The following resets might not "take" if
+    // WaitForBackupThread failed.  But this is probably not worth
+    // worrying about.
+    checkpoint_writes = 0;
+    if(checkpoint_mode != OXSDRIVER_CMT_DISABLED) {
+      throw Oxs_BadCode("checkpoint_mode in improper state");
+    }
+    checkpoint_mode = OXSDRIVER_CMT_ENABLED;
+  }
+
+  if(start_state) {
+    // Ensure that the start state is not saved as a checkpoint.
+    checkpoint_id = start_state->Id();
+  }
+
+  checkpoint_time.ReadWallClock();
+  Oc_AppendSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
+}
 
 void OxsDriverCheckpointShutdownHandler(int,ClientData cd)
 {
@@ -67,7 +168,7 @@ const char* Oxs_Driver::BackgroundCheckpoint::GetDisposal
 
 void
 Oxs_Driver::BackgroundCheckpoint::SetDisposal
-(const String& in_disposal)
+(const std::string& in_disposal)
 {
   checkpoint_disposal = OXSDRIVER_CDT_INVALID;
   if(in_disposal.compare("standard")==0) {
@@ -77,70 +178,11 @@ Oxs_Driver::BackgroundCheckpoint::SetDisposal
   } else if(in_disposal.compare("never")==0) {
     checkpoint_disposal = OXSDRIVER_CDT_NEVER;
   } else {
-    String msg=String("Invalid checkpoint_disposal request: ")
+    std::string msg=std::string("Invalid checkpoint_disposal request: ")
       + in_disposal
-      + String("\n Should be one of standard, done_only, or never.");
+      + std::string("\n Should be one of standard, done_only, or never.");
     throw Oxs_BadParameter(msg);
   }
-}
-
-
-void
-Oxs_Driver::BackgroundCheckpoint::Init
-(const String& in_filename,
- double in_interval,const String& in_disposal)
-{
-  // Set-up file names.  The Oc_DirectPathname and Nb_TempName routines
-  // call into the global Tcl interp, so can only be called from the
-  // main thread.
-  Oc_AutoBuf full_filename,dirname;
-  checkpoint_filename = in_filename;
-  Oc_DirectPathname(checkpoint_filename.c_str(),full_filename);
-  checkpoint_filename_full = full_filename.GetStr();
-  Oc_TclFileCmd("dirname",checkpoint_filename_full.c_str(),dirname);
-
-  Nb_DString tmpchknamA = Nb_TempName(full_filename.GetStr(),
-                                      "-oxs-checkpoint.tmp",
-                                      dirname.GetStr());
-  Nb_DString tmpchknamB = Nb_TempName(full_filename.GetStr(),
-                                      "-oxs-checkpoint.backup",
-                                      dirname.GetStr());
-  Nb_Remove(tmpchknamA.GetStr());
-  Nb_Remove(tmpchknamB.GetStr());
-  /// Nb_TempName creates an empty file.  We don't need to keep these
-  /// around except when we're using them.  Note, however, that once
-  /// these files are deleted subsequent calls to Nb_TempName with the
-  /// same template may repeat the previous name.
-  checkpoint_filename_tmpA = tmpchknamA.GetStr(); // These should be
-  checkpoint_filename_tmpB = tmpchknamB.GetStr(); // absolute paths
-
-  assert(strcmp(checkpoint_filename.c_str(),
-                checkpoint_filename_tmpA.c_str())!=0);
-  assert(strcmp(checkpoint_filename.c_str(),
-                checkpoint_filename_tmpB.c_str())!=0);
-  assert(strcmp(checkpoint_filename_tmpA.c_str(),
-                checkpoint_filename_tmpB.c_str())!=0);
-
-
-  checkpoint_interval = in_interval;
-  checkpoint_time.ReadWallClock();
-  checkpoint_id = 0;
-  {
-    Oc_LockGuard lck(mutex);
-    checkpoint_writes = 0;
-    backup_request.Release(); // Release any backup in holding area
-    backup_inprogress.Release();
-    if(checkpoint_mode != OXSDRIVER_CMT_INVALID &&
-       checkpoint_mode != OXSDRIVER_CMT_DISABLED &&
-       checkpoint_mode != OXSDRIVER_CMT_FLUSHED) {
-      throw Oxs_BadCode("checkpoint_mode in improper state");
-    }
-    checkpoint_mode = OXSDRIVER_CMT_ENABLED;
-  }
-
-  SetDisposal(in_disposal);
-
-  Oc_AppendSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
 }
 
 OC_BOOL
@@ -192,19 +234,27 @@ Oxs_Driver::BackgroundCheckpoint::WrapUp
      && director->GetErrorStatus()==0
      && Oxs_ThreadError::IsError()==0
      && checkpoint_writes>0 && !TestKeepCheckpoint(probstat)) {
-    // Check that checkpoint_writes is not 0 to insure that a
+    // Check that checkpoint_writes is not 0 to ensure that a
     // checkpoint has been written during this run.  This is not to
-    // insure the existence of a checkpoint file (which anyway may
+    // Ensure the existence of a checkpoint file (which anyway may
     // have been removed by a third party), but rather to protect
     // against the accidental loading of a file w/o the restart_flag
     // set causing the checkpoint file to be automatically destroyed
     // when the user tries to reload the problem.
     static Oxs_WarningMessage noremove(3);
-    if(Nb_FileExists(checkpoint_filename_full.c_str())
-       && Nb_Remove(checkpoint_filename_full.c_str())!=0) {
-      String msg = String("Unable to remove checkpoint file \"")
-        + checkpoint_filename_full
-        + String("\".");
+    if(Nb_FileExists(checkpoint_filename.c_str())
+       && Nb_Remove(checkpoint_filename.c_str())!=0) {
+      std::string msg = std::string("Unable to remove checkpoint file \"")
+        + checkpoint_filename
+        + std::string("\".");
+      noremove.Send(revision_info,OC_STRINGIFY(__LINE__),msg.c_str());
+    }
+    if(Nb_FileExists(checkpoint_filename_mif.c_str())
+       && Nb_Remove(checkpoint_filename_mif.c_str())!=0) {
+      std::string msg
+        = std::string("Unable to remove checkpoint reference MIF file \"")
+        + checkpoint_filename_mif
+        + std::string("\".");
       noremove.Send(revision_info,OC_STRINGIFY(__LINE__),msg.c_str());
     }
   }
@@ -226,32 +276,40 @@ Oxs_Driver::BackgroundCheckpoint::~BackgroundCheckpoint()
   }
 }
 
-void
+bool
 Oxs_Driver::BackgroundCheckpoint::RequestBackup
-(Oxs_ConstKey<Oxs_SimState>& statekey)
-{
+(Oxs_ConstKey<Oxs_SimState>& statekey,OC_BOOL force)
+{ // Returns true if new backup request is made.
   if(statekey.GetPtr()==NULL) {
     throw("Invalid checkpoint backup request.");
   }
-  int dolaunch = 0;
+  bool do_request = true;
+  bool do_launch = false;
   {
     Oc_LockGuard lck(mutex);
-    // Ignore request if new state is already last state on stack
-    const OC_UINT4m req_id = statekey.GetPtr()->Id();
-    OC_BOOL do_request = 1;
-    if(backup_request.GetPtr()!=0) {
-      do_request = (req_id != backup_request.GetPtr()->Id());
-    } else if(backup_inprogress.GetPtr()!=0) {
-      do_request = (req_id != backup_inprogress.GetPtr()->Id());
-    } else {
-      do_request = (req_id != checkpoint_id);
+    const ID_TYPE req_id = statekey.GetPtr()->Id();
+    if(!force) {
+      // Ignore request if new state is already last state on stack.
+      // NB: The initial state is recorded on the stack by fiat even
+      //     though it is not saved as a .restart file. This protects
+      //     a restart file from a previous run being unintentionally
+      //     overwritten by a subsequent Oxs run accidentally launched
+      //     without a -restart flag. The "force" flag provides an
+      //     override for an explicit suspend request.
+      if(backup_request.GetPtr()!=0) {
+        do_request = (req_id != backup_request.GetPtr()->Id());
+      } else if(backup_inprogress.GetPtr()!=0) {
+        do_request = (req_id != backup_inprogress.GetPtr()->Id());
+      } else {
+        do_request = (req_id != checkpoint_id);
+      }
     }
     if(do_request) {
       if(backup_request.GetPtr()==0
          && backup_inprogress.GetPtr()==0) {
         // Launch new thread.  Otherwise, existing thread will
         // catch new backup request and handle it.
-        dolaunch = 1;
+        do_launch = true;
       }
       backup_request = statekey; // This copy automatically releases the
       /// read lock, if any, on previous backup_request key.
@@ -259,25 +317,31 @@ Oxs_Driver::BackgroundCheckpoint::RequestBackup
       checkpoint_id = req_id;
     }
   }
-  if(dolaunch) Launch();
+  if(do_launch) Launch();
+  return do_request;
 }
 
-int
+bool
 Oxs_Driver::BackgroundCheckpoint::UpdateBackup
 (Oxs_ConstKey<Oxs_SimState>& statekey)
 { // This routine controls checkpoint requests based on elapsed time.
+  // The return is true is a new request is made, which will depend on
+  // both the time (handled here) and whether or not a request to
+  // checkpoint this state has already been made (cf. RequestBackup()).
+  //
+  // NB: If the reference checkpoint_time is old, then it is updated
+  //     to now regardless of whether or not a backup request is made.
   if(statekey.GetPtr()==NULL) {
     throw("Invalid checkpoint update request.");
   }
-  int request_backup_flag = 0;
+  bool request_backup_flag = false;
   if(checkpoint_interval >= 0.0) {
     Oc_Ticks now;
     now.ReadWallClock();
     now -= checkpoint_time;
     if(now.Seconds()>=checkpoint_interval) {
       checkpoint_time.ReadWallClock();
-      RequestBackup(statekey);
-      request_backup_flag = 1;
+      request_backup_flag = RequestBackup(statekey,0);
     }
   }
   return request_backup_flag;
@@ -305,12 +369,27 @@ Oxs_Driver::BackgroundCheckpoint::Task()
 
     if(ptr==0) break;  // Done
 
+    // Reference MIF file for run. Assume there are no concurrency issues
+    // because the filename is unique across processes and we only write
+    // from this process once per run.
+    if(checkpoint_writes == 0) { // First checkpoint event.
+      // Waiting for the first checkpoint ensures the reference MIF file
+      // is deleted along with the state checkpoint file on successful
+      // exit.
+      std::ofstream ofs;
+      ofs.open(checkpoint_filename_mif,
+               std::ofstream::out | std::ofstream::binary
+               |  std::ofstream::trunc);
+      ofs << director->GetMifFileContents();
+      ofs.close();
+    }
+
     // Error handling
     char numbuf[256];
     Oc_Snprintf(numbuf,sizeof(numbuf),"%d",ptr->Id());
-    String errinfo = String("Error saving checkpoint file \"")
-        + checkpoint_filename_full + String("\", state id ")
-        + String(numbuf) + String(": ");
+    std::string errinfo = std::string("Error saving checkpoint file \"")
+        + checkpoint_filename + std::string("\", state id ")
+        + std::string(numbuf) + std::string(": ");
     try {
       // Create new checkpoint
       ptr->SaveState(checkpoint_filename_tmpA.c_str(),
@@ -318,16 +397,16 @@ Oxs_Driver::BackgroundCheckpoint::Task()
 #if NB_RENAMENOINTERP_IS_ATOMIC
       // System has a safe, atomic rename
       Nb_RenameNoInterp(checkpoint_filename_tmpA.c_str(),
-                        checkpoint_filename_full.c_str(),1);
+                        checkpoint_filename.c_str(),1);
 #else // Rename operation may be non-atomic, so dance
       // Move pre-existing checkpoint, if any, to holding place.
       if(Nb_FileExists(checkpoint_filename.c_str())) {
-        Nb_RenameNoInterp(checkpoint_filename_full.c_str(),
+        Nb_RenameNoInterp(checkpoint_filename.c_str(),
                           checkpoint_filename_tmpB.c_str(),1);
       }
       // Move new checkpoint to real checkpoint name
       Nb_RenameNoInterp(checkpoint_filename_tmpA.c_str(),
-                        checkpoint_filename_full.c_str(),1);
+                        checkpoint_filename.c_str(),1);
       // Delete old checkpoint
       if(Nb_FileExists(checkpoint_filename_tmpB.c_str())) {
         if(Nb_Remove(checkpoint_filename_tmpB.c_str()) != 0) {
@@ -357,7 +436,7 @@ Oxs_Driver::BackgroundCheckpoint::Task()
       } catch(...) {}
       ocerr.PrependMessage(errinfo.c_str());
       throw;
-    } catch (const String& errstr) {
+    } catch (const std::string& errstr) {
       try {
         Oc_LockGuard lck(mutex);
         backup_inprogress.Release();
@@ -420,7 +499,7 @@ Oxs_Driver::FloatToProblemStatus
     Oc_Snprintf(buf,sizeof(buf),"Input error?"
                 "  Problem status is non-integral: %g",
                 static_cast<double>(ps_float));
-    throw Oxs_ExtError(this,String(buf));
+    throw Oxs_ExtError(this,std::string(buf));
   }
   OxsDriverProblemStatus ps_enum;
   switch(static_cast<OxsDriverProblemStatus>(ps_int)) {
@@ -439,7 +518,7 @@ Oxs_Driver::FloatToProblemStatus
       Oc_Snprintf(buf,sizeof(buf),
                   "Input error? Unrecognized problem status: %d",
                   static_cast<int>(ps_int));
-      throw Oxs_ExtError(this,String(buf));
+      throw Oxs_ExtError(this,std::string(buf));
     }
   }
   return ps_enum;
@@ -492,30 +571,36 @@ Oxs_Driver::Oxs_Driver
   /////////////////////// DEPRECATED FIELDS ////////////////////////////
   //////////////////////////////////////////////////////////////////////
 
-  String basename = "oxs";
+  std::string basename = "oxs";
   director->GetMifOption("basename",basename);
 
   // Restart (checkpoint) file, interval and clean up behavior.
   // The interval time is in minutes.  '0' means save on each
   // step, <0 means no checkpointing.
-  String tmp_checkpoint_file = GetStringInitValue("checkpoint_file",
-                                      basename + String(".restart"));
-  const char* tmp_chkptdir = director->GetRestartFileDir();
-  if(tmp_chkptdir!=NULL && tmp_chkptdir[0]!='\0') {
+  bool tmp_checkpoint_default_name = false;
+  std::string tmp_checkpoint_file = director->GetRestartFilename();
+  if(tmp_checkpoint_file.length()==0) {
+    // Restart filename not set on command line or environment
+    tmp_checkpoint_file = GetStringInitValue("checkpoint_file","");
+  }
+  if(tmp_checkpoint_file.length()==0) {
+    tmp_checkpoint_file = basename;
+    tmp_checkpoint_default_name = true;
+  }
+  std::string tmp_chkptdir = director->GetRestartFileDir();
+  if(tmp_chkptdir.length()>0) {
     // If checkpoint_file path is relative, then slap command
     // line option "restartfiledir" onto front.
-    Nb_List<Nb_DString> pathparts;
-    pathparts.Append(Nb_DString(tmp_chkptdir));
-    pathparts.Append(Nb_DString(tmp_checkpoint_file.c_str()));
-    Nb_DString foopath = Nb_TclFileJoin(pathparts);
-    tmp_checkpoint_file = foopath.GetStr();
+    std::vector<std::string> pathparts {tmp_chkptdir,tmp_checkpoint_file};
+    tmp_checkpoint_file = Nb_TclFileJoin(pathparts);
   }
+  tmp_checkpoint_file = Oc_DirectPathname(tmp_checkpoint_file);
+
   double tmp_checkpoint_interval = GetRealInitValue("checkpoint_interval",15.0);
-  if(tmp_checkpoint_interval>0) {
-    tmp_checkpoint_interval *= 60; // Convert from minutes to seconds.
-    // Note: checkpoint_interval<0 disables checkpointing.
-  }
-  String tmp_checkpoint_disposal = "standard";
+  tmp_checkpoint_interval *= 60; // Convert from minutes to seconds.
+  /// Note: checkpoint_interval<0 disables checkpointing.
+
+  std::string tmp_checkpoint_disposal = "standard";
   // The deprecated "checkpoint_cleanup" init value with default
   // value "normal" has been replaced with "checkpoint_disposal"
   // with default value "standard".
@@ -528,8 +613,11 @@ Oxs_Driver::Oxs_Driver
     tmp_checkpoint_disposal
       = GetStringInitValue("checkpoint_disposal","standard");
   }
-  bgcheckpt.Init(tmp_checkpoint_file,tmp_checkpoint_interval,
-                 tmp_checkpoint_disposal);
+
+  bgcheckpt.Setup(tmp_checkpoint_file,
+                  tmp_checkpoint_default_name,
+                  tmp_checkpoint_interval,
+                  tmp_checkpoint_disposal);
 
   OXS_GET_INIT_EXT_OBJECT("mesh",Oxs_Mesh,mesh_obj);
   mesh_key.Set(mesh_obj.GetPtr());  // Sets a dep lock
@@ -547,7 +635,7 @@ Oxs_Driver::Oxs_Driver
       Oc_Snprintf(buf,sizeof(buf),
                   "Negative Ms value (%g) detected at mesh index %u.",
                   static_cast<double>(initial_Ms[icell]),icell);
-      throw Oxs_ExtError(this,String(buf));
+      throw Oxs_ExtError(this,std::string(buf));
     }
   }
 
@@ -589,11 +677,11 @@ Oxs_Driver::Oxs_Driver
   start_last_timestep = GetRealInitValue("start_last_timestep",0.0);
 
   // Optional projection outputs
-  map<String,String> projection_options; // Maps projection output
+  std::map<std::string,std::string> projection_options; // Maps projection output
   /// names to options.
   if(HasInitValue("projection_options")) {
     Nb_SplitList pieces;
-    String projopts = GetStringInitValue("projection_options");
+    std::string projopts = GetStringInitValue("projection_options");
     if(pieces.Split(projopts)!=TCL_OK) {
       char bit[4000];
       Oc_EllipsizeMessage(bit,sizeof(bit),projopts.c_str());
@@ -613,10 +701,10 @@ Oxs_Driver::Oxs_Driver
                   pieces.Count());
       throw Oxs_ExtError(this,temp_buf);
     }
-    const int item_count = pieces.Count();
-    for(int item=0;item<item_count;item+=2) {
+    const OC_INDEX item_count = pieces.Count();
+    for(OC_INDEX item=0;item<item_count;item+=2) {
       if(strcmp(pieces[item],"comment")==0) continue; // Ignore comments
-      map<String,String>::const_iterator it;
+      std::map<std::string,std::string>::const_iterator it;
       it = projection_options.find(pieces[item]);
       if(it != projection_options.end()) {
         char bit[4000];
@@ -633,7 +721,7 @@ Oxs_Driver::Oxs_Driver
   }
   if(HasInitValue("projection_outputs")) {
     Nb_SplitList pieces;
-    String projouts = GetStringInitValue("projection_outputs");
+    std::string projouts = GetStringInitValue("projection_outputs");
     if(pieces.Split(projouts)!=TCL_OK) {
       char bit[4000];
       Oc_EllipsizeMessage(bit,sizeof(bit),projouts.c_str());
@@ -653,16 +741,16 @@ Oxs_Driver::Oxs_Driver
                   pieces.Count());
       throw Oxs_ExtError(this,temp_buf);
     }
-    const int piece_count = pieces.Count();
+    const OC_INDEX piece_count = pieces.Count();
     if(piece_count>0) {
-      int i;
       OC_INDEX item_index = 0;
-      for(i=0;i<piece_count;i+=2) {
+      for(OC_INDEX i=0;i<piece_count;i+=2) {
         // Ignore "comment" labels
         if(strcmp(pieces[i],"comment")!=0) item_index++;
       }
       projection_output.SetSize(item_index);
-      for(i=0,item_index=0;i<piece_count;i+=2) {
+      item_index = 0;
+      for(OC_INDEX i=0;i<piece_count;i+=2) {
         if(strcmp(pieces[i],"comment")==0) continue;
         OxsDriverProjectionOutput& po = projection_output[item_index++];
         po.name = pieces[i]; // Output name
@@ -686,7 +774,7 @@ Oxs_Driver::Oxs_Driver
 
         // Output options
         OC_BOOL units_set=0;
-        map<String,String>::iterator it;
+        std::map<std::string,std::string>::iterator it;
         it = projection_options.find(po.name);
         if(it != projection_options.end()) {
           Nb_SplitList tmpoptions;
@@ -779,9 +867,9 @@ Oxs_Driver::Oxs_Driver
     }
   }
   if(!projection_options.empty()) {
-    String msg = "Error in projection_options subblock: "
+    std::string msg = "Error in projection_options subblock: "
       "the following projection_outputs are unknown---";
-    map<String,String>::const_iterator it;
+    std::map<std::string,std::string>::const_iterator it;
     for(it=projection_options.begin();it!=projection_options.end();++it) {
       msg += "\n   ";
       msg += it->first;
@@ -891,7 +979,7 @@ Oxs_Driver::~Oxs_Driver()
 {
   OC_BOOL flush_queue = 0;
   if(bgcheckpt.TestKeepCheckpoint(problem_status)) {
-    bgcheckpt.RequestBackup(current_state);
+    bgcheckpt.RequestBackup(current_state,0);
     flush_queue = 1;
   }
   bgcheckpt.WrapUp(problem_status,flush_queue);
@@ -920,7 +1008,7 @@ void Oxs_Driver::SetStartValues (Oxs_SimState& istate) const
     FILE *check = Nb_FOpen(bgcheckpt.CheckpointFilename(),"r");
     if(check!=NULL) {
       fclose(check);
-      String MIF_info;
+      std::string MIF_info;
       istate.RestoreState(bgcheckpt.CheckpointFilename(),
                           mesh_key.GetPtr(),&initial_Ms,
                           director,MIF_info);
@@ -932,7 +1020,7 @@ void Oxs_Driver::SetStartValues (Oxs_SimState& istate) const
       Oc_Snprintf(buf,sizeof(buf),
                   "Unable to open requested checkpoint file"
                   " \"%.4000s\"",bit);
-      throw Oxs_ExtError(this,String(buf));
+      throw Oxs_ExtError(this,std::string(buf));
     }
   }
   if(fresh_start) {
@@ -945,16 +1033,16 @@ void Oxs_Driver::SetStartValues (Oxs_SimState& istate) const
     istate.last_timestep         = start_last_timestep;
     istate.mesh = mesh_key.GetPtr();
 
-    // Copy initial_Ms into istate and set up related values.  TODO: Add
-    // separate reference_Ms import support
-    std::unique_ptr< Oxs_MeshValue<OC_REAL8m> >
-      iMsCopy(new Oxs_MeshValue<OC_REAL8m>(initial_Ms)); // Mimic
-            /// std::make_unique, which is introduced with C++14.
+    // Copy initial_Ms into istate and set up related values.
+    // Note: std::make_unique introduced with C++14.
+    // TODO: Add separate reference_Ms import support
+    std::unique_ptr< Oxs_MeshValue<OC_REAL8m> > iMsCopy
+      = std::make_unique< Oxs_MeshValue<OC_REAL8m> >(initial_Ms);
     istate.MsSetup(std::move(iMsCopy)); // Note move semantics
     istate.reference_Ms = istate.Ms;    // Share
 
     m0->FillMeshValue(istate.mesh,istate.spin);
-    // Insure that all spins are unit vectors
+    // Ensure that all spins are unit vectors
     OC_INDEX size = istate.spin.Size();
     for(OC_INDEX i=0;i<size;i++) istate.spin[i].MakeUnit();
   }
@@ -968,6 +1056,11 @@ void Oxs_Driver::SetStartValues (Oxs_SimState& istate) const
 
 OC_BOOL Oxs_Driver::PreInit()
 {
+  // Initialize checkpoint time and state id
+  bgcheckpt.Init();
+  bgcheckpt.Reset(current_state.GetPtr());
+
+  // Initialize outputs
   if(!Oxs_Ext::PreInit()) return 0;
   return 1;
 }
@@ -1053,8 +1146,10 @@ OC_BOOL Oxs_Driver::Init()
     po.scaling *= po.user_scaling;
   }
 
-  // Adjust spin output to always use full precision
-  String default_format = spin_output.GetOutputFormat();
+  // Adjust spin output to always use full precision.
+  // NB: This code ASSUMES full precision is 8-byte double.
+  //     It will need adjustment for longer types.
+  std::string default_format = spin_output.GetOutputFormat();
   Nb_SplitList arglist;
   if(arglist.Split(default_format.c_str())!=TCL_OK) {
     char bit[4000];
@@ -1071,15 +1166,21 @@ OC_BOOL Oxs_Driver::Init()
               "Wrong number of arguments in spin output format string, "
               "detected in Oxs_Driver Init");
   } else {
-    vector<String> sarr;
+    std::vector<std::string> sarr;
     sarr.push_back(arglist[0]); // Data type
     if(sarr[0].compare("binary") == 0) {
       sarr.push_back("8");      // Precision
     } else {
       sarr.push_back("%.17g");
     }
-    String precise_format = Nb_MergeList(&sarr);
+    std::string precise_format = Nb_MergeList(&sarr);
     spin_output.SetOutputFormat(precise_format.c_str());
+    if(sizeof(OC_REAL8m)>8) {
+      static Oxs_WarningMessage precision(1);
+      precision.Send(revision_info,OC_STRINGIFY(__LINE__),
+                     "OC_REAL8m data type is wider than 8 bytes; "
+                     "spin output writes to disk may lose precision");
+    }
   }
 
   // Determine total stage count requirements
@@ -1095,7 +1196,7 @@ OC_BOOL Oxs_Driver::Init()
                 " in the driver Specify block by setting"
                 " stage_count_check to 0.",
                 min,max);
-    throw Oxs_ExtError(this,String(buf));
+    throw Oxs_ExtError(this,std::string(buf));
   }
 
   // Parameter stage_count_request overrides all automatic settings
@@ -1136,9 +1237,6 @@ OC_BOOL Oxs_Driver::Init()
     Oxs_DriverStageInfo stageinfo;
     InitNewStage(current_state,stageinfo,dummy_state);
   }
-
-  // Initialize checkpoint time and state id
-  bgcheckpt.Reset(current_state.GetPtr());
 
   return success;
 }
@@ -1278,7 +1376,7 @@ void Oxs_Driver::FillStateDerivedData
     // Carry across old stage and run maxang data
     OC_REAL8m run_maxang = -1.;
     if(!old_state.GetDerivedData(DataName("Run Max Spin Ang"),run_maxang)) {
-      // Spin angle data not filled.  Insure that maxang is
+      // Spin angle data not filled.  Ensure that maxang is
       // computed every step.  This is a little extra work; if we
       // wanted, we could coordinate this with the solver so that
       // if maxang at previous step + 2*(allowed spin movement)
@@ -1334,7 +1432,7 @@ void Oxs_Driver::FillNewStageStateMemberData
                   "Invalid stage request: %d; must be non-negative",
                   new_stage_number);
     }
-    throw Oxs_ExtError(this,String(buf));
+    throw Oxs_ExtError(this,std::string(buf));
   }
 
   // Copy old_state to new_state.  The CloneHeader operation copies
@@ -1395,13 +1493,13 @@ void Oxs_Driver::FillNewStageStateDerivedData
 
 void Oxs_Driver::SetStage
 (OC_UINT4m requestedStage,
- vector<OxsRunEvent>& events)
+ std::vector<OxsRunEvent>& events)
 {
   if(current_state.GetPtr() == NULL) {
     // Current state is not initialized.
-    String msg="Current state in Oxs_Driver is not initialized;"
+    std::string msg="Current state in Oxs_Driver is not initialized;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
 
@@ -1428,22 +1526,22 @@ OC_UINT4m Oxs_Driver::GetIteration() const
   const Oxs_SimState* cstate = current_state.GetPtr();
   if(cstate == NULL) {
     // Current state is not initialized.
-    String msg="Current state in Oxs_Driver is not initialized;"
+    std::string msg="Current state in Oxs_Driver is not initialized;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
   return cstate->iteration_count;
 }
 
-OC_UINT4m Oxs_Driver::GetCurrentStateId() const
+Oxs_SimState::ID_TYPE Oxs_Driver::GetCurrentStateId() const
 {
   const Oxs_SimState* cstate = current_state.GetPtr();
   if(cstate == NULL) {
     // Current state is not initialized.
-    String msg="Current state in Oxs_Driver is not initialized;"
+    std::string msg="Current state in Oxs_Driver is not initialized;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
   return cstate->Id();
@@ -1454,15 +1552,15 @@ OC_UINT4m Oxs_Driver::GetStage() const
   const Oxs_SimState* cstate = current_state.GetPtr();
   if(cstate == NULL) {
     // Current state is not initialized.
-    String msg="Current state in Oxs_Driver is not initialized;"
+    std::string msg="Current state in Oxs_Driver is not initialized;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
   return cstate->stage_number;
 }
 
-void Oxs_Driver::Run(vector<OxsRunEvent>& results,
+void Oxs_Driver::Run(std::vector<OxsRunEvent>& results,
                      OC_INT4m stage_increment)
 { // Called by director
 
@@ -1474,9 +1572,9 @@ void Oxs_Driver::Run(vector<OxsRunEvent>& results,
 
   if(current_state.GetPtr() == NULL) {
     // Current state is not initialized.
-    String msg="Current state in Oxs_Driver is not initialized;"
+    std::string msg="Current state in Oxs_Driver is not initialized;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
 
@@ -1485,10 +1583,10 @@ void Oxs_Driver::Run(vector<OxsRunEvent>& results,
     // To some extent, this check is not necessary, because key should
     // throw an exception on GetReadReference if the pointed to Oxs_Lock
     // object isn't fixed.
-    String msg="PROGRAMMING ERROR:"
+    std::string msg="PROGRAMMING ERROR:"
       " Current state in Oxs_Driver is incomplete or transient;"
       " This is probably the fault of the child class "
-      + String(ClassName());
+      + std::string(ClassName());
     throw Oxs_ExtError(this,msg);
   }
 

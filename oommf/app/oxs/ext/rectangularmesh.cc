@@ -4,6 +4,8 @@
  *
  */
 
+#include <sstream>  // ostringstream
+
 #include "nb.h"
 #include "vf.h"
 #include "atlas.h"
@@ -94,8 +96,8 @@ OC_BOOL operator!=(const OxsRectangularMeshAngle& a,
 void Oxs_CommonRectangularMesh::InitScaling(const Oxs_Box& box)
 { // Constructor helper function.  Assumes cellsize is already set.
   if(cellsize.x<=0.0 || cellsize.y<=0.0 || cellsize.z<=0.0) {
-    String msg = String("Invalid MIF input block detected for object ")
-      + String(InstanceName());
+    std::string msg = std::string("Invalid MIF input block detected for object ")
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -105,8 +107,8 @@ void Oxs_CommonRectangularMesh::InitScaling(const Oxs_Box& box)
   OC_REAL8m yrange = box.GetMaxY() - box.GetMinY();
   OC_REAL8m zrange = box.GetMaxZ() - box.GetMinZ();
   if(xrange<=0. || yrange<=0. || zrange<=0.) {
-    String msg = String("Invalid atlas range detected for object ")
-      + String(InstanceName());
+    std::string msg = std::string("Invalid atlas range detected for object ")
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -118,9 +120,10 @@ void Oxs_CommonRectangularMesh::InitScaling(const Oxs_Box& box)
   ydim = static_cast<OC_INDEX>(OC_ROUND(yrange/cellsize.y));
   zdim = static_cast<OC_INDEX>(OC_ROUND(zrange/cellsize.z));
   if(xdim<1 || ydim<1 || zdim<1) {
-    String msg = String("Invalid MIF input block detected for object ")
-      + String(InstanceName())
-      + String("; minimum range smaller than cell dimension.");
+    std::string msg
+      = std::string("Invalid MIF input block detected for object ")
+      + std::string(InstanceName())
+      + std::string("; minimum range smaller than cell dimension.");
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -144,10 +147,17 @@ void Oxs_CommonRectangularMesh::InitScaling(const Oxs_Box& box)
   if( fabs(xdim*cellsize.x - xrange) > 0.01*cellsize.x ||
       fabs(ydim*cellsize.y - yrange) > 0.01*cellsize.y ||
       fabs(zdim*cellsize.z - zrange) > 0.01*cellsize.z   ) {
-    String msg = String("Invalid MIF input block detected for object ")
-      + String(InstanceName())
-      + String(": range is not an integral multiple of cellsize.");
-    throw Oxs_ExtError(msg.c_str());
+    std::ostringstream msg;
+    msg << std::string("Invalid MIF input block detected for object ")
+        << std::string(InstanceName())
+        << std::string(": range is not an integral multiple of cellsize.")
+        << "\nxrange=" << xrange  << ", dx=" << cellsize.x
+        << ", ratio=" << xrange/cellsize.x
+        << "\nyrange=" << yrange  << ", dy=" << cellsize.y
+        << ", ratio=" << yrange/cellsize.y
+        << "\nzrange=" << zrange  << ", dz=" << cellsize.z
+        << ", ratio=" << zrange/cellsize.z;
+    throw Oxs_ExtError(msg.str());
   }
 
 }
@@ -198,17 +208,17 @@ Oxs_CommonRectangularMesh::Oxs_CommonRectangularMesh
     xdim(in_xdim),ydim(in_ydim),zdim(in_zdim)
 {
   if(cellsize.x<=0.0 || cellsize.y<=0.0 || cellsize.z<=0.0) {
-    String msg = String("Invalid cellsize data in constructor of"
+    std::string msg = std::string("Invalid cellsize data in constructor of"
                         " refined rectangular mesh object ")
-      + String(InstanceName());
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
   cellvolume=cellsize.x*cellsize.y*cellsize.z;
 
   if(xdim<1 || ydim<1 || zdim<1) {
-    String msg = String("Invalid x/y/zdim data in constructor of"
+    std::string msg = std::string("Invalid x/y/zdim data in constructor of"
                         " refined rectangular mesh object ")
-      + String(InstanceName());
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 
@@ -243,7 +253,7 @@ Oxs_CommonRectangularMesh::Center(OC_INDEX index,ThreeVector &location) const
 {
 #ifndef NDEBUG
   if(index>elementcount) {
-    String msg = String("Index out of range "
+    std::string msg = std::string("Index out of range "
       "(Oxs_CommonRectangularMesh::Location(OC_INDEX) const)");
     throw Oxs_ExtError(msg.c_str());
   }
@@ -308,11 +318,11 @@ Oxs_CommonRectangularMesh::GetNeighborPoint
 OC_INDEX
 Oxs_CommonRectangularMesh::BoundaryList
 (const Oxs_Atlas& atlas,
- const String& region_name,
+ const std::string& region_name,
  const Oxs_ScalarField& bdry_surface,
  OC_REAL8m bdry_value,
- const String& bdry_side,
- vector<OC_INDEX> &BoundaryIndexList) const
+ const std::string& bdry_side,
+ std::vector<OC_INDEX> &BoundaryIndexList) const
 { // Boundary extraction.  Returns list (technically, an STL vector) of
   // indices for those elements inside base_region that have a neighbor
   // (in the 6 nearest ngbr sense) such that the first element lies on
@@ -333,18 +343,18 @@ Oxs_CommonRectangularMesh::BoundaryList
   GetBoundingBox(world_box);
   const OC_INDEX region_id = atlas.GetRegionId(region_name);
   if(region_id<0) {
-    String msg=String("Region name ")
+    std::string msg=std::string("Region name ")
       + region_name
-      + String(" not recognized by atlas ")
-      + String(atlas.InstanceName())
-      + String(" (Oxs_CommonRectangularMesh::BoundaryList() in object")
-      + String(InstanceName())
-      + String(").");
-    msg += String("  Known regions:");
-    vector<String> regions;
+      + std::string(" not recognized by atlas ")
+      + std::string(atlas.InstanceName())
+      + std::string(" (Oxs_CommonRectangularMesh::BoundaryList() in object")
+      + std::string(InstanceName())
+      + std::string(").");
+    msg += std::string("  Known regions:");
+    std::vector<std::string> regions;
     atlas.GetRegionList(regions);
     for(unsigned int j=0;j<regions.size();++j) {
-      msg += String("\n ");
+      msg += std::string("\n ");
       msg += regions[j];
     }
     throw Oxs_ExtError(msg);
@@ -369,12 +379,12 @@ Oxs_CommonRectangularMesh::BoundaryList
   else if(bdry_side.compare("+")==0)  side_check = GE;
   else if(bdry_side.compare("-")==0)  side_check = LE;
   else {
-    String msg=String("Invalid boundary side representation: ")
+    std::string msg=std::string("Invalid boundary side representation: ")
       + bdry_side
-      + String("  Should be one of <, <=, >=, or >.")
-      + String(" (Oxs_CommonRectangularMesh::BoundaryList() in object")
-      + String(InstanceName())
-      + String(")");
+      + std::string("  Should be one of <, <=, >=, or >.")
+      + std::string(" (Oxs_CommonRectangularMesh::BoundaryList() in object")
+      + std::string(InstanceName())
+      + std::string(")");
     throw Oxs_ExtError(msg.c_str());
   }
   const int check_sign = (side_check == LT || side_check == LE ? -1 : 1);
@@ -411,291 +421,13 @@ Oxs_CommonRectangularMesh::BoundaryList
 }
 
 
-
-// File (channel) output for ThreeVectors.  Throws an exception on error.
-void Oxs_CommonRectangularMesh::WriteOvf
-(Tcl_Channel channel,   // Output channel
- OC_BOOL headers,          // If false, then output only raw data
- const char* title,     // Long filename or title
- const char* desc,      // Description to embed in output file
- const char* valueunit, // Field units, such as "A/m".
- const char* meshtype,  // Either "rectangular" or "irregular"
- const char* datatype,  // Either "binary" or "text"
- const char* precision, // For binary, "4" or "8";
-                        ///  for text, a printf-style format
- const Oxs_MeshValue<ThreeVector>* vec,  // Vector array
- const Oxs_MeshValue<OC_REAL8m>* scale      // Optional scaling for vec
- /// Set scale to NULL to use vec values directly.
- ) const
-{
-  // Use default file writer for irregular mesh.
-  if(strcmp("irregular",meshtype)==0) {
-    ThreeVector stephints(cellsize.x,cellsize.y,cellsize.z);
-    WriteOvfIrregular(channel,headers,title,desc,valueunit,
-                      datatype,precision,
-                      vec,scale,&stephints);
-    return;
-  }
-
-  if(strcmp("rectangular",meshtype)!=0) {
-    String msg=String("Unrecognized mesh type request: ")
-      + String(meshtype)
-      + String("(Oxs_CommonRectangularMesh::WriteOvf() in object")
-      + String(InstanceName()) + String(")");
-    OXS_EXTTHROW(Oxs_BadParameter,msg.c_str(),-1);
-  }
-
-  // Rectangular Mesh ////////////////////////////
-  // Check import validity
-  enum DataType { BINARY, TEXT };
-  DataType dt = BINARY;
-  if(strcmp("text",datatype)==0) {
-    dt = TEXT;
-  } else if(strcmp("binary",datatype)!=0){
-    String errmsg = String("Bad datatype: \"") + String(datatype)
-      + String("\"  Should be either \"binary\" or \"text\"");
-    OXS_EXTTHROW(Oxs_BadParameter,errmsg.c_str(),-1);
-  }
-
-  int datawidth = 0;
-  String dataformat;
-  if(dt == BINARY) {
-    datawidth = atoi(precision);
-    if(datawidth != 4 && datawidth != 8) {
-      String errmsg = String("Bad precision: ") + String(precision)
-        + String("  Should be either 4 or 8.");
-      OXS_EXTTHROW(Oxs_BadParameter,errmsg.c_str(),-1);
-    }
-  } else {
-    if(precision==NULL || precision[0]=='\0')
-      precision="%# .17g";  // Default format
-    String temp = String(precision) + String(" ");
-    dataformat = temp + temp + String(precision) + String("\n");
-  }
-
-  if(!vec->CheckMesh(this)) {
-    char buf[1024];
-    Oc_Snprintf(buf,sizeof(buf),"Size mismatch; input data length=%u,"
-                " which is different than mesh size=%u",
-                vec->Size(),Size());
-    OXS_EXTTHROW(Oxs_BadParameter,buf,-1);
-  }
-
-  if(scale!=NULL && !scale->CheckMesh(this)) {
-    char buf[1024];
-    Oc_Snprintf(buf,sizeof(buf),"Size mismatch; input scale data length=%u,"
-                " which is different than mesh size=%u",
-                scale->Size(),Size());
-    OXS_EXTTHROW(Oxs_BadParameter,buf,-1);
-  }
-
-  if(headers) {
-    try {
-      // Write header
-      Nb_FprintfChannel(channel,NULL,1024,"# OOMMF: rectangular mesh v1.0\n");
-      Nb_FprintfChannel(channel,NULL,1024,"# Segment count: 1\n");
-      Nb_FprintfChannel(channel,NULL,1024,"# Begin: Segment\n");
-      Nb_FprintfChannel(channel,NULL,1024,"# Begin: Header\n");
-      if(title==NULL || title[0]=='\0')
-        Nb_FprintfChannel(channel,NULL,1024,"# Title: unknown\n");
-      else
-        Nb_FprintfChannel(channel,NULL,1024,"# Title: %s\n",title);
-      if(desc!=NULL && desc[0]!='\0') {
-        // Print out description, breaking at newlines as necessary.
-        // Note: This block is optional
-        const char *cptr1,*cptr2;
-        cptr1=desc;
-        while((cptr2=strchr(cptr1,'\n'))!=NULL) {
-          Nb_FprintfChannel(channel,NULL,1024,"# Desc: %.*s\n",
-                            (int)(cptr2-cptr1),cptr1);
-          cptr1=cptr2+1;
-        }
-        if(*cptr1!='\0')
-          Nb_FprintfChannel(channel,NULL,1024,"# Desc: %s\n",cptr1);
-      }
-      Nb_FprintfChannel(channel,NULL,1024,"# meshtype: rectangular\n");
-      Nb_FprintfChannel(channel,NULL,1024,"# meshunit: m\n");
-
-      Nb_FprintfChannel(channel,NULL,1024,"# xbase: %.17g\n"
-                        "# ybase: %.17g\n# zbase: %.17g\n",
-                        static_cast<double>(base.x),
-                        static_cast<double>(base.y),
-                        static_cast<double>(base.z));
-      Nb_FprintfChannel(channel,NULL,1024,"# xstepsize: %.17g\n"
-                        "# ystepsize: %.17g\n# zstepsize: %.17g\n",
-                        static_cast<double>(cellsize.x),
-                        static_cast<double>(cellsize.y),
-                        static_cast<double>(cellsize.z));
-      Nb_FprintfChannel(channel,NULL,1024,"# xnodes: %d\n"
-                        "# ynodes: %d\n# znodes: %d\n",
-                        xdim,ydim,zdim);
-
-      Oxs_Box bbox;
-      GetBoundingBox(bbox);
-      Nb_FprintfChannel(channel,NULL,1024,
-                        "# xmin: %.17g\n# ymin: %.17g\n# zmin: %.17g\n"
-                        "# xmax: %.17g\n# ymax: %.17g\n# zmax: %.17g\n",
-                        static_cast<double>(bbox.GetMinX()),
-                        static_cast<double>(bbox.GetMinY()),
-                        static_cast<double>(bbox.GetMinZ()),
-                        static_cast<double>(bbox.GetMaxX()),
-                        static_cast<double>(bbox.GetMaxY()),
-                        static_cast<double>(bbox.GetMaxZ()));
-
-      Nb_FprintfChannel(channel,NULL,1024,"# valueunit: %s\n",valueunit);
-      Nb_FprintfChannel(channel,NULL,1024,"# valuemultiplier: 1\n");
-
-      // As of 6/2001, mmDisp supports display of out-of-plane rotations;
-      // Representing the boundary under these conditions is awkward with
-      // a single polygon.  So don't write the boundary line, and rely
-      // on defaults based on the data range and step size.
-
-      OC_REAL8m minmag=0,maxmag=0;
-      if(Size()>0) {
-        minmag=DBL_MAX;
-        for(OC_INDEX i=0;i<Size();i++) {
-          OC_REAL8m val=(*vec)[i].MagSq();
-          if(scale!=NULL) {
-            OC_REAL8m tempscale=(*scale)[i];
-            val*=tempscale*tempscale;
-          }
-          if(val<minmag && val>0) minmag=val; // minmag is smallest non-zero
-          if(val>maxmag) maxmag=val;         /// magnitude.
-        }
-        if(minmag>maxmag) minmag=maxmag;
-        maxmag=sqrt(maxmag);
-        minmag=sqrt(minmag);
-        minmag*=0.9999;  // Underestimate lower bound by 0.01% to protect
-        /// against rounding errors.
-      }
-
-      Nb_FprintfChannel(channel,NULL,1024,
-                        "# ValueRangeMinMag: %.17g\n",
-                        static_cast<double>(minmag));
-      Nb_FprintfChannel(channel,NULL,1024,
-                        "# ValueRangeMaxMag: %.17g\n",
-                        static_cast<double>(maxmag));
-
-      Nb_FprintfChannel(channel,NULL,1024,"# End: Header\n");
-    } catch(...) {
-    OXS_EXTTHROW(Oxs_DeviceFull,
-                 "Error writing OVF file header;"
-                 " disk full or buffer overflow?",-1);
-    }
-  }
-
-  // Write data block
-  try {
-    if(dt == BINARY) {
-      if(datawidth==4) {
-        OC_REAL4 buf[3];
-        if(headers) {
-          Nb_FprintfChannel(channel,NULL,1024,"# Begin: Data Binary 4\n");
-          buf[0]=1234567.;  // 4-Byte checkvalue
-          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,1)) {
-            throw Oxs_CommonRectangularMesh_WBError();
-          }
-        }
-        OC_INDEX size=Size();
-        for(OC_INDEX i=0 ; i<size ; ++i) {
-          const ThreeVector& v = (*vec)[i];
-          if(scale==NULL) {
-            buf[0] = static_cast<OC_REAL4>(v.x);
-            buf[1] = static_cast<OC_REAL4>(v.y);
-            buf[2] = static_cast<OC_REAL4>(v.z);
-          } else {
-            OC_REAL8m tempscale=(*scale)[i];
-            buf[0] = static_cast<OC_REAL4>(tempscale*v.x);
-            buf[1] = static_cast<OC_REAL4>(tempscale*v.y);
-            buf[2] = static_cast<OC_REAL4>(tempscale*v.z);
-          }
-          // Vf_OvfFileFormatSpecs::WriteBinary performs
-          // byte-swapping as needed.
-          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,3)) {
-            throw Oxs_CommonRectangularMesh_WBError();
-          }
-        }
-        if(headers) {
-          Nb_FprintfChannel(channel,NULL,1024,"\n# End: Data Binary 4\n");
-        }
-      } else {
-        // datawidth==8
-        OC_REAL8 buf[3];
-        if(headers) {
-          Nb_FprintfChannel(channel,NULL,1024,"# Begin: Data Binary 8\n");
-          buf[0]=123456789012345.;  // 8-Byte checkvalue
-          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,1)) {
-            throw Oxs_CommonRectangularMesh_WBError();
-          }
-        }
-        OC_INDEX size=Size();
-        for(OC_INDEX i=0 ; i<size ; ++i) {
-          const ThreeVector& v = (*vec)[i];
-          if(scale==NULL) {
-            buf[0] = static_cast<OC_REAL8>(v.x);
-            buf[1] = static_cast<OC_REAL8>(v.y);
-            buf[2] = static_cast<OC_REAL8>(v.z);
-          } else {
-            OC_REAL8m tempscale=(*scale)[i];
-            buf[0] = static_cast<OC_REAL8>(tempscale*v.x);
-            buf[1] = static_cast<OC_REAL8>(tempscale*v.y);
-            buf[2] = static_cast<OC_REAL8>(tempscale*v.z);
-          }
-          // Vf_OvfFileFormatSpecs::WriteBinary performs
-          // byte-swapping as needed.
-          if(Vf_OvfFileFormatSpecs::WriteBinary(channel,buf,3)) {
-            throw Oxs_CommonRectangularMesh_WBError();
-          }
-        }
-        if(headers) {
-          Nb_FprintfChannel(channel,NULL,1024,"\n# End: Data Binary 8\n");
-        }
-      }
-    } else {
-      if(headers) {
-        Nb_FprintfChannel(channel,NULL,1024,"# Begin: Data Text\n");
-      }
-      OC_INDEX size=Size();
-      for(OC_INDEX i=0 ; i<size ; ++i) {
-        const ThreeVector& v = (*vec)[i];
-        if(scale==NULL) {
-          Nb_FprintfChannel(channel,NULL,1024,dataformat.c_str(),
-                            static_cast<double>(v.x),
-                            static_cast<double>(v.y),
-                            static_cast<double>(v.z));
-        } else {
-          OC_REAL8m tempscale=(*scale)[i];
-          Nb_FprintfChannel(channel,NULL,1024,dataformat.c_str(),
-                            static_cast<double>(tempscale*v.x),
-                            static_cast<double>(tempscale*v.y),
-                            static_cast<double>(tempscale*v.z));
-        }
-      }
-      if(headers) {
-        Nb_FprintfChannel(channel,NULL,1024,"# End: Data Text\n");
-      }
-    }
-    if(headers) {
-      Nb_FprintfChannel(channel,NULL,1024,"# End: Segment\n");
-    }
-  } catch(Oxs_CommonRectangularMesh_WBError&) {
-    OXS_EXTTHROW(Oxs_DeviceFull,
-                 "Error writing OVF file binary data block;"
-                 " disk full?",-1);
-  } catch(...) {
-    OXS_EXTTHROW(Oxs_DeviceFull,
-                 "Error writing OVF file data block;"
-                 " disk full or buffer overflow?",-1);
-  }
-}
-
 ////////////////////////////////////////////////////////////////////
 // Geometry string from common rectangular mesh interface.
-String Oxs_CommonRectangularMesh::GetGeometryString() const {
+std::string Oxs_CommonRectangularMesh::GetGeometryString() const {
   char buf[1024];
   Oc_Snprintf(buf,sizeof(buf),"%ld x %ld x %ld = %ld cells",
               (long)xdim,(long)ydim,(long)zdim,(long)Size());
-  return String(buf);
+  return std::string(buf);
 }
 
 /////////////////////////////////////////////////////////////////
@@ -704,32 +436,39 @@ void Oxs_CommonRectangularMesh::DumpGeometry
 (Vf_Ovf20FileHeader& header,
  Vf_Ovf20_MeshType type) const
 {
-  if(type == vf_ovf20mesh_irregular) {
+  if(type == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) {
     DumpIrregGeometry(header);
     header.xstepsize.Set(cellsize.x);
     header.ystepsize.Set(cellsize.y);
     header.zstepsize.Set(cellsize.z);
     if(!header.IsValidGeom()) {
-      String msg=String("Invalid header (irregular mesh type) in"
+      std::string msg=std::string("Invalid header (irregular mesh type) in"
                         " Oxs_CommonRectangularMesh::DumpGeometry()"
                         " in object ")
-        + String(InstanceName());
+        + std::string(InstanceName());
       throw Oxs_ExtError(msg.c_str());
     }
     return;
   }
 
-  if(type != vf_ovf20mesh_rectangular) {
-    String msg=String("Unrecognized mesh type request in"
+  if(type != Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
+    std::string msg=std::string("Unrecognized mesh type request in"
                       " Oxs_CommonRectangularMesh::DumpGeometry()"
                       " in object ")
-      + String(InstanceName());
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 
+  header.meshtype.Set(Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular);
+  header.meshunit.Set(std::string("m"));
 
-  header.meshtype.Set(vf_ovf20mesh_rectangular);
-  header.meshunit.Set(String("m"));
+  { // Include mesh description, if any. For periodic meshes this
+    // indicates the periodic directions.
+    std::string mesh_description = GetMeshDescription();
+    if(mesh_description.size()>0) {
+      header.desc.Set(mesh_description);
+    }
+  }
 
   Oxs_Box bbox;
   GetBoundingBox(bbox);
@@ -751,17 +490,17 @@ void Oxs_CommonRectangularMesh::DumpGeometry
   header.zstepsize.Set(cellsize.z);
 
   if(!header.IsValidGeom()) {
-    String msg=String("Invalid header (rectangular mesh type) in"
+    std::string msg=std::string("Invalid header (rectangular mesh type) in"
                       " Oxs_CommonRectangularMesh::DumpGeometry()"
                       " in object ")
-      + String(InstanceName());
+      + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
 }
 
 //////////////////////////////////////////////////////////////////////
 // Conversion routines from Vf_Mesh to Oxs_MeshValue<ThreeVector>.
-// IsCompatible returns true iff vfmesh is a Vf_GridVec3f with
+// IsCompatible returns true iff vfmesh is a Vf_GridVec with
 //   dimensions identical to those of *this.
 // NB: IsCompatible only compares the mesh dimensions, not the
 //   underlying physical scale, or the cell aspect ratios.  Do
@@ -775,14 +514,14 @@ void Oxs_CommonRectangularMesh::DumpGeometry
 //   The "Exact" in the name refers to the requirement that the
 //   dimensions on vfmesh exactly match those of *this.
 
-OC_BOOL Oxs_CommonRectangularMesh::IsCompatible(const Vf_Mesh* vfmesh) const
+OC_BOOL Oxs_CommonRectangularMesh::IsCompatible(const Vf_Mesh<OC_REAL8>* vfmesh) const
 {
-  const Vf_GridVec3f* gridmesh
-    = dynamic_cast<const Vf_GridVec3f*>(vfmesh);
-  if(gridmesh==NULL) return 0;
+  const Vf_GridVec<OC_REAL8>* gridmesh
+    = dynamic_cast< const Vf_GridVec<OC_REAL8>* >(vfmesh);
+  if(gridmesh==nullptr) return 0;
 
   OC_INDEX isize,jsize,ksize;
-  gridmesh->GetDimens(isize,jsize,ksize);
+  gridmesh->GetSpatialDimensions(isize,jsize,ksize);
   if(xdim != isize ||
      ydim != jsize ||
      zdim != ksize   ) {
@@ -793,11 +532,11 @@ OC_BOOL Oxs_CommonRectangularMesh::IsCompatible(const Vf_Mesh* vfmesh) const
 }
 
 void Oxs_CommonRectangularMesh::FillMeshValueExact
-(const Vf_Mesh* vfmesh,
+(const Vf_Mesh<OC_REAL8>* vfmesh,
  Oxs_MeshValue<ThreeVector>& vec) const
 {
-  const Vf_GridVec3f* gridmesh
-    = dynamic_cast<const Vf_GridVec3f*>(vfmesh);
+  const Vf_GridVec<OC_REAL8>* gridmesh
+    = dynamic_cast<const Vf_GridVec<OC_REAL8>*>(vfmesh);
   if(gridmesh==NULL || !IsCompatible(vfmesh)) {
     throw Oxs_ExtError(this,
         "Incompatible Vf_Mesh import to"
@@ -806,19 +545,19 @@ void Oxs_CommonRectangularMesh::FillMeshValueExact
   }
   vec.AdjustSize(this);
 
-  // Both Oxs_CommonRectangularMesh and Vf_GridVec3f access with the
+  // Both Oxs_CommonRectangularMesh and Vf_GridVec access with the
   // x-dimension index changing fastest, z-dimension index changing
   // slowest.
   OC_INDEX i,j,k;
   OC_REAL8m scale = gridmesh->GetValueMultiplier();
   if(scale==1.0) { // Common case?
     for(k=0;k<zdim;++k) for(j=0;j<ydim;++j) for(i=0;i<xdim;++i) {
-      const Nb_Vec3<OC_REAL8>& nbvec = gridmesh->GridVec(i,j,k);
+      const Nb_Vec3<OC_REAL8> nbvec = gridmesh->FetchThree(i,j,k);
       vec[Index(i,j,k)].Set(nbvec.x,nbvec.y,nbvec.z);
     }
   } else {
     for(k=0;k<zdim;++k) for(j=0;j<ydim;++j) for(i=0;i<xdim;++i) {
-      const Nb_Vec3<OC_REAL8>& nbvec = gridmesh->GridVec(i,j,k);
+      const Nb_Vec3<OC_REAL8> nbvec = gridmesh->FetchThree(i,j,k);
       vec[Index(i,j,k)].Set(scale*nbvec.x,
                             scale*nbvec.y,
                             scale*nbvec.z);
@@ -975,7 +714,7 @@ void Oxs_RectangularMesh::MakeRefinedMesh
                 (unsigned long)refine_x,
                 (unsigned long)refine_y,
                 (unsigned long)refine_z);
-    String msg = String(buf) + String(InstanceName());
+    std::string msg = std::string(buf) + std::string(InstanceName());
     throw Oxs_ExtError(msg.c_str());
   }
   ThreeVector new_cellsize = GetCellsize();
@@ -1066,7 +805,7 @@ Oxs_PeriodicRectangularMesh::Oxs_PeriodicRectangularMesh
     xperiodic(0),yperiodic(0),zperiodic(0)
 {
   // Periodic boundary selection.
-  String periodic = GetStringInitValue("periodic");
+  std::string periodic = GetStringInitValue("periodic");
   int badbits=0;
   for(size_t i=0;i<periodic.size();++i) {
     switch(tolower(periodic[i])) {
@@ -1077,13 +816,13 @@ Oxs_PeriodicRectangularMesh::Oxs_PeriodicRectangularMesh
     }
   }
   if(badbits>0) {
-    String msg=String("Invalid periodic request string: ")
+    std::string msg=std::string("Invalid periodic request string: ")
       + periodic
-      + String("\n Should be a non-empty subset of \"xyz\".");
+      + std::string("\n Should be a non-empty subset of \"xyz\".");
     throw Oxs_ExtError(this,msg.c_str());
   }
   if(xperiodic+yperiodic+zperiodic==0) {
-    String msg=String("Invalid periodic request string ---"
+    std::string msg=std::string("Invalid periodic request string ---"
                       " no periodic directions requested. "
                       " For non-periodic systems use"
                       " Oxs_RectangularMesh.");

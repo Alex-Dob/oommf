@@ -1,3 +1,4 @@
+#include <string>
 #include "demag.h"
 
 #ifdef OOMMF_OXS_CUDA
@@ -13,8 +14,6 @@
 #include "demag-cuda-api.h"
 #include "cuda-spin-scope.h"
 #include "oxsthread.h"
-
-OC_USE_STRING;
 
 namespace {
 // Includes all still-registered arrays, including blocks kept in the mesh pool.
@@ -65,7 +64,7 @@ public:
     plan.reset(Oxs_CudaDemagCreate(mesh,fft,tensor.data(),profile,pinned,
                                   pack_on_gpu,post_on_gpu,merge_partials,error,sizeof(error)));
     if(!plan) {
-      throw Oxs_ExtError(owner,String("Demag CUDA initialization failed: ")
+      throw Oxs_ExtError(owner,std::string("Demag CUDA initialization failed: ")
                          + error);
     }
   }
@@ -119,7 +118,7 @@ public:
     // SimState shares immutable Ms arrays between integration states.
     if(pack_on_gpu && cached_ms != state.Ms) {
       if(!Oxs_CudaDemagSetMs(plan.get(),Ms.GetPtr(),error,sizeof(error))) {
-        throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ") + error);
+        throw Oxs_ExtError(owner,std::string("Demag CUDA calculation failed: ") + error);
       }
       cached_ms = state.Ms;
     }
@@ -130,7 +129,7 @@ public:
     const bool defer_partials = defer && merge_partials;
     if(!Oxs_CudaDemagApply(plan.get(),input,device_input,x,post_on_gpu ? &layout : nullptr,
                            -0.5*MU0,defer,defer_partials,timing,error,sizeof(error))) {
-      throw Oxs_ExtError(owner,String("Demag CUDA calculation failed: ")
+      throw Oxs_ExtError(owner,std::string("Demag CUDA calculation failed: ")
                          + error);
     }
 
@@ -288,9 +287,9 @@ void Oxs_Demag::ComputeEnergyCuda(const Oxs_SimState& state,
       for(OC_INDEX y=0; y<adimy; ++y) {
         for(OC_INDEX x=0; x<adimx; ++x) {
 #if OOMMF_THREADS
-          const A_coefs& a = A[(x*adimz+z)*adimy+y];
+          const Oxs_DemagTensor::A_coefs& a = A[(x*adimz+z)*adimy+y];
 #else
-          const A_coefs& a = A[(z*adimy+y)*adimx+x];
+          const Oxs_DemagTensor::A_coefs& a = A[(z*adimy+y)*adimx+x];
 #endif
           tensor.push_back({scale*a.A00,scale*a.A01,scale*a.A02,
                             scale*a.A11,scale*a.A12,scale*a.A22});

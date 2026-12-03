@@ -13,7 +13,7 @@
 #
 # NOTE: version number below must match that in ./nb.h
 
-package require -exact Nb 2.1a0
+package require -exact Nb 2.1a4
 
 Oc_CheckTclIndex Nb
 

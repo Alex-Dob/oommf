@@ -81,7 +81,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName killoommf
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 # Remove a bunch of inapplicable default options from -help message
 Oc_CommandLine Option console {} {}
@@ -94,6 +94,14 @@ Oc_CommandLine Option geometry {} {}
 Oc_CommandLine Option colormap {} {}
 Oc_CommandLine Option display {} {}
 Oc_CommandLine Option use {} {}
+Oc_CommandLine Option cwd {} {}
+
+# Remove '-tk 0' from command line to handle case where filtersh is not
+# available so the altmachine Tcl is used (q.v. appindex.tcl)
+set tkcheck [lsearch -exact $argv -tk]
+if {$tkcheck>=0} {
+   set argv [lreplace $argv $tkcheck $tkcheck+1]
+}
 
 set acctname [DefaultAccountName]
 Oc_CommandLine Option account {

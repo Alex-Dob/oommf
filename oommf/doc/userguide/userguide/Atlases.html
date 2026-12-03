@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Atlases</TITLE>
 <META NAME="description" CONTENT="Atlases">
@@ -9,68 +9,69 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Meshes.html">
 <LINK REL="previous" HREF="Standard_Oxs_Ext_Child_Clas.html">
-<LINK REL="up" HREF="Standard_Oxs_Ext_Child_Clas.html">
 <LINK REL="next" HREF="Meshes.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html558"
-  HREF="Meshes.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html554"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html548"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html556"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Meshes.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html284"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html559"
-  HREF="Meshes.html">Meshes</A>
-<B> Up:</B> <A NAME="tex2html555"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
-<B> Previous:</B> <A NAME="tex2html549"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Next:</B> <A
+ HREF="Meshes.html">Meshes</A>
+<B> Up:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
+<B> Previous:</B> <A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">Standard Oxs_Ext Child Classes</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00831000000000000000"></A><A NAME="sec:oxsAtlases"></A>
+<H2><A ID="SECTION10831000000000000000"></A><A ID="sec:oxsAtlases"></A>
 <BR>
 Atlases
 </H2>
-Geometric volumes of spaces are specified in Oxs via <I>atlases</I>,
+Geometric volumes of spaces are specified in Oxs via <SPAN  CLASS="textit">atlases</SPAN>,
 which divide their domain into one or more disjoint subsets called
-<I>regions</I>.  Included in each atlas definition is the atlas
-<I>bounding box</I>, which is an axes parallel rectangular
+<SPAN  CLASS="textit">regions</SPAN>.  Included in each atlas definition is the atlas
+<SPAN  CLASS="textit">bounding box</SPAN>, which is an axes parallel rectangular
 parallelepiped containing all the regions.  There is also the special
-<I>universe</I> region, which consists of all points outside the
+<SPAN  CLASS="textit">universe</SPAN> region, which consists of all points outside the
 regions specified in the atlas.  The universe region is not considered
-to be part of any atlas, and the <TT>universe</TT> keyword should not be
+to be part of any atlas, and the <SPAN  CLASS="texttt">universe</SPAN> keyword should not be
 used to label any of the atlas regions.
 
 <P>
-The most commonly used atlas is the simple <TT>Oxs_BoxAtlas</TT>.  For
-combining multiple atlases, use <TT>Oxs_MultiAtlas</TT>.
+The most commonly used atlas is the simple <SPAN  CLASS="texttt">Oxs_BoxAtlas</SPAN>.  For
+combining multiple atlases, use <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN>.
 
 <P>
 <DL>
 <DT><STRONG>Oxs_BoxAtlas:</STRONG></DT>
-<DD><A NAME="PTBA"></A><A NAME="4857"></A>An axes parallel rectangular parallelepiped,
-containing a single region that is coterminous with the atlas itself.
-The specify block has the form
+<DD><A ID="PTBA"></A><A ID="5063"></A>An axes parallel right rectangular prism, containing a single region
+that is coterminous with the atlas itself. The specify block has the form
 
 <BLOCKQUOTE><DL><DT>
 <TT>Specify Oxs_BoxAtlas:</TT><I>atlasname</I> <TT>{</TT>
@@ -79,22 +80,94 @@ The specify block has the form
 <DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
 <DD><TT>name </TT> <I>regionname</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-where <I>xmin, xmax, ...</I> are coordinates in meters, specifying
-the extents of the volume being defined.  The <I>regionname</I> label
+where <SPAN  CLASS="textit">xmin, xmax, ...</SPAN> are coordinates in meters, specifying
+the extents of the volume being defined.  The <SPAN  CLASS="textit">regionname</SPAN> label
 specifies the name assigned to the region contained in the atlas.  The
-<B>name</B> entry is optional; if not specified then the
+<SPAN  CLASS="textbf">name</SPAN> entry is optional; if not specified then the
 region name is taken from the object instance name, i.e.,
-<I>atlasname</I>.
+<SPAN  CLASS="textit">atlasname</SPAN>.
 
 <P>
 
-<B>Examples:</B> <TT><B>sample.mif</B></TT>, <TT><B>cgtest.mif</B></TT>.
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">sample.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">cgtest.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
+</DD>
+<DT><STRONG>Oxs_ParallelepipedAtlas:</STRONG></DT>
+<DD><A ID="PTPPA"></A><A ID="5073"></A>Similar to <SPAN  CLASS="texttt">Oxs_BoxAtlas</SPAN>, this class defines a region bounded by a
+parallelepiped described by one vertex and the three edges connected to
+that vertex. The faces aren't restricted to being parallel to the mesh
+coordinate planes. Note, however, that when rendered onto the coordinate
+mesh the edges and faces of the hexahedron will follow the staircase
+outline of the mesh.  The Specify block has the form
+
+<BLOCKQUOTE><DL><DT>
+<TT>Specify Oxs_ParallelepipedAtlas:</TT><I>atlasname</I> <TT>{</TT>
+<DD><TT>corner {</TT> <I>x</I><TT>&nbsp;</TT><I>y</I>&nbsp;</TT><I>z</I> <TT>}</TT>
+<DD><TT>u {</TT> <I>ux</I><TT>&nbsp;</TT><I>uy</I>&nbsp;</TT><I>uz</I> <TT>}</TT>
+<DD><TT>v {</TT> <I>vx</I><TT>&nbsp;</TT><I>vy</I>&nbsp;</TT><I>vz</I> <TT>}</TT>
+<DD><TT>w {</TT> <I>wx</I><TT>&nbsp;</TT><I>wy</I>&nbsp;</TT><I>wz</I> <TT>}</TT>
+<DD><TT>autorange  {</TT>
+  <I>xcell</I><TT>&nbsp;</TT><I>ycell</I>&nbsp;</TT><I>zcell</I>
+  <TT>[</TT>
+  <I>xbase</I><TT>&nbsp;</TT><I>ybase</I>&nbsp;</TT><I>zbase</I>
+  <TT>] }</TT>
+<DD><TT>xrange {</TT> <I>xmin</I><TT>&nbsp;</TT><I>xmax</I> <TT>}</TT>
+<DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
+<DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
+<DD><TT>name </TT> <I>regionname</I>
+<DT><TT>}</TT></DL></BLOCKQUOTE><P>
+where <SPAN  CLASS="textbf">corner</SPAN> specifies one corner of the hexahedron, and
+<SPAN  CLASS="textbf">u</SPAN>, <SPAN  CLASS="textbf">v</SPAN>, and <SPAN  CLASS="textbf">w</SPAN> are three vectors specifying
+the edge directions and lengths protruding from <SPAN  CLASS="textbf">corner</SPAN>.
+An error will be raised if <SPAN  CLASS="textbf">u</SPAN>, <SPAN  CLASS="textbf">v</SPAN>, and <SPAN  CLASS="textbf">w</SPAN>
+are co-planar.
+</DIV>
+<P>
+<DIV class="LEFT">The default bounding box for the atlas is the tightly fit
+coordinate-parallel cuboid. If this is used to define the simulation
+bounding box then an error will be raised by the mesh object if the
+bounding box is not an integral number of cells across. The first three
+parameters to the optional <SPAN  CLASS="textbf">autorange</SPAN> entry, <SPAN  CLASS="textit">xcell</SPAN>,
+<SPAN  CLASS="textit">ycell</SPAN>, <SPAN  CLASS="textit">zcell</SPAN>, force the expansion of the atlas
+bounding box to an integral number of cells along each coordinate
+axis. If six parameters are specified, then the last three specify an
+alignment point on the simulation mesh, and the atlas bounding box is
+adjusted to align with that mesh. Otherwise the expanded atlas bounding
+box is centered about the parallelepiped.
+</DIV>
+<P>
+<DIV class="LEFT">The optional <SPAN  CLASS="textbf">xrange</SPAN>, <SPAN  CLASS="textbf">yrange</SPAN>, and <SPAN  CLASS="textbf">zrange</SPAN>
+entries override the bounding box computation along the corresponding
+axis. In particular, in some circumstances the <SPAN  CLASS="textbf">autorange</SPAN>
+calculation may yield an unnecessary margin outside the active cells in
+a simulation; the range options can be used to trim such margins.
+</DIV>
+<P>
+<DIV class="LEFT">The <SPAN  CLASS="textit">regionname</SPAN> label specifies the name assigned to the region
+contained inside the parallelepiped.  The <SPAN  CLASS="textbf">name</SPAN> entry is
+optional; if not specified then the region name is taken from the object
+instance name, i.e., <SPAN  CLASS="textit">atlasname</SPAN>.
+</DIV>
+<P>
+<DIV class="LEFT">Note: For rotated parallelepipeds it may be easiest in the MIF file to
+first describe the edge vectors in an unrotated coordinate system and
+then use Tcl <SPAN  CLASS="texttt">expr</SPAN> commands to apply rotation matrices to orient
+<SPAN  CLASS="textbf">u</SPAN>, <SPAN  CLASS="textbf">v</SPAN>, and <SPAN  CLASS="textbf">w</SPAN> before creating the
+atlas. See the sample <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">parallelepiped.mif</SPAN></SPAN> file as an example.
+</DIV>
+<P>
+<DIV class="LEFT">
+
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">parallelepiped.mif</SPAN></SPAN>.</DIV>
+<P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_EllipseAtlas:</STRONG></DT>
-<DD><A NAME="PTEA"></A><A NAME="4867"></A>Defines a volume in the shape of a right elliptical cylinder with axes
+<DD><A ID="PTEA"></A><A ID="5103"></A>Defines a volume in the shape of a right elliptical cylinder with axes
 parallel to the coordinate axes. This functionality can be obtained
-using appropriate Tcl scripts with the <TT>Oxs_ScriptAtlas</TT> class,
+using appropriate Tcl scripts with the <SPAN  CLASS="texttt">Oxs_ScriptAtlas</SPAN> class,
 but this class is somewhat easier to use and runs faster.  The Specify
 block has the form
 
@@ -107,53 +180,64 @@ block has the form
 <DD><TT>axis </TT> <I>axisdir</I>
 <DD><TT>name {</TT> <I>regions</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-Here <I>xmin, xmax, ...</I> are coordinates in meters, specifying
+Here <SPAN  CLASS="textit">xmin, xmax, ...</SPAN> are coordinates in meters, specifying
 the bounding box for the atlas, similar to the layout of the Specify
-block for the <TT>Oxs_BoxAtlas</TT> class. The <B>margin</B> setting
+block for the <SPAN  CLASS="texttt">Oxs_BoxAtlas</SPAN> class. The <SPAN  CLASS="textbf">margin</SPAN> setting
 combines with the bounding box to determine the extent of the elliptical
-cylinder. The <I>margins</I> value is a list consisting of one, three,
-or six values, in units of meters. If the full six values {<B><I>m</I><SUB>0</SUB></B>,
-<B><I>m</I><SUB>1</SUB></B>, ..., <B><I>m</I><SUB>5</SUB></B>} are specified they determine the bounding box
+cylinder. The <SPAN  CLASS="textit">margins</SPAN> value is a list consisting of one, three,
+or six values, in units of meters. If the full six values {<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.73ex; vertical-align: -0.45ex; " SRC="img9.svg"
+ ALT="$m_0$"></B></SPAN>,
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.73ex; vertical-align: -0.45ex; " SRC="img10.svg"
+ ALT="$m_1$"></B></SPAN>, ..., <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.73ex; vertical-align: -0.45ex; " SRC="img11.svg"
+ ALT="$m_5$"></B></SPAN>} are specified they determine the bounding box
 for the elliptical cylinder as
 <!-- MATH
  $[xmin+m_0,xmax-m_1]\times[ymin+m_2,ymax-m_3]\times[zmin+m_4,zmax-m_5]$
  -->
-<B>[<I>xmin</I> + <I>m</I><SUB>0</SUB>, <I>xmax</I> - <I>m</I><SUB>1</SUB>] <TT>x</TT> [<I>ymin</I> + <I>m</I><SUB>2</SUB>, <I>ymax</I> - <I>m</I><SUB>3</SUB>] <TT>x</TT> [<I>zmin</I> + <I>m</I><SUB>4</SUB>, <I>zmax</I> - <I>m</I><SUB>5</SUB>]</B>.
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img12.svg"
+ ALT="$[xmin+m_0,xmax-m_1]\times[ymin+m_2,ymax-m_3]\times[zmin+m_4,zmax-m_5]$"></B></SPAN>.
 If three values are given then they are interpreted as margins for the
 x-coordinates, y-coordinates, and z-coordinates, respectively. If a
 single margin value is listed then that value is applied along all six
 faces. If the two margin values for a given coordinate are not equal,
 then the center of the cylinder will be shifted from the center of the
 atlas. If a margin value is negative then part of the cylinder will be
-clipped at the atlas boundary. If <B>margin</B> is not given then
+clipped at the atlas boundary. If <SPAN  CLASS="textbf">margin</SPAN> is not given then
 the default is 0.
-
+</DIV>
 <P>
-The <I>axisdir</I> should be one of x, y, or z, specifying the axis of
+<DIV class="LEFT">The <SPAN  CLASS="textit">axisdir</SPAN> should be one of x, y, or z, specifying the axis of
 symmetry for the cylinder. If not given the default is z.
-
+</DIV>
 <P>
-The <B>name</B> setting is a list of one or two elements. A single
+<DIV class="LEFT">The <SPAN  CLASS="textbf">name</SPAN> setting is a list of one or two elements. A single
 value specifies the region name for the interior of the elliptical
 cylinder.  In this case the exterior is automatically assigned to the
-global ``universe'' region. In the case of a two element list, the first
+global &ldquo;universe&rdquo; region. In the case of a two element list, the first
 element is the name assigned to the interior of the cylinder, the second
 element is the name assigned to the exterior of the cylinder. If
-desired, either one may be specified as ``universe'' to assign the
-corresponding volume to the global universe region. If <B>name</B>
+desired, either one may be specified as &ldquo;universe&rdquo; to assign the
+corresponding volume to the global universe region. If <SPAN  CLASS="textbf">name</SPAN>
 is not specified then it is treated by default as a one element list
-using the atlas object instance name, i.e., <I>atlasname</I>, as the
+using the atlas object instance name, i.e., <SPAN  CLASS="textit">atlasname</SPAN>, as the
 interior region name.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>ellipse.mif</B></TT>,  <TT><B>ellipsea.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipse.mif</SPAN></SPAN>,  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsea.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_EllipsoidAtlas:</STRONG></DT>
-<DD><A NAME="PTESA"></A><A NAME="4883"></A>Conceptually analogous to <TT>Oxs_EllipseAtlas</TT>, this class defines an
+<DD><A ID="PTESA"></A><A ID="5119"></A>Conceptually analogous to <SPAN  CLASS="texttt">Oxs_EllipseAtlas</SPAN>, this class defines an
 ellipsoidal region with axes parallel to the coordinate axes. With
-appropriate Tcl scripts, the <TT>Oxs_ScriptAtlas</TT> class can provide
+appropriate Tcl scripts, the <SPAN  CLASS="texttt">Oxs_ScriptAtlas</SPAN> class can provide
 the same functionality, but this class is somewhat easier to use
 and runs faster.  The Specify block has the form
 
@@ -166,36 +250,171 @@ and runs faster.  The Specify block has the form
 <DD><TT>name {</TT> <I>regions</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
 All entries are interpreted in the same manner as for the
-<TT>Oxs_EllipseAtlas</TT> class.
-
+<SPAN  CLASS="texttt">Oxs_EllipseAtlas</SPAN> class.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>ellipsoid.mif</B></TT> and <TT><B>ellipsoid.mif</B></TT>.  See
-  <TT><B>ellipsoid-atlasproc.mif</B></TT> and <TT><B>ellipsoid-fieldproc.mif</B></TT> for
-  examples equivalent to <TT><B>ellipsoid.mif</B></TT> using Tcl scripts.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid.mif</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid.mif</SPAN></SPAN>.  See
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid-atlasproc.mif</SPAN></SPAN> and <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid-fieldproc.mif</SPAN></SPAN> for
+  examples equivalent to <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid.mif</SPAN></SPAN> using Tcl scripts.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
-<DT><STRONG>Oxs_ImageAtlas:<A NAME="HTMLoxsImageAtlas"></A></STRONG></DT>
-<DD><A NAME="PTIA"></A><A NAME="4896"></A><A NAME="4897"></A><A NAME="4898"></A>
-This class is designed to allow an image file
-to be used to define regions in terms of colors in the image.  It is
-intended for use in conjunction with the <TT>Oxs_AtlasScalarField</TT> and
-<TT>Oxs_AtlasVectorField</TT> classes in circumstances where a small
-number of distinct species (materials) are being modeled.  This provides
-a generalization of the <A HREF="Part_geometry.html#sec:partgeometry">mask file</A>
-functionality of the 2D solver
-(Sec.&nbsp;<A HREF="Part_geometry.html#sec:partgeometry">17.1.3</A>).
+<DT><STRONG>Oxs_FileAtlas:<A ID="HTMLoxsFileAtlas"></A></STRONG></DT>
+<DD><A ID="PTFA"></A><A ID="5132"></A> 
+The <SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> class defines regions through an imported file,
+somewhat similar to <A HREF="#PTIA"><SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN></A>, but using a
+three dimensional <A HREF="Integer_Field_File_Format_O.html#sec:oif10format">OIF file</A> in place of a two dimensional image.
+The <SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> Specify block has the following form:
 
+<BLOCKQUOTE><DL><DT>
+<TT>Specify Oxs_FileAtlas:</TT><I>name</I> <TT>{</TT>
+<DD><TT>xrange {</TT> <I>xmin</I><TT>&nbsp;</TT><I>xmax</I> <TT>}</TT>
+<DD><TT>yrange {</TT> <I>ymin</I><TT>&nbsp;</TT><I>ymax</I> <TT>}</TT>
+<DD><TT>zrange {</TT> <I>zmin</I><TT>&nbsp;</TT><I>zmax</I> <TT>}</TT>
+<DD><TT>file </TT> <I>filename</I>
+<DD><TT>regionmap {</TT><DL>
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+   <DD> ...
+   <DD><I>region_name</I><TT>&nbsp;</TT><I>{ index ... }</I>
+</DL><TT>}</TT>
+<DD><TT>autofmt </TT> <I>format_string</I>
+<DT><TT>}</TT></DL></BLOCKQUOTE><P>
+Here <SPAN  CLASS="textit">xmin, xmax, ...</SPAN> are coordinates in meters, specifying
+the extents of the axes-parallel rectangular parallelepiped enclosing
+the total volume being identified.
+If <SPAN  CLASS="textbf">xrange</SPAN>/<SPAN  CLASS="textbf">yrange</SPAN>/<SPAN  CLASS="textbf">zrange</SPAN> are not
+specified, then the atlas bounding box will be imported from the OIF <SPAN  CLASS="texttt">x/y/zbase</SPAN> and <SPAN  CLASS="texttt">x/y/zstepsize</SPAN> records, if they exist.
+</DIV>
 <P>
-For situations requiring continuous variation in material parameters,
+<DIV class="LEFT">The atlas volume is subdivided into regions using the names as given in
+the <SPAN  CLASS="textbf">regionmap</SPAN> entry.  The <A HREF="Integer_Field_File_Format_O.html#sec:oif10format">integer field (OIF)
+  file</A>
+<SPAN  CLASS="textit">filename</SPAN> is used to assign points to the various regions, with
+the file value (index) at each 3D location in <SPAN  CLASS="textit">filename</SPAN> mapping
+to the <SPAN  CLASS="textit">region_name</SPAN> in <SPAN  CLASS="textbf">regionmap</SPAN> associated with the
+corresponding <SPAN  CLASS="textit">index</SPAN>. Each <SPAN  CLASS="textit">region_name</SPAN> may have as
+many indices associated with it as desired, but each index can map to at
+most one <SPAN  CLASS="textit">region_name</SPAN>. If optional <SPAN  CLASS="textbf">autofmt</SPAN> is
+defined, then any file index not specified in <SPAN  CLASS="textbf">regionmap</SPAN> is
+assigned to the region name generated by interpreting
+<SPAN  CLASS="textit">format_string</SPAN> (for example &ldquo;<SPAN  CLASS="texttt">region%d</SPAN>&rdquo;) as a C-style
+format string with the file index as a parameter. If <SPAN  CLASS="textbf">autofmt</SPAN>
+is not declared, or is declared as an empty string, then an error will
+be raised if any file index is found that does not map to a
+<SPAN  CLASS="textit">region_name</SPAN>. Alternatively, one can set
+<SPAN  CLASS="textit">format_string</SPAN> to a region name string, such as
+&ldquo;<SPAN  CLASS="texttt">universe</SPAN>,&rdquo; to have all unmapped file indices assigned to that
+region.
+</DIV>
+<P>
+<DIV class="LEFT">If <SPAN  CLASS="textbf">regionmap</SPAN> is missing then one will be constructed from the
+OIF file &ldquo;<SPAN  CLASS="texttt">labels</SPAN>&rdquo; record, if any.  The <SPAN  CLASS="texttt">labels</SPAN> record is
+treated as equivalent to a <SPAN  CLASS="textbf">regionmap</SPAN> with each <SPAN  CLASS="texttt">label</SPAN>
+element as a region name associated with corresponding element
+index. For example, the OIF file record
+
+<BLOCKQUOTE>
+</DIV><PRE>
+# label: Fe Ni Co
+</PRE>
+<DIV class="LEFT">
+
+</BLOCKQUOTE>
+is equivalent to the <SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> Specify entry
+
+<BLOCKQUOTE>
+</DIV><PRE>
+regionmap {
+   Fe 0
+   Ni 1
+   Co 2
+}
+</PRE>
+<DIV class="LEFT">
+
+</BLOCKQUOTE>
+An error will be raised if neither <SPAN  CLASS="textbf">regionmap</SPAN> nor <SPAN  CLASS="texttt">labels</SPAN> exist.
+</DIV>
+<P>
+<DIV class="LEFT">Regardless of the source of the volume extent, the data from
+<SPAN  CLASS="textit">filename</SPAN> are translated and scaled to fit that volume. You
+can truncate the extent by placing the <SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> inside an
+<A HREF="#PTMA"><SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN></A> with smaller, explicit
+<SPAN  CLASS="texttt">x/y/zregion</SPAN> settings:
+
+<BLOCKQUOTE>
+</DIV><PRE>
+Specify Oxs_MultiAtlas:atlas {
+   atlas { Oxs_FileAtlas {
+      xrange { 0 240e-9 }
+      yrange { 0 150e-9 }
+      zrange { 0  18e-9 }
+      regionmap {
+         nonmagnetic {0 3}
+         cobalt 1
+           iron 2
+      }
+      file filelayers.oif
+   }}
+   xrange { 150e-9 240e-9 }
+   yrange {  90e-9 150e-9 }
+   zrange {   0     12e-9 }
+}
+</PRE>
+<DIV class="LEFT">
+
+</BLOCKQUOTE>
+Here <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">filelayers.oif</SPAN></SPAN> is imported with its natural size and location
+(<!-- MATH
+ $(0,400)\times(0,200)\times(0,20)$
+ -->
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img13.svg"
+ ALT="$(0,400)\times(0,200)\times(0,20)$"></B></SPAN>, in nanometers), but only the corner
+<!-- MATH
+ $(200,400)\times(100,200)\times(0,10)$
+ -->
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img14.svg"
+ ALT="$(200,400)\times(100,200)\times(0,10)$"></B></SPAN> is used in the
+simulation. Conversely, if the <SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> volume is encompassed
+by the <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> <SPAN  CLASS="texttt">x/y/zrange</SPAN> settings, then the
+<SPAN  CLASS="texttt">Oxs_FileAtlas</SPAN> regions would cover only a subset of the full
+simulation volume.
+</DIV>
+<P>
+<DIV class="LEFT">
+
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">filelayers.mif</SPAN></SPAN></DIV>
+<P>
+<DIV class="LEFT">
+</DD>
+<DT><STRONG>Oxs_ImageAtlas:<A ID="HTMLoxsImageAtlas"></A></STRONG></DT>
+<DD><A ID="PTIA"></A><A ID="5203"></A><A ID="5204"></A><A ID="5205"></A>
+This class is designed to allow an image file to be used to define
+regions in terms of colors in the image.  It is intended for use in
+conjunction with the <SPAN  CLASS="texttt">Oxs_AtlasScalarField</SPAN> and
+<SPAN  CLASS="texttt">Oxs_AtlasVectorField</SPAN> classes in circumstances where a discrete
+number of distinct species (materials or grains) are being modeled.
+This provides a generalization of the <A HREF="Part_geometry.html#sec:partgeometry">mask
+file</A> functionality of the 2D solver
+(Sec.&nbsp;<A HREF="Part_geometry.html#sec:partgeometry">17.1.3</A>).
+</DIV>
+<P>
+<DIV class="LEFT">For situations requiring continuous variation in material parameters,
 the script field classes should be used in conjunction with the
-<TT>ReadFile</TT> MIF extension command.  See the
-<TT>ColorField</TT> sample proc in the <A HREF="MIF_2.1_Extension_Commands.html#PTReadFile"><TT>ReadFile</TT>
+<SPAN  CLASS="texttt">ReadFile</SPAN> MIF extension command.  See the
+<SPAN  CLASS="texttt">ColorField</SPAN> sample proc in the <A HREF="MIF_2_1_Extension_Commands.html#PTReadFile"><SPAN  CLASS="texttt">ReadFile</SPAN>
 documentation</A>  for an example of this
 technique.
-
+</DIV>
 <P>
-The <TT>Oxs_ImageAtlas</TT> Specify block has the following form:
+<DIV class="LEFT">The <SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN> Specify block has the following form:
 
 <BLOCKQUOTE><DL><DT>
 <TT>Specify Oxs_ImageAtlas:</TT><I>name</I> <TT>{</TT>
@@ -210,138 +429,178 @@ The <TT>Oxs_ImageAtlas</TT> Specify block has the following form:
    <DD> ...
    <DD><I>color-n</I><TT>&nbsp;</TT><I>region_name</I>
 </DL><TT>}</TT>
+<DD><TT>colorfunction </TT> <I>function_type</I>
 <DD><TT>matcherror </TT> <I>max_color_distance</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-The <B>xrange</B>, <B>yrange</B>, <B>zrange</B> entries
-specify the extent of the atlas, in meters.  The <B>viewplane</B>
-<I>view</I> value should be one of the three two-letter codes <TT>xy</TT>,
-<TT>zx</TT> or <TT>yz</TT>, which specify the mapping of the horizontal and
+The <SPAN  CLASS="textbf">xrange</SPAN>, <SPAN  CLASS="textbf">yrange</SPAN>, <SPAN  CLASS="textbf">zrange</SPAN> entries
+specify the extent of the atlas, in meters.  The <SPAN  CLASS="textbf">viewplane</SPAN>
+<SPAN  CLASS="textit">view</SPAN> value should be one of the three two-letter codes <SPAN  CLASS="texttt">xy</SPAN>,
+<SPAN  CLASS="texttt">zx</SPAN> or <SPAN  CLASS="texttt">yz</SPAN>, which specify the mapping of the horizontal and
 vertical axes of the image respectively to axes in the simulation.  The
 image is scaled as necessary along each dimension to match the atlas
 extents along the corresponding axes. The image is overlaid through the
 entire depth of the perpendicular dimension, i.e., along the axis absent
-from the <TT>viewplane</TT> specification.  The <TT>Oxs_ImageAtlas</TT> class
-can be used inside a <TT>Oxs_MultiAtlas</TT> object to specify regions in a
-multilayer structure, as in example file <TT><B>imagelayers.mif</B></TT>.  Note
-that if the image aspect ratio doesn't match the ratio of the viewplane
+from the <SPAN  CLASS="texttt">viewplane</SPAN> specification.  If variation in the
+perpendicular direction is desired, for example to model a multilayer
+structure, then multiple <SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN> objects with multiple
+images may be combined inside an <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> object, as in
+example file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imagelayers.mif</SPAN></SPAN>. An alternative is to construct
+an equivalent three-dimensional
+<A HREF="Integer_Field_File_Format_O.html#sec:oif10format">OIF file</A>
+and use the <A HREF="#PTFA">Oxs_FileAtlas</A> class.
+</DIV>
+<P>
+<DIV class="LEFT">If the image aspect ratio doesn't match the ratio of the viewplane
 ranges, then the scaling will stretch or contract the image along one
 axis. One workaround for this is to set the extents in the
-<TT>Oxs_ImageAtlas</TT> to match the image aspect ratio, and use a separate
-atlas (perhaps an <TT>Oxs_BoxAtlas</TT>) to define the mesh and simulation
+<SPAN  CLASS="texttt">Oxs_ImageAtlas</SPAN> to match the image aspect ratio, and use a separate
+atlas (perhaps an <SPAN  CLASS="texttt">Oxs_BoxAtlas</SPAN>) to define the mesh and simulation
 extents. This approach can also be used to translate the image relative
-to the simulation extents. For an example see <TT><B>imageatlas2.mif</B></TT>.
-
+to the simulation extents. For an example see <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imageatlas2.mif</SPAN></SPAN>.
+</DIV>
 <P>
-The <B>image</B> entry specifies the name of the image file to use.
+<DIV class="LEFT">The <SPAN  CLASS="textbf">image</SPAN> entry specifies the name of the image file to use.
 If the file path is relative, then it will be taken with respect to the
 directory containing the MIF file.  The image format may be any of
-those recognized by <A HREF="Bitmap_File_Format_Conversi.html#sec:any2ppm"><TT>any2ppm</TT></A>.  The file will be read directly by Oxs if it
+those recognized by <A HREF="Bitmap_File_Format_Conversi.html#sec:any2ppm"><SPAN  CLASS="texttt">any2ppm</SPAN></A>.  The file will be read directly by Oxs if it
 is in one of the PPM or Microsoft BMP (uncompressed) formats, otherwise
-<TT>any2ppm</TT> will be automatically launched to perform the conversion.
-
+<SPAN  CLASS="texttt">any2ppm</SPAN> will be automatically launched to perform the conversion.
+</DIV>
 <P>
-The <B>colormap</B> value is an even length list of color + region
+<DIV class="LEFT">The <SPAN  CLASS="textbf">colormap</SPAN> value is an even length list of color + region
 name pairs.  The colors may be specified in any of several ways.  The
 most explicit is to use one of the Tk numeric formats,
-<TT>#</TT>rgb, <TT>#</TT>rrggbb, <TT>#</TT>rrrgggbbb or <TT>#</TT>rrrrggggbbbb, where
+<SPAN  CLASS="texttt">#</SPAN>rgb, <SPAN  CLASS="texttt">#</SPAN>rrggbb, <SPAN  CLASS="texttt">#</SPAN>rrrgggbbb or <SPAN  CLASS="texttt">#</SPAN>rrrrggggbbbb, where
 each r, g, and b is one hex digit (i.e., 0-9 or A-F) representing the
 red, green and blue components of the color, respectively.  For example,
-<TT>#</TT>F00 is bright (full-scale) red, <TT>#</TT>800 would be a darker red, while
-<TT>#</TT>FF0 and <TT>#</TT>FFFF00 would both be bright yellow.  Refer to the
-<TT>Tk_GetColor</TT> documentation for details.  For shades of gray the
-special notation <TT>grayD</TT> or <TT>greyD</TT> is available, where D is a
-decimal value between 0 and 100, e.g., <TT>grey0</TT> is black and
-<TT>grey100</TT> is white.  Alternatively, one may use any of the symbolic
-names defined in the <TT><B>oommf/config/colors.config</B></TT> file, such as
-<TT>red</TT>, <TT>white</TT> and <TT>skyblue</TT>.  When comparing symbolic names,
+<SPAN  CLASS="texttt">#</SPAN>F00 is bright (full-scale) red, <SPAN  CLASS="texttt">#</SPAN>800 would be a darker red, while
+<SPAN  CLASS="texttt">#</SPAN>FF0 and <SPAN  CLASS="texttt">#</SPAN>FFFF00 would both be bright yellow.  Refer to the
+<SPAN  CLASS="texttt">Tk_GetColor</SPAN> documentation for details.  For shades of gray the
+special notation <SPAN  CLASS="texttt">grayD</SPAN> or <SPAN  CLASS="texttt">greyD</SPAN> is available, where D is a
+decimal value between 0 and 100, e.g., <SPAN  CLASS="texttt">grey0</SPAN> is black and
+<SPAN  CLASS="texttt">grey100</SPAN> is white.  Alternatively, one may use any of the symbolic
+names defined in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/colors.config</SPAN></SPAN> file, such as
+<SPAN  CLASS="texttt">red</SPAN>, <SPAN  CLASS="texttt">white</SPAN> and <SPAN  CLASS="texttt">skyblue</SPAN>.  When comparing symbolic names,
 spaces and capitalization are ignored.  The list of symbolic names can
-be extended by adding additional files to the <TT>Color filename</TT> option
-in the <TT><B>options.tcl</B></TT> <A HREF="Local_Customizations.html#sec:install.custom">customization file</A>.  Finally, one <I>color</I> in the
-<TT>colormap</TT> list may optionally be the special keyword ``default''.
+be extended by adding additional files to the <SPAN  CLASS="texttt">Color filename</SPAN> option
+in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">options.tcl</SPAN></SPAN> <A HREF="Local_Customizations.html#sec:install.custom">customization file</A>.  Finally, one <SPAN  CLASS="textit">color</SPAN> in the
+<SPAN  CLASS="texttt">colormap</SPAN> list may optionally be the special keyword &ldquo;default&rdquo;.
 All pixels that don't match any of the other specified colors (as
-determined by the <TT>matcherror</TT> option) are assigned to region
-paired with <TT>default</TT>.
-
+determined by the <SPAN  CLASS="texttt">matcherror</SPAN> option) are assigned to region
+paired with <SPAN  CLASS="texttt">default</SPAN>.
+</DIV>
 <P>
-Each of the specified colors should be distinct, but the region names
+<DIV class="LEFT">Each of the specified colors should be distinct, but the region names
 are allowed to be repeated as desired.  The region names may be chosen
-arbitrarily, except the special keyword ``universe'' is reserved for
+arbitrarily, except the special keyword &ldquo;universe&rdquo; is reserved for
 points not in any of the regions.  This includes all points outside the
-atlas bounding box defined by the <TT>xrange</TT>, <TT>yrange</TT>, <TT>zrange</TT>
+atlas bounding box defined by the <SPAN  CLASS="texttt">xrange</SPAN>, <SPAN  CLASS="texttt">yrange</SPAN>, <SPAN  CLASS="texttt">zrange</SPAN>
 entries, but may also include points inside that boundary.
-
+</DIV>
 <P>
-Pixels in the image are assigned to regions by comparing the color of
-the pixel to the list of colors specified in <TT>colormap</TT>.  If the
-pixel color is closer to a <TT>colormap</TT> color than
-<I>max_color_distance</I>, then the colors are considered matched.
-If a pixel color matches exactly one <TT>colormap</TT> color, then the pixel
-is assigned to the corresponding region.  If a pixel color matches more
-than one <TT>colormap</TT> color, the pixel is assigned to the region
-corresponding to the closest match.  If a pixel color doesn't match any
-of the <TT>colormap</TT> colors, then it is assigned to the <I>default
-region</I>, which is the region paired with the ``default'' keyword.  If
-<TT>default</TT> does not explicitly appear in the <TT>colormap</TT> colors
-list, then <TT>universe</TT> is made the default region.
-
+<DIV class="LEFT">The <SPAN  CLASS="textbf">colorfunction</SPAN> option is an alternative to
+<SPAN  CLASS="textbf">colormap</SPAN> which is useful when the number of regions is very
+large, for example with machine-generated grain maps[<A
+ HREF="bibliography.html#lau2009">19</A>] as in
+example file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">grains.mif</SPAN></SPAN>. The <SPAN  CLASS="textit">function_type</SPAN> field must be
+&ldquo;<SPAN  CLASS="texttt">auto</SPAN>&rdquo;. With this option the image is scanned and region names
+are automatically generated and assigned to each distinct color (as
+defined by <SPAN  CLASS="textbf">matcherror</SPAN>).  The region name list may be accessed
+inside MIF&nbsp;2.2 files via the <SPAN  CLASS="texttt">GetAtlasRegions</SPAN> and
+<SPAN  CLASS="texttt">GetAtlasRegionByPosition</SPAN> commands.
+</DIV>
 <P>
-To calculate the distance between two colors, each color is first
+<DIV class="LEFT">At least one of <SPAN  CLASS="texttt">colormap</SPAN> or <SPAN  CLASS="texttt">colorfunction</SPAN> must be
+specified. If both are used, then color designations from
+<SPAN  CLASS="texttt">colormap</SPAN> take precedence over <SPAN  CLASS="texttt">colorfunction</SPAN>.
+</DIV>
+<P>
+<DIV class="LEFT">Pixels in the image are assigned to regions by comparing the color of
+the pixel to the list of colors designated by
+<SPAN  CLASS="texttt">colormap/colorfunction</SPAN>.  If the pixel color is closer to a
+designated color than <SPAN  CLASS="textit">max_color_distance</SPAN>, then the colors are
+considered matched.  If a pixel color matches exactly one designated
+color, then the pixel is assigned to the corresponding region.  If a
+pixel color matches more than one designated color, the pixel is
+assigned to the region corresponding to the closest match.  If a pixel
+color doesn't match any designated color, then it is assigned to the
+<SPAN  CLASS="textit">default region</SPAN>, which is the region paired with the &ldquo;default&rdquo;
+keyword.  If <SPAN  CLASS="texttt">default</SPAN> does not explicitly appear in the
+<SPAN  CLASS="texttt">colormap</SPAN> colors list, then <SPAN  CLASS="texttt">universe</SPAN> is made the default
+region.
+</DIV>
+<P>
+<DIV class="LEFT">To calculate the distance between two colors, each color is first
 converted to a scaled triplet of floating point red, green, and blue
-values, <B>(<I>r</I>, <I>g</I>, <I>b</I>)</B>, where each component lies in the interval <B>[0, 1]</B>,
-with <B>(0, 0, 0)</B> representing black and <B>(1, 1, 1)</B> representing white.  For
-example, <B>(0, 0, 1)</B> is bright blue.  Given two colors in this
+values, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img15.svg"
+ ALT="$(r,g,b)$"></B></SPAN>, where each component lies in the interval <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img16.svg"
+ ALT="$[0,1]$"></B></SPAN>,
+with <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img17.svg"
+ ALT="$(0,0,0)$"></B></SPAN> representing black and <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img18.svg"
+ ALT="$(1,1,1)$"></B></SPAN> representing white.  For
+example, <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img19.svg"
+ ALT="$(0,0,1)$"></B></SPAN> is bright blue.  Given two colors in this
 representation, the distance is computed using the standard Euclidean
 norm with uniform weights, i.e., the distance between <!-- MATH
  $(r_1,g_1,b_1)$
  -->
-<B>(<I>r</I><SUB>1</SUB>, <I>g</I><SUB>1</SUB>, <I>b</I><SUB>1</SUB>)</B>
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img20.svg"
+ ALT="$(r_1,g_1,b_1)$"></B></SPAN>
 and <!-- MATH
  $(r_2,g_2,b_2)$
  -->
-<B>(<I>r</I><SUB>2</SUB>, <I>g</I><SUB>2</SUB>, <I>b</I><SUB>2</SUB>)</B> and is
-<P><!-- MATH
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img21.svg"
+ ALT="$(r_2,g_2,b_2)$"></B></SPAN> and is
+</DIV><P><!-- MATH
  \begin{displaymath}
 \sqrt{(r_1-r_2)^2 + (g_1-g_2)^2 + (b_1-b_2)^2}.
 \end{displaymath}
  -->
 </P>
-<DIV ALIGN="CENTER">
-<BIG><B><IMG
- WIDTH="314" HEIGHT="53" ALIGN="MIDDLE" BORDER="0"
- SRC="img1.gif"
- ALT="$\displaystyle \sqrt{{(r_1-r_2)^2 + (g_1-g_2)^2 + (b_1-b_2)^2}}$">.</B></BIG>
+<DIV CLASS="displaymath">
+<B><IMG
+ STYLE="height: 3.94ex; vertical-align: -1.06ex; " SRC="img22.svg"
+ ALT="$\displaystyle \sqrt{(r_1-r_2)^2 + (g_1-g_2)^2 + (b_1-b_2)^2}.
+$"></B>
 </DIV><P></P>
+<DIV class="LEFT">
 Since the difference in any one component is at most 1, the distance
 between any two colors is at most <!-- MATH
  $\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\\rule{1pt}{0pt}\end{array}$}$
  -->
-<IMG
- WIDTH="26" HEIGHT="21" ALIGN="BOTTOM" BORDER="0"
- SRC="img3.gif"
- ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\ \rule{1pt}{0pt}\end{array}$}$">.
-
+<SPAN CLASS="MATH"><IMG
+ STYLE="height: 2.79ex; vertical-align: -0.10ex; " SRC="img24.svg"
+ ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\ \rule{1pt}{0pt}\end{array}$}$"></SPAN>.
+</DIV>
 <P>
-As explained above, two colors are considered to match if the distance
-between them is less than the specified <B>matcherror</B> value.  If
-<I>max_color_distance</I> is sufficiently small, then it may easily
+<DIV class="LEFT">As explained above, two colors are considered to match if the distance
+between them is less than the specified <SPAN  CLASS="textbf">matcherror</SPAN> value.  If
+<SPAN  CLASS="textit">max_color_distance</SPAN> is sufficiently small, then it may easily
 happen that a pixel's color does not match any of the specified region
 colors, so the pixel would be assigned to the default region.  On the
-other hand, if <I>max_color_distance</I> is larger than
+other hand, if <SPAN  CLASS="textit">max_color_distance</SPAN> is larger than
 <!-- MATH
  $\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\\rule{1pt}{0pt}\end{array}$}$
  -->
-<IMG
- WIDTH="26" HEIGHT="21" ALIGN="BOTTOM" BORDER="0"
- SRC="img3.gif"
- ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\ \rule{1pt}{0pt}\end{array}$}$">, then all colors will match, and no pixels will be
-assigned to the default region.  If <TT>matcherror</TT> is not specified,
-then the default value for <I>max_color_distance</I> is 3, which
+<SPAN CLASS="MATH"><IMG
+ STYLE="height: 2.79ex; vertical-align: -0.10ex; " SRC="img24.svg"
+ ALT="$\mbox{\renewcommand {\arraystretch}{0}$\begin{array}[b]{@{}c@{}}\sqrt{3}\\ \rule{1pt}{0pt}\end{array}$}$"></SPAN>, then all colors will match, and no pixels will be
+assigned to the default region.  If <SPAN  CLASS="texttt">matcherror</SPAN> is not specified,
+then the default value for <SPAN  CLASS="textit">max_color_distance</SPAN> is 3, which
 means all colors match.
-
+</DIV>
 <P>
-The following example should help clarify these matters.
+<DIV class="LEFT">The following example should help clarify these matters.
 
-<BLOCKQUOTE><PRE>
+<BLOCKQUOTE>
+</DIV><PRE>
 Specify Oxs_ImageAtlas:atlas {
     xrange { 0 400e-9 }
     yrange { 0 200e-9 }
@@ -357,48 +616,65 @@ Specify Oxs_ImageAtlas:atlas {
     matcherror .1
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
-Blue pixels get mapped to the ``cobalt'' region and red pixels
-to the ``permalloy'' region.  Green pixels are mapped to the
-``universe'' non-region, which means they are considered to be outside
+Blue pixels get mapped to the &ldquo;cobalt&rdquo; region and red pixels
+to the &ldquo;permalloy&rdquo; region.  Green pixels are mapped to the
+&ldquo;universe&rdquo; non-region, which means they are considered to be outside
 the atlas entirely.  This is a fine point, but comes into
 play when atlases with overlapping bounding boxes are brought together
-inside an <TT>Oxs_MultiAtlas</TT>.  To which region would an orange pixel
+inside an <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN>.  To which region would an orange pixel
 be assigned?  The scaled triplet representation for orange is
 <!-- MATH
  $(1,0.647,0)$
  -->
-<B>(1, 0.647, 0)</B>, so the distance to blue is <B>1.191</B>, the distance to red
-is <B>0.647</B>, and the distance to green is <B>1.06</B>.  Thus the closest color
-is red, but <B>0.647</B> is outside the <TT>matcherror</TT> setting of <B>0.1</B>, so
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img25.svg"
+ ALT="$(1,0.647,0)$"></B></SPAN>, so the distance to blue is <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img26.svg"
+ ALT="$1.191$"></B></SPAN>, the distance to red
+is <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img27.svg"
+ ALT="$0.647$"></B></SPAN>, and the distance to green is <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img28.svg"
+ ALT="$1.06$"></B></SPAN>.  Thus the closest color
+is red, but <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img27.svg"
+ ALT="$0.647$"></B></SPAN> is outside the <SPAN  CLASS="texttt">matcherror</SPAN> setting of <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img29.svg"
+ ALT="$0.1$"></B></SPAN>, so
 orange doesn't match any of the colors and is hence assigned to the
 default region, which in this case is cobalt.  On the other hand, if
-<TT>matcherror</TT> had been set to say 1, then orange and red would match
+<SPAN  CLASS="texttt">matcherror</SPAN> had been set to say 1, then orange and red would match
 and orange would be assigned to the permalloy region.
-
+</DIV>
 <P>
-Pixels with colors that are equidistant to and match more than one color
+<DIV class="LEFT">Pixels with colors that are equidistant to and match more than one color
 in the colormap will be assigned to one of the closest color regions.
 The user should not rely on any particular selection, that is to say,
 the explicit matching procedure in this case is not defined.
-<A NAME="4981"></A><A NAME="4982"></A>
-
+<A ID="5303"></A><A ID="5304"></A>
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>imageatlas.mif</B></TT>, <TT><B>imageatlas2.mif</B></TT>, <TT><B>imagelayers.mif</B></TT>, <TT><B>grill.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imageatlas.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imageatlas2.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">imagelayers.mif</SPAN></SPAN>,
+ <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">grains.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">grill.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_MultiAtlas:</STRONG></DT>
-<DD><A NAME="PTMA"></A><A NAME="4990"></A>This atlas is built up as an ordered list of
-other atlases.  The set of regions defined by the <TT>Oxs_MultiAtlas</TT>
+<DD><A ID="PTMA"></A><A ID="5313"></A>This atlas is built up as an ordered list of
+other atlases.  The set of regions defined by the <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN>
 is the union of the regions of all the atlases contained therein.  The
 sub-atlases need not be disjoint, however each point is assigned to the
 region in the first sub-atlas in the list that contains it, so the
-regions defined by the <TT>Oxs_MultiAtlas</TT> are effectively disjoint.
-
+regions defined by the <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> are effectively disjoint.
+</DIV>
 <P>
-The <TT>Oxs_MultiAtlas</TT> specify block has the form
+<DIV class="LEFT">The <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> specify block has the form
 
 <BLOCKQUOTE><DL><DT>
 <TT>Specify Oxs_MultiAtlas:</TT><I>name</I> <TT>{</TT>
@@ -409,44 +685,47 @@ The <TT>Oxs_MultiAtlas</TT> specify block has the form
 <DD><TT>yrange {</TT> <I>ymin<TT>&nbsp;</TT>ymax</I> <TT>}</TT>
 <DD><TT>zrange {</TT> <I>zmin<TT>&nbsp;</TT>zmax</I> <TT>}</TT>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-Each <I>atlas_spec</I> may be either a reference to an atlas defined
+Each <SPAN  CLASS="textit">atlas_spec</SPAN> may be either a reference to an atlas defined
 earlier and outside the current Specify block, or else an inline,
-embedded atlas definition.  The bounding box <B>xrange</B>,
-<B>yrange</B> and <B>zrange</B> specifications are each
+embedded atlas definition.  The bounding box <SPAN  CLASS="textbf">xrange</SPAN>,
+<SPAN  CLASS="textbf">yrange</SPAN> and <SPAN  CLASS="textbf">zrange</SPAN> specifications are each
 optional.  If not specified the corresponding range for the atlas
 bounding box is taken from the minimal bounding box containing all the
 sub-atlases.
-
+</DIV>
 <P>
-If the atlases are not disjoint, then the regions as defined by an
-<TT>Oxs_MultiAtlas</TT> can be somewhat different from those of the
-individual component atlases.  For example, suppose <TT>regionA</TT> is a
-rectangular region in <TT>atlasA</TT> with corner points (5,5,0) and
-(10,10,10), and <TT>regionB</TT> is a rectangular region in <TT>atlasB</TT> with
+<DIV class="LEFT">If the atlases are not disjoint, then the regions as defined by an
+<SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> can be somewhat different from those of the
+individual component atlases.  For example, suppose <SPAN  CLASS="texttt">regionA</SPAN> is a
+rectangular region in <SPAN  CLASS="texttt">atlasA</SPAN> with corner points (5,5,0) and
+(10,10,10), and <SPAN  CLASS="texttt">regionB</SPAN> is a rectangular region in <SPAN  CLASS="texttt">atlasB</SPAN> with
 corner points (0,0,0) and (10,10,10).  When composed in the order
-<TT>atlasA</TT>, <TT>atlasB</TT> inside an <TT>Oxs_MultiAtlas</TT>, <TT>regionA</TT>
-reported by the <TT>Oxs_MultiAtlas</TT> will be the same as <TT>regionA</TT>
-reported by <TT>atlasA</TT>, but <TT>regionB</TT> as reported by the
-<TT>Oxs_MultiAtlas</TT> will be the ``L'' shaped volume of those points in
-<TT>atlasB</TT>'s <TT>regionB</TT> not inside <TT>regionA</TT>.  If the
-<TT>Oxs_MultiAtlas</TT> is constructed with <TT>atlasB</TT> first and
-<TT>atlasA</TT> second, then <TT>regionB</TT> as reported by the
-<TT>Oxs_MultiAtlas</TT> would agree with that reported by <TT>atlasB</TT>, but
-<TT>regionA</TT> would be empty.
-
+<SPAN  CLASS="texttt">atlasA</SPAN>, <SPAN  CLASS="texttt">atlasB</SPAN> inside an <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN>, <SPAN  CLASS="texttt">regionA</SPAN>
+reported by the <SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> will be the same as <SPAN  CLASS="texttt">regionA</SPAN>
+reported by <SPAN  CLASS="texttt">atlasA</SPAN>, but <SPAN  CLASS="texttt">regionB</SPAN> as reported by the
+<SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> will be the &ldquo;L&rdquo; shaped volume of those points in
+<SPAN  CLASS="texttt">atlasB</SPAN>'s <SPAN  CLASS="texttt">regionB</SPAN> not inside <SPAN  CLASS="texttt">regionA</SPAN>.  If the
+<SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> is constructed with <SPAN  CLASS="texttt">atlasB</SPAN> first and
+<SPAN  CLASS="texttt">atlasA</SPAN> second, then <SPAN  CLASS="texttt">regionB</SPAN> as reported by the
+<SPAN  CLASS="texttt">Oxs_MultiAtlas</SPAN> would agree with that reported by <SPAN  CLASS="texttt">atlasB</SPAN>, but
+<SPAN  CLASS="texttt">regionA</SPAN> would be empty.
+</DIV>
 <P>
-NOTE: The <A HREF="Specify_Conventions.html#par:specifyAttributes"><TT>attributes</TT></A> key label
+<DIV class="LEFT">NOTE: The <A HREF="Specify_Conventions.html#par:specifyAttributes"><SPAN  CLASS="texttt">attributes</SPAN></A> key label
  is not supported by this
 class.
-
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>manyregions-multiatlas.mif</B></TT>, <TT><B>spinvalve.mif</B></TT>,
-  <TT><B>spinvalve-af.mif</B></TT>, <TT><B>yoyo.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">manyregions-multiatlas.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">spinvalve.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">spinvalve-af.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">yoyo.mif</SPAN></SPAN>.</DIV>
 <P>
+<DIV class="LEFT">
 </DD>
 <DT><STRONG>Oxs_ScriptAtlas:</STRONG></DT>
-<DD><A NAME="PTSA"></A><A NAME="5032"></A>An atlas where the regions are defined via a Tcl script.  The specify
+<DD><A ID="PTSA"></A><A ID="5355"></A>An atlas where the regions are defined via a Tcl script.  The specify
 block has the form
 
 <BLOCKQUOTE><DL><DT>
@@ -460,26 +739,32 @@ block has the form
 <DD><TT>script_args {</TT> <I>args_request</I> <TT>}</TT>
 <DD><TT>script </TT> <I>Tcl_script</I>
 <DT><TT>}</TT></DL></BLOCKQUOTE><P>
-Here <I>xmin, xmax, ...</I> are coordinates in meters, specifying
+Here <SPAN  CLASS="textit">xmin, xmax, ...</SPAN> are coordinates in meters, specifying
 the extents of the axes-parallel rectangular parallelepiped enclosing
 the total volume being identified.  This volume is subdivided
-into <I>n</I> sub-regions, using the names as given in the
-<B>regions</B> list.  The <B>script</B> is used to assign
+into <SPAN  CLASS="textit">n</SPAN> sub-regions, using the names as given in the
+<SPAN  CLASS="textbf">regions</SPAN> list.  The <SPAN  CLASS="textbf">script</SPAN> is used to assign
 points to the various regions.  Appended to the script are the arguments
-requested by <B>script_args</B>, in the manner explained in the
+requested by <SPAN  CLASS="textbf">script_args</SPAN>, in the manner explained in the
 <A HREF="Specify_Conventions.html#par:supportProcs">User Defined Support Procedures</A> section of the
-MIF&nbsp;2 file format documentation.  The value <I>args_request</I>
-should be a subset of <TT>{relpt rawpt minpt maxpt span}</TT>.  If
-<TT>script_args</TT> is not specified, the default value <TT>relpt</TT> is
+MIF&nbsp;2 file format documentation.  The value <SPAN  CLASS="textit">args_request</SPAN>
+should be a subset of <SPAN  CLASS="texttt">{relpt rawpt minpt maxpt span}</SPAN>.  If
+<SPAN  CLASS="texttt">script_args</SPAN> is not specified, the default value <SPAN  CLASS="texttt">relpt</SPAN> is
 used.  When executed, the return value from the script should be an
-integer in the range <B>1</B> to <B><I>n</I></B>, indicating the user-defined region in
-which the point lies, or else <B>0</B> if the point is not in any
-of the <B><I>n</I></B> regions.  Region index <B>0</B> is reserved for the implicit
-``universe'' region, which is all-encompassing.  The following example
+integer in the range <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.84ex; vertical-align: -0.10ex; " SRC="img30.svg"
+ ALT="$1$"></B></SPAN> to <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img31.svg"
+ ALT="$n$"></B></SPAN>, indicating the user-defined region in
+which the point lies, or else <SPAN CLASS="MATH"><B>0</B></SPAN> if the point is not in any
+of the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.38ex; vertical-align: -0.10ex; " SRC="img31.svg"
+ ALT="$n$"></B></SPAN> regions.  Region index <SPAN CLASS="MATH"><B>0</B></SPAN> is reserved for the implicit
+&ldquo;universe&rdquo; region, which is all-encompassing.  The following example
 may help clarify the discussion:
 
 <BLOCKQUOTE>
-<PRE>
+</DIV><PRE>
 proc Octs { cellsize x y z xmin ymin zmin xmax ymax zmax } {
     set xindex [expr {int(floor(($x-$xmin)/$cellsize))}]
     set yindex [expr {int(floor(($y-$ymin)/$cellsize))}]
@@ -500,51 +785,71 @@ Specify Oxs_ScriptAtlas:octant {
     script { Octs 20e-9 }
 }
 </PRE>
+<DIV class="LEFT">
 
 </BLOCKQUOTE>
 This atlas divides the rectangular volume between <!-- MATH
  $(-20,-20,-20)$
  -->
-<B>(- 20, - 20, - 20)</B> and
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img32.svg"
+ ALT="$(-20,-20,-20)$"></B></SPAN> and
 <!-- MATH
  $(20,20,20)$
  -->
-<B>(20, 20, 20)</B> (nm) into eight regions, corresponding to the standard
-octants, I through VIII.  The <TT>Octs</TT> Tcl procedure returns a
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.70ex; vertical-align: -0.68ex; " SRC="img33.svg"
+ ALT="$(20,20,20)$"></B></SPAN> (nm) into eight regions, corresponding to the standard
+octants, I through VIII.  The <SPAN  CLASS="texttt">Octs</SPAN> Tcl procedure returns a
 value between 1 and 8, with 1 corresponding to octant VIII and 8 to
 octant II.  The canonical octant ordering starts with I as the
-<B>+ <I>x</I>, + <I>y</I>, + <I>z</I></B> space, proceeds counterclockwise in the <B>+ <I>z</I></B> half-space, and
-concludes in the <B>- <I>z</I></B> half-space with V directly beneath I, VI beneath
-II, etc.  The ordering computed algorithmically in <TT>Octs</TT>
-starts with 1 for the <B>- <I>x</I>, - <I>y</I>, - <I>z</I></B> space, 2 for the <B>+ <I>x</I>, - <I>y</I>, - <I>z</I></B> space, 3
-for the <B>- <I>x</I>, + <I>y</I>, - <I>z</I></B> space, etc.  The conversion between the two systems
-is accomplished by the ordering of the <TT>regions</TT> list.
-
+<SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.17ex; vertical-align: -0.55ex; " SRC="img34.svg"
+ ALT="$+x,+y,+z$"></B></SPAN> space, proceeds counterclockwise in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.90ex; vertical-align: -0.28ex; " SRC="img35.svg"
+ ALT="$+z$"></B></SPAN> half-space, and
+concludes in the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 1.93ex; vertical-align: -0.29ex; " SRC="img36.svg"
+ ALT="$-z$"></B></SPAN> half-space with V directly beneath I, VI beneath
+II, etc.  The ordering computed algorithmically in <SPAN  CLASS="texttt">Octs</SPAN>
+starts with 1 for the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.19ex; vertical-align: -0.55ex; " SRC="img37.svg"
+ ALT="$-x,-y,-z$"></B></SPAN> space, 2 for the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.19ex; vertical-align: -0.55ex; " SRC="img38.svg"
+ ALT="$+x,-y,-z$"></B></SPAN> space, 3
+for the <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.19ex; vertical-align: -0.55ex; " SRC="img39.svg"
+ ALT="$-x,+y,-z$"></B></SPAN> space, etc.  The conversion between the two systems
+is accomplished by the ordering of the <SPAN  CLASS="texttt">regions</SPAN> list.
+</DIV>
 <P>
+<DIV class="LEFT">
 
-<B>Examples:</B> <TT><B>manyregions-scriptatlas.mif</B></TT>, <TT><B>octant.mif</B></TT>, <TT><B>pattern.mif</B></TT>,
-  <TT><B>tclshapes.mif</B></TT>, <TT><B>diskarray.mif</B></TT>, <TT><B>ellipsoid-atlasproc.mif</B></TT>.
+</DIV>
+<DIV class="LEFT"><SPAN  CLASS="textbf">Examples:</SPAN> <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">manyregions-scriptatlas.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">octant.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pattern.mif</SPAN></SPAN>,
+  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">tclshapes.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">diskarray.mif</SPAN></SPAN>, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">ellipsoid-atlasproc.mif</SPAN></SPAN>.
 </DD>
-</DL>
+</DL></DIV>
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html558"
-  HREF="Meshes.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html554"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html548"
-  HREF="Standard_Oxs_Ext_Child_Clas.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html556"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Meshes.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Standard_Oxs_Ext_Child_Clas.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html284"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

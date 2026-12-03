@@ -1,0 +1,108 @@
+# MIF 2.1
+# MIF Example File: stdprob1.mif
+# Description: Sample problem description for muMAG Standard Problem #1
+
+set pi [expr {4*atan(1.0)}]
+set mu0 [expr {4*$pi*1e-7}]
+
+Parameter demag_selection {Oxs_Demag Oxs_XDemag}
+Parameter demag_kernel_save {}
+
+set demag_opts {}
+if {![string match {} $demag_kernel_save]} {
+   foreach elt $demag_selection {
+      lappend demag_opts [list saveN ${demag_kernel_save}-$elt saveN_fmt text]
+   }
+}
+
+Parameter xcellsize 4
+Parameter ycellsize 5
+Parameter zcellsize 6
+
+foreach i {x y z} {
+   # Convert cellsizes to meters
+   set ${i}cellsize [expr {[set ${i}cellsize]*1e-9}]
+}
+
+Parameter RandomAnisotropy 0.0 ;# Scaling for random anisotropy
+## term.  If set to 0, then uniform 0.5 kJ/m anisotropy as
+## specified in muMAG Standard Problem #1 is applied.
+
+Specify Oxs_BoxAtlas:atlas {
+  xrange {0 2000e-9}
+  yrange {0 1000e-9}
+  zrange {0   30e-9}
+}
+
+Specify Oxs_RectangularMesh:mesh [subst {
+  cellsize {$xcellsize $ycellsize $zcellsize}
+  atlas :atlas
+}]
+
+Specify Oxs_UniformExchange {
+  A  13e-12
+}
+
+if {$RandomAnisotropy>0.0} {
+  Specify Oxs_UniaxialAnisotropy [subst {
+    K1 { Oxs_RandomScalarField {
+        range_min [expr {$RandomAnisotropy*0.5e3}]
+        range_max [expr {$RandomAnisotropy*5.0e3}]
+    }}
+    axis { Oxs_RandomVectorField {
+        min_norm 1.0
+        max_norm 1.0
+    }}
+  }]
+} else {
+  Specify Oxs_UniaxialAnisotropy {
+    K1 0.5e3
+    axis {1 0 0}
+  }
+}
+
+Specify Oxs_Demag {
+   comment {
+      saveN Oxs_Demag-kernel
+      saveN_fmt text
+   }
+}
+
+Specify Oxs_XDemag {
+   demag_tensor { Oxs_DipoleDemagTensor {
+      comment {diameter 2e-9}
+      comment {relative_diameter 1}
+   }}
+   comment {
+      saveN Oxs_XDemag-dipole-kernel
+      saveN_fmt text
+   }
+}
+
+set Ms 8.6e5
+set zmult [expr {0.001/$mu0}]
+
+Specify Oxs_UZeeman [subst {
+  multiplier $zmult
+  Hrange {
+     { 50  0.87275325  0  -50 -0.87275325 0   100 }
+  }
+}]
+
+Specify Oxs_CGEvolve:evolve {}
+
+
+Specify Oxs_MinDriver [subst {
+ basename stdprob1
+ evolver :evolve
+ stopping_mxHxm 0.01
+ mesh :mesh
+ Ms $Ms
+ m0 {10 1 0}
+}]
+
+#Destination table   mmDataTable
+#Schedule DataTable table Step 1
+
+#Destination archive mmArchive
+#Schedule DataTable archive Stage 1

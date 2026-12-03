@@ -1,6 +1,10 @@
-# LaTeX2HTML 2018.2 (Released May 16, 2018)
+# LaTeX2HTML 2021.2 (Released July 1, 2021)
 # Associate internals original text with physical files.
 
+
+$key = q/ATcoloroffset/;
+$ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
+$noresave{$key} = "$nosave";
 
 $key = q/HTMLCGEvolve/;
 $ref_files{$key} = "$dir".q|Evolvers.html|; 
@@ -28,6 +32,10 @@ $noresave{$key} = "$nosave";
 
 $key = q/HTMLmmdispdatascale/;
 $ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/HTMLoxsFileAtlas/;
+$ref_files{$key} = "$dir".q|Atlases.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/HTMLoxsImageAtlas/;
@@ -114,6 +122,10 @@ $key = q/PTESA/;
 $ref_files{$key} = "$dir".q|Atlases.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/PTFA/;
+$ref_files{$key} = "$dir".q|Atlases.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/PTFVF/;
 $ref_files{$key} = "$dir".q|Field_Objects.html|; 
 $noresave{$key} = "$nosave";
@@ -123,7 +135,7 @@ $ref_files{$key} = "$dir".q|Energies.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/PTGetStateData/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTIA/;
@@ -159,7 +171,11 @@ $ref_files{$key} = "$dir".q|Field_Objects.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/PTMifReport/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTPPA/;
+$ref_files{$key} = "$dir".q|Atlases.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTPRM/;
@@ -187,7 +203,7 @@ $ref_files{$key} = "$dir".q|Field_Objects.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/PTReadFile/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTSA/;
@@ -266,24 +282,36 @@ $key = q/PTVMSF/;
 $ref_files{$key} = "$dir".q|Field_Objects.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/PTavf2ppmconfig/;
+$ref_files{$key} = "$dir".q|Making_Bitmaps_from_Vector_.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTavf2psconfig/;
+$ref_files{$key} = "$dir".q|Making_PostScript_Scalable_.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/PTbatchoctrltask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTbatchschedmultitask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTbatchschedsimpletask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTbatchsolveFindFile/;
 $ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/PTcoloroffset/;
+$ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/PTdestinationCmd/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTffSA/;
@@ -315,75 +343,91 @@ $ref_files{$key} = "$dir".q|Specify_Conventions.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2ClearSpec/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2DefaultFieldFilename/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2EvalScalarField/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2EvalVectorField/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTmif2GetAtlasExtent/;
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2GetAtlasRegionByPosition/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2GetAtlasRegions/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2GetMifFilename/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2GetMifParameters/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2GetOptions/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2Ignore/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2NormalRV/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2Random/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2SetOptions/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2datesort/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2oommfrootdir/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2parameter/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2randomseed/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTmif2rglob/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTmmdispconfig/;
+$ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PToif10format/;
+$ref_files{$key} = "$dir".q|Integer_Field_File_Format_O.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTovf20format/;
+$ref_files{$key} = "$dir".q|OVF_2_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PToxsdrivercheckpoint/;
@@ -399,15 +443,23 @@ $ref_files{$key} = "$dir".q|OOMMF_eXtensible_Solver_Int.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/PTscheduleCmd/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/PTsecodtformat/;
 $ref_files{$key} = "$dir".q|Data_Table_File_Format_ODT.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/PTslicecontrol/;
+$ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/PTspecifyCmd/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/PTsvfformat/;
+$ref_files{$key} = "$dir".q|OVF_0_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/bibliography/;
@@ -454,6 +506,10 @@ $key = q/cite_fidler2000/;
 $ref_files{$key} = "$dir".q|bibliography.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/cite_fukushima1998/;
+$ref_files{$key} = "$dir".q|bibliography.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/cite_garciapalacios1998/;
 $ref_files{$key} = "$dir".q|bibliography.html|; 
 $noresave{$key} = "$nosave";
@@ -471,6 +527,10 @@ $ref_files{$key} = "$dir".q|bibliography.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/cite_landau1935/;
+$ref_files{$key} = "$dir".q|bibliography.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/cite_lau2009/;
 $ref_files{$key} = "$dir".q|bibliography.html|; 
 $noresave{$key} = "$nosave";
 
@@ -578,24 +638,24 @@ $key = q/eq:oxsllode/;
 $ref_files{$key} = "$dir".q|Evolvers.html|; 
 $noresave{$key} = "$nosave";
 
-$key = q/fig:avf2ppm.config/;
+$key = q/fig:avf2ppmconfig/;
 $ref_files{$key} = "$dir".q|Making_Bitmaps_from_Vector_.html|; 
 $noresave{$key} = "$nosave";
 
-$key = q/fig:avf2ps.config/;
-$ref_files{$key} = "$dir".q|Making_PostScript_from_Vect.html|; 
+$key = q/fig:avf2psconfig/;
+$ref_files{$key} = "$dir".q|Making_PostScript_Scalable_.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:batchoctrltask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:batchschedmultitask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:batchschedsimpletask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:mif1sample/;
@@ -603,14 +663,14 @@ $ref_files{$key} = "$dir".q|Miscellaneous.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/fig:mif22sample/;
-$ref_files{$key} = "$dir".q|Sample_MIF_2.2_File.html|; 
+$ref_files{$key} = "$dir".q|Sample_MIF_2_2_File.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:mif2sample/;
-$ref_files{$key} = "$dir".q|Sample_MIF_2.1_File.html|; 
+$ref_files{$key} = "$dir".q|Sample_MIF_2_1_File.html|; 
 $noresave{$key} = "$nosave";
 
-$key = q/fig:mmdisp.config/;
+$key = q/fig:mmdispconfig/;
 $ref_files{$key} = "$dir".q|Vector_Field_Display_mmDisp.html|; 
 $noresave{$key} = "$nosave";
 
@@ -618,16 +678,24 @@ $key = q/fig:odtsample/;
 $ref_files{$key} = "$dir".q|Data_Table_File_Format_ODT.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/fig:oif10sample/;
+$ref_files{$key} = "$dir".q|Integer_Field_File_Format_O.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/fig:ovf20sample/;
-$ref_files{$key} = "$dir".q|OVF_2.0_format.html|; 
+$ref_files{$key} = "$dir".q|OVF_2_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/fig:ovfsample/;
 $ref_files{$key} = "$dir".q|Data_block.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/fig:pymif10sample/;
+$ref_files{$key} = "$dir".q|Sample_PyMIF_1_0_File.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/fig:svfsample/;
-$ref_files{$key} = "$dir".q|OVF_0.0_format.html|; 
+$ref_files{$key} = "$dir".q|OVF_0_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/index/;
@@ -775,11 +843,15 @@ $ref_files{$key} = "$dir".q|Making_Bitmaps_from_Vector_.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:avf2ps/;
-$ref_files{$key} = "$dir".q|Making_PostScript_from_Vect.html|; 
+$ref_files{$key} = "$dir".q|Making_PostScript_Scalable_.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:avf2psconfig/;
-$ref_files{$key} = "$dir".q|Making_PostScript_from_Vect.html|; 
+$ref_files{$key} = "$dir".q|Making_PostScript_Scalable_.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/sec:avf2svg/;
+$ref_files{$key} = "$dir".q|Making_Scalable_Vector_Grap.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:avfdiff/;
@@ -787,11 +859,11 @@ $ref_files{$key} = "$dir".q|Vector_Field_File_Differenc.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:batchschedex/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:batchschedtask/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:batchsolve/;
@@ -943,11 +1015,11 @@ $ref_files{$key} = "$dir".q|H_Fields_from_Magnetization.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif12format/;
-$ref_files{$key} = "$dir".q|MIF_1.2.html|; 
+$ref_files{$key} = "$dir".q|MIF_1_2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif1format/;
-$ref_files{$key} = "$dir".q|MIF_1.1.html|; 
+$ref_files{$key} = "$dir".q|MIF_1_1.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif1initmag/;
@@ -963,39 +1035,39 @@ $ref_files{$key} = "$dir".q|Output_specification.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif22ExtensionCommands/;
-$ref_files{$key} = "$dir".q|MIF_2.2_New_Extension_Comma.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2_New_Extension_Comma.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif22diffs/;
-$ref_files{$key} = "$dir".q|Differences_between_MIF_2.2.html|; 
+$ref_files{$key} = "$dir".q|Differences_between_MIF_2_2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif22format/;
-$ref_files{$key} = "$dir".q|MIF_2.2.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif22sample/;
-$ref_files{$key} = "$dir".q|Sample_MIF_2.2_File.html|; 
+$ref_files{$key} = "$dir".q|Sample_MIF_2_2_File.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif2ExtensionCommands/;
-$ref_files{$key} = "$dir".q|MIF_2.1_Extension_Commands.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_Extension_Commands.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif2format/;
-$ref_files{$key} = "$dir".q|MIF_2.1.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif2overview/;
-$ref_files{$key} = "$dir".q|MIF_2.1_File_Overview.html|; 
+$ref_files{$key} = "$dir".q|MIF_2_1_File_Overview.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif2sample/;
-$ref_files{$key} = "$dir".q|Sample_MIF_2.1_File.html|; 
+$ref_files{$key} = "$dir".q|Sample_MIF_2_1_File.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mif2tips/;
-$ref_files{$key} = "$dir".q|Tips_for_writing_MIF_2.x_fi.html|; 
+$ref_files{$key} = "$dir".q|Tips_for_writing_MIF_2_x_fi.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mifconvert/;
@@ -1012,6 +1084,10 @@ $noresave{$key} = "$nosave";
 
 $key = q/sec:mifmisc/;
 $ref_files{$key} = "$dir".q|Miscellaneous.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/sec:mifpy2tcl/;
+$ref_files{$key} = "$dir".q|PyMIF_to_MIF_Tcl_Format_Con.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mmarchive/;
@@ -1059,7 +1135,7 @@ $ref_files{$key} = "$dir".q|2D_Micromagnetic_Interactiv.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:mmsolveBSS/;
-$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat.html|; 
+$ref_files{$key} = "$dir".q|2D_Micromagnetic_Solver_Bat2.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:nickname/;
@@ -1086,12 +1162,16 @@ $key = q/sec:odtformat/;
 $ref_files{$key} = "$dir".q|Data_Table_File_Format_ODT.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/sec:oif10format/;
+$ref_files{$key} = "$dir".q|Integer_Field_File_Format_O.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/sec:overview/;
 $ref_files{$key} = "$dir".q|Overview_OOMMF.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:ovf20format/;
-$ref_files{$key} = "$dir".q|OVF_2.0_format.html|; 
+$ref_files{$key} = "$dir".q|OVF_2_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:ovfdatablock/;
@@ -1099,7 +1179,7 @@ $ref_files{$key} = "$dir".q|Data_block.html|;
 $noresave{$key} = "$nosave";
 
 $key = q/sec:ovfformat/;
-$ref_files{$key} = "$dir".q|OVF_1.0_format.html|; 
+$ref_files{$key} = "$dir".q|OVF_1_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:ovfsegmentheader/;
@@ -1158,6 +1238,18 @@ $key = q/sec:pimake/;
 $ref_files{$key} = "$dir".q|Platform_Independent_Make_p.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/sec:pymif10format/;
+$ref_files{$key} = "$dir".q|PyMIF_1_0.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/sec:pymif10intro/;
+$ref_files{$key} = "$dir".q|Introduction_to_PyMIF_1_0.html|; 
+$noresave{$key} = "$nosave";
+
+$key = q/sec:pymif10sample/;
+$ref_files{$key} = "$dir".q|Sample_PyMIF_1_0_File.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/sec:quickstart/;
 $ref_files{$key} = "$dir".q|quickstart.html|; 
 $noresave{$key} = "$nosave";
@@ -1166,8 +1258,12 @@ $key = q/sec:specConventions/;
 $ref_files{$key} = "$dir".q|Specify_Conventions.html|; 
 $noresave{$key} = "$nosave";
 
+$key = q/sec:suspend/;
+$ref_files{$key} = "$dir".q|Suspending_Oxs_Processes_su.html|; 
+$noresave{$key} = "$nosave";
+
 $key = q/sec:svfformat/;
-$ref_files{$key} = "$dir".q|OVF_0.0_format.html|; 
+$ref_files{$key} = "$dir".q|OVF_0_0_format.html|; 
 $noresave{$key} = "$nosave";
 
 $key = q/sec:trouble/;

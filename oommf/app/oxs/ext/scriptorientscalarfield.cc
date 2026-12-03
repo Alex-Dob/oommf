@@ -17,8 +17,6 @@
 #include "director.h"
 #include "scriptorientscalarfield.h"
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ScriptOrientScalarField);
 
@@ -47,7 +45,7 @@ Oxs_ScriptOrientScalarField::Oxs_ScriptOrientScalarField(
     // Atlas not specified, so check for and use x/y/zrange data.
     if(HasInitValue("xrange") && HasInitValue("yrange")
        && HasInitValue("zrange")) {
-      vector<OC_REAL8m> xrange,yrange,zrange;
+      std::vector<OC_REAL8m> xrange,yrange,zrange;
       GetRealVectorInitValue("xrange",2,xrange);
       GetRealVectorInitValue("yrange",2,yrange);
       GetRealVectorInitValue("zrange",2,zrange);
@@ -73,7 +71,7 @@ Oxs_ScriptOrientScalarField::Oxs_ScriptOrientScalarField(
     else          scale.z = 1.0/span.z;
   }
 
-  String cmdoptreq = GetStringInitValue("script_args","relpt");
+  std::string cmdoptreq = GetStringInitValue("script_args","relpt");
   if(bbox_set) {
     command_options.push_back(Nb_TclCommandLineOption("minpt",3));
     command_options.push_back(Nb_TclCommandLineOption("maxpt",3));
@@ -88,7 +86,7 @@ Oxs_ScriptOrientScalarField::Oxs_ScriptOrientScalarField(
   }
   command_options.push_back(Nb_TclCommandLineOption("rawpt",3));
 
-  String runscript = GetStringInitValue("script");
+  std::string runscript = GetStringInitValue("script");
 
   VerifyAllInitArgsUsed();
 
@@ -151,10 +149,10 @@ Oxs_ScriptOrientScalarField::Value
   cmd.Eval();
 
   if(cmd.GetResultListSize()!=3) {
-    String msg
-      = String("Return script value is not a triplet of 3 numbers: ");
+    std::string msg
+      = std::string("Return script value is not a triplet of 3 numbers: ");
     if(cmd.GetResultListSize()>0) msg += cmd.GetWholeResult();
-    else                          msg += String("{}");
+    else                          msg += std::string("{}");
     cmd.RestoreInterpResult();
     throw Oxs_ExtError(this,msg.c_str());
   }

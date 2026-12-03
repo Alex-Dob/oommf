@@ -393,13 +393,14 @@ void OommfBitmap::Erase(OommfPackedRGB color)
 void OommfBitmap::DrawFilledRectangle(OC_REAL8m x1,OC_REAL8m y1,
                                       OC_REAL8m x2,OC_REAL8m y2,
                                       OommfPackedRGB color,
-				      const char* transparency_stipple)
+                                      OC_REAL8m opaque)
 { // (x1,y1) and (x2,y2) are opposing vertices, and are *both*
   // included in the rectangle.  Note that this differs from the
   // Tk canvas widget specification, in which only the upper and left
   // edges are included (the lower and right are not).
-  //   Specify transparency_stipple to NULL or "" to get no stipple.
-#define MEMBERNAME "DrawFilledRectangle(4xOC_REAL8m,OommfPackedRGB,const char*)"
+  // Use opaque < 0.5 to get a 25% stipple pattern,
+  // or opaque >= 0.5 for a solid fill (no stipple)
+#define MEMBERNAME "DrawFilledRectangle(4xOC_REAL8m,OommfPackedRGB,OC_REAL8m)"
   int ix1,ix2;
   if(x2<x1) { ix1=int(floor(x2)); ix2=int(ceil(x1)); }
   else      { ix1=int(floor(x1)); ix2=int(ceil(x2)); }
@@ -410,21 +411,13 @@ void OommfBitmap::DrawFilledRectangle(OC_REAL8m x1,OC_REAL8m y1,
   if(ix2>xmax) ix2=xmax;
   if(iy1<ymin) iy1=ymin;
   if(iy2>ymax) iy2=ymax;
-  if(transparency_stipple!=NULL &&
-     strcmp("gray25",transparency_stipple)==0) {
-    // 25% stipple
+  if(opaque<0.5) { // 25% stipple
     for(int ix=ix1+(ix1%2);ix<=ix2;ix+=2) {
       for(int iy=iy1+(iy1+ix/2)%2;iy<=iy2;iy+=2) {
 	SetPixel(ix,iy,color);
       }
     }
-  } else {
-    if(transparency_stipple!=NULL && transparency_stipple[0]!='\0') {
-      NonFatalError(STDDOC,"Unsupported stipple pattern: \"%s\";"
-		    "  Using solid fill.",
-		    transparency_stipple);
-    }
-    // No stipple
+  } else { // Solid fill (no stipple)
     for(int ix=ix1;ix<=ix2;ix++) for(int iy=iy1;iy<=iy2;iy++) {
       SetPixel(ix,iy,color);
     }
@@ -641,11 +634,11 @@ void OommfBitmap::DrawSquareWithDot(OC_REAL8m xc,OC_REAL8m yc,OC_REAL8m size,
   xc=OC_ROUND(xc); yc=OC_ROUND(yc); // Make it look nice
   OC_REAL8m radius1=ceil(InOutTipRadius*size);
   DrawFilledRectangle(xc-radius1,yc-radius1,xc+radius1,yc+radius1,
-		      outercolor,NULL);
+		      outercolor,1.0);
   OC_REAL8m radius2=floor(DotRadius*size);
   if(radius2>0.5) {
     DrawFilledRectangle(xc-radius2,yc-radius2,xc+radius2,yc+radius2,
-			innercolor,NULL);
+			innercolor,1.0);
   }
 }
 
@@ -660,7 +653,7 @@ void OommfBitmap::AddMat(OC_REAL8m width,OommfPackedRGB color)
   OC_REAL8m y2=ymax-width;
 
   if(x2<=x1 || y2<=y1) {
-    DrawFilledRectangle(xmin,ymin,xmax,ymax,color,NULL);
+    DrawFilledRectangle(xmin,ymin,xmax,ymax,color,1.0);
     /// Fill entire space
   } else {
     DrawRectangleFrame(x1,y1,x2,y2,width,color);
@@ -692,9 +685,8 @@ int OommfBitmap::WritePPMFile(const char* filename,int ppm_type)
   }
   setvbuf(fptr,(char *)NULL,_IOFBF,8192);
 
-#if (TKCOLORLENGTH != 6)
-# error "Current OommfBitmap code only supports TKCOLORLENGTH==6"
-#endif
+  static_assert(ColorMapNS::TKCOLORLENGTH == 6,
+                "Current OommfBitmap code only supports TKCOLORLENGTH==6");
 
   int errorcode=0;
   if(ppm_type==6) {
@@ -740,9 +732,8 @@ int OommfBitmap::WritePPMChannel(Tcl_Channel channel,int ppm_type)
   }
 
   // Write header
-#if (TKCOLORLENGTH != 6)
-# error "Current OommfBitmap code only supports TKCOLORLENGTH==6"
-#endif
+  static_assert(ColorMapNS::TKCOLORLENGTH == 6,
+                "Current OommfBitmap code only supports TKCOLORLENGTH==6");
 
   // Safety against callers who might not pass us a binary channel
   Tcl_SetChannelOption(NULL, channel,
@@ -810,9 +801,8 @@ int OommfBitmap::WriteBMPChannel(Tcl_Channel channel,int bmp_type)
     return 1;
   }
 
-#if (TKCOLORLENGTH != 6)
-# error "Current OommfBitmap code only supports TKCOLORLENGTH==6"
-#endif
+  static_assert(ColorMapNS::TKCOLORLENGTH == 6,
+                "Current OommfBitmap code only supports TKCOLORLENGTH==6");
 
   // Compose header
   struct MSBitmapHeader {

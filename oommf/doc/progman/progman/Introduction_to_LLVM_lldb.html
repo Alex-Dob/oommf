@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Introduction to the LLVM lldb</TITLE>
 <META NAME="description" CONTENT="Introduction to the LLVM lldb">
@@ -9,243 +9,250 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
 <LINK REL="next" HREF="Debugging_OOMMF_in_Visual_S.html">
 <LINK REL="previous" HREF="Introduction_to_GNU_gdb_deb.html">
-<LINK REL="up" HREF="C++_source_code_debuggers.html">
 <LINK REL="next" HREF="Debugging_OOMMF_in_Visual_S.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html288"
-  HREF="Debugging_OOMMF_in_Visual_S.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html284"
-  HREF="C++_source_code_debuggers.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html278"
-  HREF="Introduction_to_GNU_gdb_deb.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html286"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Debugging_OOMMF_in_Visual_S.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="C_source_code_debuggers.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Introduction_to_GNU_gdb_deb.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html109"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html289"
-  HREF="Debugging_OOMMF_in_Visual_S.html">Debugging OOMMF in Visual</A>
-<B> Up:</B> <A NAME="tex2html285"
-  HREF="C++_source_code_debuggers.html">C++ source code debuggers</A>
-<B> Previous:</B> <A NAME="tex2html279"
-  HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU</A>
+<B> Next:</B> <A
+ HREF="Debugging_OOMMF_in_Visual_S.html">Debugging OOMMF in Visual</A>
+<B> Up:</B> <A
+ HREF="C_source_code_debuggers.html">C++ source code debuggers</A>
+<B> Previous:</B> <A
+ HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00662000000000000000"></A><A NAME="sec:debug:lldbintro"></A>
+<H2><A ID="SECTION10772000000000000000"></A><A ID="sec:debug:lldbintro"></A>
 <BR>
-Introduction to the LLVM <B>lldb</B>
+Introduction to the LLVM <SPAN  CLASS="textbf">lldb</SPAN>
 </H2>
 If you are working on macOS, you may be building OOMMF with
-<B>g++</B> or <B>clang++</B>. The native debugger for <B>clang++</B> is
-<B>lldb</B>, which is included as part of the Xcode package. Both
-<B>g++</B> and <B>clang++</B> use the same debugging symbol format, so in
+<SPAN  CLASS="textbf">g++</SPAN> or <SPAN  CLASS="textbf">clang++</SPAN>. The native debugger for <SPAN  CLASS="textbf">clang++</SPAN> is
+<SPAN  CLASS="textbf">lldb</SPAN>, which is included as part of the Xcode package. Both
+<SPAN  CLASS="textbf">g++</SPAN> and <SPAN  CLASS="textbf">clang++</SPAN> use the same debugging symbol format, so in
 principle you should be able to use either debugger with either
 compiler, but if you have problems with one try the other.
 
 <P>
-The <B>lldb</B> debugger is a command-line debugger very similar in
-concept to <B>gdb</B>, and although the command syntax is somewhat
-different, <B>lldb</B> provides a fair number of aliases to ease the
-transition for veteran <B>gdb</B> users.  Fig.&nbsp;<A HREF="#fig:oommflldbcheat">5.6</A>
-lists a few of the more common <B>lldb</B> commands, and
-Figs.&nbsp;<A HREF="#fig:oommflldbsession1">5.7</A> and <A HREF="#fig:oommflldbsession2">5.8</A>
-illustrate an <B>lldb</B> debugging session analogous to the <B>gdb</B>
-session presented in Figs.&nbsp;<A HREF="Introduction_to_GNU_gdb_deb.html#fig:oommfgdbsession1">5.4</A> and
-<A HREF="Introduction_to_GNU_gdb_deb.html#fig:oommfgdbsession2">5.5</A>.
+The <SPAN  CLASS="textbf">lldb</SPAN> debugger<A ID="PTlldbintro"></A> is a command-line
+debugger very similar in concept to <SPAN  CLASS="textbf">gdb</SPAN>, and although the command
+syntax is somewhat different, <SPAN  CLASS="textbf">lldb</SPAN> provides a fair number of
+aliases to ease the transition for veteran <SPAN  CLASS="textbf">gdb</SPAN> users.
+Fig.&nbsp;<A HREF="#fig:oommflldbcheat">6.6</A> lists a few of the more common <SPAN  CLASS="textbf">lldb</SPAN>
+commands, and Figs.&nbsp;<A HREF="#fig:oommflldbsession1">6.7</A> and
+<A HREF="#fig:oommflldbsession2">6.8</A> illustrate an <SPAN  CLASS="textbf">lldb</SPAN> debugging session
+analogous to the <SPAN  CLASS="textbf">gdb</SPAN> session presented in
+Figs.&nbsp;<A HREF="Introduction_to_GNU_gdb_deb.html#fig:oommfgdbsession1">6.4</A> and <A HREF="Introduction_to_GNU_gdb_deb.html#fig:oommfgdbsession2">6.5</A>.
 
 <P>
 
 <P>
-<A NAME="fig:oommflldbcheat"></A>
+<A ID="fig:oommflldbcheat"></A>
 
   <BR CLEAR="ALL">
-<HR>  <DIV ALIGN="CENTER">
-<TABLE CELLPADDING=3 BORDER="1">
-<TR><TD ALIGN="LEFT" COLSPAN=3><B>Shell
-      command:</B><TT> lldb [-c corefile (opt)] darwin/oxs</TT></TD>
+<HR>  <DIV class="CENTER">
+<TABLE class="PAD  BORDER" style="">
+<TR><TD CLASS="LEFT" COLSPAN=3><SPAN><SPAN  CLASS="textbf">Shell
+      command:</SPAN><SPAN  CLASS="texttt"> lldb [-c corefile (opt)] darwin/oxs</SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="CENTER" COLSPAN=1><B>Command</B></TD>
-<TD ALIGN="CENTER" COLSPAN=1><B>Abbr.</B></TD>
-<TD ALIGN="LEFT" COLSPAN=1><B>Description</B></TD>
+<TR><TD CLASS="CENTER" COLSPAN=1><SPAN>
+    <SPAN  CLASS="textbf">Command</SPAN></SPAN></TD>
+<TD CLASS="CENTER" COLSPAN=1><SPAN><SPAN  CLASS="textbf">Abbr.</SPAN></SPAN></TD>
+<TD CLASS="LEFT" COLSPAN=1><SPAN><SPAN  CLASS="textbf">Description</SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT" COLSPAN=3><FONT COLOR="#00b300"><B>Process control</B></FONT></TD>
+<TR><TD CLASS="LEFT" COLSPAN=3><SPAN>
+  <SPAN ID="hue2862"><SPAN  CLASS="textbf">Process control</SPAN></SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">process launch <TT>--</TT> [<I>args</I>]</TD>
-<TD ALIGN="LEFT">r [<I>args</I>]</TD>
-<TD ALIGN="LEFT">run executable with <I>args</I></TD>
+<TR><TD CLASS="LEFT">process launch <SPAN  CLASS="texttt">-</SPAN><SPAN  CLASS="texttt">-</SPAN> [<SPAN  CLASS="textit">args</SPAN>]</TD>
+<TD CLASS="LEFT">r [<SPAN  CLASS="textit">args</SPAN>]</TD>
+<TD CLASS="LEFT">run executable with <SPAN  CLASS="textit">args</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">process launch</TD>
-<TD ALIGN="LEFT">r</TD>
-<TD ALIGN="LEFT">run executable with last <I>args</I></TD>
+<TR><TD CLASS="LEFT">process launch</TD>
+<TD CLASS="LEFT">r</TD>
+<TD CLASS="LEFT">run executable with last <SPAN  CLASS="textit">args</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">settings show target.run-args</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">display current <I>args</I></TD>
+<TR><TD CLASS="LEFT">settings show target.run-args</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">display current <SPAN  CLASS="textit">args</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">settings set target.env-vars</TD>
-<TD ALIGN="LEFT" VALIGN="BOTTOM" ROWSPAN=2 WIDTH=1>&nbsp;</TD>
-<TD ALIGN="LEFT" VALIGN="BOTTOM" ROWSPAN=2 WIDTH=1>&nbsp;</TD>
+<TR><TD CLASS="LEFT">settings set target.env-vars</TD>
+<TD CLASS="LEFT" ROWSPAN=2><SPAN>env FOO=bar</SPAN></TD>
+<TD CLASS="LEFT" ROWSPAN=2><SPAN>set envr. variable FOO to &ldquo;bar&rdquo;</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">&nbsp;&nbsp;&nbsp;FOO=bar</TD>
+<TR><TD CLASS="LEFT">&nbsp;&nbsp;&nbsp;FOO=bar</TD>
 </TR>
-<TR><TD ALIGN="LEFT">
+<TR><TD CLASS="LEFT">
 <P>
 Ctrl-C</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">stop and return to (lldb) prompt</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">stop and return to (lldb) prompt</TD>
 </TR>
-<TR><TD ALIGN="LEFT">process kill</TD>
-<TD ALIGN="LEFT">kill</TD>
-<TD ALIGN="LEFT">terminate current run</TD>
+<TR><TD CLASS="LEFT">process kill</TD>
+<TD CLASS="LEFT">kill</TD>
+<TD CLASS="LEFT">terminate current run</TD>
 </TR>
-<TR><TD ALIGN="LEFT">quit</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">exit lldb</TD>
+<TR><TD CLASS="LEFT">quit</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">exit lldb</TD>
 </TR>
-<TR><TD ALIGN="LEFT" COLSPAN=3><FONT COLOR="#0000ff"><B>Introspection</B></FONT></TD>
+<TR><TD CLASS="LEFT" COLSPAN=3><SPAN>
+    <SPAN ID="hue2863"><SPAN  CLASS="textbf">Introspection</SPAN></SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread backtrace</TD>
-<TD ALIGN="LEFT">bt</TD>
-<TD ALIGN="LEFT">stack trace of current thread</TD>
+<TR><TD CLASS="LEFT">thread backtrace</TD>
+<TD CLASS="LEFT">bt</TD>
+<TD CLASS="LEFT">stack trace of current thread</TD>
 </TR>
-<TR><TD ALIGN="LEFT">frame select 5</TD>
-<TD ALIGN="LEFT">f 5</TD>
-<TD ALIGN="LEFT">change to stack frame 5</TD>
+<TR><TD CLASS="LEFT">frame select 5</TD>
+<TD CLASS="LEFT">f 5</TD>
+<TD CLASS="LEFT">change to stack frame 5</TD>
 </TR>
-<TR><TD ALIGN="LEFT">frame variable</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">print args &amp; vars for current frame</TD>
+<TR><TD CLASS="LEFT">frame variable</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">print args &amp; vars for current frame</TD>
 </TR>
-<TR><TD ALIGN="LEFT">frame variable foo</TD>
-<TD ALIGN="LEFT">p foo</TD>
-<TD ALIGN="LEFT">print value of variable foo</TD>
+<TR><TD CLASS="LEFT">frame variable foo</TD>
+<TD CLASS="LEFT">p foo</TD>
+<TD CLASS="LEFT">print value of variable foo</TD>
 </TR>
-<TR><TD ALIGN="LEFT">source list -f foo.cc -l 50</TD>
-<TD ALIGN="LEFT">l foo.cc:50</TD>
-<TD ALIGN="LEFT">list source after line 50 of foo.cc</TD>
+<TR><TD CLASS="LEFT">source list -f foo.cc -l 50</TD>
+<TD CLASS="LEFT">l foo.cc:50</TD>
+<TD CLASS="LEFT">list source after line 50 of foo.cc</TD>
 </TR>
-<TR><TD ALIGN="LEFT">source list</TD>
-<TD ALIGN="LEFT">l</TD>
-<TD ALIGN="LEFT">list next ten lines</TD>
+<TR><TD CLASS="LEFT">source list</TD>
+<TD CLASS="LEFT">l</TD>
+<TD CLASS="LEFT">list next ten lines</TD>
 </TR>
-<TR><TD ALIGN="LEFT">source list -r</TD>
-<TD ALIGN="LEFT">l -</TD>
-<TD ALIGN="LEFT">list preceding ten lines</TD>
+<TR><TD CLASS="LEFT">source list -r</TD>
+<TD CLASS="LEFT">l -</TD>
+<TD CLASS="LEFT">list preceding ten lines</TD>
 </TR>
-<TR><TD ALIGN="LEFT">source list -c 20</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">list 20 lines</TD>
+<TR><TD CLASS="LEFT">source list -c 20</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">list 20 lines</TD>
 </TR>
-<TR><TD ALIGN="LEFT" COLSPAN=3><FONT COLOR="#ff0000"><B>Flow control</B></FONT></TD>
+<TR><TD CLASS="LEFT" COLSPAN=3><SPAN>
+    <SPAN ID="hue2864"><SPAN  CLASS="textbf">Flow control</SPAN></SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint set</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT" VALIGN="BOTTOM" ROWSPAN=2 WIDTH=1>&nbsp;</TD>
+<TR><TD CLASS="LEFT">breakpoint set</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT" ROWSPAN=2><SPAN>set breakpoint at line 99 of foo.cc</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">&nbsp;&nbsp;<TT>--</TT>file foo.cc <TT>--</TT>line 99</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
+<TR><TD CLASS="LEFT">&nbsp;&nbsp;<SPAN  CLASS="texttt">-</SPAN><SPAN  CLASS="texttt">-</SPAN>file foo.cc <SPAN  CLASS="texttt">-</SPAN><SPAN  CLASS="texttt">-</SPAN>line 99</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint set</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT" VALIGN="BOTTOM" ROWSPAN=2 WIDTH=1>&nbsp;</TD>
+<TR><TD CLASS="LEFT">breakpoint set</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT" ROWSPAN=2><SPAN>break at C++ routine foo::bar()</SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">&nbsp;&nbsp;<TT>--</TT>name foo::bar</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
+<TR><TD CLASS="LEFT">&nbsp;&nbsp;<SPAN  CLASS="texttt">-</SPAN><SPAN  CLASS="texttt">-</SPAN>name foo::bar</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint list</TD>
-<TD ALIGN="LEFT">br l</TD>
-<TD ALIGN="LEFT">list breakpoints</TD>
+<TR><TD CLASS="LEFT">breakpoint list</TD>
+<TD CLASS="LEFT">br l</TD>
+<TD CLASS="LEFT">list breakpoints</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint delete 4</TD>
-<TD ALIGN="LEFT">br del 4</TD>
-<TD ALIGN="LEFT">delete breakpoint 4</TD>
+<TR><TD CLASS="LEFT">breakpoint delete 4</TD>
+<TD CLASS="LEFT">br del 4</TD>
+<TD CLASS="LEFT">delete breakpoint 4</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint delete</TD>
-<TD ALIGN="LEFT">br del</TD>
-<TD ALIGN="LEFT">delete all breakpoints</TD>
+<TR><TD CLASS="LEFT">breakpoint delete</TD>
+<TD CLASS="LEFT">br del</TD>
+<TD CLASS="LEFT">delete all breakpoints</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint modify -i 100 3</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">skip breakpoint 3 100 times</TD>
+<TR><TD CLASS="LEFT">breakpoint modify -i 100 3</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">skip breakpoint 3 100 times</TD>
 </TR>
-<TR><TD ALIGN="LEFT">breakpoint modify -c i<code>&gt;</code>7 3</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">break if i<code>&gt;</code>7 at breakpoint 3</TD>
+<TR><TD CLASS="LEFT">breakpoint modify -c i<code>&gt;</code>7 3</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">break if i<code>&gt;</code>7 at breakpoint 3</TD>
 </TR>
-<TR><TD ALIGN="LEFT">watchpoint set variable foo</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">break when foo changes value</TD>
+<TR><TD CLASS="LEFT">watchpoint set variable foo</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">break when foo changes value</TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread continue</TD>
-<TD ALIGN="LEFT">c</TD>
-<TD ALIGN="LEFT">continue running</TD>
+<TR><TD CLASS="LEFT">thread continue</TD>
+<TD CLASS="LEFT">c</TD>
+<TD CLASS="LEFT">continue running</TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread step-in</TD>
-<TD ALIGN="LEFT">s</TD>
-<TD ALIGN="LEFT">take one step, into subroutines</TD>
+<TR><TD CLASS="LEFT">thread step-in</TD>
+<TD CLASS="LEFT">s</TD>
+<TD CLASS="LEFT">take one step, into subroutines</TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread step-over</TD>
-<TD ALIGN="LEFT">n</TD>
-<TD ALIGN="LEFT">take one step, over subroutines</TD>
+<TR><TD CLASS="LEFT">thread step-over</TD>
+<TD CLASS="LEFT">n</TD>
+<TD CLASS="LEFT">take one step, over subroutines</TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread step-out</TD>
-<TD ALIGN="LEFT">finish</TD>
-<TD ALIGN="LEFT">run to end of current subroutine</TD>
+<TR><TD CLASS="LEFT">thread step-out</TD>
+<TD CLASS="LEFT">finish</TD>
+<TD CLASS="LEFT">run to end of current subroutine</TD>
 </TR>
-<TR><TD ALIGN="LEFT" COLSPAN=3><FONT COLOR="#9900e6"><B>Threads</B></FONT></TD>
+<TR><TD CLASS="LEFT" COLSPAN=3><SPAN>
+  <SPAN ID="hue2865"><SPAN  CLASS="textbf">Threads</SPAN></SPAN></SPAN></TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread list</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">list all threads</TD>
+<TR><TD CLASS="LEFT">thread list</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">list all threads</TD>
 </TR>
-<TR><TD ALIGN="LEFT">thread select 2</TD>
-<TD ALIGN="LEFT">&nbsp;</TD>
-<TD ALIGN="LEFT">switch context to thread 2</TD>
+<TR><TD CLASS="LEFT">thread select 2</TD>
+<TD CLASS="LEFT">&nbsp;</TD>
+<TD CLASS="LEFT">switch context to thread 2</TD>
 </TR>
 </TABLE>
 </DIV>
 <BR>
-  <DIV ALIGN="CENTER">
-Figure 5.6:
-    <B>lldb</B> Debugger
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">6</SPAN>.<SPAN CLASS="arabic">6</SPAN>:
+    <SPAN  CLASS="textbf">lldb</SPAN> Debugger
     Cheatsheet
-    <A HREF="#sec:debug:lldbintro">(description)</A>
+    <A HREF="#PTlldbintro">(description)</A>
   
 </DIV>
   <BR CLEAR="ALL">
 <HR>
 <P>
-<A NAME="fig:oommflldbsession1"></A>
+<A ID="fig:oommflldbsession1"></A>
 
   <BR CLEAR="ALL">
 <HR>
 
 <P>
 
-<DIV ALIGN="LEFT">
-<TT>
- % <FONT COLOR="#00bbee">cd app/oxs</FONT>
-<BR>% <FONT COLOR="#00bbee">lldb darwin/oxs</FONT>
-<BR>(lldb) target create &#34;darwin/oxs&#34;
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ % <SPAN ID="hue3801">cd app/oxs</SPAN>
+<BR>% <SPAN ID="hue3803">lldb darwin/oxs</SPAN>
+<BR>(lldb) target create "darwin/oxs"
 <BR>
 Current executable set to 'oommf/app/oxs/darwin/oxs' (x86_64).
-<BR>(lldb) <FONT COLOR="#ff3311">process launch - boxsi.tcl examples/stdprob1.mif -threads 1</FONT>
+<BR>(lldb) <SPAN ID="hue3805">process launch &ndash; boxsi.tcl examples/stdprob1.mif -threads 1</SPAN>
 <BR>
 Process 36662 launched: 'oommf/app/oxs/darwin/oxs' (x86_64)
 <BR>
@@ -263,14 +270,14 @@ Process 36662 stopped
 <BR>&nbsp;&nbsp;&nbsp;322
 <BR>
 Target 0: (oxs) stopped.
-<BR>(lldb) <FONT COLOR="#ff3311">bt</FONT>
+<BR>(lldb) <SPAN ID="hue3807">bt</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = hit program assert
 <BR>&nbsp;&nbsp;&nbsp;&nbsp;frame #0: 0x00007fff207ba91e libsystem_kernel.dylib`__pthread_kill + 10
 <BR>[...]
 <BR>&nbsp;&nbsp;* frame #4: 0x00000001000065cc oxs`Oxs_MeshValue&lt;double&gt;::operator[](th...
 <BR>&nbsp;&nbsp;&nbsp;&nbsp;frame #5: 0x0000000100350fa8 oxs`Oxs_UniaxialAnisotropy::RectIntegEne...
 <BR>[...]
-<BR>(lldb) <FONT COLOR="#ff3311">frame select 5</FONT>
+<BR>(lldb) <SPAN ID="hue3809">frame select 5</SPAN>
 <BR>
 frame #5: 0x0000000100350fa8 oxs`Oxs_UniaxialAnisotropy::RectIntegEnergy(...
 <BR>&nbsp;&nbsp;&nbsp;238 &nbsp;&nbsp;&nbsp;for(OC_INDEX i=node_start;i&lt;=node_stop;++i) {
@@ -280,42 +287,42 @@ frame #5: 0x0000000100350fa8 oxs`Oxs_UniaxialAnisotropy::RectIntegEnergy(...
 <BR>&nbsp;&nbsp;&nbsp;242 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;} else {
 <BR>&nbsp;&nbsp;&nbsp;243 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(!Ha_is_uniform) field_mult = Ha[i];
 <BR>&nbsp;&nbsp;&nbsp;244 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;k = 0.5*MU0*field_mult*Ms[i];
-<BR>(lldb) <FONT COLOR="#ff3311">frame variable i</FONT>
+<BR>(lldb) <SPAN ID="hue3811">frame variable i</SPAN>
 <BR>(OC_INDEX) i = 40000
-<BR>(lldb) <FONT COLOR="#ff3311">frame variable Ms_inverse</FONT>
+<BR>(lldb) <SPAN ID="hue3813">frame variable Ms_inverse</SPAN>
 <BR>(const Oxs_MeshValue&lt;double&gt; &amp;) Ms_inverse = 0x0000000102b77928: {
 <BR>&nbsp;&nbsp;arr = 0x0000000101da4000
 <BR>&nbsp;&nbsp;size = 40000
 <BR>[...]
-<BR>(lldb) <FONT COLOR="#ff3311">process kill</FONT>
+<BR>(lldb) <SPAN ID="hue3815">process kill</SPAN>
 <BR>
 Process 36662 exited with status = 9 (0x00000009)
-<BR></TT>
+<BR></SPAN>
 </DIV>
 <BR>
-  <DIV ALIGN="CENTER">
-Figure 5.7:
-    Sample <B>lldb</B> session,
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">6</SPAN>.<SPAN CLASS="arabic">7</SPAN>:
+    Sample <SPAN  CLASS="textbf">lldb</SPAN> session,
     part 1: Locating the error
-    <A HREF="#sec:debug:lldbintro">(description)</A>
+    <A HREF="#PTlldbintro">(description)</A>
   
 </DIV>
   <BR CLEAR="ALL">
 <HR>
 <P>
-<A NAME="fig:oommflldbsession2"></A>
+<A ID="fig:oommflldbsession2"></A>
 
   <BR CLEAR="ALL">
 <HR>
 
 <P>
 
-<DIV ALIGN="LEFT">
-<TT>
- (lldb) <FONT COLOR="#ff3311">breakpoint set -file uniaxialanisotropy.cc -line 239</FONT>
+<DIV CLASS="alltt" ALIGN="LEFT">
+<SPAN style="font-family:monospace">
+ (lldb) <SPAN ID="hue3818">breakpoint set &ndash;file uniaxialanisotropy.cc &ndash;line 239</SPAN>
 <BR>
 Breakpoint 1: where = oxs`Oxs_UniaxialAnisotropy::RectIntegEnergy(Oxs_Sim...
-<BR>(lldb) <FONT COLOR="#ff3311">process launch</FONT>
+<BR>(lldb) <SPAN ID="hue3820">process launch</SPAN>
 <BR>
 Process 36718 launched: 'oommf/app/oxs/darwin/oxs' (x86_64)
 <BR>[...]
@@ -324,68 +331,69 @@ Process 36718 launched: 'oommf/app/oxs/darwin/oxs' (x86_64)
 <BR>-&gt; 239 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(aniscoeftype == K1_TYPE) {
 <BR>&nbsp;&nbsp;&nbsp;240 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(!K1_is_uniform) k = K1[i];
 <BR>&nbsp;&nbsp;&nbsp;241 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;field_mult = (2.0/MU0)*k*Ms_inverse[i];
-<BR>(lldb) <FONT COLOR="#ff3311">breakpoint list</FONT>
+<BR>(lldb) <SPAN ID="hue3822">breakpoint list</SPAN>
 <BR>
 Current breakpoints:
 <BR>
 1: file = 'uniaxialanisotropy.cc', line = 239, exact_match = 0, locations...
 <BR>&nbsp;&nbsp;1.1: where = oxs`Oxs_UniaxialAnisotropy::RectIntegEnergy(Oxs_SimState c...
-<BR>(lldb) <FONT COLOR="#ff3311">breakpoint modify -i 39999 1</FONT>
-<BR>(lldb) <FONT COLOR="#ff3311">thread continue</FONT>
+<BR>(lldb) <SPAN ID="hue3824">breakpoint modify -i 39999 1</SPAN>
+<BR>(lldb) <SPAN ID="hue3826">thread continue</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
 <BR>-&gt; 239 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(aniscoeftype == K1_TYPE) {
-<BR>(lldb) <FONT COLOR="#ff3311">p i</FONT>
+<BR>(lldb) <SPAN ID="hue3828">p i</SPAN>
 <BR>(OC_INDEX) $0 = 39991
-<BR>(lldb) <FONT COLOR="#ff3311">breakpoint modify -c i&gt;=40000</FONT>
-<BR>(lldb) <FONT COLOR="#ff3311">c</FONT>
+<BR>(lldb) <SPAN ID="hue3830">breakpoint modify -c i&gt;=40000</SPAN>
+<BR>(lldb) <SPAN ID="hue3832">c</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
 <BR>-&gt; 239 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(aniscoeftype == K1_TYPE) {
-<BR>(lldb) <FONT COLOR="#ff3311">thread step-over</FONT>
+<BR>(lldb) <SPAN ID="hue3834">thread step-over</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = step over
 <BR>-&gt; 240 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if(!K1_is_uniform) k = K1[i];
-<BR>(lldb) <FONT COLOR="#ff3311">n</FONT>
+<BR>(lldb) <SPAN ID="hue3836">n</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = step over
 <BR>-&gt; 241 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;field_mult = (2.0/MU0)*k*Ms_inverse[i];
-<BR>(lldb) <FONT COLOR="#ff3311">thread step-in</FONT>
+<BR>(lldb) <SPAN ID="hue3838">thread step-in</SPAN>
 <BR>* thread #1, queue = 'com.apple.main-thread', stop reason = step in
 <BR>&nbsp;&nbsp;&nbsp;317 &nbsp;const T&amp; Oxs_MeshValue&lt;T&gt;::operator[](OC_INDEX index) const
 <BR>&nbsp;&nbsp;&nbsp;318 &nbsp;{
 <BR>-&gt; 319 &nbsp;&nbsp;&nbsp;assert(0&lt;=index &amp;&amp; index&lt;size);
-<BR>(lldb) <FONT COLOR="#ff3311">print (void) printf(&#34;%d,%d<TT>&#92;</TT>n&#34;, index, size)</FONT>
+<BR>(lldb) <SPAN ID="hue3840">print (void) printf("%d,%d<SPAN &nbsp;CLASS="texttt">\</SPAN>n", index, size)</SPAN>
 <BR>
 40000,40000
-<BR>(lldb) <FONT COLOR="#ff3311">quit</FONT>
-<BR></TT>
+<BR>(lldb) <SPAN ID="hue3844">quit</SPAN>
+<BR></SPAN>
 </DIV>
 <BR>
-  <DIV ALIGN="CENTER">
-Figure 5.8:
-    Sample <B>lldb</B> session,
+  <DIV class="CENTER">
+Figure <SPAN CLASS="arabic">6</SPAN>.<SPAN CLASS="arabic">8</SPAN>:
+    Sample <SPAN  CLASS="textbf">lldb</SPAN> session,
    part 2: Bug details (lldb output edited for
    space)
-    <A HREF="#sec:debug:lldbintro">(description)</A>
+    <A HREF="#PTlldbintro">(description)</A>
   
 </DIV>
   <BR CLEAR="ALL">
 <HR>
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html288"
-  HREF="Debugging_OOMMF_in_Visual_S.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html284"
-  HREF="C++_source_code_debuggers.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html278"
-  HREF="Introduction_to_GNU_gdb_deb.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html286"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Debugging_OOMMF_in_Visual_S.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="C_source_code_debuggers.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Introduction_to_GNU_gdb_deb.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html109"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

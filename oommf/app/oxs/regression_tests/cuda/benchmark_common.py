@@ -26,16 +26,29 @@ def field_difference(reference, candidate, *, expected_units=None):
         ["tclsh", str(OOMMF), "avfdiff", "-info", str(reference), str(candidate)],
         capture_output=True, text=True, check=True, timeout=60,
     )
-    diff = re.search(r"\(in ([^)]*)\): Max diff =\s*(\S+),.*RMS diff =\s*(\S+)",
-                     result.stdout)
+    diff = re.search(
+        r"(?:\(in ([^)]*)\))?: Max diff =\s*(\S+),[^\n]*RMS diff =\s*(\S+)",
+        result.stdout,
+    )
     magnitude = re.search(r"Max mag =\s*(\S+),", result.stdout)
     if not diff or not magnitude:
         raise RuntimeError(f"Could not compare {reference} and {candidate}\n{result.stdout}{result.stderr}")
-    units, peak, rms = diff.groups()
-    if expected_units is not None:
-        reference_units = re.search(r"\(in ([^)]*)\):\s*Min mag =", result.stdout)
-        if not reference_units or reference_units[1] != expected_units or units != expected_units:
-            raise RuntimeError(f"Both fields must be in {expected_units}.")
+
+    legacy_units, peak, rms = diff.groups()
+    reference_header = re.search(
+        r"\(in ([^;)]*)(?:; Labels: [^)]*)?\):\s*Min mag =", result.stdout
+    )
+    reference_units = reference_header[1] if reference_header else ""
+    if reference_units == "{}":
+        reference_units = ""
+    candidate_header = re.search(r"^Column units: (.*), labels:", result.stdout, re.MULTILINE)
+    units = legacy_units if legacy_units is not None else reference_units
+    if candidate_header:
+        units = candidate_header[1]
+    if units == "{}":
+        units = ""
+    if expected_units is not None and (reference_units != expected_units or units != expected_units):
+        raise RuntimeError(f"Both fields must be in {expected_units}.")
     reference_peak = float(magnitude[1])
     if not math.isfinite(reference_peak) or reference_peak < 0:
         raise RuntimeError(f"Invalid reference magnitude in {reference}")
@@ -53,9 +66,7 @@ def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
         ("RMS cell |Δm|", rms, tol),
     ]
     if magnetization is not None:
-        peak_M, rms_M, reference_peak, units = field_difference(*magnetization)
-        if units != "A/m":
-            raise RuntimeError(f"Expected magnetization in A/m, got {units!r}")
+        peak_M, rms_M, reference_peak, _ = field_difference(*magnetization, expected_units="A/m")
         limit_M = tol * reference_peak
         checks.extend((
             ("Maximum cell |ΔM| (A/m)", peak_M, limit_M),

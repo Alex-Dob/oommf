@@ -72,12 +72,12 @@ OC_REAL8m Oxs_RandomScalarField::Value(const ThreeVector& pt) const
   if(use_cache) {
     OC_INDEX index = cache_mesh->FindNearestIndex(pt);
     if(index>results_cache.Size()) {
-      String msg = String("Import pt not mapped, indicating that mesh \"");
-      msg += String(cache_mesh->InstanceName());
-      msg += String("\" has changed since initialization of"
+      std::string msg = std::string("Import pt not mapped, indicating that mesh \"");
+      msg += std::string(cache_mesh->InstanceName());
+      msg += std::string("\" has changed since initialization of"
                     " Oxs_ScalarVectorField \"");
-      msg += String(InstanceName());
-      msg += String("\"");
+      msg += std::string(InstanceName());
+      msg += std::string("\"");
       throw Oxs_ExtError(this,msg);
     }
     return results_cache[index];
@@ -118,12 +118,12 @@ Oxs_RandomScalarField::FillMeshValue
         mesh->Center(i,pt);
         OC_INDEX cache_index = cache_mesh->FindNearestIndex(pt);
         if(cache_index>results_cache.Size()) {
-          String msg = String("Import pt not mapped, indicating that mesh \"");
-          msg += String(cache_mesh->InstanceName());
-          msg += String("\" has changed since initialization of"
+          std::string msg = std::string("Import pt not mapped, indicating that mesh \"");
+          msg += std::string(cache_mesh->InstanceName());
+          msg += std::string("\" has changed since initialization of"
                         " Oxs_RandomScalarField \"");
-          msg += String(InstanceName());
-          msg += String("\"");
+          msg += std::string(InstanceName());
+          msg += std::string("\"");
           throw Oxs_ExtError(this,msg);
         }
         array[i] = results_cache[cache_index];
@@ -132,13 +132,13 @@ Oxs_RandomScalarField::FillMeshValue
       // Import mesh is same as cache mesh, so just copy
       // values between arrays.
       if(size != results_cache.Size()) {
-        String msg = String("Cache and mesh sizes differ,"
+        std::string msg = std::string("Cache and mesh sizes differ,"
                             " indicating that mesh \"");
-        msg += String(cache_mesh->InstanceName());
-        msg += String("\" has changed since initialization of"
+        msg += std::string(cache_mesh->InstanceName());
+        msg += std::string("\" has changed since initialization of"
                       " Oxs_ScalarVectorField \"");
-        msg += String(InstanceName());
-        msg += String("\"");
+        msg += std::string(InstanceName());
+        msg += std::string("\"");
         throw Oxs_ExtError(this,msg);
       }
       array = results_cache; // Threaded copy
@@ -173,12 +173,12 @@ Oxs_RandomScalarField::IncrMeshValue
         mesh->Center(i,pt);
         OC_INDEX cache_index = cache_mesh->FindNearestIndex(pt);
         if(cache_index>results_cache.Size()) {
-          String msg = String("Import pt not mapped, indicating that mesh \"");
-          msg += String(cache_mesh->InstanceName());
-          msg += String("\" has changed since initialization of"
+          std::string msg = std::string("Import pt not mapped, indicating that mesh \"");
+          msg += std::string(cache_mesh->InstanceName());
+          msg += std::string("\" has changed since initialization of"
                         " Oxs_ScalarVectorField \"");
-          msg += String(InstanceName());
-          msg += String("\"");
+          msg += std::string(InstanceName());
+          msg += std::string("\"");
           throw Oxs_ExtError(this,msg);
         }
         array[i] += results_cache[cache_index];
@@ -187,13 +187,13 @@ Oxs_RandomScalarField::IncrMeshValue
       // Import mesh is same as cache mesh, so just copy
       // values between arrays.
       if(size != results_cache.Size()) {
-        String msg = String("Cache and mesh sizes differ,"
+        std::string msg = std::string("Cache and mesh sizes differ,"
                             " indicating that mesh \"");
-        msg += String(cache_mesh->InstanceName());
-        msg += String("\" has changed since initialization of"
+        msg += std::string(cache_mesh->InstanceName());
+        msg += std::string("\" has changed since initialization of"
                       " Oxs_ScalarVectorField \"");
-        msg += String(InstanceName());
-        msg += String("\"");
+        msg += std::string(InstanceName());
+        msg += std::string("\"");
         throw Oxs_ExtError(this,msg);
       }
       array += results_cache; // Threaded increment
@@ -228,12 +228,12 @@ Oxs_RandomScalarField::MultMeshValue
         mesh->Center(i,pt);
         OC_INDEX cache_index = cache_mesh->FindNearestIndex(pt);
         if(cache_index>results_cache.Size()) {
-          String msg = String("Import pt not mapped, indicating that mesh \"");
-          msg += String(cache_mesh->InstanceName());
-          msg += String("\" has changed since initialization of"
+          std::string msg = std::string("Import pt not mapped, indicating that mesh \"");
+          msg += std::string(cache_mesh->InstanceName());
+          msg += std::string("\" has changed since initialization of"
                         " Oxs_ScalarVectorField \"");
-          msg += String(InstanceName());
-          msg += String("\"");
+          msg += std::string(InstanceName());
+          msg += std::string("\"");
           throw Oxs_ExtError(this,msg);
         }
         array[i] *= results_cache[cache_index];
@@ -242,13 +242,13 @@ Oxs_RandomScalarField::MultMeshValue
       // Import mesh is same as cache mesh, so just copy
       // values between arrays.
       if(size != results_cache.Size()) {
-        String msg = String("Cache and mesh sizes differ,"
+        std::string msg = std::string("Cache and mesh sizes differ,"
                             " indicating that mesh \"");
-        msg += String(cache_mesh->InstanceName());
-        msg += String("\" has changed since initialization of"
+        msg += std::string(cache_mesh->InstanceName());
+        msg += std::string("\" has changed since initialization of"
                       " Oxs_ScalarVectorField \"");
-        msg += String(InstanceName());
-        msg += String("\"");
+        msg += std::string(InstanceName());
+        msg += std::string("\"");
         throw Oxs_ExtError(this,msg);
       }
       array *= results_cache; // Threaded multiply

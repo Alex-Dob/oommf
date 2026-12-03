@@ -9,10 +9,8 @@
 # command, this file is sourced.
 
 # Other package requirements
-package require Tcl 8.5-
-if {[catch {package require Tk 8}]} {
-    package require Tk 4.1
-}
+package require Tcl 8.5 9
+package require Tk 4.1 8 9
 package require Oc 2-            ;# [Oc_ResolveLink]
 if {[catch {package require Nb 2-}]} {
    # The following Nb routines are C++ implementations.
@@ -28,7 +26,7 @@ if {[catch {package require Nb 2-}]} {
 Oc_CheckTclIndex Ow
 
 # CVS
-package provide Ow 2.1a0
+package provide Ow 2.1a4
 
 # Running under X11?
 proc Ow_IsX11 {} {

@@ -61,12 +61,12 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avf2odt
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 
 Oc_CommandLine Option v {
-  {level {regexp {^[0-9]+$} $level} {is a decimal integer (default = 1)}} 
+  {level {regexp {^[0-9]+$} $level} {is a decimal integer (default = 1)}}
 } {
   global verbosity;  scan $level %d verbosity
 } {Verbosity level}
@@ -85,7 +85,6 @@ Oc_CommandLine Option ball_radius {
 Oc_CommandLine Option axis {
     {spec {regexp {^[xyz]$} $spec} {is one of {x,y,z}} }
 } { global wma; set wma(axis) $spec } {Axis averaging specification}
-set wma(axis) "x"
 
 Oc_CommandLine Option region {
     {xmin {regexp {^[-+.e0-9]+$} $xmin} {}}
@@ -175,7 +174,7 @@ set opatexp {(\.[^.]?[^.]?[^.]?$|$)}
 
 Oc_CommandLine Option opatsub {sub} {
 	global opatsub;  set opatsub $sub
-} {Replacement in input filename to get output name} 
+} {Replacement in input filename to get output name}
 set opatsub .odt
 
 set filesort none
@@ -188,7 +187,7 @@ Oc_CommandLine Option filesort {
 Oc_CommandLine Option onefile {
     {outfile {} {is output filename or "-" for stdout}}
 } {global onefile onefileFlag;  set onefile $outfile; set onefileFlag 1
-} {Single output file} 
+} {Single output file}
 set onefileFlag 0
 
 Oc_CommandLine Option truncate {
@@ -200,7 +199,7 @@ set truncateFlag 0
 
 Oc_CommandLine Option headers {
     {style {regexp {^(full|collapse|none)$} $style}
-    {is one of {full,collapse,none}} }
+    {is one of full (default), collapse, or none} }
 } { global headers; set headers $style } {Header style}
 set headers full
 
@@ -212,7 +211,8 @@ Oc_CommandLine Option normalize {
 set wma(normalize) 0
 
 Oc_CommandLine Option numfmt {
-    {fmt {expr {![catch {format $fmt 1.2}]}} "a C-style format string"}
+   {fmt {expr {![catch {format $fmt 1.2}]}}
+         "a C-style format string"}
 } { global wma; set wma(numfmt) $fmt
 } {Format for numeric output}
 
@@ -223,8 +223,23 @@ Oc_CommandLine Option [Oc_CommandLine Switch] {
 } {End of options; next argument is file}
 Oc_CommandLine Parse $argv
 
+# If averaging type is plane or line, then axis must be set
+if {[string equal "plane" $wma(average)]
+    || [string equal "line" $wma(average)]} {
+   if {![info exists wma(axis)]} {
+      puts stderr "ERROR: -axis must be set for averaging type $wma(average)"
+      exit 1
+   }
+   if {[lsearch -exact [list x y z] $wma(axis)]<0} {
+      puts stderr "ERROR: axis must be one of x, y, or z (not \"$wma(axis)\")"
+      exit 1
+   }
+}
+
+
+
 # If averaging type is ball, then ball_radius must be set
-if {[string match "ball" $wma(average)]} {
+if {[string equal "ball" $wma(average)]} {
    if {![info exists wma(ball_radius)]} {
       puts stderr "ERROR: -ball_radius must be set for averaging type ball"
       exit 1
@@ -398,26 +413,36 @@ proc ConstructIndexValue { valexpr fileno filename description } {
 }
 
 proc ReadFile { filename } {
-    if {![file exists $filename]} {
-	return -code error "Input file \"$filename\" does not exist."
-    }
-    if {![file readable $filename]} {
-	return -code error "Input file \"$filename\" is not readable."
-    }
+   if {[string equal "-" $filename]} {
+      # Read from stdin
+      fconfigure stdin -translation binary
+      set tempfile [Oc_TempName qqqavf2odt]
+      set chan [open $tempfile wb]
+      puts -nonewline $chan [read stdin]
+      close $chan
+      set workname $tempfile
+   } else {
+      if {![file exists $filename]} {
+         return -code error "Input file \"$filename\" does not exist."
+      }
+      if {![file readable $filename]} {
+         return -code error "Input file \"$filename\" is not readable."
+      }
 
-    # Apply filter (based on filename extension), if applicable.
-    set tempfile [Nb_InputFilter FilterFile $filename decompress ovf]
-    if { [string match {} $tempfile] } {
-	# No filter match
-	set workname $filename
-    } else {
-	# Filter match
-	set workname $tempfile
-    }
+      # Apply filter (based on filename extension), if applicable.
+      set tempfile [Nb_InputFilter FilterFile $filename decompress ovf]
+      if { [string match {} $tempfile] } {
+         # No filter match
+         set workname $filename
+      } else {
+         # Filter match
+         set workname $tempfile
+      }
+   }
 
     # Read file
     ChangeMesh $workname 0 0 0 -1
-    
+
     global verbosity
     if {$verbosity >= 2} {
 	foreach i [GetMeshRange] j {xmin ymin zmin xmax ymax zmax} {

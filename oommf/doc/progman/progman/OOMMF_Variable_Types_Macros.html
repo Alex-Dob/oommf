@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>OOMMF Variable Types and Macros</TITLE>
 <META NAME="description" CONTENT="OOMMF Variable Types and Macros">
@@ -9,126 +9,128 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
 <LINK REL="next" HREF="OOMMF_eXtensible_Solver.html">
-<LINK REL="previous" HREF="Platform_Independent_Make_O.html">
-<LINK REL="up" HREF="progman.html">
+<LINK REL="previous" HREF="Oc_Option_Database.html">
 <LINK REL="next" HREF="OOMMF_eXtensible_Solver.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html121"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html117"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html111"
-  HREF="MakeRule_command.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html119"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Oc_Option_Database.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html65"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html122"
-  HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
-<B> Up:</B> <A NAME="tex2html118"
-  HREF="progman.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html112"
-  HREF="MakeRule_command.html">The MakeRule command</A>
+<B> Next:</B> <A
+ HREF="OOMMF_eXtensible_Solver.html">OOMMF eXtensible Solver</A>
+<B> Up:</B> <A
+ HREF="progman.html">OOMMF Programming Manual</A>
+<B> Previous:</B> <A
+ HREF="Oc_Option_Database.html">Oc_Option Database</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00400000000000000000"></A><A NAME="sec:vartypes"></A>
+<H1><A ID="SECTION10500000000000000000"></A><A ID="sec:vartypes"></A>
 <BR>
 OOMMF Variable Types and Macros
 </H1>
 The following typedefs are defined in the
-<TT><B>oommf/pkg/oc/<I>platform</I>/ocport.h</B></TT> header file; this file is
-created by the <B>pimake</B> build process (see
-<TT><B>oommf/pkg/oc/procs.tcl</B></TT>), and contains platform and machine
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg/oc/<I>platform</I>/ocport.h</SPAN></SPAN> header file; this file is
+created by the <SPAN  CLASS="textbf">pimake</SPAN> build process (see
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg/oc/procs.tcl</SPAN></SPAN>), and contains platform and machine
 specific information.
 
 <UL>
-<LI><TT>OC_BOOL</TT>  Boolean type, unspecified width.
+<LI><SPAN  CLASS="texttt">OC_BOOL</SPAN>  Boolean type, unspecified width.
 </LI>
-<LI><TT>OC_BYTE</TT>  Unsigned integer type exactly one byte wide.
+<LI><SPAN  CLASS="texttt">OC_BYTE</SPAN>  Unsigned integer type exactly one byte wide.
 </LI>
-<LI><TT>OC_CHAR</TT>  Character type, may be signed or unsigned.
+<LI><SPAN  CLASS="texttt">OC_CHAR</SPAN>  Character type, may be signed or unsigned.
 </LI>
-<LI><TT>OC_UCHAR</TT>  Unsigned character type.
+<LI><SPAN  CLASS="texttt">OC_UCHAR</SPAN>  Unsigned character type.
 </LI>
-<LI><TT>OC_SCHAR</TT>  Signed character type.  If <TT>signed char</TT>
+<LI><SPAN  CLASS="texttt">OC_SCHAR</SPAN>  Signed character type.  If <SPAN  CLASS="texttt">signed char</SPAN>
   is not supported by a given compiler, then this falls back to a
-  plain <TT>char</TT>, so use with caution.
+  plain <SPAN  CLASS="texttt">char</SPAN>, so use with caution.
 </LI>
-<LI><TT>OC_INT2, OC_INT4</TT>  Signed integer with width of
+<LI><SPAN  CLASS="texttt">OC_INT2, OC_INT4</SPAN>  Signed integer with width of
   exactly 2, respectively 4, bytes.
 </LI>
-<LI><TT>OC_INT2m, OC_INT4m</TT>  Signed integer with width of
+<LI><SPAN  CLASS="texttt">OC_INT2m, OC_INT4m</SPAN>  Signed integer with width of
   at least 2, respectively 4, bytes.  A type wider than the minimum
   may be specified if the wider type is handled faster by the
   particular machine.
 </LI>
-<LI><TT>OC_UINT2, OC_UINT4, OC_UINT2m, OC_UINT4m</TT>  Unsigned
+<LI><SPAN  CLASS="texttt">OC_UINT2, OC_UINT4, OC_UINT2m, OC_UINT4m</SPAN>  Unsigned
   integer versions of the preceding.
 </LI>
-<LI><TT>OC_REAL4, OC_REAL8</TT>  Four byte, respectively eight
-  byte, floating point variable.  Typically corresponds to C++   ``float'' and ``double'' types.
+<LI><SPAN  CLASS="texttt">OC_REAL4, OC_REAL8</SPAN>  Four byte, respectively eight
+  byte, floating point variable.  Typically corresponds to C++   &ldquo;float&rdquo; and &ldquo;double&rdquo; types.
 </LI>
-<LI><TT>OC_REAL4m, OC_REAL8m</TT>  Floating point variable with
+<LI><SPAN  CLASS="texttt">OC_REAL4m, OC_REAL8m</SPAN>  Floating point variable with
   width of at least 4, respectively 8, bytes.  A type wider than the minimum
   may be specified if the wider type is handled faster by the
   particular machine.
 </LI>
-<LI><TT>OC_REALWIDE</TT>  Widest type natively supported by the
-  underlying hardware.  This is usually the C++ ``long
-  double'' type, but may be overridden by the
-<DIV ALIGN="CENTER">
-<TT>program_compiler_c++_typedef_realwide</TT>
+<LI><SPAN  CLASS="texttt">OC_REALWIDE</SPAN>  Widest type natively supported by the
+  underlying hardware.  This is usually the C++ &ldquo;long
+  double&rdquo; type, but may be overridden by the
+<DIV class="CENTER">
+<SPAN  CLASS="texttt">program_compiler_c++_typedef_realwide</SPAN>
 
 </DIV>
-option in the <TT><B>oommf/config/platform/<I>platform</I>.tcl</B></TT> file.
+option in the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/config/platform/<I>platform</I>.tcl</SPAN></SPAN> file.
 </LI>
 </UL>
 
 <P>
-The <TT><B>oommf/pkg/oc/<I>platform</I>/ocport.h</B></TT> header file also
+The <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf/pkg/oc/<I>platform</I>/ocport.h</SPAN></SPAN> header file also
 defines the following macros for use with the floating point variable
 types:
 
 <UL>
-<LI><TT>OC_REAL8m_IS_DOUBLE</TT>  True if <TT>OC_REAL8m</TT> type
-  corresponds to the C++ ``double'' type.
+<LI><SPAN  CLASS="texttt">OC_REAL8m_IS_DOUBLE</SPAN>  True if <SPAN  CLASS="texttt">OC_REAL8m</SPAN> type
+  corresponds to the C++ &ldquo;double&rdquo; type.
 </LI>
-<LI><TT>OC_REAL8m_IS_REAL8</TT>  True if <TT>OC_REAL8m</TT> and
-  <TT>OC_REAL8</TT> refer to the same type.
+<LI><SPAN  CLASS="texttt">OC_REAL8m_IS_REAL8</SPAN>  True if <SPAN  CLASS="texttt">OC_REAL8m</SPAN> and
+  <SPAN  CLASS="texttt">OC_REAL8</SPAN> refer to the same type.
 </LI>
-<LI><TT>OC_REAL4_EPSILON</TT>  The smallest value that can be added to
-  a <TT>OC_REAL4</TT> value of ``1.0'' and yield a value different from
-  ``1.0''.  For IEEE 754 compatible floating point, this should be
-  <TT>1.1920929e-007</TT>.
+<LI><SPAN  CLASS="texttt">OC_REAL4_EPSILON</SPAN>  The smallest value that can be added to
+  a <SPAN  CLASS="texttt">OC_REAL4</SPAN> value of &ldquo;1.0&rdquo; and yield a value different from
+  &ldquo;1.0&rdquo;.  For IEEE 754 compatible floating point, this should be
+  <SPAN  CLASS="texttt">1.1920929e-007</SPAN>.
 </LI>
-<LI><TT>OC_SQRT_REAL4_EPSILON</TT>
+<LI><SPAN  CLASS="texttt">OC_SQRT_REAL4_EPSILON</SPAN>
      Square root of the preceding.
 </LI>
-<LI><TT>OC_REAL8_EPSILON</TT>  The smallest value that can be added to
-  a <TT>OC_REAL8</TT> value of ``1.0'' and yield a value different from
-  ``1.0''.  For IEEE 754 compatible floating point, this should be
-  <TT>2.2204460492503131e-016</TT>.
+<LI><SPAN  CLASS="texttt">OC_REAL8_EPSILON</SPAN>  The smallest value that can be added to
+  a <SPAN  CLASS="texttt">OC_REAL8</SPAN> value of &ldquo;1.0&rdquo; and yield a value different from
+  &ldquo;1.0&rdquo;.  For IEEE 754 compatible floating point, this should be
+  <SPAN  CLASS="texttt">2.2204460492503131e-016</SPAN>.
 </LI>
-<LI><TT>OC_SQRT_REAL8_EPSILON, OC_CUBE_ROOT_REAL8_EPSILON</TT>
+<LI><SPAN  CLASS="texttt">OC_SQRT_REAL8_EPSILON, OC_CUBE_ROOT_REAL8_EPSILON</SPAN>
      Square and cube roots of the preceding.
 </LI>
-<LI><TT>OC_FP_REGISTER_EXTRA_PRECISION</TT>  True if
+<LI><SPAN  CLASS="texttt">OC_FP_REGISTER_EXTRA_PRECISION</SPAN>  True if
   intermediate floating point operations use a wider precision than
   the floating point variable type; notably, this occurs with some
   compilers on x86 hardware.
@@ -136,36 +138,35 @@ types:
 </UL>
 
 <P>
-Note that all of the above macros have a leading ``<TT>OC_</TT>''
+Note that all of the above macros have a leading &ldquo;<SPAN  CLASS="texttt">OC_</SPAN>&rdquo;
 prefix.  The prefix is intended to protect against possible name
 collisions with system header files.  Versions of some of these macros
 are also defined without the prefix; these definitions represent
 backward support for existing OOMMF extensions.  All new code
-should use the versions with the ``<TT>OC_</TT>'' prefix, and old code
+should use the versions with the &ldquo;<SPAN  CLASS="texttt">OC_</SPAN>&rdquo; prefix, and old code
 should be updated where possible.  The complete list of deprecated
-macros is:
-<BLOCKQUOTE>
-<TT>BOOL, UINT2m, INT4m, UINT4m,
+macros is:<BLOCKQUOTE>
+<DIV class="LEFT"><SPAN  CLASS="texttt">BOOL, UINT2m, INT4m, UINT4m,
     REAL4, REAL4m, REAL8, REAL8m, REALWIDE,
     REAL4_EPSILON, REAL8_EPSILON,
     SQRT_REAL8_EPSILON, CUBE_ROOT_REAL8_EPSILON,
     FP_REGISTER_EXTRA_PRECISION
-</TT>
+</SPAN>
 
-</BLOCKQUOTE>
+</DIV></BLOCKQUOTE>
 
 <P>
 Macros for system identification:
 
 <UL>
-<LI><TT>OC_SYSTEM_TYPE</TT>  One of <TT>OC_UNIX</TT> or
-  <TT>OC_WINDOWS</TT>.
+<LI><SPAN  CLASS="texttt">OC_SYSTEM_TYPE</SPAN>  One of <SPAN  CLASS="texttt">OC_UNIX</SPAN> or
+  <SPAN  CLASS="texttt">OC_WINDOWS</SPAN>.
 </LI>
-<LI><TT>OC_SYSTEM_SUBTYPE</TT>  For unix systems, this is
-    either <TT>OC_VANILLA</TT> (general unix) or <TT>OC_DARWIN</TT>
+<LI><SPAN  CLASS="texttt">OC_SYSTEM_SUBTYPE</SPAN>  For unix systems, this is
+    either <SPAN  CLASS="texttt">OC_VANILLA</SPAN> (general unix) or <SPAN  CLASS="texttt">OC_DARWIN</SPAN>
     (Mac OS X).  For Windows systems, this is generally
-    <TT>OC_WINNT</TT>, unless one is running out of a Cygwin shell,
-    in which case the value is <TT>OC_CYGWIN</TT>.
+    <SPAN  CLASS="texttt">OC_WINNT</SPAN>, unless one is running out of a Cygwin shell,
+    in which case the value is <SPAN  CLASS="texttt">OC_CYGWIN</SPAN>.
 </LI>
 </UL>
 
@@ -173,48 +174,49 @@ Macros for system identification:
 Additional macros and typedefs:
 
 <UL>
-<LI><TT>OC_POINTERWIDTH</TT>  Width of pointer type, in bytes.
+<LI><SPAN  CLASS="texttt">OC_POINTERWIDTH</SPAN>  Width of pointer type, in bytes.
 </LI>
-<LI><TT>OC_INDEX</TT>  Typedef for signed array index type;
+<LI><SPAN  CLASS="texttt">OC_INDEX</SPAN>  Typedef for signed array index type;
   typically the width of this (integer) type matches the width of the
   pointer type, but is in any event at least four bytes wide and not
   narrower than the pointer type.
 </LI>
-<LI><TT>OC_UINDEX</TT>  Typedef for unsigned version of
+<LI><SPAN  CLASS="texttt">OC_UINDEX</SPAN>  Typedef for unsigned version of
   OC_INDEX.  It is intended for special-purpose use only.  In general,
   use OC_INDEX where possible.
 </LI>
-<LI><TT>OC_INDEX_WIDTH</TT>  Width of <TT>OC_INDEX</TT> type.
+<LI><SPAN  CLASS="texttt">OC_INDEX_WIDTH</SPAN>  Width of <SPAN  CLASS="texttt">OC_INDEX</SPAN> type.
 </LI>
-<LI><TT>OC_BYTEORDER</TT> Either ``4321'' for little endian machines,
-  or ``1234'' for big endian.
+<LI><SPAN  CLASS="texttt">OC_BYTEORDER</SPAN> Either &ldquo;4321&rdquo; for little endian machines,
+  or &ldquo;1234&rdquo; for big endian.
 </LI>
-<LI><TT>OC_THROW(x)</TT>  Throws a C++ exception with
-  value ``x''.
+<LI><SPAN  CLASS="texttt">OC_THROW(x)</SPAN>  Throws a C++ exception with
+  value &ldquo;x&rdquo;.
 </LI>
-<LI><TT>OOMMF_THREADS</TT>  True for threaded (multi-processing) builds.
+<LI><SPAN  CLASS="texttt">OOMMF_THREADS</SPAN>  True for threaded (multi-processing) builds.
 </LI>
-<LI><TT>OC_USE_NUMA</TT>  If true, then NUMA (non-uniform memory
+<LI><SPAN  CLASS="texttt">OC_USE_NUMA</SPAN>  If true, then NUMA (non-uniform memory
   access) libraries are available.
 </LI>
 </UL>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html121"
-  HREF="OOMMF_eXtensible_Solver.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html117"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html111"
-  HREF="MakeRule_command.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html119"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="OOMMF_eXtensible_Solver.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Oc_Option_Database.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html65"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

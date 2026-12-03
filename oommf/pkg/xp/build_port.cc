@@ -789,9 +789,10 @@ int main(int argc,char** argv)
   int range_check = atoi(argv[2]); // Use -1 to get default behavior (NDEBUG)
   std::string base_type_str = argv[3];
   std::transform(base_type_str.begin(),base_type_str.end(),
-                 base_type_str.begin(), ::tolower);
-  /// Note: Visual C++ complains here about possible precision loss
-  /// because ::tolower returns an int rather than a char.
+                 base_type_str.begin(),
+                 [](unsigned char c){
+                   return static_cast<unsigned char>(std::tolower(c));
+                 });
 
   char** compile_argv = argv+4;
   const int compile_argc = argc-4;
@@ -1007,14 +1008,56 @@ int main(int argc,char** argv)
   fprintf(fptr,"%s\n",wrappers.floor.c_str());
   fprintf(fptr,"%s\n",wrappers.ceil.c_str());
 
-  // Infinity, NaN support
+  // Infinity, NaN support. The XP_PRECISE_FP macro restricts the
+  // inclusion of definitions for XP_INFINITY and XP_NAN to modules
+  // inside the xp package compiled with value-safe floating point
+  // flags. If XP_INFINITY is defined in code w/o value-safe flags then
+  // the Intel icpx compiler will issue warnings like
+  //
+  //    warning: use of infinity is undefined behavior due to the
+  //    currently enabled floating-point options [-Wnan-infinity-disabled]
+  //
+  // You'll see this in any such code using
+  //
+  //    std::isfinite()
+  //    std::numeric_limits<double>::infinity()
+  //
+  // Various -ffast-math type options in various compilers will generate
+  // code that assumes no nans or infinities occur. The LLVM family of
+  // compilers (including clang and the Intel icpx compiler) support the
+  // options
+  //
+  //   -fno-finite-math-only
+  //   -fhonor-infinities
+  //   -fhonor-nans
+  //
+  // which might override -ffast-math, but AFAICT this is not explicitly
+  // stated in the documentation.
+  //
+  // The -ffast-math option in LLVM defines the __FINITE_MATH_ONLY__
+  // preprocessor macro to 1, so an alternative might be something like
+  //
+  //  #if __FINITE_MATH_ONLY__ == 0
+  //   const XP_DDFLOAT_TYPE XP_INFINITY
+  //      = std::numeric_limits<double>::infinity();
+  //   const XP_DDFLOAT_TYPE XP_NAN
+  //      = std::numeric_limits<double>::quiet_NaN();
+  //  #endif
+  //
+  // but that would be compiler-specific and fragile against compiler
+  // updates.
   fputs("\n// Infinity, NaN support\n",fptr);
-  fprintf(fptr,"const XP_DDFLOAT_TYPE XP_INFINITY =\n %s;\n",
+  fputs("// Use Xp_IsFinite() and friends in xpcommon.h to check for\n"
+        "// infinities and NaNs in code built without XP_PRECISE_FP.\n",
+        fptr);
+  fprintf(fptr,"#if XP_PRECISE_FP != 0\n");
+  fprintf(fptr," const XP_DDFLOAT_TYPE XP_INFINITY =\n   %s;\n",
           infnan.infinity.c_str());
-  fprintf(fptr,"const XP_DDFLOAT_TYPE XP_NAN =\n %s;\n",
+  fprintf(fptr," const XP_DDFLOAT_TYPE XP_NAN =\n   %s;\n",
           infnan.nan.c_str());
+  fprintf(fptr,"#endif\n");
 
-  // Close compile guard
+  // Close xp compile guard
   fputs("\n#endif // _XP_PORT_H\n",fptr);
 
   return 0;

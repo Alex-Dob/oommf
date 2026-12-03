@@ -212,7 +212,7 @@ inline OC_REAL4m powR7(const OC_REALWIDE x) {
 //   |scale|.
 OC_REAL4m Oxs_CalculateSDA00_cont_err(OC_REALWIDE /*x*/,OC_REALWIDE /*y*/,OC_REALWIDE /*z*/,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
-  return 1. / (4.*powR3(zPeriod)*powI4(n));
+  return static_cast<OC_REAL4m>(1. / (4.*powR3(zPeriod)*powI4(n)));
 }			        
 inline OC_REAL4m Oxs_CalculateSDA11_cont_err(OC_REALWIDE x,OC_REALWIDE y,OC_REALWIDE z,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
@@ -220,17 +220,17 @@ inline OC_REAL4m Oxs_CalculateSDA11_cont_err(OC_REALWIDE x,OC_REALWIDE y,OC_REAL
 }			        
 OC_REAL4m Oxs_CalculateSDA22_cont_err(OC_REALWIDE /*x*/,OC_REALWIDE /*y*/,OC_REALWIDE /*z*/,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
-  return 1 / (2.*powR3(zPeriod)*powI4(n));
+  return static_cast<OC_REAL4m>(1 / (2.*powR3(zPeriod)*powI4(n)));
 }			        
 OC_REAL4m Oxs_CalculateSDA01_cont_err(OC_REALWIDE x,OC_REALWIDE y,OC_REALWIDE /*z*/,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
-  return 5.*static_cast<OC_REAL4m>(x)*static_cast<OC_REAL4m>(y) \
-           / (4.*powR5(zPeriod)*powI6(n));
+  return static_cast<OC_REAL4m>(5.*static_cast<OC_REAL4m>(x)*static_cast<OC_REAL4m>(y) \
+           / (4.*powR5(zPeriod)*powI6(n)));
 }			        
 OC_REAL4m Oxs_CalculateSDA02_cont_err(OC_REALWIDE x,OC_REALWIDE /*y*/,OC_REALWIDE z,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
-  return 5.*static_cast<OC_REAL4m>(x)*static_cast<OC_REAL4m>(z) \
-           / (powR5(zPeriod)*powI6(n));
+  return static_cast<OC_REAL4m>(5.*static_cast<OC_REAL4m>(x)*static_cast<OC_REAL4m>(z) \
+           / (powR5(zPeriod)*powI6(n)));
 }			        
 inline OC_REAL4m Oxs_CalculateSDA12_cont_err(OC_REALWIDE x,OC_REALWIDE y,OC_REALWIDE z,
 			        OC_REALWIDE zPeriod, OC_INDEX n) { 
@@ -243,7 +243,7 @@ inline OC_REAL4m Oxs_CalculateSDA12_cont_err(OC_REALWIDE x,OC_REALWIDE y,OC_REAL
 // This value has to be further multipled by the 'A' parametr from [2].(A2.1), 
 //   (A2.2). Beside it, it is "scale multiplicative ready".
 OC_REAL4m Oxs_CalculateSDA_dip_err_accumulated(OC_REALWIDE zPeriod, OC_INDEX n) { 
-  return 4.*PI / (3.*powR7(zPeriod)*powI6(n));
+  return static_cast<OC_REAL4m>(4.*PI / (3.*powR7(zPeriod)*powI6(n)));
 }			        
 
 // Helper function
@@ -330,12 +330,12 @@ DemagPBC::DemagPBC(
   n_max[n01]=0.0; 
   n_max[n02]=0.0; 
   n_max[n12]=0.0; 
-  n_min[n00]=MAX_INDEX;
-  n_min[n11]=MAX_INDEX; 
-  n_min[n22]=MAX_INDEX; 
-  n_min[n01]=MAX_INDEX; 
-  n_min[n02]=MAX_INDEX; 
-  n_min[n12]=MAX_INDEX; 
+  n_min[n00]=static_cast<OC_REAL4m>(MAX_INDEX);
+  n_min[n11]=static_cast<OC_REAL4m>(MAX_INDEX); 
+  n_min[n22]=static_cast<OC_REAL4m>(MAX_INDEX); 
+  n_min[n01]=static_cast<OC_REAL4m>(MAX_INDEX); 
+  n_min[n02]=static_cast<OC_REAL4m>(MAX_INDEX); 
+  n_min[n12]=static_cast<OC_REAL4m>(MAX_INDEX); 
   n_sum[n00]=0.0; 
   n_sum[n11]=0.0; 
   n_sum[n22]=0.0; 
@@ -418,10 +418,10 @@ DemagPBC::DemagPBC(
   // the error fitting funtion has a form err==A*r^p
   // But we need here 4*PI*dx*dy*dz*err^2, i.e. we will store internally 
   // modified parameters: (4*PI*dx*dy*dz*A*A) * exp( (2*p) * log(r) )
-  error_A2modif_img_diag    = pow2(4.*PI*dx*dy*dz*error_A_img_diag_param);
-  error_A2modif_dip_diag    = pow2(4.*PI*dx*dy*dz*error_A_dip_diag_param);
-  error_A2modif_img_OFFdiag = pow2(4.*PI*dx*dy*dz*error_A_img_OFFdiag_param);
-  error_A2modif_dip_OFFdiag = pow2(4.*PI*dx*dy*dz*error_A_dip_OFFdiag_param);
+  error_A2modif_img_diag    = static_cast<OC_REAL4m>(pow2(4.*PI*dx*dy*dz*error_A_img_diag_param));
+  error_A2modif_dip_diag    = static_cast<OC_REAL4m>(pow2(4.*PI*dx*dy*dz*error_A_dip_diag_param));
+  error_A2modif_img_OFFdiag = static_cast<OC_REAL4m>(pow2(4.*PI*dx*dy*dz*error_A_img_OFFdiag_param));
+  error_A2modif_dip_OFFdiag = static_cast<OC_REAL4m>(pow2(4.*PI*dx*dy*dz*error_A_dip_OFFdiag_param));
     
   // zPeriod
   // It depends on dimension variables!
@@ -573,12 +573,12 @@ OC_REAL4m DemagPBC::Oxs_CalculateSDAerrIMG_2(const OC_REALWIDE r2,
   if(compute_stats) {
     if(teXX==n00 || teXX==n11 || teXX==n22)
       // diagonal elements
-      return error_A2modif_img_diag    * exp(error_p_img*log(r2));
+      return static_cast<OC_REAL4m>(error_A2modif_img_diag    * exp(error_p_img*log(r2)));
     else
       // OFF-diagonal elements
-      return error_A2modif_img_OFFdiag * exp(error_p_img*log(r2));
+      return static_cast<OC_REAL4m>(error_A2modif_img_OFFdiag * exp(error_p_img*log(r2)));
   } else
-    return 0.0;
+    return 0.0f;
 }
 // similarly for *dip* method
 OC_REAL4m DemagPBC::Oxs_CalculateSDAerrDIP_2(const OC_REALWIDE r2, 
@@ -587,12 +587,12 @@ OC_REAL4m DemagPBC::Oxs_CalculateSDAerrDIP_2(const OC_REALWIDE r2,
   if(compute_stats) {
     if(teXX==n00 || teXX==n11 || teXX==n22)
       // diagonal elements
-      return error_A2modif_dip_diag    * exp(error_p_dip*log(r2));
+      return static_cast<OC_REAL4m>(error_A2modif_dip_diag    * exp(error_p_dip*log(r2)));
     else
       // OFF-diagonal elements
-      return error_A2modif_dip_OFFdiag * exp(error_p_dip*log(r2));
+      return static_cast<OC_REAL4m>(error_A2modif_dip_OFFdiag * exp(error_p_dip*log(r2)));
   } else
-    return 0.0;
+    return 0.0f;
 }
 
 // Dumps the tensor_buffer into a file
@@ -612,7 +612,7 @@ void DemagPBC::save_tensor_file( const String file_name,
      	  write_headers,
 		    title.c_str(),desc,
 		    valueunit,meshtype,datatype,precision,
-		    &tensor_buffer,NULL);
+		    &tensor_buffer);
 }
 
 // helper function that replaces all instancies of "what" by "by"
@@ -639,7 +639,7 @@ OC_BOOL DemagPBC::load_tensor_file( const String file_name,
 // code all necessary shifting (offsets) and re-scaling to support *similar* meshes.
 // As for now it is not implemented.
 {
-  Vf_Mesh* file_mesh;
+  Vf_Mesh<OC_REAL8>* file_mesh;
   // Create and load Vf_Mesh object with file data
   // This line produces a message when the file is not present
   // But this message goes only to stdout? So, it should not be 
@@ -711,7 +711,7 @@ OC_BOOL DemagPBC::load_tensor_file( const String file_name,
     // mesh boundaries
     // file
     Nb_BoundingBox<OC_REAL8m> file_range;
-    file_mesh->GetPreciseRange(file_range); // including boundary
+    file_mesh->GetRange(file_range); // including boundary
     OC_REAL8m fxMin, fyMin, fzMin, fxMax, fyMax, fzMax;
     file_range.GetMinPt(fxMin, fyMin, fzMin);
     file_range.GetMaxPt(fxMax, fyMax, fzMax);
@@ -781,7 +781,7 @@ OC_BOOL DemagPBC::load_tensor_file( const String file_name,
       mesh->Center(i,location);
       Nb_Vec3<OC_REAL8> pos(location.x,location.y,location.z);
       Nb_LocatedVector<OC_REAL8> lv;
-      file_mesh->FindPreciseClosest(pos,lv);
+      file_mesh->FindClosest(pos,lv);
       ThreeVector value(lv.value.x,lv.value.y,lv.value.z);
       tensor_buffer[i] = value * file_mesh->GetValueMultiplier();
     }
@@ -1156,7 +1156,7 @@ OC_REALWIDE DemagPBC::Oxs_CalculateSDA_PBC_really( \
     err_sum[teXX] += sqrt(err2);
     
     // Summation compensation ratio
-    const OC_REAL4m tmp = fabs(summation_corrector)/sqrt(err2);
+    const OC_REAL4m tmp = static_cast<OC_REAL4m>(fabs(summation_corrector)/sqrt(err2));
     if(err_sum_ratio_max[teXX]<tmp) err_sum_ratio_max[teXX]=tmp;
     if(err_sum_ratio_min[teXX]>tmp) err_sum_ratio_min[teXX]=tmp;
     err_sum_ratio_sum[teXX] += tmp;

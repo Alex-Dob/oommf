@@ -22,9 +22,6 @@
 #include "threevector.h"
 #include "vectorfield.h"
 
-OC_USE_STD_NAMESPACE;
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_StageZeeman:public Oxs_ChunkEnergy {
@@ -32,7 +29,7 @@ private:
   OC_REAL8m hmult;
   OC_UINT4m number_of_stages;
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable OC_BOOL stage_valid;
   mutable OC_UINT4m working_stage;     // Stage index
   mutable Oxs_OwnedPointer<Oxs_VectorField> stagefield_init;
@@ -60,7 +57,7 @@ private:
   // the list of files method is used, otherwise cmd is
   // called with the stage number as the single appended
   // argument.
-  vector<String> filelist;
+  std::vector<std::string> filelist;
   Nb_TclCommand cmd;
 
   // Cache update routines

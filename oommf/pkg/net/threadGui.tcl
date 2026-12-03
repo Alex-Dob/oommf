@@ -532,6 +532,19 @@ Oc_Class Net_ThreadGui {
        $this DisplayInputThreads ""
        $this DisplayThreads ""
     }
+    method LowerGui {} { winpath } {
+       lower $winpath 
+    }
+    method RaiseGui {} { winpath } {
+       catch {wm attributes $winpath -topmost 1}
+       catch {
+          if {[string equal iconic [wm state $winpath]]} {
+             wm deiconify $winpath
+          }
+       }
+       raise $winpath 
+       catch {wm attributes $winpath -topmost 0}
+    }
     method InteractiveOutput { data } {
 	$thread Send InteractiveOutput $data
     }

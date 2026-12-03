@@ -4,26 +4,26 @@ sub broken_custom_address {
     # It relies on having a LaTeX label "sec:Credits" set, and sets
     # up a link to that point.  ($ref_files{$key} returns the page
     # holding the label.)  Also, the LaTeX source must set the Perl
-    # variable, "$myTODAY", typically with a command like
+    # variable, "$OOMMFdate", typically with a command like
     #
-    #            \HTMLset{myTODAY}{\today}
+    #            \HTMLset{OOMMFdate}{\OOMMFdate}
     #
     local($key) = q/sec:Credits/;
     "<BR><I><A HREF=\"$ref_files{$key}#$key\">" .
-	"OOMMF Documentation Team</A><BR>$myTODAY</I>";
+	"OOMMF Documentation Team</A><BR>$OOMMFdate</I>";
 }
 
 sub custom_address {
     # At some time the above "broken_custom_address" routine failed
     # to return a value for $ref_files{$key}.  So now just hardcode
     # in the Credits page.  As before, the LaTeX source must set the
-    # Perl variable, "$myTODAY", typically with a command like
+    # Perl variable, "$OOMMFdate", typically with a command like
     #
-    #            \HTMLset{myTODAY}{\today}
+    #            \HTMLset{OOMMFdate}{\OOMMFdate}
     #
     local($key) = q/sec:Credits/;
     "<BR><I><A HREF=\"Credits.html#$key\">" .
-	"OOMMF Documentation Team</A><BR>$myTODAY</I>";
+	"OOMMF Documentation Team</A><BR>$OOMMFdate</I>";
 }
 
 sub my_get_contents_page {
@@ -129,6 +129,5 @@ sub do_cmd_HTMLget {
   local($_) = @_;
   my($var) = Xget_next_argument();
   join('',eval("\${$var}"),$_); }
-
 
 1;	# This must be the last line

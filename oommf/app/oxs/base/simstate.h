@@ -20,8 +20,6 @@
 #include "threevector.h"
 #include "util.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_Director; // Forward references
@@ -43,8 +41,8 @@ class Oxs_SimState : public Oxs_Lock {
   // Note 2: If the Oxs_SimState structure changes, then the convenience
   //  method CloneHeader should be updated to reflect those changes.
 private:
-  typedef String DerivedDataKey;
-  typedef String AuxDataKey;
+  using DerivedDataKey = std::string;
+  using AuxDataKey = std::string;
 
   // NOTE: The key type for std::unordered_map can't be const; this
   //       might be related to LWG issue 2469 fixed in C++17.
@@ -55,8 +53,8 @@ private:
      derived_threevector_meshvalue_data;
   mutable std::unordered_map<AuxDataKey,OC_REAL8m> auxiliary_data;
 
-  void AppendListDerivedData(vector<String>& names) const;
-  void AppendListAuxData(vector<String>& names) const;
+  void AppendListDerivedData(std::vector<std::string>& names) const;
+  void AppendListAuxData(std::vector<std::string>& names) const;
   /// Internal implementation of ListDerivedData and ListAuxData
 
 public:
@@ -70,7 +68,9 @@ public:
 
   // The following elements should perhaps be wrapped up in a
   // STL map array, and indexed by name.
-  OC_UINT4m previous_state_id; // 0 if no previous state
+
+  using ID_TYPE = Oxs_Lock::ID_TYPE;
+  ID_TYPE  previous_state_id; // 0 if no previous state
   OC_UINT4m iteration_count;  // Total number of distinct spin configurations
   OC_UINT4m stage_number;     // Stage index
   OC_UINT4m stage_iteration_count; // Number of iterations for this stage
@@ -134,8 +134,8 @@ public:
   /// accepted as good step.  step_done==0 means step was rejected.
   mutable SimStateStatus stage_done;
   mutable SimStateStatus run_done;
-  static String StatusToString(SimStateStatus& stat) {
-    String buf = "Invalid SimStateStatus value";
+  static std::string StatusToString(SimStateStatus& stat) {
+    std::string buf = "Invalid SimStateStatus value";
     switch(stat) {
     case UNKNOWN:  buf = "Unknown";   break;
     case NOT_DONE: buf = "Not_Done" ; break;
@@ -151,29 +151,29 @@ public:
   // to throw an exception?)
   //
   // Single scalar values:
-  OC_BOOL AddDerivedData(const String& name,OC_REAL8m value) const;
+  OC_BOOL AddDerivedData(const std::string& name,OC_REAL8m value) const;
   OC_BOOL AddDerivedData(const char* name,OC_REAL8m value) const {
-    return AddDerivedData(String(name),value);
+    return AddDerivedData(std::string(name),value);
   }
 
-  OC_BOOL GetDerivedData(const String& name,OC_REAL8m& value) const;
+  OC_BOOL GetDerivedData(const std::string& name,OC_REAL8m& value) const;
   OC_BOOL GetDerivedData(const char* name,OC_REAL8m& value) const {
-    return GetDerivedData(String(name),value);
+    return GetDerivedData(std::string(name),value);
   }
 
-  OC_BOOL HaveDerivedData(const String& name) const {
+  OC_BOOL HaveDerivedData(const std::string& name) const {
     return (derived_data.count(name)>0 ? 1 : 0);
   }
   OC_BOOL HaveDerivedData(const char* name) const {
-    return HaveDerivedData(String(name));
+    return HaveDerivedData(std::string(name));
   }
 
   // NB AddDerivedData+Oxs_MeshValue PERFORMANCE NOTE:
-  // The const AddDerivedData(char*/String,const Oxs_MeshValue<T>&)
+  // The const AddDerivedData(char*/std::string,const Oxs_MeshValue<T>&)
   // routines use the expensive Oxs_MeshValue<T> copy constructors to
   // fill their unordered_map objects. If you want a cheap shared copy
   // then create an rvalue with Oxs_MeshValue<T>.SharedCopy() and feed
-  // that into AddDerivedData(char*/String,Oxs_MeshValue<T>&&) instead,
+  // that into AddDerivedData(char*/std::string,Oxs_MeshValue<T>&&) instead,
   // e.g.,
   //    foo.AddDerivedData("bar-name",std::move(bar.SharedCopy()));
   // Note that as a side effect of SharedCopy(), both bar and the image
@@ -190,64 +190,64 @@ public:
 
   // MeshValue array of scalar values:
 #if 0 // Expensive copy
-  OC_BOOL AddDerivedData(const String& name,
+  OC_BOOL AddDerivedData(const std::string& name,
                          const Oxs_MeshValue<OC_REAL8m>& value) const;
   OC_BOOL AddDerivedData(const char* name,
                          const Oxs_MeshValue<OC_REAL8m>& value) const {
-    return AddDerivedData(String(name),value);
+    return AddDerivedData(std::string(name),value);
   }
 #endif // Expensive copy
-  OC_BOOL AddDerivedData(const String& name, // Move assignment version
+  OC_BOOL AddDerivedData(const std::string& name, // Move assignment version
                          Oxs_MeshValue<OC_REAL8m>&& value) const;
   OC_BOOL AddDerivedData(const char* name,   // Move assignment version
                          Oxs_MeshValue<OC_REAL8m>&& value) const {
-    return AddDerivedData(String(name),std::move(value));
+    return AddDerivedData(std::string(name),std::move(value));
   }
-  OC_BOOL GetDerivedData(const String& name,
+  OC_BOOL GetDerivedData(const std::string& name,
                          const Oxs_MeshValue<OC_REAL8m>* &value) const;
   OC_BOOL GetDerivedData(const char* name,
                          const Oxs_MeshValue<OC_REAL8m>* &value) const {
-    return GetDerivedData(String(name),value);
+    return GetDerivedData(std::string(name),value);
   }
-  OC_BOOL HaveDerivedData(const String& name,
+  OC_BOOL HaveDerivedData(const std::string& name,
                           const Oxs_MeshValue<OC_REAL8m>*) const {
     // Second argument is simply for overload selection (not used)
     return (derived_scalar_meshvalue_data.count(name)>0 ? 1 : 0);
   }
   OC_BOOL HaveDerivedData(const char* name,
                           const Oxs_MeshValue<OC_REAL8m>* dummy) const {
-    return HaveDerivedData(String(name),dummy);
+    return HaveDerivedData(std::string(name),dummy);
   }
 
   // MeshValue array of ThreeVector values:
 #if 0 // Expensive copy
-  OC_BOOL AddDerivedData(const String& name,
+  OC_BOOL AddDerivedData(const std::string& name,
                          const Oxs_MeshValue<ThreeVector>& value) const;
   OC_BOOL AddDerivedData(const char* name,
                          const Oxs_MeshValue<ThreeVector>& value) const {
-    return AddDerivedData(String(name),value);
+    return AddDerivedData(std::string(name),value);
   }
 #endif // Expensive copy
-  OC_BOOL AddDerivedData(const String& name, // Move assignment version
+  OC_BOOL AddDerivedData(const std::string& name, // Move assignment version
                          Oxs_MeshValue<ThreeVector>&& value) const;
   OC_BOOL AddDerivedData(const char* name,   // Move assignment version
                          Oxs_MeshValue<ThreeVector>&& value) const {
-    return AddDerivedData(String(name),std::move(value));
+    return AddDerivedData(std::string(name),std::move(value));
   }
-  OC_BOOL GetDerivedData(const String& name,
+  OC_BOOL GetDerivedData(const std::string& name,
                          const Oxs_MeshValue<ThreeVector>* &value) const;
   OC_BOOL GetDerivedData(const char* name,
                          const Oxs_MeshValue<ThreeVector>* &value) const {
-    return GetDerivedData(String(name),value);
+    return GetDerivedData(std::string(name),value);
   }
-  OC_BOOL HaveDerivedData(const String& name,
+  OC_BOOL HaveDerivedData(const std::string& name,
                           const Oxs_MeshValue<ThreeVector>*) const {
     // Second argument is simply for overload selection (not used)
     return (derived_threevector_meshvalue_data.count(name)>0 ? 1 : 0);
   }
   OC_BOOL HaveDerivedData(const char* name,
                           const Oxs_MeshValue<ThreeVector>* dummy) const {
-    return HaveDerivedData(String(name),dummy);
+    return HaveDerivedData(std::string(name),dummy);
   }
 
   // NB: Oxs_Ext objects accessing any of the Add/GetDerivedData
@@ -256,9 +256,9 @@ public:
 
   // Note that since all the List* variants have the same signature, we
   // have to use distinct names to distinguish between them.
-  void ListDerivedData(vector<String>& names) const;
-  void ListDerivedScalarMeshValueData(vector<String>& names) const;
-  void ListDerivedThreeVectorMeshValueData(vector<String>& names) const;
+  void ListDerivedData(std::vector<std::string>& names) const;
+  void ListDerivedScalarMeshValueData(std::vector<std::string>& names) const;
+  void ListDerivedThreeVectorMeshValueData(std::vector<std::string>& names) const;
 
   void ClearDerivedData(); // This function only changes mutable
   /// values (the derived_data maps), so it could be made "const".
@@ -277,16 +277,16 @@ public:
   // Note: The AddAuxData functions silently overwrite old data with
   // same key.  If you don't want this behavior use the DerivedData
   // map.
-  void AddAuxData(const String& name,OC_REAL8m value) const;
+  void AddAuxData(const std::string& name,OC_REAL8m value) const;
   void AddAuxData(const char* name,OC_REAL8m value) const {
-    AddAuxData(String(name),value);
+    AddAuxData(std::string(name),value);
   }
-  OC_BOOL GetAuxData(const String& name,OC_REAL8m& value) const;
+  OC_BOOL GetAuxData(const std::string& name,OC_REAL8m& value) const;
   OC_BOOL GetAuxData(const char* name,OC_REAL8m& value) const {
     // Returns 1 on success, 0 if name is an unknown key.
-    return GetAuxData(String(name),value);
+    return GetAuxData(std::string(name),value);
   }
-  void ListAuxData(vector<String>& names) const;
+  void ListAuxData(std::vector<std::string>& names) const;
   void ClearAuxData();
 
   // Query interface
@@ -299,9 +299,9 @@ public:
   // values export state is undefined.  In particular, this means
   // that the length of the values export will match the length
   // of the keys import unless an error is thrown.
-  void QueryScalarNames(vector<String>& keys) const;
-  void QueryScalarValues(const vector<String>& keys,
-                         vector<Oxs_MultiType>& values) const;
+  void QueryScalarNames(std::vector<std::string>& keys) const;
+  void QueryScalarValues(const std::vector<std::string>& keys,
+                         std::vector<Oxs_MultiType>& values) const;
 
   // Routines to write and read state, intended for restart
   // operations.  The Ms, Ms_inverse, and mesh data are not
@@ -314,7 +314,7 @@ public:
 		    const Oxs_Mesh* import_mesh,
 		    const Oxs_MeshValue<OC_REAL8m>* import_Ms,
 		    const Oxs_Director* director,
-		    String& export_MIF_info);
+		    std::string& export_MIF_info);
   /// Note: RestoreState will throw an error if the input file can't
   /// be found, has bad header and/or data, or if the restored problem
   /// doesn't match the current (active) problem, as detected by CRC
@@ -325,7 +325,7 @@ public:
   // functions.
 
 #ifndef NDEBUG
-  String DumpStateOverview() const;
+  std::string DumpStateOverview() const;
 #endif // NDEBUG
 
 };

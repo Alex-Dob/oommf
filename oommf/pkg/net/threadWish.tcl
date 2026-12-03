@@ -177,6 +177,27 @@ Oc_Class Net_ThreadWish {
        return [Net_GetNicknames $oid]
     }
 
+    method LowerGui {} {
+       if {[info exists slave]} {
+          $slave eval { lower . }
+       }
+    }
+
+    method RaiseGui {} {
+       if {[info exists slave]} {
+          $slave eval {
+             catch {wm attributes . -topmost 1}
+             catch {
+                if {[string equal iconic [wm state .]]} {
+                   wm deiconify .
+                }
+             }
+             raise .
+             catch {wm attributes . -topmost 0}
+          }
+       }
+    }
+
     callback method Exit {args} {
         $thread Send exit
         $this Close

@@ -21,8 +21,6 @@
 #include "outputderiv.h"
 #include "vectorfield.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 class Oxs_Evolver; // Forward references
@@ -144,9 +142,9 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
     OC_BOOL normalize;
     OC_REAL8m scaling; // For use with regular meshes (includes user_scaling)
     OC_REAL8m user_scaling;
-    String name;
-    String units;
-    vector<String> trellis_init;
+    std::string name;
+    std::string units;
+    std::vector<std::string> trellis_init;
     OxsDriverProjectionOutput()
       : normalize(1), scaling(0.), user_scaling(1.) {}
   private:
@@ -196,7 +194,7 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
 
 #undef OSO_DECL
 
-  vector<OC_UINT4m> stage_iteration_limit; // Counts; 0 => no limit
+  std::vector<OC_UINT4m> stage_iteration_limit; // Counts; 0 => no limit
   OC_UINT4m total_iteration_limit; // 0 => no limit
   OC_UINT4m stage_count_request;   // 0 => unlimited
   OC_UINT4m number_of_stages;      // 0 => unlimited
@@ -253,14 +251,37 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
     /// either running or stalled.
 
     Oxs_Director* const director;
-    String checkpoint_filename;
-    String checkpoint_filename_full; // Full name with path
-    String checkpoint_filename_tmpA; // Temp file names.  Note that the same
-    String checkpoint_filename_tmpB; // temp files are used for all saves.
+    std::string checkpoint_filename;      // Full name with path
+    std::string checkpoint_filename_tmpA; // Temp file names.  Note that the same
+    std::string checkpoint_filename_tmpB; // temp files are used for all saves.
+    /// The checkpoint_filename is initially constructed inside the
+    /// Oxs_Driver constructor (bgcheckpt.Setup()). If the user does not
+    /// explicitly specify the filename in either the Mif file, the
+    /// command line, or the environment, then a default placeholder is
+    /// put in place at that time. Later, in Oxs_Driver.Init(), if the
+    /// default placeholder was used then bgcheckpt.Init() will finalize
+    /// checkpoint_filename by appending CRCs of the Mif file and run
+    /// parameter list. Its done this way because the CRCs aren't
+    /// available through the director until after
+    ///
+    /// The runtime Mif file contents are written out coincident
+    /// with the first checkpoint event. This file has the same
+    /// name as the checkpoint file, but with the suffix "-mif".
+
+    std::string checkpoint_filename_mif; // Reference Mif file backup
+
+    bool add_default_checkpoint_suffix; // Does checkpoint_filename
+    /// need the default suffix appended? This will be true if the user
+    /// hasn't specified a checkpoint filename and the construction of
+    /// the default filename is mid-stream. The
+    /// BackgroundCheckpoint::Init() routine checks this flag, and if
+    /// true then adds the suffix and resets the flag to false.
+
     double checkpoint_interval; // In wall-clock seconds.
                                /// Negative values disable checkpointing.
     Oc_Ticks checkpoint_time;   // Time of last checkpoint commit.
-    OC_UINT4m checkpoint_id;    // Id of last checkpoint commit.
+    using ID_TYPE = Oxs_SimState::ID_TYPE;
+    ID_TYPE checkpoint_id;      // Id of last checkpoint commit.
 
     enum OxsDriverCheckpointDisposalTypes {
       OXSDRIVER_CDT_INVALID, OXSDRIVER_CDT_STANDARD,
@@ -306,7 +327,7 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
     }
 
     const char* GetDisposal() const;
-    void SetDisposal(const String& in_disposal);
+    void SetDisposal(const std::string& in_disposal);
 
     // Note: Interval times in (wall-clock) seconds
     double GetInterval() const { return checkpoint_interval; }
@@ -319,31 +340,17 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
       return checkpoint_time;
     }
 
-    void Init(const String& in_filename,
-              double in_interval,const String& in_disposal);
+    void Setup(std::string in_filename,
+               bool in_default_filename,
+               double in_interval,
+               std::string in_disposal);
+    /// Initial setup; called during Oxs_Driver() construction.
 
-    void Reset(const Oxs_SimState* start_state) {
-      Oc_RemoveSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
-      WaitForBackupThread(100,OXSDRIVER_CMT_DISABLED);
-      {
-        Oc_LockGuard lck(mutex);
-        // Note: The following resets might not "take" if
-        // WaitForBackupThread failed.  But this is probably not worth
-        // worrying about.
-        checkpoint_writes = 0;
-        if(checkpoint_mode != OXSDRIVER_CMT_DISABLED) {
-          throw Oxs_BadCode("checkpoint_mode in improper state");
-        }
-        checkpoint_mode = OXSDRIVER_CMT_ENABLED;
-      }
-
-      if(start_state) {
-        // Insure that the start state is not saved as a checkpoint.
-        checkpoint_id = start_state->Id();
-      }
-      checkpoint_time.ReadWallClock();
-      Oc_AppendSigTermHandler(OxsDriverCheckpointShutdownHandler,this);
-    }
+    // Init and Reset are called from Oxs_Driver::PreInit().  The first
+    // queries Oxs_Director to construct the checkpoint file names,
+    // while Reset() readies the checkpointing process.
+    void Init();
+    void Reset(const Oxs_SimState* start_state);
 
     void WrapUp(OxsDriverProblemStatus probstatus,OC_BOOL flush_queue);
 
@@ -351,25 +358,24 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
       return checkpoint_filename.c_str();
     }
 
-    const char* CheckpointFullFilename() const {
-      // If checkpointing is enabled, then return the absolute path to
-      // the checkpoint file.  Otherwise, return an empty string.
-      if(checkpoint_interval >= 0.0) {
-        return checkpoint_filename_full.c_str();
-      } else {
-        return "";
-      }
-    }
-
-    // RequestBackup queues state onto backup stack unconditionally, and
-    // does not adjust checkpoint_time or checkpoint_id.  UpdateBackup
-    // checks checkpoint_time and checkpoint_id; if sufficient time has
-    // elapsed and the id has changed, then checkpoint_time and
-    // checkpoint_id are updated and the state is sent to RequestBackup.
-    // Return from UpdateBackup is 1 if RequestBackup is called,
-    // otherwise 0.
-    void RequestBackup(Oxs_ConstKey<Oxs_SimState>& statekey);
-    int UpdateBackup(Oxs_ConstKey<Oxs_SimState>& statekey);
+    // RequestBackup queues a state onto the backup stack without
+    // changing checkpoint_time or checkpoint_id. The request is
+    // ignored if the state is already on the stack, unless the force
+    // parameter is true. The primary wrinkle here is that the initial
+    // state is recorded on the backup stack even though it is not
+    // written out as a .restart file. This protects a restart file
+    // from a previous run being unintentionally overwritten by a
+    // subsequent Oxs run accidentally launched without a -restart
+    // flag. The force parameter provides an override for user
+    // initiated suspend requests (qv CheckpointCurrentState()).
+    //
+    // UpdateBackup checks checkpoint_time and checkpoint_id; if
+    // sufficient time has elapsed and the id has changed, then
+    // checkpoint_time and checkpoint_id are updated and the state is
+    // sent to RequestBackup.  Return from UpdateBackup is 1 if
+    // RequestBackup is called, otherwise 0.
+    bool RequestBackup(Oxs_ConstKey<Oxs_SimState>& statekey,OC_BOOL force);
+    bool UpdateBackup(Oxs_ConstKey<Oxs_SimState>& statekey);
   }  bgcheckpt;  // Restart file control
 
   // CHECKPOINTING /////////////////////////////////////////////////////
@@ -378,7 +384,7 @@ Oxs_ScalarOutput<Oxs_Driver> name##_output
   // Internal "Run" interface.  The difference with the external
   // interface is that the internal version includes a stage_increment
   // parameter for use by the SetStage method.
-  void Run(vector<OxsRunEvent>& results,OC_INT4m stage_increment);
+  void Run(std::vector<OxsRunEvent>& results,OC_INT4m stage_increment);
 
   // Starting values.  These shadow fields in Oxs_SimState.
   // Use SetStartValues to copy to Oxs_SimState
@@ -427,6 +433,11 @@ public:
     return current_state.GetPtr();
   }
 
+  void CheckpointCurrentState() { // Suspend support
+    bgcheckpt.RequestBackup(current_state,1);
+  }
+
+
   // Clients may request Oxs_Driver to hold READ locks
   // on a specified number of older, accepted states:
   OC_UINT4m SimstateHoldRequest(OC_UINT4m hold_request) {
@@ -459,7 +470,7 @@ public:
   // else to the last "valid" state.  A "valid" state is one returned as
   // a successful step from the Oxs_Driver::Step routine or one created
   // for stage initialiation.
-  void Run(vector<OxsRunEvent>& results) {
+  void Run(std::vector<OxsRunEvent>& results) {
     Run(results,1); // Call internal Run interface with default
     // stage increment (==1).
   }
@@ -468,21 +479,25 @@ public:
   // GetIteration, GetCurrentStateId, SetStage and GetStage throw
   // exceptions on errors.
   OC_UINT4m GetIteration() const;
-  OC_UINT4m GetCurrentStateId() const;
+  using ID_TYPE = Oxs_SimState::ID_TYPE;
+  ID_TYPE GetCurrentStateId() const;
   void SetStage(OC_UINT4m requestedStage,
-                vector<OxsRunEvent>& events);
+                std::vector<OxsRunEvent>& events);
 
   OC_UINT4m GetStage() const;
   OC_UINT4m GetNumberOfStages() const { return number_of_stages; }
 
   const char* GetCheckpointFilename() const {
-    return bgcheckpt.CheckpointFullFilename();
+    if(bgcheckpt.GetInterval()>=0.0) {
+      return bgcheckpt.CheckpointFilename();
+    }
+    return "";
   }
 
   const char* GetCheckpointDisposal() const {
     return bgcheckpt.GetDisposal();
   }
-  void SetCheckpointDisposal(const String& in_disposal) {
+  void SetCheckpointDisposal(const std::string& in_disposal) {
     bgcheckpt.SetDisposal(in_disposal);
   }
 

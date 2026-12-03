@@ -2,18 +2,42 @@
 .MATH    { font-family: "Century Schoolbook", serif; }
 .MATH I  { font-family: "Century Schoolbook", serif; font-style: italic }
 .BOLDMATH { font-family: "Century Schoolbook", serif; font-weight: bold }
+SPAN.MATH { display:inline-block; }	/* don't stretch spaces inside eqn */
+
+DIV.author_info { text-align:center; } /* latex centers author */
+
+.LEFT    { text-align:left; }
+.FLOATLEFT    { float:left; }
+.CENTER  { text-align:center; }
+.CENTER > * { margin:auto; }
+.RIGHT   { text-align:right; }
+.FLOATRIGHT   { float:right; }
+.TOP     { vertical-align:top; }
+.MIDDLE  { vertical-align:middle; }
+.BOTTOM  { vertical-align:bottom; }
+
+IMG.LEFT    { float:left; }
+IMG.RIGHT   { float:right; }
+IMG.TOP     { vertical-align:top; }
+IMG.BOTTOM  { vertical-align:baseline; }
+
+/* captions for latex tables and figures appear at bottom */
+CAPTION { caption-side:bottom; }
+
+DL.COMPACT > dt { float:left; padding-right: 1em; }
+BODY { width:95%; max-width:50em; margin:auto; }
 
 /* implement both fixed-size and relative sizes */
-SMALL.XTINY		{ font-size : xx-small }
-SMALL.TINY		{ font-size : x-small  }
-SMALL.SCRIPTSIZE	{ font-size : smaller  }
-SMALL.FOOTNOTESIZE	{ font-size : small    }
-SMALL.SMALL		{  }
-BIG.LARGE		{  }
-BIG.XLARGE		{ font-size : large    }
-BIG.XXLARGE		{ font-size : x-large  }
-BIG.HUGE		{ font-size : larger   }
-BIG.XHUGE		{ font-size : xx-large }
+.XTINY		{ font-size : xx-small }
+.TINY		{ font-size : x-small  }
+.SCRIPTSIZE	{ font-size : smaller  }
+.FOOTNOTESIZE	{ font-size : small    }
+.SMALL		{ font-size : small    }
+.LARGE		{ font-size : large }
+.XLARGE		{ font-size : large    }
+.XXLARGE		{ font-size : x-large  }
+.HUGE		{ font-size : larger   }
+.XHUGE		{ font-size : xx-large }
 
 /* heading styles */
 H1		{  }
@@ -23,8 +47,411 @@ H4		{  }
 H5		{  }
 
 /* mathematics styles */
-DIV.displaymath		{ }	/* math displays */
-TD.eqno			{ }	/* equation-number cells */
-
+DIV.displaymath { text-align:center; margin-top:1em; margin-bottom:1em; }
+	/* math displays: margins for \abovedisplayskip \belowdisplayskip */
+TD.eqno			{ width:0; }	/* equation-number cells */
+TABLE.PAD TD	{ padding:3px; }
+TABLE.BORDER TD	{ border:1px solid black; }
+TABLE.equation	{ width:100%; }	/* place eq nos at right/left edge */
+TABLE.equation > *	{ vertical-align:baseline; }
+TABLE.equation TD	{ white-space:nowrap; padding-bottom:5px; }
+TABLE		{ border-collapse: collapse; }
 
 /* document-specific styles come next */
+DIV.LaTeX		{   }
+DIV.LaTeX2HTML		{   }
+DIV.alltt		{   }
+DIV.center		{   }
+TABLE.equation		{  }
+DIV.flushleft		{   }
+DIV.logo-LaTeX		{   }
+DIV.logo-LaTeX2HTML		{   }
+DIV.navigation		{   }
+PRE.preform		{   }
+DIV.quote		{   }
+SPAN.tt		{   }
+SPAN.alph		{   }
+SPAN.arabic		{   }
+SPAN.textbf		{ font-weight: bold  }
+SPAN.textit		{ font-style: italic  }
+SPAN.texttt		{ font-family: monospace  }
+#hue12923		{ color: #800000;  }
+#hue12940		{ color: #800000;  }
+#hue12956		{ color: #800000;  }
+#hue12966		{ color: #800000;  }
+#hue12970		{ color: #800000;  }
+#hue12982		{ color: #800000;  }
+#hue12986		{ color: #800000;  }
+#hue12990		{ color: #800000;  }
+#hue12994		{ color: #800000;  }
+#hue12998		{ color: #800000;  }
+#hue13002		{ color: #800000;  }
+#hue13010		{ color: #800000;  }
+#hue13015		{ color: #800000;  }
+#hue13159		{ color: #800000;  }
+#hue13164		{ color: #800000;  }
+#hue13171		{ color: #800000;  }
+#hue13184		{ color: #800000;  }
+#hue13189		{ color: #800000;  }
+#hue14315		{ color: #800000;  }
+#hue14319		{ color: #800000;  }
+#hue14323		{ color: #800000;  }
+#hue14330		{ color: #800000;  }
+#hue14334		{ color: #800000;  }
+#hue14339		{ color: #800000;  }
+#hue14343		{ color: #800000;  }
+#hue14347		{ color: #800000;  }
+#hue14355		{ color: #800000;  }
+#hue14359		{ color: #800000;  }
+#hue14363		{ color: #800000;  }
+#hue14367		{ color: #800000;  }
+#hue14372		{ color: #800000;  }
+#hue14376		{ color: #800000;  }
+#hue14380		{ color: #800000;  }
+#hue14385		{ color: #800000;  }
+#hue14389		{ color: #800000;  }
+#hue14393		{ color: #800000;  }
+#hue14398		{ color: #800000;  }
+#hue14402		{ color: #800000;  }
+#hue14410		{ color: #800000;  }
+#hue14414		{ color: #800000;  }
+#hue14418		{ color: #800000;  }
+#hue14422		{ color: #800000;  }
+#hue14426		{ color: #800000;  }
+#hue14434		{ color: #800000;  }
+#hue14453		{ color: #800000;  }
+#hue14457		{ color: #800000;  }
+#hue14461		{ color: #800000;  }
+#hue14465		{ color: #800000;  }
+#hue14469		{ color: #800000;  }
+#hue14473		{ color: #800000;  }
+#hue14477		{ color: #800000;  }
+#hue14481		{ color: #800000;  }
+#hue14485		{ color: #800000;  }
+#hue14489		{ color: #800000;  }
+#hue14493		{ color: #800000;  }
+#hue14497		{ color: #800000;  }
+#hue14501		{ color: #800000;  }
+#hue14507		{ color: #800000;  }
+#hue14511		{ color: #800000;  }
+#hue14515		{ color: #800000;  }
+#hue14519		{ color: #800000;  }
+#hue14523		{ color: #800000;  }
+#hue14527		{ color: #800000;  }
+#hue14531		{ color: #800000;  }
+#hue14535		{ color: #800000;  }
+#hue14541		{ color: #800000;  }
+#hue14707		{ color: #800000;  }
+#hue15672		{ color: #800000;  }
+#hue15705		{ color: #800000;  }
+#hue15711		{ color: #800000;  }
+#hue15715		{ color: #800000;  }
+#hue15721		{ color: #800000;  }
+#hue15725		{ color: #800000;  }
+#hue15732		{ color: #800000;  }
+#hue15736		{ color: #800000;  }
+#hue15742		{ color: #800000;  }
+#hue15747		{ color: #800000;  }
+#hue15751		{ color: #800000;  }
+#hue15755		{ color: #800000;  }
+#hue16077		{ color: #800000;  }
+#hue16101		{ color: #800000;  }
+#hue16119		{ color: #800000;  }
+#hue16127		{ color: #800000;  }
+#hue16135		{ color: #800000;  }
+#hue16139		{ color: #800000;  }
+#hue16144		{ color: #800000;  }
+#hue16148		{ color: #800000;  }
+#hue16152		{ color: #800000;  }
+#hue16157		{ color: #800000;  }
+#hue16162		{ color: #800000;  }
+#hue16166		{ color: #800000;  }
+#hue16172		{ color: #800000;  }
+#hue16176		{ color: #800000;  }
+#hue16180		{ color: #800000;  }
+#hue16186		{ color: #800000;  }
+#hue16190		{ color: #800000;  }
+#hue16194		{ color: #800000;  }
+#hue16198		{ color: #800000;  }
+#hue16202		{ color: #800000;  }
+#hue16206		{ color: #800000;  }
+#hue16210		{ color: #800000;  }
+#hue16214		{ color: #800000;  }
+#hue16218		{ color: #800000;  }
+#hue16222		{ color: #800000;  }
+#hue16226		{ color: #800000;  }
+#hue16230		{ color: #800000;  }
+#hue16234		{ color: #800000;  }
+#hue16238		{ color: #800000;  }
+#hue16249		{ color: #800000;  }
+#hue16253		{ color: #800000;  }
+#hue16257		{ color: #800000;  }
+#hue16264		{ color: #800000;  }
+#hue16268		{ color: #800000;  }
+#hue16272		{ color: #800000;  }
+#hue16276		{ color: #800000;  }
+#hue16281		{ color: #800000;  }
+#hue16286		{ color: #800000;  }
+#hue16291		{ color: #800000;  }
+#hue16297		{ color: #800000;  }
+#hue16301		{ color: #800000;  }
+#hue16305		{ color: #800000;  }
+#hue16312		{ color: #800000;  }
+#hue16317		{ color: #800000;  }
+#hue16323		{ color: #800000;  }
+#hue16327		{ color: #800000;  }
+#hue16331		{ color: #800000;  }
+#hue16369		{ color: #800000;  }
+#hue16373		{ color: #800000;  }
+#hue16378		{ color: #800000;  }
+#hue16382		{ color: #800000;  }
+#hue16386		{ color: #800000;  }
+#hue16394		{ color: #800000;  }
+#hue16399		{ color: #800000;  }
+#hue16403		{ color: #800000;  }
+#hue16411		{ color: #800000;  }
+#hue16416		{ color: #800000;  }
+#hue16420		{ color: #800000;  }
+#hue17179		{ color: #800000;  }
+#hue17207		{ color: #800000;  }
+#hue17213		{ color: #800000;  }
+#hue17217		{ color: #800000;  }
+#hue17249		{ color: #800000;  }
+#hue17256		{ color: #800000;  }
+#hue17262		{ color: #800000;  }
+#hue17266		{ color: #800000;  }
+#hue17270		{ color: #800000;  }
+#hue17274		{ color: #800000;  }
+#hue17278		{ color: #800000;  }
+#hue17284		{ color: #800000;  }
+#hue17289		{ color: #800000;  }
+#hue17301		{ color: #800000;  }
+#hue17305		{ color: #800000;  }
+#hue17310		{ color: #800000;  }
+#hue17314		{ color: #800000;  }
+#hue17318		{ color: #800000;  }
+#hue17322		{ color: #800000;  }
+#hue17326		{ color: #800000;  }
+#hue17330		{ color: #800000;  }
+#hue17334		{ color: #800000;  }
+#hue17338		{ color: #800000;  }
+#hue17342		{ color: #800000;  }
+#hue17346		{ color: #800000;  }
+#hue17350		{ color: #800000;  }
+#hue17354		{ color: #800000;  }
+#hue17358		{ color: #800000;  }
+#hue17362		{ color: #800000;  }
+#hue17366		{ color: #800000;  }
+#hue17370		{ color: #800000;  }
+#hue17374		{ color: #800000;  }
+#hue17378		{ color: #800000;  }
+#hue17383		{ color: #800000;  }
+#hue17387		{ color: #800000;  }
+#hue17397		{ color: #800000;  }
+#hue17401		{ color: #800000;  }
+#hue17407		{ color: #800000;  }
+#hue17411		{ color: #800000;  }
+#hue17415		{ color: #800000;  }
+#hue17419		{ color: #800000;  }
+#hue17423		{ color: #800000;  }
+#hue17427		{ color: #800000;  }
+#hue17431		{ color: #800000;  }
+#hue17435		{ color: #800000;  }
+#hue17439		{ color: #800000;  }
+#hue17443		{ color: #800000;  }
+#hue17453		{ color: #800000;  }
+#hue17457		{ color: #800000;  }
+#hue17463		{ color: #800000;  }
+#hue17467		{ color: #800000;  }
+#hue17471		{ color: #800000;  }
+#hue17477		{ color: #800000;  }
+#hue17481		{ color: #800000;  }
+#hue17485		{ color: #800000;  }
+#hue17489		{ color: #800000;  }
+#hue17493		{ color: #800000;  }
+#hue17497		{ color: #800000;  }
+#hue17501		{ color: #800000;  }
+#hue17505		{ color: #800000;  }
+#hue17515		{ color: #800000;  }
+#hue17519		{ color: #800000;  }
+#hue17523		{ color: #800000;  }
+#hue17544		{ color: #800000;  }
+#hue17548		{ color: #800000;  }
+#hue17552		{ color: #800000;  }
+#hue17556		{ color: #800000;  }
+#hue17560		{ color: #800000;  }
+#hue17564		{ color: #800000;  }
+#hue17568		{ color: #800000;  }
+#hue17579		{ color: #800000;  }
+#hue17585		{ color: #800000;  }
+#hue17591		{ color: #800000;  }
+#hue17597		{ color: #800000;  }
+#hue17603		{ color: #800000;  }
+#hue17609		{ color: #800000;  }
+#hue17615		{ color: #800000;  }
+#hue17623		{ color: #800000;  }
+#hue17629		{ color: #800000;  }
+#hue17635		{ color: #800000;  }
+#hue17659		{ color: #800000;  }
+#hue17665		{ color: #800000;  }
+#hue17685		{ color: #800000;  }
+#hue17689		{ color: #800000;  }
+#hue17729		{ color: #800000;  }
+#hue17744		{ color: #800000;  }
+#hue17774		{ color: #800000;  }
+#hue17788		{ color: #800000;  }
+#hue17812		{ color: #800000;  }
+#hue17845		{ color: #800000;  }
+#hue17866		{ color: #800000;  }
+#hue17899		{ color: #800000;  }
+#hue17903		{ color: #800000;  }
+#hue17907		{ color: #800000;  }
+#hue18451		{ color: #800000;  }
+#hue18467		{ color: #800000;  }
+#hue18477		{ color: #800000;  }
+#hue18498		{ color: #800000;  }
+#hue18504		{ color: #800000;  }
+#hue18509		{ color: #800000;  }
+#hue18513		{ color: #800000;  }
+#hue18519		{ color: #800000;  }
+#hue18523		{ color: #800000;  }
+#hue18527		{ color: #800000;  }
+#hue18695		{ color: #800000;  }
+#hue18699		{ color: #800000;  }
+#hue18703		{ color: #800000;  }
+#hue18707		{ color: #800000;  }
+#hue18711		{ color: #800000;  }
+#hue18715		{ color: #800000;  }
+#hue18719		{ color: #800000;  }
+#hue18723		{ color: #800000;  }
+#hue18727		{ color: #800000;  }
+#hue18731		{ color: #800000;  }
+#hue18735		{ color: #800000;  }
+#hue18739		{ color: #800000;  }
+#hue18743		{ color: #800000;  }
+#hue18747		{ color: #800000;  }
+#hue21433		{ color: #800000;  }
+#hue21625		{ color: #800000;  }
+#hue21990		{ color: #800000;  }
+#hue2240		{ color: #800000;  }
+#hue2244		{ color: #800000;  }
+#hue2248		{ color: #800000;  }
+#hue2254		{ color: #800000;  }
+#hue2258		{ color: #800000;  }
+#hue2961		{ color: #800000;  }
+#hue2965		{ color: #800000;  }
+#hue2969		{ color: #800000;  }
+#hue2973		{ color: #800000;  }
+#hue2984		{ color: #800000;  }
+#hue2992		{ color: #800000;  }
+#hue2996		{ color: #800000;  }
+#hue3000		{ color: #800000;  }
+#hue3008		{ color: #800000;  }
+#hue3013		{ color: #800000;  }
+#hue3017		{ color: #800000;  }
+#hue3025		{ color: #800000;  }
+#hue3033		{ color: #800000;  }
+#hue3039		{ color: #800000;  }
+#hue3045		{ color: #800000;  }
+#hue3049		{ color: #800000;  }
+#hue3053		{ color: #800000;  }
+#hue3057		{ color: #800000;  }
+#hue3061		{ color: #800000;  }
+#hue3065		{ color: #800000;  }
+#hue3069		{ color: #800000;  }
+#hue3073		{ color: #800000;  }
+#hue3077		{ color: #800000;  }
+#hue3081		{ color: #800000;  }
+#hue3085		{ color: #800000;  }
+#hue3089		{ color: #800000;  }
+#hue3094		{ color: #800000;  }
+#hue3098		{ color: #800000;  }
+#hue3106		{ color: #800000;  }
+#hue3114		{ color: #800000;  }
+#hue3118		{ color: #800000;  }
+#hue3122		{ color: #800000;  }
+#hue3130		{ color: #800000;  }
+#hue3141		{ color: #800000;  }
+#hue3153		{ color: #800000;  }
+#hue3161		{ color: #800000;  }
+#hue3165		{ color: #800000;  }
+#hue3175		{ color: #800000;  }
+#hue3183		{ color: #800000;  }
+#hue3189		{ color: #800000;  }
+#hue3195		{ color: #800000;  }
+#hue3199		{ color: #800000;  }
+#hue3203		{ color: #800000;  }
+#hue3211		{ color: #800000;  }
+#hue3231		{ color: #800000;  }
+#hue3237		{ color: #800000;  }
+#hue3241		{ color: #800000;  }
+#hue3245		{ color: #800000;  }
+#hue3250		{ color: #800000;  }
+#hue3254		{ color: #800000;  }
+#hue3258		{ color: #800000;  }
+#hue3266		{ color: #800000;  }
+#hue3274		{ color: #800000;  }
+#hue3278		{ color: #800000;  }
+#hue3282		{ color: #800000;  }
+#hue3290		{ color: #800000;  }
+#hue3308		{ color: #800000;  }
+#hue3316		{ color: #800000;  }
+#hue3320		{ color: #800000;  }
+#hue3324		{ color: #800000;  }
+#hue3328		{ color: #800000;  }
+#hue3332		{ color: #800000;  }
+#hue3338		{ color: #800000;  }
+#hue3351		{ color: #800000;  }
+#hue3355		{ color: #800000;  }
+#hue3365		{ color: #800000;  }
+#hue4077		{ color: #800000;  }
+#hue4081		{ color: #800000;  }
+#hue4086		{ color: #800000;  }
+#hue4090		{ color: #800000;  }
+#hue4113		{ color: #800000;  }
+#hue4118		{ color: #800000;  }
+#hue4122		{ color: #800000;  }
+#hue4127		{ color: #800000;  }
+#hue4131		{ color: #800000;  }
+#hue4135		{ color: #800000;  }
+#hue4145		{ color: #800000;  }
+#hue7827		{ color: #800000;  }
+#hue7966		{ color: #800000;  }
+#hue8003		{ color: #800000;  }
+#hue8039		{ color: #800000;  }
+#hue8043		{ color: #800000;  }
+#hue8047		{ color: #800000;  }
+#hue8054		{ color: #800000;  }
+#hue8059		{ color: #800000;  }
+#hue8067		{ color: #800000;  }
+#hue8075		{ color: #800000;  }
+#hue8084		{ color: #800000;  }
+#hue8091		{ color: #800000;  }
+#hue8096		{ color: #800000;  }
+#hue8100		{ color: #800000;  }
+#hue8109		{ color: #800000;  }
+#hue8113		{ color: #800000;  }
+#hue8117		{ color: #800000;  }
+#hue8121		{ color: #800000;  }
+#hue8125		{ color: #800000;  }
+#hue8129		{ color: #800000;  }
+#hue8133		{ color: #800000;  }
+#hue8137		{ color: #800000;  }
+#hue8190		{ color: #800000;  }
+#hue8338		{ color: #800000;  }
+#hue8388		{ color: #800000;  }
+#hue8392		{ color: #800000;  }
+#hue8397		{ color: #800000;  }
+#hue8402		{ color: #800000;  }
+#hue8410		{ color: #800000;  }
+#hue8414		{ color: #800000;  }
+#hue8420		{ color: #800000;  }
+#hue8432		{ color: #800000;  }
+#hue8437		{ color: #800000;  }
+#hue8442		{ color: #800000;  }
+#hue8446		{ color: #800000;  }
+#hue8450		{ color: #800000;  }
+#hue8454		{ color: #800000;  }
+#hue8458		{ color: #800000;  }
+#hue8462		{ color: #800000;  }
+#txt21897		{ text-decoration: underline;  }

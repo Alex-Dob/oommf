@@ -4,13 +4,15 @@
 #
 # NOTE: This subwidget does not make callbacks.
 
+package require Oc
+
 Oc_Class OmfOpts {
     const public variable winpath
     const public variable outer_frame_options = "-bd 4 -relief ridge"
     public variable datatype = binary4 ;# One of text binary4 binary8
     private variable btn_rectangular_grid = Oc_Nop;
     public variable gridtype = rectangular
-    public variable allowed_gridcode = 1 { 
+    public variable allowed_gridcode = 1 {
 	$this GridsAllowedUpdate $allowed_gridcode
     } ;# 0 => Irreg grids only, 1 => Irreg & rectangular grids
     public variable callback = Oc_Nop

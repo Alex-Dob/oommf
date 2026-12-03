@@ -22,7 +22,7 @@
 class Oxs_FixedZeeman
   : public Oxs_ChunkEnergy, public Oxs_EnergyPreconditionerSupport  {
 private:
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   OC_REAL8m field_mult;
   Oxs_OwnedPointer<Oxs_VectorField> fixedfield_init;
   mutable Oxs_MeshValue<ThreeVector> fixedfield;

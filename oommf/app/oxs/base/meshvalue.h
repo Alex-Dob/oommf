@@ -44,7 +44,7 @@
 # define OxsMeshValueReadOnlyCheck                          \
     if(read_only_lock) {                                    \
       OXS_THROW(Oxs_ProgramLogicError,                      \
-                String("Write access attempt to read-only"  \
+                std::string("Write access attempt to read-only"  \
                        " Oxs_MeshValue object at address ") \
                   + Oc_MakeString((void*)this));            \
     }
@@ -63,8 +63,10 @@ void Oxs_MeshValueOutputField
  OC_BOOL do_headers,        // If false, then output only raw data
  const char* title,      // Long filename or title
  const char* desc,       // Description to embed in output file
- vector<String>& valuelabels, // Value label, e.g. "Exchange energy density"
- vector<String>& valueunits,  // Value units, such as "J/m^3".
+ const std::vector<std::string>& valuelabels, // Value label,
+                                      /// e.g. "Exchange energy density"
+ const std::vector<std::string>& valueunits,  // Value units,
+                                      /// such as "J/m^3".
  Vf_Ovf20_MeshType meshtype,   // Either rectangular or irregular
  Vf_OvfDataStyle datastyle,   // vf_oascii, vf_obin4, or vf_obin8
  const char* textfmt,  // vf_oascii output only, printf-style format
@@ -78,13 +80,15 @@ void Oxs_MeshValueOutputField
  OC_BOOL do_headers,        // If false, then output only raw data
  const char* title,      // Long filename or title
  const char* desc,       // Description to embed in output file
- vector<String>& valuelabels, // Value label, e.g. "Exchange energy density"
- vector<String>& valueunits,  // Value units, such as "J/m^3".
+ const std::vector<std::string>& valuelabels, // Value label,
+                                      /// e.g. "Exchange energy density"
+ const std::vector<std::string>& valueunits,  // Value units,
+                                      /// such as "J/m^3".
  Vf_Ovf20_MeshType meshtype,   // Either rectangular or irregular
  Vf_OvfDataStyle datastyle,   // vf_oascii, vf_obin4, or vf_obin8
  const char* textfmt,  // vf_oascii output only, printf-style format
  const Vf_Ovf20_MeshNodes* mesh,    // Mesh
- const Oxs_MeshValue<ThreeVector>* val,  // Scalar array
+ const Oxs_MeshValue<ThreeVector>* val,  // Vector array
  Vf_OvfFileVersion ovf_version);
 
 // Wrapper around "channel" versions Oxs_MeshValueOutputField,
@@ -102,13 +106,15 @@ void Oxs_MeshValueOutputField
  OC_BOOL do_headers,        // If false, then output only raw data
  const char* title,      // Long filename or title
  const char* desc,       // Description to embed in output file
- vector<String>& valuelabels, // Value label, e.g. "Exchange energy density"
- vector<String>& valueunits,  // Value units, such as "J/m^3".
+ const std::vector<std::string>& valuelabels, // Value label,
+                                      /// e.g. "Exchange energy density"
+ const std::vector<std::string>& valueunits,  // Value units,
+                                      /// such as "J/m^3".
  Vf_Ovf20_MeshType meshtype,   // Either rectangular or irregular
  Vf_OvfDataStyle datastyle,   // vf_oascii, vf_obin4, or vf_obin8
  const char* textfmt,  // vf_oascii output only, printf-style format
  const Vf_Ovf20_MeshNodes* mesh,    // Mesh
- const Oxs_MeshValue<T>* val,       // Scalar array
+ const Oxs_MeshValue<T>* val,       // Scalar/vector array
  Vf_OvfFileVersion ovf_version,
  int fsync=0)
 {
@@ -120,19 +126,29 @@ void Oxs_MeshValueOutputField
 
   int orig_errno=Tcl_GetErrno();
   Tcl_SetErrno(0);
-  Tcl_Channel channel = Tcl_OpenFileChannel(nullptr,
-	Oc_AutoBuf(filename),Oc_AutoBuf("w"),0666);
+  Tcl_Channel channel
+    = Tcl_OpenFileChannel(nullptr,Oc_AutoBuf(filename),
+                          Oc_AutoBuf("WRONLY BINARY TRUNC CREAT"),0666);
+  // Note: In Tcl 9.0 and later *scripts*, the string "0666" is
+  // interpreted as the decimal value 666 rather than octal. To get
+  // octal you need to use the notation 0o666 to get 666 octal (compare
+  // to 0x1B6 for hexadecimal). The "0o" prefix is recognized but not
+  // required in Tcl 8.5 and 8.6, but 8.4 and earlier don't accept
+  // 0o. Recent versions of Perl, Rust and Python (among others) also
+  // grok 0o.
+  //   Here, however, we are passing an integer value to the Tcl C
+  // library, and C++ wants just the leading 0.
   int new_errno=Tcl_GetErrno();
   Tcl_SetErrno(orig_errno);
 
   if(channel==nullptr) {
     // File open failure
-    String msg=String("Failure in Oxs_MeshValueOutputField:")
-      + String(" Unable to open file ") + String(filename);
+    std::string msg=std::string("Failure in Oxs_MeshValueOutputField:")
+      + std::string(" Unable to open file ") + std::string(filename);
     if(new_errno!=0)
-      msg += String(" for writing: ") + String(Tcl_ErrnoMsg(new_errno));
+      msg += std::string(" for writing: ") + std::string(Tcl_ErrnoMsg(new_errno));
     else
-      msg += String(" for writing.");
+      msg += std::string(" for writing.");
     OXS_THROW(Oxs_BadUserInput,msg);
   }
 
@@ -143,7 +159,7 @@ void Oxs_MeshValueOutputField
     Tcl_SetChannelOption(nullptr,channel,Oc_AutoBuf("-buffersize"),
 			 Oc_AutoBuf("100000"));
     /// What's a good size???
-    if(datastyle != vf_oascii) {
+    if(datastyle != Vf_OvfDataStyle::vf_oascii) {
       // Binary mode
       Tcl_SetChannelOption(nullptr,channel,Oc_AutoBuf("-encoding"),
 			   Oc_AutoBuf("binary"));
@@ -170,10 +186,10 @@ void Oxs_MeshValueOutputField
   if(Tcl_Close(nullptr,channel) != TCL_OK) {
     // File close failure
     int close_code = Tcl_GetErrno();
-    String errno_id = Tcl_ErrnoId();
-    String errno_msg = Tcl_ErrnoMsg(close_code);
-    String msg=String("Failure in Oxs_MeshValueOutputField:")
-      + String(" Error closing file ") + String(filename);
+    std::string errno_id = Tcl_ErrnoId();
+    std::string errno_msg = Tcl_ErrnoMsg(close_code);
+    std::string msg=std::string("Failure in Oxs_MeshValueOutputField:")
+      + std::string(" Error closing file ") + std::string(filename);
     OXS_TCLTHROW(msg,errno_id,errno_msg);
   }
 }
@@ -379,6 +395,12 @@ public:
     return 0;
   }
 
+  // For debugging: GetCRC() returns a 32-bit crc of the array contents.
+  OC_UINT4m GetCRC() const {
+    return Nb_ComputeCRC(static_cast<OC_UINDEX>(size)*sizeof(T),
+                         reinterpret_cast<const unsigned char*>(arr));
+  }
+
 #if OC_INDEX_CHECKS
   // Declare but don't define these.  If used, should raise an
   // error at link time.  Find and fix!
@@ -413,8 +435,8 @@ public:
    OC_BOOL do_headers,
    const char* title,
    const char* desc,
-   vector<String>& valuelabels,
-   vector<String>& valueunits,
+   const std::vector<std::string>& valuelabels,
+   const std::vector<std::string>& valueunits,
    Vf_Ovf20_MeshType meshtype,
    Vf_OvfDataStyle datastyle,
    const char* textfmt,
@@ -773,129 +795,5 @@ Oxs_MeshValue<T>::HornerStep
   }
   return *this;
 }
-
-/////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////
-
-// Should definitions for the two non-templated
-// Oxs_MeshValueOutputField functions be in this header or in the
-// meshvalue.cc source file?  See the top of meshvalue.cc for a
-// discussion of this problem.  Bottom line is that we put definitions
-// in both places, and select one via macros at compile time.
-// BIG FAT NOTE: Any changes to the Oxs_MeshValueOutputField functions
-// need to be duplicated in *BOTH* places.
-#if defined(__DMC__)
-# define OXS_MESHVALUEOUTPUTFIELD_IN_HEADER 1
-#else
-# define OXS_MESHVALUEOUTPUTFIELD_IN_HEADER 0
-#endif
-
-#if OXS_MESHVALUEOUTPUTFIELD_IN_HEADER
-// The following two overloaded, non-template functions are
-// defined in this header rather than in meshvalue.cc as a
-// sop to the Digital Marc C++ version 8.57 compiler, which
-// otherwise gets confused and fails at the link stage.
-
-// Routines for Oxs_MeshValue<OC_REAL8m> output
-inline void Oxs_MeshValueOutputField
-(Tcl_Channel channel,    // Output channel
- OC_BOOL do_headers,     // If false, then output only raw data
- const char* title,      // Long filename or title
- const char* desc,       // Description to embed in output file
- vector<String>& valuelabels, // Value label, such as "Exchange energy density"
- vector<String>& valueunits,  // Value units, such as "J/m^3".
- Vf_Ovf20_MeshType meshtype,   // Either rectangular or irregular
- Vf_OvfDataStyle datastyle,   // vf_oascii, vf_obin4, or vf_obin8
- const char* textfmt,  // vf_oascii output only, printf-style format
- const Vf_Ovf20_MeshNodes* mesh,    // Mesh
- const Oxs_MeshValue<OC_REAL8m>* val,  // Scalar array
- Vf_OvfFileVersion ovf_version)
-{
-  Vf_Ovf20FileHeader fileheader;
-
-  // Fill header
-  mesh->DumpGeometry(fileheader,meshtype);
-  fileheader.title.Set(String(title));
-  fileheader.valuedim.Set(1);  // Scalar field
-  fileheader.valuelabels.Set(valuelabels);
-  fileheader.valueunits.Set(valueunits);
-  fileheader.desc.Set(String(desc));
-  fileheader.ovfversion = ovf_version;
-  if(!fileheader.IsValid()) {
-    OXS_THROW(Oxs_ProgramLogicError,"Oxs_MeshValueOutputField(T=OC_REAL8m)"
-              " failed to create a valid OVF fileheader.");
-  }
-
-  // Write header
-  if(do_headers) fileheader.WriteHeader(channel);
-
-  // Write data
-  Vf_Ovf20VecArrayConst data_info(1,val->Size(),val->arr);
-  fileheader.WriteData(channel,datastyle,textfmt,mesh,
-                       data_info,!do_headers);
-}
-
-// For Oxs_MeshValue<ThreeVector> output
-inline void Oxs_MeshValueOutputField
-(Tcl_Channel channel,    // Output channel
- OC_BOOL do_headers,        // If false, then output only raw data
- const char* title,      // Long filename or title
- const char* desc,       // Description to embed in output file
- vector<String>& valuelabels, // Value label, such as "Exchange energy density"
- vector<String>& valueunits,  // Value units, such as "J/m^3".
- Vf_Ovf20_MeshType meshtype,   // Either rectangular or irregular
- Vf_OvfDataStyle datastyle,   // vf_oascii, vf_obin4, or vf_obin8
- const char* textfmt,  // vf_oascii output only, printf-style format
- const Vf_Ovf20_MeshNodes* mesh,    // Mesh
- const Oxs_MeshValue<ThreeVector>* val,  // Scalar array
- Vf_OvfFileVersion ovf_version)
-{
-  Vf_Ovf20FileHeader fileheader;
-
-  // Fill header
-  mesh->DumpGeometry(fileheader,meshtype);
-  fileheader.title.Set(String(title));
-  fileheader.valuedim.Set(3);  // Vector field
-  fileheader.valuelabels.Set(valuelabels);
-  fileheader.valueunits.Set(valueunits);
-  fileheader.desc.Set(String(desc));
-  fileheader.ovfversion = ovf_version;
-  if(!fileheader.IsValid()) {
-    OXS_THROW(Oxs_ProgramLogicError,"Oxs_MeshValueOutputField(T=ThreeVector)"
-              " failed to create a valid OVF fileheader.");
-  }
-
-  // Write header
-  if(do_headers) fileheader.WriteHeader(channel);
-
-  const OC_REAL8m* arrptr = nullptr;
-  Nb_ArrayWrapper<OC_REAL8m> rbuf;
-  if(sizeof(ThreeVector) == 3*sizeof(OC_REAL8m)) {
-    // Use MeshValue array directly
-    arrptr = reinterpret_cast<const OC_REAL8m*>(val->arr);
-  } else {
-    // Need intermediate buffer space
-    const OC_INDEX valsize = val->Size();
-    rbuf.SetSize(3*valsize);
-    for(OC_INDEX i=0;i<valsize;++i) {
-      rbuf[3*i]   = val->arr[i].x;
-      rbuf[3*i+1] = val->arr[i].y;
-      rbuf[3*i+2] = val->arr[i].z;
-    }
-    arrptr = rbuf.GetPtr();
-  }
-
-
-  // Write data
-  Vf_Ovf20VecArrayConst data_info(3,val->Size(),arrptr);
-  fileheader.WriteData(channel,datastyle,textfmt,mesh,
-                       data_info,!do_headers);
-}
-#endif // OXS_MESHVALUEOUTPUTFIELD_IN_HEADER
-
-/////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////
 
 #endif // _OXS_MESHVALUE

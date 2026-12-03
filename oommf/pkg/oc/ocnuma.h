@@ -33,9 +33,6 @@
 
 /* End includes */     /* Optional directive to pimake */
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported.
-/// Used by "vector" template.
-
 // NOTE: The numa_available() function from the system NUMA library
 // initializes the NUMA library and returns a negative value on error, a
 // 0 or positive value on success.  This is rather non-intuitive; the
@@ -104,7 +101,7 @@ inline void Oc_NumaGetRunMask(Oc_AutoBuf& ab) { ab = "1"; }
 #endif // OC_USE_NUMA
 
 // Code in both OC_USE_NUMA and !OC_USE_NUMA branches
-void Oc_NumaNodemaskBinaryStringRep(std::vector<int>& imask,String& bits);
+void Oc_NumaNodemaskBinaryStringRep(std::vector<int>& imask,std::string& bits);
 
 // Memory allocation.  If NUMA is enabled, then Oc_AllocThreadLocal
 // will allocate memory on the local node.  If NUMA is not enabled,

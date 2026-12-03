@@ -29,7 +29,7 @@
 
 /* End includes */     /* Optional directive to pimake */
 
-typedef OC_REAL8m OXS_FFT_REAL_TYPE;
+using OXS_FFT_REAL_TYPE = OC_REAL8m;
 /// Note: Some code in demag-threaded.cc (others?) loads the spin array
 /// directly into FFT code.  Spins are arrays of ThreeVectors, which are
 /// of type OC_REAL8m, so we need to make OXS_FFT_REAL_TYPE of OC_REAL8m

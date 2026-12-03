@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Debugging OOMMF</TITLE>
 <META NAME="description" CONTENT="Debugging OOMMF">
@@ -9,45 +9,47 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="progman.css">
 
 <LINK REL="next" HREF="Credits.html">
 <LINK REL="previous" HREF="OOMMF_eXtensible_Solver.html">
-<LINK REL="up" HREF="progman.html">
 <LINK REL="next" HREF="Configuration_Files.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html182"
-  HREF="Configuration_Files.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html178"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html172"
-  HREF="Writing_New_TT_Oxs_Evolver_.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html180"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Configuration_Files.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Writing_New_Oxs_Evolver_Ext.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html78"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html183"
-  HREF="Configuration_Files.html">Configuration Files</A>
-<B> Up:</B> <A NAME="tex2html179"
-  HREF="progman.html">OOMMF Documentation</A>
-<B> Previous:</B> <A NAME="tex2html173"
-  HREF="Writing_New_TT_Oxs_Evolver_.html">Writing a New Oxs_Evolver</A>
+<B> Next:</B> <A
+ HREF="Configuration_Files.html">Configuration Files</A>
+<B> Up:</B> <A
+ HREF="progman.html">OOMMF Programming Manual</A>
+<B> Previous:</B> <A
+ HREF="Writing_New_Oxs_Evolver_Ext.html">Writing a New Oxs_Evolver</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION00600000000000000000"></A><A NAME="sec:debug"></A>
+<H1><A ID="SECTION10700000000000000000"></A><A ID="sec:debug"></A>
 <BR>
 Debugging OOMMF
 </H1>
@@ -55,78 +57,89 @@ Debugging OOMMF
 This chapter provides an introduction to debugging OOMMF and
 OOMMF extension source code, providing background to the OOMMF build
 architecture and detailing some tools and techniques for uncovering
-programming errors. It begins with a look at the OOMMF <B>pimake</B>
+programming errors. It begins with a look at the OOMMF <SPAN  CLASS="textbf">pimake</SPAN>
 application used for compiling and linking OOMMF programs, followed by
-some considerations involving the <B>oommf.tcl</B> bootstrap
+some considerations involving the <SPAN  CLASS="textbf">oommf.tcl</SPAN> bootstrap
 wrapper. Then configuration files governing build and runtime behavior
 are detailed.  After this methods for identifying and locating runtime
 errors are presented, including a brief introduction on using debugger
 applications with OOMMF. Although the primary focus of this chapter is
 on errors in C++ code, the interface and glue code linking the various
 OOMMF applications rely on Tcl script.  An example of working with
-Tcl in OOMMF is provided in Fig.&nbsp;<A HREF="Configuration_Files.html#fig:oommftclintrospection">5.1</A>
+Tcl in OOMMF is provided in Fig.&nbsp;<A HREF="Configuration_Files.html#fig:oommftclintrospection">6.1</A>
+
+<P>
 Throughout this chapter, unless otherwise stated, commands are
 implicitly assumed to be run from the OOMMF root directory (i.e. the
-directory containing the file <TT><B>oommf.tcl</B></TT>), and directory paths are
-taken relative to this directory (e.g., <TT><B>app/oxs/</B></TT> refers
-to the directory <TT><B>&lt;oommf_root&gt;/app/oxs/</B></TT>).
+directory containing the file <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf.tcl</SPAN></SPAN>), and directory paths are
+taken relative to this directory (e.g., <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">app/oxs/</SPAN></SPAN> refers
+to the directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;oommf_root&gt;/app/oxs/</SPAN></SPAN>).
+
+<P>
 In text blocks containing command statements and program output,
 command statements are indicated with a leading character
 representing the shell command prompt. On Windows this character is
-typically ``<code>&gt;</code>'', whereas the Unix and macOS shells more commonly
-use ``<code>$</code>'' with <TT>bash</TT> shells or ``<code>%</code>'' with
-<TT>zsh</TT>. All three are used below, but ``<code>%</code>'' is limited to
+typically &ldquo;<code>&gt;</code>&rdquo;, whereas the Unix and macOS shells more commonly
+use &ldquo;<code>$</code>&rdquo; with <SPAN  CLASS="texttt">bash</SPAN> shells or &ldquo;<code>%</code>&rdquo; with
+<SPAN  CLASS="texttt">zsh</SPAN>. All three are used below, but &ldquo;<code>%</code>&rdquo; is limited to
 macOS specific examples to minimize confusion with the Tcl command
-prompt, which is also ``<code>%</code>''. For additional visibility shell
-commands are colored <FONT COLOR="#00bbee">cyan</FONT> and program commands
-(Tcl and debugger) are colored <FONT COLOR="#ff3311">red</FONT>. (Computer
+prompt, which is also &ldquo;<code>%</code>&rdquo;. For additional visibility shell
+commands are colored <SPAN ID="hue3203">cyan</SPAN> and program commands
+(Tcl and debugger) are colored <SPAN ID="hue3205">red</SPAN>. (Computer
 responses remain in black text.)
+
+<P>
 Some details in what follows may vary depending on the particular
 operating system and application version, but hopefully the differences
 are sufficiently small that this description remains a useful guide.
-<BR> <HR>
-<!--Table of Child-Links-->
-<A NAME="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
 
-<UL>
-<LI><A NAME="tex2html184"
+<P>
+<BR><HR>
+<!--Table of Child-Links-->
+<A ID="CHILD_LINKS"><STRONG>Subsections</STRONG></A>
+
+<UL CLASS="ChildLinks">
+<LI><A ID="tex2html80"
   HREF="Configuration_Files.html">Configuration Files</A>
-<LI><A NAME="tex2html185"
-  HREF="Understanding_pimake.html">Understanding <B>pimake</B></A>
-<LI><A NAME="tex2html186"
-  HREF="Bypassing_TT_oommf.tcl_TT_b.html">Bypassing the <TT>oommf.tcl</TT> bootstrap</A>
-<LI><A NAME="tex2html187"
+<LI><A ID="tex2html81"
+  HREF="Log_Messages.html">Log Messages</A>
+<LI><A ID="tex2html82"
+  HREF="Understanding_pimake.html">Understanding <SPAN  CLASS="textbf">pimake</SPAN></A>
+<LI><A ID="tex2html83"
+  HREF="Bypassing_oommf_tcl_bootstr.html">Bypassing the <SPAN  CLASS="texttt">oommf.tcl</SPAN> bootstrap</A>
+<LI><A ID="tex2html84"
   HREF="Segfaults_other_asynchronou.html">Segfaults and other asynchronous termination</A>
-<LI><A NAME="tex2html188"
+<LI><A ID="tex2html85"
   HREF="Out_bounds_memory_access.html">Out-of-bounds memory access</A>
-<LI><A NAME="tex2html189"
-  HREF="C++_source_code_debuggers.html">C++ source code debuggers</A>
+<LI><A ID="tex2html86"
+  HREF="C_source_code_debuggers.html">C++ source code debuggers</A>
 <UL>
-<LI><A NAME="tex2html190"
-  HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU <B>gdb</B> debugger</A>
-<LI><A NAME="tex2html191"
-  HREF="Introduction_to_LLVM_lldb.html">Introduction to the LLVM <B>lldb</B></A>
-<LI><A NAME="tex2html192"
+<LI><A ID="tex2html87"
+  HREF="Introduction_to_GNU_gdb_deb.html">Introduction to the GNU <SPAN  CLASS="textbf">gdb</SPAN> debugger</A>
+<LI><A ID="tex2html88"
+  HREF="Introduction_to_LLVM_lldb.html">Introduction to the LLVM <SPAN  CLASS="textbf">lldb</SPAN></A>
+<LI><A ID="tex2html89"
   HREF="Debugging_OOMMF_in_Visual_S.html">Debugging OOMMF in Visual Studio</A>
 </UL></UL>
 <!--End of Table of Child-Links-->
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html182"
-  HREF="Configuration_Files.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html178"
-  HREF="progman.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html172"
-  HREF="Writing_New_TT_Oxs_Evolver_.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html180"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Configuration_Files.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="progman.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Writing_New_Oxs_Evolver_Ext.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html78"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

@@ -21,6 +21,7 @@
 
 #include "demag.h"
 #include "grid.h"
+#include "messagelocker.h"
 #include "maganis.h"
 #include "magelt.h"
 #include "vecio.h"

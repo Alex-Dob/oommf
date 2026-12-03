@@ -9,7 +9,7 @@ Oc_ForceStderrDefaultMessage
 catch {wm withdraw .}
 
 Oc_Main SetAppName avf2ppm
-Oc_Main SetVersion 2.1a0
+Oc_Main SetVersion
 
 Oc_CommandLine Option console {} {}
 
@@ -26,7 +26,7 @@ Oc_CommandLine Option f {} {
 set forceOutput 0
 
 set fmt_note " (PNG requires Tk"
-if {[catch {package require Tcl 8.6-}]} {
+if {[catch {package require Tcl 8.6 9}]} {
    append fmt_note "+Img extension"
 }
 append fmt_note ")"
@@ -158,7 +158,7 @@ if {$verbosity >= 3} {
  Colormap name: $plot_config(arrow,colormap)
  Colormap size: $plot_config(arrow,colorcount)
  Quantity: $plot_config(arrow,quantity)
- Color phase: $plot_config(arrow,colorphase)
+ Color offset: $plot_config(arrow,coloroffset)
  Color reverse: $plot_config(arrow,colorreverse)
  Autosample: $plot_config(arrow,autosample)
  Subsample: $plot_config(arrow,subsample)
@@ -173,7 +173,7 @@ if {$verbosity >= 3} {
  Colormap size: $plot_config(pixel,colorcount)
  Opaque: $plot_config(pixel,opaque)
  Quantity: $plot_config(pixel,quantity)
- Color phase: $plot_config(pixel,colorphase)
+ Color offset: $plot_config(pixel,coloroffset)
  Color reverse: $plot_config(pixel,colorreverse)
  Autosample: $plot_config(pixel,autosample)
  Subsample: $plot_config(pixel,subsample)
@@ -271,7 +271,7 @@ proc ReadFile { filename } {
     }
 
     # Adjust data scaling
-    SetDataValueScaling $plot_config(misc,datascale)
+    SetFrameValueScaling $plot_config(misc,datascale)
 
     # Mesh loads in with +z forward, so transform
     # mesh to show desired axis

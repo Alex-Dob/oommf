@@ -12,21 +12,18 @@
 
 #include "oc.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
-
 /* End includes */
 
 // Dummy declarations that should move over to oommf/pkg/oc
 
 #define OXS_THROW(except,text)                                          \
-  throw except(String("ERROR\n"                                         \
+  throw except(std::string("ERROR\n"                                    \
                       "   in file: " __FILE__ "\n"                      \
                       "   at line: " OC_STRINGIFY(__LINE__) "\n")       \
                + text )
 
 #define OXS_TCLTHROW(text,ei,ec)                                        \
-  throw Oxs_TclError(String("ERROR\n"                                   \
+  throw Oxs_TclError(std::string("ERROR\n"                              \
                             "   in file: " __FILE__ "\n"                \
                             "   at line: " OC_STRINGIFY(__LINE__) "\n") \
                      + text, ei, ec)
@@ -38,268 +35,226 @@ OC_USE_STRING;
 // Oxs exceptions
 class Oxs_Exception : public std::exception {
 private:
-  String msg;
+  std::string msg;
 
   // Optional extended info
-  String subtype;
-  String src;
-  String file;  // File where exception occurred
+  std::string subtype;
+  std::string src;
+  std::string file;  // File where exception occurred
   int line;     // Line in "file" where exception occurred
   int suggested_display_count; // Maximum recommended number of times
   /// to show this message; may be used by non-interactive loggers.
   /// Use -1 to indicate no limit.
 
-  mutable String workspace; // Buffer for building compound error string;
+  mutable std::string workspace; // Buffer for building compound error string;
   /// Exists for lifetime of object.  This is not mutex locked, so any
   /// instance should only be used in one thread.
+
 public:
-  Oxs_Exception(const String& msgtext);
+  Oxs_Exception(const std::string& msgtext);
 
   // Extended version
-  Oxs_Exception(const String& msgtext,
-                const String& msgsubtype,
-                const String& msgsrc,
+  Oxs_Exception(const std::string& msgtext,
+                const std::string& msgsubtype,
+                const std::string& msgsrc,
                 const char* msgfile,int msgline,
                 int sdcount);
 
   virtual ~Oxs_Exception() {}
 
-  void SetSubtype(const String& st) { subtype = st; }
+  void SetSubtype(const std::string& st) { subtype = st; }
 
   virtual const char* MessageType() const =0;
 
-  String MessageText() const { return msg; }
-  void Prepend(const String& prefix) { msg = prefix + msg; }
-  void Postpend(const String& suffix) { msg += suffix; }
+  std::string MessageText() const { return msg; }
+  void Prepend(const std::string& prefix) { msg = prefix + msg; }
+  void Postpend(const std::string& suffix) { msg += suffix; }
 
   // Extended info.  If not available, then string quantities
   // will be empty, and integer quantities will be -1.
-  String MessageSrc() const { return src; }
-  String MessageSubtype() const { return subtype; }
-  String MessageFile() const { return file; }
+  std::string MessageSrc() const { return src; }
+  std::string MessageSubtype() const { return subtype; }
+  std::string MessageFile() const { return file; }
   int MessageLine() const { return line; }
 
-  String FullType() const;  // MessageType + subtype
-  String FullSrc() const;   // src + file + line
+  std::string FullType() const;  // MessageType + subtype
+  std::string FullSrc() const;   // src + file + line
 
   int DisplayCount() const { return suggested_display_count; }
-  String DisplayCountAsString() const;
+  std::string DisplayCountAsString() const;
 
   const char* what() const noexcept; // Virtual member from std::exception
 };
 
+// Debug support: Oxs_ExceptionDebugAbort is a mediator class or thunk
+// lying between concrete exception classes and Oxs_Exception which
+// allows one point control on abort behavior during exception class
+// creation, to wit: Any class which inherits from this class will abort
+// upon creation if NDEBUG is not defined. In that case the abort call
+// will originate inside the Oxs_ExceptionDebugAbort::AbortControl
+// constructor in oxsexcept.cc. This behavior can be overridden via the
+// DebugAbort Oc_Option in oommf/config/local/options.tcl.
+class Oxs_ExceptionDebugAbort : public Oxs_Exception {
+public:
+  // Inherit all constructors from parent
+  using Oxs_Exception::Oxs_Exception;
+private:
+  class AbortControl {
+  public:
+    AbortControl(const Oxs_Exception* except);
+  };
+  AbortControl abort_control{static_cast<const Oxs_Exception*>(this)};
+};
+
 // Bad pointer
-class Oxs_BadPointer : public Oxs_Exception {
+class Oxs_BadPointer : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad pointer"; }
-  Oxs_BadPointer(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadPointer(const String& msgtext,
-                 const String& msgsubtype,
-                 const String& msgsrc,
-                 const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Bad code
-class Oxs_BadCode : public Oxs_Exception {
+class Oxs_BadCode : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad code"; }
-  Oxs_BadCode(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadCode(const String& msgtext,
-              const String& msgsubtype,
-              const String& msgsrc,
-              const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Data structure lock action failure
-class Oxs_BadLock : public Oxs_Exception {
+class Oxs_BadLock : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad lock"; }
-  Oxs_BadLock(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadLock(const String& msgtext,
-              const String& msgsubtype,
-              const String& msgsrc,
-              const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Data structure index invalid
-class Oxs_BadIndex : public Oxs_Exception {
+class Oxs_BadIndex : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad data index"; }
-  Oxs_BadIndex(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadIndex(const String& msgtext,
-               const String& msgsubtype,
-               const String& msgsrc,
-               const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Resource allocation failure
-class Oxs_BadResourceAlloc : public Oxs_Exception {
+class Oxs_BadResourceAlloc : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Resource allocation failure"; }
-  Oxs_BadResourceAlloc(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadResourceAlloc(const String& msgtext,
-                       const String& msgsubtype,
-                       const String& msgsrc,
-                       const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Resource deallocation failure
-class Oxs_BadResourceDealloc : public Oxs_Exception {
+class Oxs_BadResourceDealloc : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Resource deallocation failure"; }
-  Oxs_BadResourceDealloc(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadResourceDealloc(const String& msgtext,
-                         const String& msgsubtype,
-                         const String& msgsrc,
-                         const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Overflow detected
-class Oxs_Overflow : public Oxs_Exception {
+class Oxs_Overflow : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Overflow"; }
-  Oxs_Overflow(const String& text) : Oxs_Exception(text) {}
-  Oxs_Overflow(const String& msgtext,
-               const String& msgsubtype,
-               const String& msgsrc,
-               const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Device full
-class Oxs_DeviceFull : public Oxs_Exception {
+class Oxs_DeviceFull : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Device full"; }
-  Oxs_DeviceFull(const String& text) : Oxs_Exception(text) {}
-  Oxs_DeviceFull(const String& msgtext,
-                 const String& msgsubtype,
-                 const String& msgsrc,
-                 const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Bad parameter
-class Oxs_BadParameter : public Oxs_Exception {
+class Oxs_BadParameter : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad parameter"; }
-  Oxs_BadParameter(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadParameter(const String& msgtext,
-                   const String& msgsubtype,
-                   const String& msgsrc,
-                   const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Bad user input
-class Oxs_BadUserInput : public Oxs_Exception {
+class Oxs_BadUserInput : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad user input"; }
-  Oxs_BadUserInput(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadUserInput(const String& msgtext,
-                   const String& msgsubtype,
-                   const String& msgsrc,
-                   const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Bad data
-class Oxs_BadData : public Oxs_Exception {
+class Oxs_BadData : public Oxs_ExceptionDebugAbort {
 public:
   const char* MessageType() const { return "Bad data"; }
-  Oxs_BadData(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadData(const String& msgtext,
-              const String& msgsubtype,
-              const String& msgsrc,
-              const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
+};
+
+// Program logic error
+class Oxs_ProgramLogicError : public Oxs_ExceptionDebugAbort {
+public:
+  const char* MessageType() const { return "Program logic error"; }
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
+};
+
+// No memory.  This exists for those broken C++ compilers (you
+// know who you are) that don't throw a bad_alloc from new
+class Oxs_NoMem : public Oxs_ExceptionDebugAbort {
+public:
+  const char* MessageType() const { return "Insufficient memory"; }
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
+};
+
+// Error inside child thread
+class Oxs_BadThread : public Oxs_ExceptionDebugAbort {
+public:
+  const char* MessageType() const { return "Error running child thread"; }
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
+};
+
+// Bad Tcl return type
+class Oxs_TclBadReturnType : public Oxs_ExceptionDebugAbort {
+public:
+  const char* MessageType() const {
+    return "Wrong return type from Tcl script";
+  }
+  // Inherit constructors from parent
+  using Oxs_ExceptionDebugAbort::Oxs_ExceptionDebugAbort;
 };
 
 // Incomplete initialization
+// Note: No NDEBUG abort
 class Oxs_IncompleteInitialization : public Oxs_Exception {
 public:
   const char* MessageType() const {
     return "Incomplete or incorrect initialization";
   }
-  Oxs_IncompleteInitialization(const String& text)
-    : Oxs_Exception(text) {}
-  Oxs_IncompleteInitialization(const String& msgtext,
-                               const String& msgsubtype,
-                               const String& msgsrc,
-                               const char* msgfile,int msgline,
-                               int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
-};
-
-// Program logic error
-class Oxs_ProgramLogicError : public Oxs_Exception {
-public:
-  const char* MessageType() const { return "Program logic error"; }
-  Oxs_ProgramLogicError(const String& text) : Oxs_Exception(text) {}
-  Oxs_ProgramLogicError(const String& msgtext,
-                        const String& msgsubtype,
-                        const String& msgsrc,
-                        const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
-};
-
-// No memory.  This exists for those broken C++ compilers (you
-// know who you are) that don't throw a bad_alloc from new
-class Oxs_NoMem : public Oxs_Exception {
-public:
-  const char* MessageType() const { return "Insufficient memory"; }
-  Oxs_NoMem(const String& text) : Oxs_Exception(text) {}
-  Oxs_NoMem(const String& msgtext,
-            const String& msgsubtype,
-            const String& msgsrc,
-            const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,
-                    msgfile,msgline,sd_count) {}
-};
-
-// Error inside child thread
-class Oxs_BadThread : public Oxs_Exception {
-public:
-  const char* MessageType() const { return "Error running child thread"; }
-  Oxs_BadThread(const String& text) : Oxs_Exception(text) {}
-  Oxs_BadThread(const String& msgtext,
-                const String& msgsubtype,
-                const String& msgsrc,
-                const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
-};
-
-// Bad Tcl return type
-class Oxs_TclBadReturnType : public Oxs_Exception {
-public:
-  const char* MessageType() const { return "Wrong return type from Tcl script"; }
-  Oxs_TclBadReturnType(const String& text) : Oxs_Exception(text) {}
-  Oxs_TclBadReturnType(const String& msgtext,
-                       const String& msgsubtype,
-                       const String& msgsrc,
-                       const char* msgfile,int msgline,int sd_count)
-    : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count) {}
+  // Inherit constructors from parent
+  using Oxs_Exception::Oxs_Exception;
 };
 
 // Error reported by Tcl interpreter
+// Note: No NDEBUG abort
 class Oxs_TclError : public Oxs_Exception {
 private:
-  String error_info;
-  String error_code;
+  std::string error_info;
+  std::string error_code;
 public:
   const char* ErrorInfo() { return error_info.c_str(); }
   const char* ErrorCode() { return error_code.c_str(); }
   const char* MessageType() const { return "Tcl error"; }
-  Oxs_TclError(const String& text,const String& ei,const String& ec)
+  Oxs_TclError(const std::string& text,const std::string& ei,const std::string& ec)
     : Oxs_Exception(text), error_info(ei), error_code(ec) {}
-  Oxs_TclError(const String& msgtext,const String& ei,const String& ec,
-               const String& msgsubtype,
-               const String& msgsrc,
+  Oxs_TclError(const std::string& msgtext,const std::string& ei,const std::string& ec,
+               const std::string& msgsubtype,
+               const std::string& msgsrc,
                const char* msgfile,int msgline,int sd_count)
     : Oxs_Exception(msgtext,msgsubtype,msgsrc,msgfile,msgline,sd_count),
                     error_info(ei), error_code(ec) {}

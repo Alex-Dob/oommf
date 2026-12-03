@@ -15,8 +15,6 @@
 
 #include "evoc.h"
 
-OC_USE_STRING;
-
 /* End includes */     /* Optional directive to build.tcl */
 
 //////////////////////////////////////////////////////////////////////////
@@ -72,7 +70,7 @@ public:
   OC_INT4m throw_away_count; // Number of initial passes to
   /// drop.  Useful if first pass or two through a code block is
   /// different from the common-case pass.
-  String name;
+  std::string name;
   Nb_Timer() : bytes(0), pass_count(0), throw_away_count(0) {}
   Nb_Timer(const char* iname)
     : bytes(0), pass_count(0), throw_away_count(0), name(iname) {}

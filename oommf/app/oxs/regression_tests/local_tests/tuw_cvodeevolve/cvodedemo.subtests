@@ -1,1 +1,3 @@
-REFERRS Oxs_ScriptUZeeman::Energy 2e-38
+EvolverType stiff     REFERRS Oxs_ScriptUZeeman::Energy 2e-38
+EvolverType nonstiff  REFERRS Oxs_ScriptUZeeman::Energy 2e-38
+EvolverType rk

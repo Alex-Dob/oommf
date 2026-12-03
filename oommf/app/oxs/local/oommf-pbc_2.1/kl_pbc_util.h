@@ -93,6 +93,8 @@ WWW:   www.ifpan.edu.pl/~lebecki
 #include "rectangularmesh.h"
 #include "fft.h"		// just for Oxs_Complex definition
 
+using String = std::string;
+
 /* End includes */
 
 // used ex. in the Oxs_CalculateSDA_PBC_really function

@@ -1,6 +1,7 @@
 ##########################################################################
 # Class representing a scheduled event
 ##########################################################################
+package require Oc
 Oc_Class Oxs_Schedule {
 
     private array common index ;# Maps output+destination pairs to
@@ -105,15 +106,15 @@ Oc_Class Oxs_Schedule {
        }
        if {![string match {} $filter_script($e)]} {
           set cmd $filter_script($e)
-          if {[catch {interp eval $mif_interp [list {*}$cmd $count]} result]} {
-             return -code error "Error processing MIF scheduling script\
+          if {[catch {interp eval $mif_interp [list {*}$cmd $count]} result detail]} {
+             return -options $detail "Error processing MIF scheduling script\
                                  $cmd: $result"
           }
           if {!$result} { ;# Script should return true if output is wanted
              return
           }
        }
-       if {[catch {Oxs_Output Send $output $destination $e} msg]} {
+       if {[catch {Oxs_Output Send $output $destination $e} msg detail]} {
           # If error is due to missing output or destination,
           # then delete the current schedule and swallow the
           # error.  Otherwise, pass the error upwards.
@@ -122,7 +123,9 @@ Oc_Class Oxs_Schedule {
                  [string compare $errorCode OxsUnknownDestination] == 0} {
              $this Delete
           } else {
-             return -code error -errorcode $errorCode $msg
+             set msg "Error detected in Oxs_Schedule method Send from\
+                      Oxs_Output Send $output $destination: $msg"
+             return -options $detail $msg
           }
        }
     }

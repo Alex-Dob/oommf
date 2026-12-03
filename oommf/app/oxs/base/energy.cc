@@ -12,8 +12,6 @@
 #include "energy.h"
 #include "mesh.h"
 
-OC_USE_STRING;
-
 /* End includes */
 
 #ifdef EXPORT_CALC_COUNT
@@ -183,14 +181,14 @@ void Oxs_Energy::GetEnergyData
 {
   if(oed.energy_buffer==NULL || oed.field_buffer==NULL) {
     // Bad input
-    String msg = String("Oxs_EnergyData object in function"
+    std::string msg = std::string("Oxs_EnergyData object in function"
                         " Oxs_Energy::GetEnergyData"
                         " contains NULL buffer pointers.");
     throw Oxs_ExtError(this,msg.c_str());
   }
 
   if(state.Id()==0) {
-    String msg = String("Programming error:"
+    std::string msg = std::string("Programming error:"
                         " Invalid (unlocked) state detected"
                         " in Oxs_Energy::GetEnergyData.");
     throw Oxs_ExtError(this,msg.c_str());
@@ -303,7 +301,7 @@ void Oxs_Energy::ComputeEnergy
 
   if(oced.scratch_energy==NULL || oced.scratch_H==NULL) {
     // Bad input
-    String msg = String("Oxs_ComputeEnergyData object in function"
+    std::string msg = std::string("Oxs_ComputeEnergyData object in function"
                         " Oxs_Energy::ComputeEnergy"
                         " contains NULL scratch pointers.");
     throw Oxs_ExtError(this,msg.c_str());
@@ -316,7 +314,7 @@ void Oxs_Energy::ComputeEnergy
      || (oced.H!=0         && !oced.H->CheckMesh(mesh))
      || (oced.mxH!=0       && !oced.mxH->CheckMesh(mesh))) {
     // Bad input
-    String msg = String("Oxs_ComputeEnergyData object in function"
+    std::string msg = std::string("Oxs_ComputeEnergyData object in function"
                         " Oxs_Energy::ComputeEnergy"
                         " contains ill-sized buffers.");
     throw Oxs_ExtError(this,msg.c_str());
@@ -488,7 +486,7 @@ void Oxs_Energy::GetEnergyAlt
 {
   if(oed.energy_buffer==NULL || oed.field_buffer==NULL) {
     // Bad input
-    String msg = String("Oxs_EnergyData object in function"
+    std::string msg = std::string("Oxs_EnergyData object in function"
                         " Oxs_Energy::GetEnergyAlt"
                         " contains NULL buffer pointers.");
     throw Oxs_ExtError(this,msg.c_str());
@@ -541,7 +539,7 @@ void Oxs_Energy::AccumEnergyAndTorque
  Oxs_ComputeEnergyData& oced)
 {
   if(state.Id()==0) {
-    String msg = String("Programming error:"
+    std::string msg = std::string("Programming error:"
                         " Invalid (unlocked) state detected"
                         " in Oxs_Energy::AccumEnergyAndTorque");
     throw Oxs_ExtError(this,msg.c_str());
@@ -549,7 +547,7 @@ void Oxs_Energy::AccumEnergyAndTorque
 
   if(oced.scratch_energy==NULL || oced.scratch_H==NULL) {
     // Bad input
-    String msg = String("Oxs_ComputeEnergyData object in function"
+    std::string msg = std::string("Oxs_ComputeEnergyData object in function"
                         " Oxs_Energy::AccumEnergyAndTorque"
                         " contains NULL scratch pointers.");
     throw Oxs_ExtError(this,msg.c_str());
@@ -559,7 +557,7 @@ void Oxs_Energy::AccumEnergyAndTorque
      || (oced.H_accum!=0   && !oced.H_accum->CheckMesh(state.mesh))
      || (oced.mxH_accum!=0 && !oced.mxH_accum->CheckMesh(state.mesh))) {
     // Bad input
-    String msg = String("Oxs_ComputeEnergyData object in function"
+    std::string msg = std::string("Oxs_ComputeEnergyData object in function"
                         " Oxs_Energy::AccumEnergyAndTorque"
                         " contains ill-sized accum buffers.");
     throw Oxs_ExtError(this,msg.c_str());

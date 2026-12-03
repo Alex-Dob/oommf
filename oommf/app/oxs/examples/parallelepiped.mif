@@ -1,0 +1,201 @@
+# MIF 2.2
+# MIF Example File: parallelepiped.mif
+# Description: Example using the Oxs_ParallelepipedAtlas class.
+
+set pi [expr {4*atan(1.0)}]
+set mu0 [expr {4*$pi*1e-7}]
+
+SetOptions {
+ basename parallelepiped
+ comment {vector_field_output_format {text %25.16e}}
+}
+
+RandomSeed 1
+
+set Ms 8e5
+set A 13e-12
+set lex [expr {sqrt($A/(0.5*$mu0*$Ms*$Ms))}]
+
+Parameter cellsize [expr {round(0.5*$lex*1e9)*1e-9}]
+Report "Cellsize: $cellsize"
+
+Parameter long_edge 200e-9
+
+# Define u, v, and w in unrotated coordinates
+set ux $long_edge
+set uy 0.0
+set uz 0.0
+
+set vx [expr {0.25*$long_edge}]
+set vy [expr {0.25*sqrt(3)*$long_edge}]
+set vz 0.0
+
+set wx 0.0
+set wy 0.0
+set wz [expr {0.3*$long_edge}]
+
+# Rotate parallelepiped about corner point
+Parameter zrotate 10 ;# 10  ;# Rotate first about z,
+Parameter xrotate 30 ;# 30  ;# then about x
+set az [expr {$zrotate*$pi/180}]  ;# Convert to radians
+set ax [expr {$xrotate*$pi/180}]
+
+# u: z-rotation then x-rotation
+set zux [expr {$ux*cos($az)-$uy*sin($az)}]
+set zuy [expr {$ux*sin($az)+$uy*cos($az)}]
+set zuz $uz
+set xzux $zux
+set xzuy [expr {$zuy*cos($ax)-$zuz*sin($ax)}]
+set xzuz [expr {$zuy*sin($ax)+$zuz*cos($ax)}]
+
+# v: z-rotation then x-rotation
+set zvx [expr {$vx*cos($az)-$vy*sin($az)}]
+set zvy [expr {$vx*sin($az)+$vy*cos($az)}]
+set zvz $vz
+set xzvx $zvx
+set xzvy [expr {$zvy*cos($ax)-$zvz*sin($ax)}]
+set xzvz [expr {$zvy*sin($ax)+$zvz*cos($ax)}]
+
+# w: z-rotation then x-rotation
+set zwx [expr {$wx*cos($az)-$wy*sin($az)}]
+set zwy [expr {$wx*sin($az)+$wy*cos($az)}]
+set zwz $wz
+set xzwx $zwx
+set xzwy [expr {$zwy*cos($ax)-$zwz*sin($ax)}]
+set xzwz [expr {$zwy*sin($ax)+$zwz*cos($ax)}]
+
+# Copy rotated vectors back to u, v, w
+set ux $xzux ; set vx $xzvx ; set wx $xzwx
+set uy $xzuy ; set vy $xzvy ; set wy $xzwy
+set uz $xzuz ; set vz $xzvz ; set wz $xzwz
+
+
+# Primary corner
+Parameter cornerx 0.0
+Parameter cornery 0.0
+Parameter cornerz 0.0
+
+#####
+## For testing: Swap corners and reverse u, v, w
+## vectors (i.e., u *= -1, v *= -1, w *= -1).
+## Should produce exact same parallelepiped.
+#   set cornerx [expr {$ux+$vx+$wx}]
+#   set cornery [expr {$uy+$vy+$wy}]
+#   set cornerz [expr {$uz+$vz+$wz}]
+#   foreach i [list u v w] {
+#      foreach j [list x y z] {
+#         set ${i}${j} [expr {-1*[set ${i}${j}]}]
+#      }
+#   }
+#####
+
+Specify Oxs_ParallelepipedAtlas:atlas [subst {
+   corner {$cornerx $cornery $cornerz}
+   u { $ux $uy $uz }
+   v { $vx $vy $vz }
+   w { $wx $wy $wz }
+   autorange {$cellsize $cellsize $cellsize 0 0 0}
+}]
+
+# Set up octant atlases
+set centerx [expr {$cornerx+0.5*($ux+$vx+$wx)}]
+set centery [expr {$cornery+0.5*($uy+$vy+$wy)}]
+set centerz [expr {$cornerz+0.5*($uz+$vz+$wz)}]
+for {set i 0} {$i<2} {incr i} {
+   set ti [expr {$i-0.5}]
+   for {set j 0} {$j<2} {incr j} {
+      set tj [expr {$j-0.5}]
+      for {set k 0} {$k<2} {incr k} {
+         set tk [expr {$k-0.5}]
+         Specify Oxs_ParallelepipedAtlas:octant$i$j$k [subst {
+            corner {$centerx $centery $centerz}
+            u { [expr {$ti*$ux}] [expr {$ti*$uy}] [expr {$ti*$uz}] }
+            v { [expr {$tj*$vx}] [expr {$tj*$vy}] [expr {$tj*$vz}] }
+            w { [expr {$tk*$wx}] [expr {$tk*$wy}] [expr {$tk*$wz}] }
+            autorange {$cellsize $cellsize $cellsize 0 0 0}
+         }]
+      }
+   }
+}
+Specify Oxs_MultiAtlas:octants {
+   atlas :octant000
+   atlas :octant001
+   atlas :octant010
+   atlas :octant011
+   atlas :octant100
+   atlas :octant101
+   atlas :octant110
+   atlas :octant111
+}
+
+proc FormatExtent { extent } {
+   set str {}
+   foreach elt $extent {
+      append str [format " %8.2f" [expr {1e9*$elt}]]
+   }
+   return [string range $str 1 end]
+}
+
+Report ":octants regions: [GetAtlasRegions :octants]"
+Report "            :atlas extent:\
+ [FormatExtent [GetAtlasExtent :atlas]]"
+Report "      :atlas:atlas extent:\
+ [FormatExtent [GetAtlasExtent atlas atlas]]"
+Report "          :octants extent:\
+ [FormatExtent [GetAtlasExtent Oxs_MultiAtlas:octants]]"
+
+foreach region [GetAtlasRegions :octants] {
+   Report [format "%18s extent: %s" :octants:$region \
+              [FormatExtent [GetAtlasExtent octants $region]]]
+}
+
+Specify Oxs_RectangularMesh:mesh [subst {
+  cellsize {$cellsize $cellsize $cellsize}
+  atlas :atlas
+}]
+
+Specify Oxs_UniformExchange {
+   A 13e-12
+}
+
+Specify Oxs_Demag {}
+
+Specify Oxs_CGEvolve {}
+
+Specify Oxs_UZeeman [subst {
+  multiplier [expr {0.001/$mu0}]
+  Hrange {
+     { 50  0.87275325  0.01  -50 -0.87275325 -0.01   100 }
+  }
+}]
+
+
+Specify Oxs_MinDriver [subst {
+ evolver Oxs_CGEvolve
+ stopping_mxHxm 0.1
+ checkpoint_interval 0
+ mesh :mesh
+ Ms { Oxs_AtlasScalarField {
+  atlas :octants
+  default_value 0
+  values {
+     octant000 [expr {1*$Ms/8.}]
+     octant001 [expr {1.5*$Ms/8.}]
+     octant010 [expr {3*$Ms/8.}]
+     octant011 [expr {4*$Ms/8.}]
+     octant100 [expr {5*$Ms/8.}]
+     octant101 [expr {6*$Ms/8.}]
+     octant110 [expr {6.5*$Ms/8.}]
+     octant111 [expr {8*$Ms/8.}]
+  }
+  comment { Values tweaked to improve legibility w/ mmDisp RGB colormap}
+ }}
+ m0 {1 0 0}
+}]
+
+Destination archive mmArchive
+#Schedule DataTable archive Step 1
+Schedule Oxs_MinDriver::Magnetization archive Step 1
+
+#Destination disp mmDisp
+#Schedule Oxs_MinDriver::Magnetization disp Step 17

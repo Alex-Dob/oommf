@@ -38,7 +38,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC);
@@ -61,8 +60,8 @@ Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC::Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC(
   // A_size -> Atlas size
   A_size = atlas->GetRegionCount();
   if (A_size < 1) {
-    String msg = String("Oxs_Atlas object ") + atlas->InstanceName() +
-                 String(" must contain at least one region.");
+    std::string msg = std::string("Oxs_Atlas object ") + atlas->InstanceName() +
+                 std::string(" must contain at least one region.");
 
     throw Oxs_Ext::Error(msg.c_str());
   }
@@ -92,8 +91,8 @@ Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC::Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC(
   const Oxs_CommonRectangularMesh *mesh =
       dynamic_cast<const Oxs_CommonRectangularMesh *>(mesh_obj.GetPtr());
   if (mesh == NULL) {
-    String msg = String("Object ") + String(mesh_obj->InstanceName()) +
-                 String(" is not a rectangular mesh.");
+    std::string msg = std::string("Object ") + std::string(mesh_obj->InstanceName()) +
+                 std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this, msg);
   }
 
@@ -113,8 +112,8 @@ Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC::Oxs_ExchangeAndDMI_T_12ngbrs_RobinBC(
     yperiodic = 0;
     zperiodic = 0;
   } else {
-    String msg =
-        String("Unknown mesh type: \"") + String(ClassName()) + String("\".");
+    std::string msg =
+        std::string("Unknown mesh type: \"") + std::string(ClassName()) + std::string("\".");
     throw Oxs_ExtError(this, msg.c_str());
   }
 

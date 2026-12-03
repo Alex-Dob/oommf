@@ -8,8 +8,6 @@
 #include "director.h"
 #include "ellipsoidatlas.h"
 
-OC_USE_STD_NAMESPACE;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_EllipsoidAtlas);
 
@@ -24,9 +22,9 @@ Oxs_EllipsoidAtlas::Oxs_EllipsoidAtlas
   ) : Oxs_Atlas(name,newdtr,argstr)
 {
   // Process input string
-  vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
-  vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
-  vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
+  std::vector<OC_REAL8m> xrange; GetRealVectorInitValue("xrange",2,xrange);
+  std::vector<OC_REAL8m> yrange; GetRealVectorInitValue("yrange",2,yrange);
+  std::vector<OC_REAL8m> zrange; GetRealVectorInitValue("zrange",2,zrange);
   if(!world.CheckOrderSet(xrange[0],xrange[1],
 			  yrange[0],yrange[1],
 			  zrange[0],zrange[1])) {
@@ -36,7 +34,7 @@ Oxs_EllipsoidAtlas::Oxs_EllipsoidAtlas
 
   // Margins. Value order in fully expanded 6-element list is
   // xmin xmax ymin ymax zmin zmax
-  vector<OC_REAL8m> margin;
+  std::vector<OC_REAL8m> margin;
   if(HasInitValue("margin")) {
     GetGroupedRealListInitValue("margin",margin);
     switch(margin.size()) {
@@ -44,7 +42,10 @@ Oxs_EllipsoidAtlas::Oxs_EllipsoidAtlas
       margin.assign(6,0.0);
       break;
     case 1:
-      margin.assign(6,margin[0]);
+      { // NB: std::vector<T>::assign() invalidates any existing elements.
+        const OC_REAL8m tmp = margin[0];
+        margin.assign(6,tmp);
+      }
       break;
     case 3:
       margin.resize(6);
@@ -64,7 +65,7 @@ Oxs_EllipsoidAtlas::Oxs_EllipsoidAtlas
 
   // Region names
   region_name_list.push_back("universe"); // Universe is always id 0
-  vector<String> tmp_list;
+  std::vector<std::string> tmp_list;
   if(HasInitValue("name")) {
     GetGroupedStringListInitValue("name",tmp_list);
   } else {
@@ -160,7 +161,7 @@ OC_INDEX Oxs_EllipsoidAtlas::GetRegionId(const ThreeVector& point) const
   return interior_id; // Inside or on boundary of ellipsoid
 }
 
-OC_INDEX Oxs_EllipsoidAtlas::GetRegionId(const String& name) const
+OC_INDEX Oxs_EllipsoidAtlas::GetRegionId(const std::string& name) const
 { // Given a region id string (name), returns the corresponding region
   // id index.  If "name" is not included in the atlas, then -1 is
   // returned.  Note: If name == "universe", then the return value will
@@ -173,7 +174,7 @@ OC_INDEX Oxs_EllipsoidAtlas::GetRegionId(const String& name) const
   return -1;
 }
 
-OC_BOOL Oxs_EllipsoidAtlas::GetRegionName(OC_INDEX id,String& name) const
+OC_BOOL Oxs_EllipsoidAtlas::GetRegionName(OC_INDEX id,std::string& name) const
 { // Given an id number, fills in "name" with the corresponding region
   // id string.  Returns 1 on success, 0 if id is invalid.  If id is 0,
   // then name is set to "universe", and the return value is 1.

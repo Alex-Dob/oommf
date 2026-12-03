@@ -6,7 +6,7 @@
  * 22/06/2007
  */
 
- /* It is for the STT in nanopillar geometry, based on spintevolve2.h file of 
+ /* It is for the STT in nanopillar geometry, based on spintevolve2.h file of
  http://www.zurich.ibm.com/st/magnetism/spintevolve.html
  2011 Dec. 13 by Chun-Yeol You (cyyou@inha.ac.kr)
   */
@@ -29,12 +29,15 @@
 #include "energy.h"
 #include "simstate.h"
 #include "rectangularmesh.h"
-  
+
 #include "key.h"
 #include "output.h"
 #include "tclcommand.h"
 
 #include "timeevolver.h"
+
+using std::vector;
+using String = std::string;
 
 /* End includes */
 
@@ -61,34 +64,34 @@ typedef Oxs_SplitList Nb_SplitList;
 
 //////////////////////////////////////////////////////////////////
 
-struct Oxs_STT_NP_LinkParams {
-  OC_INDEX index1,index2; 
-//  OC_REAL8m Jcurr;			// current density, A/m^2 unit 
-  OC_REAL8m bJ0;		// Field like term, constant term, STT += bJ0 
+struct CYY_STTLinkParams {
+  OC_INDEX index1,index2;
+//  OC_REAL8m Jcurr;			// current density, A/m^2 unit
+  OC_REAL8m bJ0;		// Field like term, constant term, STT += bJ0
   OC_REAL8m bJ1;		// Field like term, 1st order of J, STT += bJ2*J^1
   OC_REAL8m bJ2;		// Field like term, 2nd order of J, STT += bJ2*J^2
 
-  /// See twosurfaceexchange.cc, 
+  /// See twosurfaceexchange.cc,
   /// Modified by CYYOU (Dec. 13, 2012)
 };
 
 // The next 3 operators are defined so MSVC++ 5.0 will accept
 // vector<Oxs_RandomSiteExchangeLinkParams>, but are left undefined
 // because there is no meaningful way to define them.
-OC_BOOL operator<(const Oxs_STT_NP_LinkParams&,
-	       const Oxs_STT_NP_LinkParams&);
-OC_BOOL operator>(const Oxs_STT_NP_LinkParams&,
-	       const Oxs_STT_NP_LinkParams&);
-OC_BOOL operator==(const Oxs_STT_NP_LinkParams&,
-		const Oxs_STT_NP_LinkParams&);
+OC_BOOL operator<(const CYY_STTLinkParams&,
+	       const CYY_STTLinkParams&);
+OC_BOOL operator>(const CYY_STTLinkParams&,
+	       const CYY_STTLinkParams&);
+OC_BOOL operator==(const CYY_STTLinkParams&,
+		const CYY_STTLinkParams&);
 
-/// See twosurfaceexchange.cc, 
+/// See twosurfaceexchange.cc,
 /// Modified by CYYOU (Dec. 13, 2012)
 
 class CYY_STTEvolve:public Oxs_TimeEvolver {
 private:
 
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
 	Oxs_OwnedPointer<Oxs_ScalarField> Jcurr_init;	// CYYOU
 	
 //spin-torque parameter
@@ -182,7 +185,7 @@ private:
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 
@@ -333,10 +336,10 @@ private:
   Oxs_OwnedPointer<Oxs_ScalarField> bdry1,bdry2;
   OC_REAL8m bdry1_value, bdry2_value;
   String bdry1_side, bdry2_side;
-  
-  mutable vector<Oxs_STT_NP_LinkParams> links;
+
+  mutable vector<CYY_STTLinkParams> links;
   void FillLinkList(const Oxs_RectangularMesh* mesh) const;
-  
+
   /// End of Modification by CYYOU
 
 public:

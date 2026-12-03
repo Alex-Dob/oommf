@@ -38,7 +38,6 @@
 #include "simstate.h"
 #include "threevector.h"
 
-OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Oxs_ExchangeAndDMI_Cnv_12ngbrs);
@@ -63,15 +62,15 @@ Oxs_ExchangeAndDMI_Cnv_12ngbrs::Oxs_ExchangeAndDMI_Cnv_12ngbrs(
   OC_REAL8m default_Aex = GetRealInitValue("default_Aex", 1.0);
 
   // Normal to plane
-  // String Dnormal = GetStringInitValue("Dnormal");
+  // std::string Dnormal = GetStringInitValue("Dnormal");
 
   // Allocate A matrix.  Because raw pointers are used, a memory
   // leak will occur if an exception is thrown inside this constructor.
   // A_size -> Atlas size
   A_size = atlas->GetRegionCount();
   if (A_size < 1) {
-    String msg = String("Oxs_Atlas object ") + atlas->InstanceName() +
-                 String(" must contain at least one region.");
+    std::string msg = std::string("Oxs_Atlas object ") + atlas->InstanceName() +
+                 std::string(" must contain at least one region.");
 
     throw Oxs_Ext::Error(msg.c_str());
   }
@@ -101,8 +100,8 @@ Oxs_ExchangeAndDMI_Cnv_12ngbrs::Oxs_ExchangeAndDMI_Cnv_12ngbrs(
   const Oxs_CommonRectangularMesh *mesh =
       dynamic_cast<const Oxs_CommonRectangularMesh *>(mesh_obj.GetPtr());
   if (mesh == NULL) {
-    String msg = String("Object ") + String(mesh_obj->InstanceName()) +
-                 String(" is not a rectangular mesh.");
+    std::string msg = std::string("Object ") + std::string(mesh_obj->InstanceName()) +
+                 std::string(" is not a rectangular mesh.");
     throw Oxs_ExtError(this, msg);
   }
 
@@ -122,8 +121,8 @@ Oxs_ExchangeAndDMI_Cnv_12ngbrs::Oxs_ExchangeAndDMI_Cnv_12ngbrs(
     yperiodic = 0;
     zperiodic = 0;
   } else {
-    String msg =
-        String("Unknown mesh type: \"") + String(ClassName()) + String("\".");
+    std::string msg =
+        std::string("Unknown mesh type: \"") + std::string(ClassName()) + std::string("\".");
     throw Oxs_ExtError(this, msg.c_str());
   }
 
@@ -182,11 +181,11 @@ void Oxs_ExchangeAndDMI_Cnv_12ngbrs::GetEnergy(const Oxs_SimState &state,
   //   for (OC_INDEX i = 0; i < size; i++) {
   //     state.mesh->Center(i, location);
   //     if ((region_id[i] = atlas->GetRegionId(location)) < 0) {
-  //       String msg =
-  //           String("Import mesh to Oxs_ExchangeAndDMI_Cnv_12ngbrs::GetEnergy()"
+  //       std::string msg =
+  //           std::string("Import mesh to Oxs_ExchangeAndDMI_Cnv_12ngbrs::GetEnergy()"
   //                  " routine of object ") +
-  //           String(InstanceName()) + String(" has points outside atlas ") +
-  //           String(atlas->InstanceName());
+  //           std::string(InstanceName()) + std::string(" has points outside atlas ") +
+  //           std::string(atlas->InstanceName());
   //       throw Oxs_Ext::Error(msg.c_str());
   //     }
   //   }
@@ -206,8 +205,8 @@ void Oxs_ExchangeAndDMI_Cnv_12ngbrs::GetEnergy(const Oxs_SimState &state,
   // const Oxs_CommonRectangularMesh *mesh =
   //     dynamic_cast<const Oxs_CommonRectangularMesh *>(state.mesh);
   // if (mesh == NULL) {
-  //   String msg = String("Object ") + String(state.mesh->InstanceName()) +
-  //                String(" is not a rectangular mesh.");
+  //   std::string msg = std::string("Object ") + std::string(state.mesh->InstanceName()) +
+  //                std::string(" is not a rectangular mesh.");
   //   throw Oxs_ExtError(this, msg);
   // }
 
@@ -225,8 +224,8 @@ void Oxs_ExchangeAndDMI_Cnv_12ngbrs::GetEnergy(const Oxs_SimState &state,
   //   yperiodic = 0;
   //   zperiodic = 0;
   // } else {
-  //   String msg =
-  //       String("Unknown mesh type: \"") + String(ClassName()) + String("\".");
+  //   std::string msg =
+  //       std::string("Unknown mesh type: \"") + std::string(ClassName()) + std::string("\".");
   //   throw Oxs_ExtError(this, msg.c_str());
   // }
   // --------------------------------------------------------------------------

@@ -6,6 +6,19 @@
  * of the code where a simple dynamic buffer is needed with automatic
  * and exception-safe cleanup.
  *
+ * Note: Thinking about replacing Oc_AutoBuf with std::string? Be aware
+ *       that Oc_AutoBuf handles initialization with a nullptr, i.e.,
+ *       Oc_AutoBuf(nullptr), while std::string(nullptr) throws an
+ *       exception --- with Linux/g++ you get a std::exception with
+ *       .what() string
+ *
+ *          basic_string: construction from null is not valid
+ *
+ *       To initialize std::string with a pointer that might be nullptr,
+ *       try
+ *
+ *            std::string foo(bar ? bar : "");
+ *
  * NOTICE: Please see the file ../../LICENSE
  *
  * Last modified on: $Date: 2012/09/27 23:06:52 $
@@ -23,8 +36,6 @@
 #include "imports.h"
 
 /* End includes */     /* Optional directive to pimake */
-
-OC_USE_STRING;
 
 #define OC_STRINGIFY(x) OC_STRINGIFY1(x)
 #define OC_STRINGIFY1(x) #x
@@ -51,7 +62,7 @@ public:
   // commands.  It doesn't hurt to have a proper assignment operator
   // either.
 
-  Oc_AutoBuf(const String& in_string)
+  Oc_AutoBuf(const std::string& in_string)
     : bufsize(0), str(NULL) { Dup(in_string.c_str()); }
 
   // The following constructor is mainly of use when using
@@ -143,7 +154,7 @@ public:
   size_t Trim(); // Removes whitespace from front and back
   size_t NormalizeEOLs(); // Changes \r\n to \n
 
-  String GetUtf8Str() const; // Returns multibyte
+  std::string GetUtf8Str() const; // Returns multibyte
   // utf-8 character version of string
 
   // The following are (to date) undefined
@@ -222,14 +233,14 @@ public:
   // Convenience functions. Note that ReadLine, in contrast to Tcl_Gets,
   // overwrites any existing string value. Use AppendLine to mimic
   // Tcl_Gets behavior.
-  int ReadLine(Tcl_Channel inchan) {
+  Tcl_Size ReadLine(Tcl_Channel inchan) {
     // Return value is the number of bytes read. -1 indicates an error,
     // which can be retrieved via Tcl_GetErrno() or
     // Tcl_ErrnoMsg(Tcl_GetErrno()).
     Tcl_DStringSetLength(&buffer,0);
     return Tcl_Gets(inchan,&buffer);
   }
-  int AppendLine(Tcl_Channel inchan) {
+  Tcl_Size AppendLine(Tcl_Channel inchan) {
     // Return value is the number of bytes read. -1 indicates an error,
     // which can be retrieved via Tcl_GetErrno() or
     // Tcl_ErrnoMsg(Tcl_GetErrno()).

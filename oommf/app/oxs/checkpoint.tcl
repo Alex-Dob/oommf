@@ -3,7 +3,7 @@
 # Tcl/Tk scripts for checkpoint control dialog box for Oxsii and Boxsi
 # and support procs.  These scripts run in the user interface interp
 # (i.e., in mmLaunch), *not* the oxsii/boxsi solver interp.
-
+package require Oc
 Oc_Class Oxs_CheckpointDialog {
     const public variable dialog_title = "Checkpoint Control"
     const public variable winpath

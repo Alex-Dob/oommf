@@ -215,15 +215,17 @@ inline long double strtold(const char* str,char** endptr) {
 // Platform dependent time and count support
 
 #ifdef _WIN32 // Windows version
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#undef WIN32_LEAN_AND_MEAN
+# define NOMINMAX  // Protect std::max, etc.
+# define WIN32_LEAN_AND_MEAN
+# include <windows.h>
+# undef WIN32_LEAN_AND_MEAN
+# undef NOMINMAX
 double GetTicks() {
   return 1e-3*double(GetTickCount());
 }
 typedef __int64 BIGINT;
 #else // Unix version:
-#include <sys/time.h>
+# include <sys/time.h>
 double GetTicks() {
   timeval ticks;
   gettimeofday(&ticks,0);

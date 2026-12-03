@@ -23,7 +23,6 @@
 #include "key.h"
 #include "energy.h"		// Needed to make MSVC++ 5 happy
 
-OC_USE_STRING;
 
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(Anv_SpinTEvolve_3d);
@@ -56,7 +55,7 @@ Anv_SpinTEvolve_3d::Anv_SpinTEvolve_3d(
 	
   if(HasInitValue("u_profile")) {
     has_u_profile = 1;
-    String cmdoptreq = GetStringInitValue("u_profile_args",
+    std::string cmdoptreq = GetStringInitValue("u_profile_args",
                                           "stage stage_time total_time");
     u_profile_opts.push_back(Nb_TclCommandLineOption("stage",1));
     u_profile_opts.push_back(Nb_TclCommandLineOption("stage_time",1));
@@ -161,7 +160,7 @@ Anv_SpinTEvolve_3d::Anv_SpinTEvolve_3d(
   start_dm *= PI/180.; // Convert from deg to rad
 
   stage_init_step_control = SISC_AUTO;  // Safety
-  String stage_start = GetStringInitValue("stage_start","auto");
+  std::string stage_start = GetStringInitValue("stage_start","auto");
   Oxs_ToLower(stage_start);
   if(stage_start.compare("start_dm")==0) {
     stage_init_step_control = SISC_START_DM;
@@ -176,7 +175,7 @@ Anv_SpinTEvolve_3d::Anv_SpinTEvolve_3d(
 			 " start_dm, continuous, or auto.");
   }
 
-  String method = GetStringInitValue("method","rkf54");
+  std::string method = GetStringInitValue("method","rkf54");
   Oxs_ToLower(method); // Do case insensitive match
   if(method.compare("rk2")==0) {
     rkstep_ptr = &Anv_SpinTEvolve_3d::TakeRungeKuttaStep2;
@@ -281,7 +280,7 @@ void Anv_SpinTEvolve_3d::UpdateMeshArrays(const Oxs_Mesh* mesh)
   const Oxs_RectangularMesh* rmesh
     = dynamic_cast<const Oxs_RectangularMesh*>(mesh);
   if(rmesh==NULL) {
-    String msg="Import mesh to Anv_SpinTEvolve_3d::UpdateMeshArrays"
+    std::string msg="Import mesh to Anv_SpinTEvolve_3d::UpdateMeshArrays"
       " is not an Oxs_RectangularMesh object.";
     throw Oxs_Ext::Error(msg.c_str());
   }
@@ -350,8 +349,8 @@ OC_REAL8m Anv_SpinTEvolve_3d::EvaluateuProfileScript
   u_profile_cmd.SaveInterpResult();
   u_profile_cmd.Eval();
   if(u_profile_cmd.GetResultListSize()!=1) {
-    String msg
-      = String("Return script value is not a single scalar: ")
+    std::string msg
+      = std::string("Return script value is not a single scalar: ")
       + u_profile_cmd.GetWholeResult();
     u_profile_cmd.RestoreInterpResult();
     throw Oxs_Ext::Error(this,msg.c_str());

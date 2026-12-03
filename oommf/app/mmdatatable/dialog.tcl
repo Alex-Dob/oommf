@@ -1,3 +1,5 @@
+package require Oc
+
 proc FormatDialog { title allow_select default_short default_format \
 	default_justify } {
     # Global dialog box for adjusting data display format.  Imports are
@@ -82,7 +84,7 @@ proc FormatDialog { title allow_select default_short default_format \
     grid $fmtentry $btnframe -sticky we
     grid columnconfigure $w all -weight 1
     grid rowconfigure    $w all -weight 1
-    
+
     # Extra bindings
     bind $btnOK <Key-Return> "$btnOK invoke"
     bind $btnCancel <Key-Return> "$btnCancel invoke"
@@ -99,7 +101,7 @@ proc FormatDialog { title allow_select default_short default_format \
     #  'update idletasks ; focus $w ; catch ...'
     # seems to protect against binding reentrancy from the
     # user clicking too many times, or hitting keys too fast.
- 
+
     Ow_SetIcon $w
     focus $fmtentry
     catch {tkwait variable dtcmd }
@@ -111,7 +113,7 @@ proc FormatDialog { title allow_select default_short default_format \
         set result {}
     }
     unset fmtdlg
- 
+
     grab release $w
     after 10 "destroy $w" ;# "after" is a workaround for Tk 8.5.x bug
     return $result

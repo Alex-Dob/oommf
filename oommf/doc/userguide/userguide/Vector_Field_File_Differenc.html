@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Vector Field File Difference: avfdiff</TITLE>
 <META NAME="description" CONTENT="Vector Field File Difference: avfdiff">
@@ -9,50 +9,52 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Field_from_Magnetization_3D.html">
-<LINK REL="previous" HREF="Making_PostScript_from_Vect.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
+<LINK REL="previous" HREF="Making_Scalable_Vector_Grap.html">
 <LINK REL="next" HREF="Field_from_Magnetization_3D.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html882"
-  HREF="Field_from_Magnetization_3D.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html878"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html872"
-  HREF="Making_PostScript_from_Vect.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html880"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Field_from_Magnetization_3D.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Making_Scalable_Vector_Grap.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html377"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html883"
-  HREF="Field_from_Magnetization_3D.html">Field from Magnetization (3D):</A>
-<B> Up:</B> <A NAME="tex2html879"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html873"
-  HREF="Making_PostScript_from_Vect.html">Making PostScript from Vector</A>
+<B> Next:</B> <A
+ HREF="Field_from_Magnetization_3D.html">Field from Magnetization (3D):</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="Making_Scalable_Vector_Grap.html">Making Scalable Vector Graphics</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION001760000000000000000"></A><A NAME="sec:avfdiff"></A>
+<H1><A ID="SECTION101770000000000000000"></A><A ID="sec:avfdiff"></A>
 <BR>
 Vector Field File Difference:
           avfdiff
-</H1><A NAME="18820"></A><A NAME="18821"></A><A NAME="18822"></A><A NAME="18823"></A><A NAME="18824"></A>
-The <B>avfdiff</B> program computes differences between vector field files
+</H1><A ID="19578"></A><A ID="19579"></A><A ID="19580"></A><A ID="19581"></A><A ID="19582"></A>
+The <SPAN  CLASS="textbf">avfdiff</SPAN> program computes differences between vector field files
 in any of the
 <A HREF="Vector_Field_File_Format_OV.html#sec:vfformats">recognized formats</A> (OVF, VIO).  The input data
 must lie on rectangular meshes with identical dimensions.
@@ -60,9 +62,9 @@ must lie on rectangular meshes with identical dimensions.
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>avfdiff</B> launch command is:
+The <SPAN  CLASS="textbf">avfdiff</SPAN> launch command is:
 <PRE>
 tclsh oommf.tcl avfdiff [standard options] [-cross] [-filesort method] \
    [-info] [-numfmt fmt] [-odt label units valexpr] \
@@ -70,111 +72,116 @@ tclsh oommf.tcl avfdiff [standard options] [-cross] [-filesort method] \
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-cross</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-cross</SPAN></SPAN></STRONG></DT>
 <DD>Compute the pointwise vector cross product
-  of each <TT>file-k</TT> against <TT>file-0</TT> instead of subtraction.
+  of each <SPAN  CLASS="texttt">file-k</SPAN> against <SPAN  CLASS="texttt">file-0</SPAN> instead of subtraction.
 </DD>
-<DT><STRONG><TT><B>-filesort method</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-filesort method</SPAN></SPAN></STRONG></DT>
 <DD>Specifies the sorting order to apply to the target file list,
-  <TT>file-1</TT> through <TT>file-n</TT>.  The order is important when using
-  the <TT>-odt</TT> option, because it controls the order of the rows in the
-  output.  Parameter <TT>method</TT> should be a valid option string for the
-  Tcl command <TT>lsort</TT>, e.g., ``-ascii -decreasing''.  Note that the
-  <TT>lsort</TT> sort options all begin with a hyphen, ``-'', and that if
+  <SPAN  CLASS="texttt">file-1</SPAN> through <SPAN  CLASS="texttt">file-n</SPAN>.  The order is important when using
+  the <SPAN  CLASS="texttt">-odt</SPAN> option, because it controls the order of the rows in the
+  output.  Parameter <SPAN  CLASS="texttt">method</SPAN> should be a valid option string for the
+  Tcl command <SPAN  CLASS="texttt">lsort</SPAN>, e.g., &ldquo;-ascii -decreasing&rdquo;.  Note that the
+  <SPAN  CLASS="texttt">lsort</SPAN> sort options all begin with a hyphen, &ldquo;-&rdquo;, and that if
   you want to use multiple options they must be grouped as one element
-  to <TT>-filesort</TT> (by, for example, placing quotes around the list).
+  to <SPAN  CLASS="texttt">-filesort</SPAN> (by, for example, placing quotes around the list).
   If this option is not specified then the order is as presented on the
   command line (or as produced by wildcard expansion).
 </DD>
-<DT><STRONG><TT><B>-info</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-info</SPAN></SPAN></STRONG></DT>
 <DD>Prints statistics on file differences.  If this option is selected
   then no output files are created.
 </DD>
-<DT><STRONG><TT><B>-numfmt fmt</B></TT></STRONG></DT>
-<DD>Parameter <TT>fmt</TT> specifies a C-style output format for numeric data if
-  <TT>-info</TT> or <TT>-odt</TT> is selected.  Default value is
-  ``<code>%- #20.15g</code>''.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-numfmt fmt</SPAN></SPAN></STRONG></DT>
+<DD>Parameter <SPAN  CLASS="texttt">fmt</SPAN> specifies a C-style output format for numeric data if
+  <SPAN  CLASS="texttt">-info</SPAN> or <SPAN  CLASS="texttt">-odt</SPAN> is selected.  Default value is
+  &ldquo;<code>%- #20.15g</code>&rdquo;.
 </DD>
-<DT><STRONG><TT><B>-odt label units valexpr</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-odt label units valexpr</SPAN></SPAN></STRONG></DT>
 <DD>Computes the file differences, but instead of writing difference files
   to disk this option writes OOMMF Data Table
   <A HREF="Data_Table_File_Format_ODT.html#sec:odtformat">(ODT)</A> output to
   stdout.  The ODT output consists of eight columns.  The first column
-  is an index column identifying the target file (<TT>file-1</TT> through
-  <TT>file-n</TT>).  The <TT>label</TT> parameter is a string specifying the
-  label for this column, and likewise the <TT>units</TT> parameter is a
+  is an index column identifying the target file (<SPAN  CLASS="texttt">file-1</SPAN> through
+  <SPAN  CLASS="texttt">file-n</SPAN>).  The <SPAN  CLASS="texttt">label</SPAN> parameter is a string specifying the
+  label for this column, and likewise the <SPAN  CLASS="texttt">units</SPAN> parameter is a
   string specifying the units for the column.  The third parameter,
-  <TT>valexpr</TT>, is any valid Tcl <TT>expr</TT> expression that may
-  include the special variables <TT>$i</TT>, <TT>$f1</TT>, <TT>$f2</TT>, ...,
-  <TT>$d1</TT>, <TT>$d2</TT>, ...; here <TT>$i</TT> is the 0-based index of
-  the file in the target file list (<TT>file-1</TT> is index 0, <TT>file-2</TT>
-  is index 1, etc.), <TT>$f1</TT> is the first number appearing in the
-  target filename, <TT>$f2</TT> is the second number appearing in the target
-  filename, <TT>$d1</TT> is the first number appearing in the ``Desc''
+  <SPAN  CLASS="texttt">valexpr</SPAN>, is any valid Tcl <SPAN  CLASS="texttt">expr</SPAN> expression that may
+  include the special variables <SPAN  CLASS="texttt">$i</SPAN>, <SPAN  CLASS="texttt">$f1</SPAN>, <SPAN  CLASS="texttt">$f2</SPAN>, ...,
+  <SPAN  CLASS="texttt">$d1</SPAN>, <SPAN  CLASS="texttt">$d2</SPAN>, ...; here <SPAN  CLASS="texttt">$i</SPAN> is the 0-based index of
+  the file in the target file list (<SPAN  CLASS="texttt">file-1</SPAN> is index 0, <SPAN  CLASS="texttt">file-2</SPAN>
+  is index 1, etc.), <SPAN  CLASS="texttt">$f1</SPAN> is the first number appearing in the
+  target filename, <SPAN  CLASS="texttt">$f2</SPAN> is the second number appearing in the target
+  filename, <SPAN  CLASS="texttt">$d1</SPAN> is the first number appearing in the &ldquo;Desc&rdquo;
   fields in the header of the target file, etc.  This control is
-  analogous to the <TT>-index</TT> option to
-  <A HREF="Making_Data_Tables_from_Vec.html#sec:avf2odt"><TT>avf2odt</TT></A>.
+  analogous to the <SPAN  CLASS="texttt">-index</SPAN> option to
+  <A HREF="Making_Data_Tables_from_Vec.html#sec:avf2odt"><SPAN  CLASS="texttt">avf2odt</SPAN></A>.
   The next three columns are the sum of each of the vector components in
-  the difference.  The last four columns are the averaged <B><I>L</I><SUP>1</SUP></B> norm,
-  the normalized <B><I>L</I><SUP>2</SUP></B> norm, minimum component absolute value, and
+  the difference.  The last four columns are the averaged <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img249.svg"
+ ALT="$L^1$"></B></SPAN> norm,
+  the normalized <SPAN CLASS="MATH"><B><IMG
+ STYLE="height: 2.22ex; vertical-align: -0.10ex; " SRC="img251.svg"
+ ALT="$L^2$"></B></SPAN> norm, minimum component absolute value, and
   maximum component absolute value of the difference; these columns
-  correspond to those produced by the <TT>-extravals</TT> option to
-  <A HREF="Making_Data_Tables_from_Vec.html#sec:avf2odt"><TT>avf2odt</TT></A>.
+  correspond to those produced by the <SPAN  CLASS="texttt">-extravals</SPAN> option to
+  <A HREF="Making_Data_Tables_from_Vec.html#sec:avf2odt"><SPAN  CLASS="texttt">avf2odt</SPAN></A>.
 </DD>
-<DT><STRONG><TT><B>-resample <TT><B>&lt;</B></TT>0|n<TT><B>&gt;</B></TT>  <TT><B>&lt;</B></TT>0|1|3<TT><B>&gt;</B></TT></B></TT></STRONG></DT>
-<DD>Resample either the base file (<TT>file-0</TT>) to match the resolutions of
-  the target files (<TT>file-1</TT> through <TT>file-n</TT>), or resample each
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-resample <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|n<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN>  <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>0|1|3<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN></SPAN></SPAN></STRONG></DT>
+<DD>Resample either the base file (<SPAN  CLASS="texttt">file-0</SPAN>) to match the resolutions of
+  the target files (<SPAN  CLASS="texttt">file-1</SPAN> through <SPAN  CLASS="texttt">file-n</SPAN>), or resample each
   target file to match the resolution of the base file.  Set
-  <TT>fileselect</TT> to 0 for the former, to n for the latter.  The second
+  <SPAN  CLASS="texttt">fileselect</SPAN> to 0 for the former, to n for the latter.  The second
   argument specifies the polynomial interpolation order: 0 for
   nearest value, 1 for trilinear interpolation, or 3 for fitting with
   tricubic Catmull-Rom splines.  Default is no resampling.
 </DD>
-<DT><STRONG><TT><B>file-0</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">file-0</SPAN></SPAN></STRONG></DT>
 <DD>Name of input file to subtract from other files.  Must be either
   an OVF 1.0 file in the rectangular mesh subformat, or an VIO   file.  Required.
 </DD>
-<DT><STRONG><TT><B>file-1</B></TT></STRONG></DT>
-<DD>Name of first input file from which <TT>file-0</TT> is to be subtracted.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">file-1</SPAN></SPAN></STRONG></DT>
+<DD>Name of first input file from which <SPAN  CLASS="texttt">file-0</SPAN> is to be subtracted.
   Must also be either an OVF 1.0 file in the rectangular mesh
   subformat, or an VIO file, and must have the same dimensions as
-  <TT>file-0</TT>.  Required.
+  <SPAN  CLASS="texttt">file-0</SPAN>.  Required.
 </DD>
-<DT><STRONG><TT><B>... file-n</B></TT></STRONG></DT>
-<DD>Optional additional files from which <TT>file-0</TT> is to be
-  subtracted, with the same requirements as <TT>file-1</TT>.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">... file-n</SPAN></SPAN></STRONG></DT>
+<DD>Optional additional files from which <SPAN  CLASS="texttt">file-0</SPAN> is to be
+  subtracted, with the same requirements as <SPAN  CLASS="texttt">file-1</SPAN>.
 </DD>
 </DL>
 
 <P>
-If neither <TT>-info</TT> nor <TT>-odt</TT> are specified, then for each target
-file <TT>file-1</TT> through <TT>file-n</TT> a separate output file is
+If neither <SPAN  CLASS="texttt">-info</SPAN> nor <SPAN  CLASS="texttt">-odt</SPAN> are specified, then for each target
+file <SPAN  CLASS="texttt">file-1</SPAN> through <SPAN  CLASS="texttt">file-n</SPAN> a separate output file is
 generated, in the OVF 1.0 format.  Each output file has a name based
-on the name of corresponding input file, with a <TT>-diff</TT> suffix.  If a
+on the name of corresponding input file, with a <SPAN  CLASS="texttt">-diff</SPAN> suffix.  If a
 file with the same name already exists, it will be overwritten.
 
 <P>
-For output file format details, see the <A HREF="OVF_1.0_format.html#sec:ovfformat">OVF file
+For output file format details, see the <A HREF="OVF_1_0_format.html#sec:ovfformat">OVF file
 description</A>.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html882"
-  HREF="Field_from_Magnetization_3D.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html878"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html872"
-  HREF="Making_PostScript_from_Vect.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html880"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Field_from_Magnetization_3D.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Making_Scalable_Vector_Grap.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html377"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

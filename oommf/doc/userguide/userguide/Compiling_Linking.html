@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>Compiling and Linking</TITLE>
 <META NAME="description" CONTENT="Compiling and Linking">
@@ -9,45 +9,47 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Installing.html">
 <LINK REL="previous" HREF="Check_Your_Platform_Configu.html">
-<LINK REL="up" HREF="Basic_Installation.html">
 <LINK REL="next" HREF="Installing.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html256"
-  HREF="Installing.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html252"
-  HREF="Basic_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html246"
-  HREF="Check_Your_Platform_Configu.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html254"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Installing.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Basic_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Check_Your_Platform_Configu.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html194"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html257"
-  HREF="Installing.html">Installing</A>
-<B> Up:</B> <A NAME="tex2html253"
-  HREF="Basic_Installation.html">Basic Installation</A>
-<B> Previous:</B> <A NAME="tex2html247"
-  HREF="Check_Your_Platform_Configu.html">Check Your Platform Configuration</A>
+<B> Next:</B> <A
+ HREF="Installing.html">Installing</A>
+<B> Up:</B> <A
+ HREF="Basic_Installation.html">Basic Installation</A>
+<B> Previous:</B> <A
+ HREF="Check_Your_Platform_Configu.html">Check Your Platform Configuration</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H2><A NAME="SECTION00324000000000000000"></A><A NAME="sec:install.compile"></A>
+<H2><A ID="SECTION10324000000000000000"></A><A ID="sec:install.compile"></A>
 <BR>
 Compiling and Linking
 </H2>
@@ -58,7 +60,7 @@ skip this section.
 
 <P>
 When building OOMMF software from source code, be sure the
-C++ compiler reported by <TT>oommf.tcl +platform</TT> is properly
+C++ compiler reported by <SPAN  CLASS="texttt">oommf.tcl +platform</SPAN> is properly
 configured.  In particular, if you are running on a Windows system,
 please read carefully the notes in the <A HREF="Microsoft_Windows_Options.html#sec:install.windows">Advanced
   Installation</A>
@@ -68,20 +70,20 @@ section pertaining to your compiler.
 The compiling and linking of the C++ portions of
 OOMMF software are guided by the application
 <A HREF="Platform_Independent_Make_p.html#sec:pimake"
- NAME="1287">pimake</A>
-(``Platform Independent Make'') which
+ ID="1381">pimake</A>
+(&ldquo;Platform Independent Make&rdquo;) which
 is distributed as part of the OOMMF release.
-To begin building OOMMF software with <TT><B>pimake</B></TT>, first change
-your working directory<A NAME="1289"></A>
+To begin building OOMMF software with <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN>, first change
+your working directory<A ID="1383"></A>
 to the root directory of the OOMMF distribution:
 <PRE>
 cd .../path/to/oommf
 </PRE>
 
 <P>
-If you unpacked the new OOMMF release into a directory <TT><B>oommf</B></TT>
+If you unpacked the new OOMMF release into a directory <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">oommf</SPAN></SPAN>
 which contained an earlier OOMMF release,
-use <TT><B>pimake</B></TT> to build the target <TT>upgrade</TT>
+use <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> to build the target <SPAN  CLASS="texttt">upgrade</SPAN>
 to clear away any source code files which were
 in a former distribution but are not part of the latest distribution:
 <PRE>
@@ -89,7 +91,7 @@ tclsh oommf.tcl pimake upgrade
 </PRE>
 
 <P>
-Next, build the target <TT>distclean</TT> to clear away any old executables
+Next, build the target <SPAN  CLASS="texttt">distclean</SPAN> to clear away any old executables
 and object files which are left behind from the compilation of the
 previous distribution:
 <PRE>
@@ -97,7 +99,7 @@ tclsh oommf.tcl pimake distclean
 </PRE>
 
 <P>
-Next, to build all the OOMMF software, run <TT><B>pimake</B></TT> without
+Next, to build all the OOMMF software, run <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> without
 specifying a target:
 <PRE>
 tclsh oommf.tcl pimake
@@ -108,36 +110,37 @@ have terminated (including those in the background) before trying to
 compile and link OOMMF.
 
 <P>
-When <TT><B>pimake</B></TT> calls on a compiler or other software development
+When <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> calls on a compiler or other software development
 utility, the command line is printed, so that you may monitor the build
 process.
-Assuming a proper configuration for your platform, <TT><B>pimake</B></TT> should be
+Assuming a proper configuration for your platform, <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> should be
 able to compile and link all the OOMMF software without error.  If
-<TT><B>pimake</B></TT> reports errors, please first consult
+<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> reports errors, please first consult
 <A HREF="Troubleshooting.html#sec:trouble">Troubleshooting</A>
 to see if a fix is already documented.
 If not, please send both the <EM>complete</EM> output
-from <TT><B>pimake</B></TT> and the output from <TT>oommf.tcl +platform</TT>
+from <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">pimake</SPAN></SPAN> and the output from <SPAN  CLASS="texttt">oommf.tcl +platform</SPAN>
 to the OOMMF developers when you e-mail to ask for help.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html256"
-  HREF="Installing.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html252"
-  HREF="Basic_Installation.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html246"
-  HREF="Check_Your_Platform_Configu.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html254"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Installing.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Basic_Installation.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="Check_Your_Platform_Configu.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html194"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>

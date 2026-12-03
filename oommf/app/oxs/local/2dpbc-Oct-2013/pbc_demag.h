@@ -82,7 +82,7 @@ private:
     mutable OC_INDEX adimz;
 
 
-    mutable OC_UINT4m mesh_id;
+    mutable Oxs_SimState::ID_TYPE mesh_id;
 
     // The A## arrays hold demag coefficients, transformed into
     // frequency domain.  These are held long term.  Due to
@@ -106,6 +106,7 @@ private:
     // Hz.
 
     String tensor_file_name;
+    int tensor_file_ovf_version;
     mutable OC_BOOL load_from_file_success;
     OC_REAL8m pbc_2d_error;
     mutable OC_INDEX xdim;
@@ -254,7 +255,7 @@ private:
     void CalculateDemagTensors(const Oxs_CommonRectangularMesh* mesh) const;
     void SavePbcDemagTensor(const Oxs_CommonRectangularMesh *mesh) const;
     void LoadPbcDemagTensor(const Oxs_CommonRectangularMesh* mesh) const;
-    OC_REAL8m GetTensorFromBuffer(enum TensorComponent comp, int i, int j, int k) const;
+    OC_REAL8m GetTensorFromBuffer(enum TensorComponent comp, OC_INDEX i, OC_INDEX j, OC_INDEX k) const;
 
 
 protected:

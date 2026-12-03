@@ -28,11 +28,11 @@ Oc_Class Net_Host {
 
     # The name of the host this object acts as a proxy for
     const public variable hostname = localhost
-    
+
     # The connection through which we communicate to the host.
     private variable connection
 
-    # Socket for receiving ping from localhost OOMMF host server
+    # Ping server socket for receiving ping from the OOMMF host server
     private variable listensocket
 
     # Send id
@@ -119,24 +119,71 @@ Oc_Class Net_Host {
     }
 
     method Connect {args} {
-       # The first pass (which has $args == {}) tries to connect to a
-       # pre-existing host server.  If that fails then the
-       # StartLocalHost method is called to start a new server.  The
-       # child process tries to open a server on the host port and
-       # pings back to here regardless of whether or not it succeeded
-       # in grabbing the host port.  The second pass through this
-       # method ($args != {}) should succeed by connecting to either
-       # the host server launch by $this or else to a host server
-       # launched by some other process.  Aside from abnormal
-       # conditions such as a foreign process sitting on the host
-       # server port, the only anticipated failure mode is a race
-       # condition where a new host server is bought up after the
-       # first call to Connect, which then dies after the child host
-       # server tries to grab the server port but before the second
-       # Connect pass tries to connect.
-        if {[llength $args]} {
-            Oc_Log Log "Received ping!" status $class
+       # The first pass (called by Constructor through an "after 0" call
+       # with $args == {}) tries to connect to a pre-existing host
+       # server.  If that fails then the StartLocalHost method is called
+       # to start a new server.  The child process tries to open a
+       # server on the host port and pings back to here regardless of
+       # whether or not it succeeded in grabbing the host port.  The
+       # second pass through this method ($args != {}) should succeed by
+       # connecting to either the host server launch by $this or else to
+       # a host server launched by some other process.
+       #
+       # Aside from abnormal conditions such as a foreign process
+       # sitting on the host server port, the only anticipated failure
+       # mode is a race condition where a new host server is bought up
+       # after the first call to Connect, which then dies after the
+       # child host server tries to grab the server port but before the
+       # second Connect pass tries to connect.  This can be made to
+       # happen in a reliably repeatable fashion with the
+       # dvl/locktest-boxsi.sh script, which launches a collection of
+       # boxsi quick.mif jobs which run very quickly. One of the jobs
+       # will succeed in opening a host server, but may finish the run
+       # and exit before any of the other jobs can connect to the host
+       # server. In this case the host server loses its sole connection,
+       # and shuts down. Setting the LAUNCHFAIL_PAUSE variable in
+       # net/threads/host.tcl to a value larger than the quick.mif run
+       # time will nearly guarantee this condition, and cause the
+       # locktest-boxsi.sh jobs to essentially run in serial fashion.
+       #
+       # In this failure mode the net/threads/host.tcl script will write
+       # a "HOST SERVER ERROR: Can't start OOMMF host server on port"
+       # message to stderr, pause LAUNCHFAIL_PAUSE milliseconds, and
+       # then send two newlines to the ping channel before closing the
+       # ping channel. On this side the ping server is $listensocket,
+       # opened in method StartLocalHost with "$this Connect" as the
+       # server proc. So the empty ping from threads/host.tcl calls back
+       # into Connect with args set to the new client channel, host, and
+       # port number, i.e., args is non-empty. The Connect method runs
+       # through, creates a new Net_Connection and closes the ping
+       # server socket and client channel.  The new Net_Connection is
+       # deleted when its Net_Link object fails to connect to the just
+       # expired threads/host.tcl server, triggering "$this
+       # ConnectFail".
+
+       if {[llength $args]} {
+          set logmsg "Received ping! ($args)"
+           catch {
+              set line [string trim [gets [lindex $args 0]]]
+              if {[string length $line]==0} {
+                 append logmsg "\nLost host server launch race"
+              } else {
+                 append logmsg "\nLaunched host server: $line"
+              }
+           }
+           Oc_Log Log $logmsg status $class
         }
+
+        if {[info exists listensocket]} {
+           # The ping server is intended for one-time use by the host
+           # server, so we can shut down the server once we've been
+           # pinged. However, keep the ping client channel open a bit
+           # longer, as explained below. (Otherwise, on timeout
+           # $listensocket is closed in method Delete.)
+           catch {close $listensocket}
+           unset listensocket
+        }
+
         # Open connection to host server.  Turn off server identity checks
         # to allow multiple users to use one host server.
         if {[catch {
@@ -162,7 +209,7 @@ Oc_Class Net_Host {
         # connection socket.  In particular, we have observed spurious EOF
         # conditions appearing on the new Net_Connection's socket when the
         # order of these operations was reversed in an earlier version of this
-        # software.  Better to avoid trouble by forcing Tcl to give us a 
+        # software.  Better to avoid trouble by forcing Tcl to give us a
         # socket with a new name.
         if {[llength $args]} {
             catch {Oc_Log Log "Closing ping channel!" status $class}
@@ -176,13 +223,16 @@ Oc_Class Net_Host {
         #    return
         #}
 	set ready 0
-        if {[string match localhost $hostname] && ![info exists listensocket]} {
-            if {[info exists connection]} {
-                unset connection
-            }
-            $this StartLocalHost
+        if {[string match localhost $hostname]} {
+           if {[info exists connection]} {
+              unset connection
+           }
+           # Pause a bit and then retry host server start.  Rely on
+           # timeoutevent to ensure this is not an infinite loop.
+           after [expr {int(100*(1+rand()))}]
+           $this StartLocalHost
         } else {
-            $this FatalError "Can't open connection to $hostname.\n$why"
+           $this FatalError "Can't open connection to $hostname (no ping):\n$why"
         }
     }
 
@@ -192,10 +242,6 @@ Oc_Class Net_Host {
     }
 
     method VerifyOOMMFHost {} {
-        if {[info exists listensocket]} {
-            close $listensocket
-            unset listensocket
-        }
         if {[info exists timeoutevent]} {
             after cancel $timeoutevent
             unset timeoutevent
@@ -234,12 +280,9 @@ Oc_Class Net_Host {
     private method StartLocalHost {} {
         set hostthread [file join $dir threads host.tcl]
         if {[file readable $hostthread]} {
-           # Set up to receive ping from host thread or timeout
-           # Note: listensocket and timeoutevent should not exist
-           # coming into StartLocalHost, but handle just in case
-           # program flow is changed in the future.
+           # Set up to receive ping from host thread or timeout.
            if {[info exists listensocket]} {
-              catch {close $listensocket}
+              catch {close $listensocket}   ;# Safety
            }
            set listensocket [socket -server [list $this Connect] \
 		    -myaddr localhost 0]  ;# Force to localhost for now
@@ -248,7 +291,9 @@ Oc_Class Net_Host {
               set timeoutevent [after $startWait $this StartTimeout]
            }
            Oc_Log Log "Starting OOMMF host server on localhost" status $class
-           # Ought to redirect std channels somewhere
+           # Redirect host server std channels to null device. This protects
+           # against any potential problems with the host server continuing
+           # to run after this process terminates.
            Oc_Application Exec {omfsh 2} \
                $hostthread -tk 0 $port $listenport \
                > [[Oc_Config RunPlatform] GetValue path_device_null] \
@@ -259,13 +304,17 @@ Oc_Class Net_Host {
     }
 
     method StartTimeout {} {
-        $this FatalError \
-                "Timed out waiting for OOMMF host server to start on localhost"
+       # Note: The ping server socket program flow goes to either
+       # method Connect or else here. Connect closes $listensocket
+       # in the first case. Otherwise, $listensocket is closed
+       # in the FatalError destructor call.
+       $this FatalError [format "Timed out (%gs) waiting for OOMMF\
+           host server to start on localhost" [expr {$startWait/1000.}]]
     }
 
-    method Receive { rid } {  
+    method Receive { rid } {
         Oc_EventHandler DeleteGroup $this-$rid
-        set reply [$connection Get] 
+        set reply [$connection Get]
         Oc_EventHandler Generate $this Reply$rid
     }
 
@@ -313,7 +362,7 @@ Oc_Class Net_Host {
 
     method FatalError { msg } {
         $this BoilerDelete
-        global errorInfo 
+        global errorInfo
         set errorInfo "No stack available"
         Oc_Log Log $msg warning $class
     }

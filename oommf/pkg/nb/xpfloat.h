@@ -39,7 +39,8 @@
 # define NB_XPFLOAT_COMPILER_FUNCTION_ASSOCIATIVITY_CONTROL \
   OC_COMPILER_FUNCTION_ASSOCIATIVITY_CONTROL
 #else
-# if defined(_MSC_VER) || defined(_INTEL_COMPILER) \
+# if defined(_MSC_VER) \
+  || defined(__INTEL_LLVM_COMPILER) || defined(__INTEL_COMPILER) \
   || defined(__clang__) || defined(__PGIC__) \
   || (defined(__GNUC__) && __GNUC__ > 4)
 #  define NB_XPFLOAT_COMPILER_FUNCTION_ASSOCIATIVITY_CONTROL 1
@@ -70,7 +71,7 @@
 #  define NB_XPFLOAT_ASSOC_CONTROL_START_A PRAGMA(float_control(precise,on,push))
 #  define NB_XPFLOAT_ASSOC_CONTROL_END     PRAGMA(float_control(pop))
 
-# elif defined(_INTEL_COMPILER)
+# elif defined(__INTEL_LLVM_COMPILER) || defined(__INTEL_COMPILER)
 #  define NB_XPFLOAT_ASSOC_CONTROL_START_C PRAGMA(float_control(precise,on))
 
 # elif defined(__clang__)

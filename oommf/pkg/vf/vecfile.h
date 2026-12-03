@@ -11,6 +11,7 @@
 
 #include <cctype>
 #include <cstdio>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -18,8 +19,6 @@
 #include "mesh.h"
 
 /* End includes */
-
-OC_USE_STRING;
 
 class Vf_FileInput;  // Forward declaration
 
@@ -125,9 +124,9 @@ protected:
 
   // Internal constructor
   Vf_FileInput(const char *new_filename,
-		       FILE *new_infile,
-		       Tcl_Channel new_channel,
-		       const char *new_channelName);
+               FILE *new_infile,
+               Tcl_Channel new_channel,
+               const char *new_channelName);
 
   static OC_BOOL RegisterChild(const Vf_FileInputID &id);
 
@@ -138,12 +137,12 @@ public:
   static Vf_FileInput *NewReader(const char *new_filename,
                                  Nb_DString* errmsg=NULL);
   virtual ~Vf_FileInput();
-  const char *GetFileName(void) { return (const char *)filename; }
-  virtual const char *FileType(void)=0;
-  virtual Vf_Mesh *NewMesh(int* baddata_status=0)=0;  // Derived classes
-  /// should return a *Vf_EmptyMesh on error (not NULL).  Either way,
-  /// the client is responsible for destroying (via delete) the returned
-  /// mesh.
+  const char *GetFileName() { return (const char *)filename; }
+  virtual const char *FileType()=0;
+  virtual Vf_Mesh<OC_REAL8> *NewMesh(int* baddata_status=0)=0;  // Derived
+  /// classes should return a *Vf_EmptyMesh on error (not NULL).  Either
+  /// way, the client is responsible for destroying (via delete) the
+  /// returned mesh.
   ///   If baddata_status is non-null, then NewMesh should fill
   /// *baddata_status with either -1, 0, or 1. A value of 0 means
   /// that all values in the data block are finite valued (i.e.,
@@ -155,12 +154,12 @@ public:
 //////////////////////////////////////////////////////////////////////
 // Ovf File Format specs and utility routines
 
-enum Vf_OvfDataStyle { vf_oinvalid, vf_oascii, vf_obin4, vf_obin8 };
+enum class Vf_OvfDataStyle { vf_oinvalid, vf_oascii, vf_obin4, vf_obin8 };
 /// Format of data in "Data" block: ASCII (text),
 /// 4-byte IEEE binary, 8-byte IEEE binary
 
-enum Vf_OvfFileVersion { vf_ovf_invalid, vf_ovf_10, vf_ovf_20 };
-#define vf_ovf_latest vf_ovf_20
+enum class Vf_OvfFileVersion { vf_ovf_invalid, vf_ovf_10, vf_ovf_20 };
+#define vf_ovf_latest Vf_OvfFileVersion::vf_ovf_20
 /// Two recognized versions: 1.0 and 2.0
 
 class Vf_OvfFileFormatSpecs
@@ -266,7 +265,9 @@ public:
 //////////////////////////////////////////////////////////////////////
 // Vf_OvfSegmentHeader
 //
-enum Vf_OvfSegmentHeadMeshType { vf_oshmt_rectangular, vf_oshmt_irregular  };
+enum class Vf_OvfSegmentHeadMeshType {
+  vf_oshmt_rectangular, vf_oshmt_irregular
+};
 struct Vf_OvfSegmentHeader
 {
 private:
@@ -275,7 +276,7 @@ public:
   // HEADER VALUES
   Nb_DString title; // Long file name or title goes here
   Nb_DString desc;  // File description
-  Nb_DString meshunit; // Fundamental mesh measurement unit. 
+  Nb_DString meshunit; // Fundamental mesh measurement unit.
                       /// Treated as a label. Example: nm
   Vf_OvfSegmentHeadMeshType meshtype;
 
@@ -317,7 +318,7 @@ public:
   // should be a lower bound on non-zero file vector magnitudes.
 
   // Additional variables for OVF version 2.0 files
-  OC_INT4 valuedim;   // Dimension of values
+  size_t valuedim;   // Dimension of values
   Nb_List< Nb_DString > valueunits_list;  // Value units.  The length
   /// of this list should either be valuedim, in which case each
   /// element represents the units for the corresponding dimension
@@ -344,7 +345,7 @@ public:
 
   // Utility routines
   Vf_OvfSegmentHeader();
-  ~Vf_OvfSegmentHeader();
+  ~Vf_OvfSegmentHeader() {}
   void SetBools(OC_BOOL newval);  // Sets all OC_BOOL's to newval
   OC_BOOL ValidSet() const; // Returns 1 iff a complete and valid
   /// collection of the OC_BOOL's are 1.
@@ -369,25 +370,24 @@ private:
   // ReadVec3f() reads binary data in big endian (MSB) format, which is
   // used in OVF 1.x files. OVF 2.x files store binary data in little
   // endian (LSB) format, which should be read using ReadVec3fFromLSB().
-  OC_INT4m ReadTextVec3f(int Nin,Nb_Vec3<OC_REAL8> &data);
-  OC_INT4m ReadVec3f(Vf_OvfDataStyle datastyle,int Nin,
-		  Nb_Vec3<OC_REAL8> &data,
-		  OC_REAL8m* badvalue=NULL);
-  OC_INT4m ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,int Nin,
-                         Nb_Vec3<OC_REAL8> &data,
-                         OC_REAL8m* badvalue=NULL);
+  int ReadTextVec3f(size_t Nin,Nb_Vec3<OC_REAL8> &data);
+  int ReadVec3f(Vf_OvfDataStyle datastyle,size_t Nin,
+                Nb_Vec3<OC_REAL8> &data,
+                OC_REAL8m* badvalue=NULL);
+  int ReadVec3fFromLSB(Vf_OvfDataStyle datastyle,size_t Nin,
+                       Nb_Vec3<OC_REAL8> &data,
+                       OC_REAL8m* badvalue=NULL);
 
-  // The Read*VecN* routines read N values from *infile and store the
+  // The ReadVecN routine reads N values from *infile and stores the
   // data in the std::vector<OC_REAL8> buffer "data". Here "N" is the
   // pre-sized length of data (i.e., on entry N is set to data.size()).
-  // ReadVecN() reads binary data in big endian (MSB) format, which is
-  // used in OVF 1.x files. OVF 2.x files store binary data in little
-  // endian (LSB) format, which should be read using ReadVecNFromLSB().
-  OC_INT4m ReadTextVecN(std::vector<OC_REAL8> &data);
-  OC_INT4m ReadVecN(Vf_OvfDataStyle datastyle,
-                    std::vector<OC_REAL8> &data);
-  OC_INT4m ReadVecNFromLSB(Vf_OvfDataStyle datastyle,
-                           std::vector<OC_REAL8> &data);
+  // Depending on the datastyle and fileversion imports, ReadVecN()
+  // calls ReadTextVecN, ReadBinary, or ReadBinaryFromLSB. (OVF 2 stores
+  // binary data in LSB format, OVF 1 in MSG.)
+  int ReadTextVecN(std::vector<OC_REAL8> &data);
+  int ReadVecN(Vf_OvfDataStyle datastyle,
+               Vf_OvfFileVersion fileversion,
+               std::vector<OC_REAL8> &data);
 
   void ReadHeader
   (struct Vf_OvfSegmentHeader& ovfseghead);  // export
@@ -403,7 +403,7 @@ private:
    std::vector<OC_REAL8m>& data_block,           // export
    bool& baddata_status);                        // export
 
-// Internal constructor
+  // Internal constructor
   Vf_OvfFileInput(const char *new_filename,
 	       FILE *new_infile,
 	       Tcl_Channel new_channel,
@@ -428,12 +428,12 @@ public:
 				       FILE *new_infile,
 				       Tcl_Channel new_channel,
 				       const char *new_channelName);
-  const char *FileType(void) { return file_type; }
+  const char *FileType() { return file_type; }
   static OC_BOOL IsType(const char *filename,
 		     FILE *input_file,
 		     Tcl_Channel channel,
 		     const char *channelName);
-  Vf_Mesh *NewMesh(int* baddata_status=0);
+  Vf_Mesh<OC_REAL8> *NewMesh(int* baddata_status=0);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -445,7 +445,7 @@ private:
   static const ClassDoc class_doc;
 public:
   Vf_OvfFileOutput() {}
-  OC_INT4m WriteMesh(Vf_Mesh *mesh,Tcl_Channel channel,
+  OC_INT4m WriteMesh(Vf_Mesh<OC_REAL8> *mesh,Tcl_Channel channel,
                   Vf_OvfDataStyle datastyle,
 		  OC_BOOL force_irreg=0,
 		  const char *title=NULL,const char *desc=NULL);
@@ -467,7 +467,8 @@ private:
   static const ClassDoc class_doc;
 public:
   Vf_VioFileOutput() {}
-  OC_INT4m WriteMesh(Vf_Mesh *mesh,Tcl_Channel channel,const char *desc=NULL);
+  OC_INT4m WriteMesh(const Vf_Mesh<OC_REAL8> *mesh,
+                     Tcl_Channel channel,const char *desc=NULL);
   // Returns -1 if mesh type not supported,
   //          0 on success,
   //         >0 on other error.
@@ -501,13 +502,13 @@ public:
 				       FILE *new_infile,
 				       Tcl_Channel new_channel,
 				       const char *new_channelName);
-  const char *FileType(void) { return file_type; }
+  const char *FileType() { return file_type; }
   static OC_BOOL IsType(const char *filename,
 		     FILE *input_file,
 		     Tcl_Channel channel,
 		     const char *channelName);
-  Vf_Mesh *NewMesh(int* baddata_status=0); // Returns *Vf_EmptyMesh on error
-  Vf_GridVec3f *NewRectGrid(void);  // Return NULL on error
+  Vf_Mesh<OC_REAL8> *NewMesh(int* baddata_status=0); // Returns *Vf_EmptyMesh on error
+  Vf_GridVec<OC_REAL8> *NewRectGrid();  // Return NULL on error
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -526,12 +527,12 @@ private:
                                int argc,const char** argv);
 
   // Instance data members
-  Vf_GeneralMesh3f *mesh;
+  Vf_GeneralMesh<OC_REAL8> *mesh;
 
   // The following 3 functions are left undefined on purpose
-  Vf_SvfFileInput(); // Default constructor
-  Vf_SvfFileInput(const Vf_SvfFileInput &copyobj);  // Copy constructor
-  Vf_SvfFileInput& operator=(const Vf_SvfFileInput &rhs); // Assignment op
+  Vf_SvfFileInput() = delete; // Default constructor
+  Vf_SvfFileInput(const Vf_SvfFileInput &copyobj) = delete;  // Copy constructor
+  Vf_SvfFileInput& operator=(const Vf_SvfFileInput &rhs) = delete; // Assignment op
 
   // Internal constructor
   Vf_SvfFileInput(const char *new_filename,
@@ -546,13 +547,13 @@ public:
 				       FILE *new_infile,
 				       Tcl_Channel new_channel,
 				       const char *new_channelName);
-  const char *FileType(void) { return file_type; }
+  const char *FileType() { return file_type; }
   static OC_BOOL IsType(const char *filename,
 		     FILE *input_file,
 		     Tcl_Channel channel,
 		     const char *channelName);
-  Vf_Mesh *NewMesh(int* baddata_status=0); // Returns *Vf_EmptyMesh on error
-  Vf_GridVec3f *NewRectGrid(void) { return NULL; } // Return NULL on error
+  Vf_Mesh<OC_REAL8> *NewMesh(int* baddata_status=0); // Returns *Vf_EmptyMesh on error
+  Vf_GridVec<OC_REAL8> *NewRectGrid() { return NULL; } // Return NULL on error
   ~Vf_SvfFileInput();
 };
 
@@ -562,11 +563,11 @@ public:
 
 ////////////////////////////////////////////////////////////////////////
 // Classes for OVF 2.0
-
-enum Vf_Ovf20_MeshType { vf_ovf20mesh_invalid,
-                         vf_ovf20mesh_rectangular,
-                         vf_ovf20mesh_irregular  };
-
+enum class Vf_Ovf20_MeshType {
+  vf_ovf20mesh_invalid,
+  vf_ovf20mesh_rectangular,
+  vf_ovf20mesh_irregular
+};
 
 struct Vf_Ovf20VecArray {
   // Vf_Ovf20VecArray is an adapter class.  The presumption is that data
@@ -603,12 +604,16 @@ public:
     : vector_dimension(0), array_length(0), data(0) {}
   Vf_Ovf20VecArrayConst(OC_INDEX vdim,OC_INDEX alen,const OC_REAL8m* dptr)
     : vector_dimension(vdim), array_length(alen), data(dptr) {}
+  Vf_Ovf20VecArrayConst(const Vf_Ovf20VecArray& other)
+    : vector_dimension(other.vector_dimension),
+      array_length(other.array_length),
+      data(other.data) {}
 };
 
 class Vf_Ovf20FieldWrap {
 protected:
   OC_BOOL isset;
-  String fieldname;
+  std::string fieldname;
 public:
 
   // Default constructor, copy constructor, assignment operator;
@@ -618,7 +623,7 @@ public:
   Vf_Ovf20FieldWrap& operator=(const Vf_Ovf20FieldWrap&);
 
   // Use only this constructor
-  Vf_Ovf20FieldWrap(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FieldWrap(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : isset(0), fieldname(fname) {
     flist.push_back(this);
   }
@@ -630,13 +635,13 @@ public:
   OC_BOOL IsSet() const { return isset; }
 
   const char* GetName() const { return fieldname.c_str(); }
-  const String& GetNameString() const { return fieldname; }
+  const std::string& GetNameString() const { return fieldname; }
 
   // Set value from string
   virtual void SetFromString(const char* cptr) =0;
 
   // Convert value to string
-  virtual void WriteToString(String& str) const =0;
+  virtual void WriteToString(std::string& str) const =0;
 };
 
 // Concrete child classes
@@ -645,7 +650,7 @@ private:
   T    value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : Vf_Ovf20FieldWrap(flist,fname) {}
 
   void Set(const T& new_value) {
@@ -659,7 +664,7 @@ public:
     value = cptr;
     isset = 1;
   }
-  virtual void WriteToString(String& str) const {
+  virtual void WriteToString(std::string& str) const {
     str = value;
   }
 
@@ -681,7 +686,7 @@ private:
   OC_REAL8    value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : Vf_Ovf20FieldWrap(flist,fname), value(0.0) {}
 
   void Set(const OC_REAL8& new_value) {
@@ -695,10 +700,30 @@ public:
     value = Nb_Atof(cptr);
     isset = 1;
   }
-  virtual void WriteToString(String& str) const {
+  virtual void WriteToString(std::string& str) const {
     char buf[64];
     Oc_Snprintf(buf,sizeof(buf),"%.17g",value);
     str = buf;
+  }
+};
+
+template<> class Vf_Ovf20FWT<size_t> : public Vf_Ovf20FieldWrap {
+private:
+  size_t    value;
+public:
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+    : Vf_Ovf20FieldWrap(flist,fname), value(0) {}
+  void Set(const size_t& new_value) {
+    value = new_value;
+    isset = 1;
+  }
+  const size_t& Value() const { return value; }
+  virtual void SetFromString(const char* cptr) {
+    value = static_cast<size_t>(std::stoull(std::string(cptr)));
+    isset = 1;
+  }
+  virtual void WriteToString(std::string& str) const {
+    str = std::to_string(value);
   }
 };
 
@@ -707,7 +732,7 @@ private:
   OC_INT4    value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : Vf_Ovf20FieldWrap(flist,fname), value(0) {}
 
   void Set(const OC_INT4& new_value) {
@@ -721,10 +746,8 @@ public:
     value = atoi(cptr);
     isset = 1;
   }
-  virtual void WriteToString(String& str) const {
-    char buf[64];
-    Oc_Snprintf(buf,sizeof(buf),"%d",value);
-    str = buf;
+  virtual void WriteToString(std::string& str) const {
+    str = std::to_string(value);
   }
 
 };
@@ -736,7 +759,7 @@ private:
   OC_INDEX    value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : Vf_Ovf20FieldWrap(flist,fname), value(0) {}
 
   void Set(const OC_INDEX& new_value) {
@@ -750,10 +773,8 @@ public:
     value = OC_INDEX(strtol(cptr,NULL,10));
     isset = 1;
   }
-  virtual void WriteToString(String& str) const {
-    char buf[64];
-    Oc_Snprintf(buf,sizeof(buf),"%d",value);
-    str = buf;
+  virtual void WriteToString(std::string& str) const {
+    str = std::to_string(value);
   }
 
 };
@@ -764,8 +785,9 @@ private:
   Vf_Ovf20_MeshType    value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
-    : Vf_Ovf20FieldWrap(flist,fname), value(vf_ovf20mesh_invalid) {}
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+    : Vf_Ovf20FieldWrap(flist,fname),
+      value(Vf_Ovf20_MeshType::vf_ovf20mesh_invalid) {}
 
   void Set(const Vf_Ovf20_MeshType& new_value) {
     value = new_value;
@@ -775,25 +797,25 @@ public:
   const Vf_Ovf20_MeshType& Value() const { return value; }
 
   virtual void SetFromString(const char* cptr) {
-    String str = cptr;
-    for(String::iterator it = str.begin(); it!= str.end(); ++it) {
+    std::string str = cptr;
+    for(std::string::iterator it = str.begin(); it!= str.end(); ++it) {
       *it = static_cast<char>(tolower(*it));
     }
     if(str.compare("rectangular")==0) {
-      value = vf_ovf20mesh_rectangular;
+      value = Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular;
     } else if(str.compare("irregular")==0) {
-      value = vf_ovf20mesh_irregular;
+      value = Vf_Ovf20_MeshType::vf_ovf20mesh_irregular;
     } else {
-      value = vf_ovf20mesh_invalid;
+      value = Vf_Ovf20_MeshType::vf_ovf20mesh_invalid;
     }
     isset = 1;
   }
 
-  virtual void WriteToString(String& str) const {
+  virtual void WriteToString(std::string& str) const {
     switch(value) {
-    case vf_ovf20mesh_rectangular:
+    case Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular:
       str = "rectangular"; break;
-    case vf_ovf20mesh_irregular:
+    case Vf_Ovf20_MeshType::vf_ovf20mesh_irregular:
       str = "irregular"; break;
     default:
       str = "invalid"; break;
@@ -803,25 +825,25 @@ public:
 };
 
 
-template<> class Vf_Ovf20FWT< vector<String> > : public Vf_Ovf20FieldWrap {
+template<> class Vf_Ovf20FWT< std::vector<std::string> > : public Vf_Ovf20FieldWrap {
 private:
-  vector<String>    value;
+  std::vector<std::string> value;
 public:
 
-  Vf_Ovf20FWT(vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
+  Vf_Ovf20FWT(std::vector<Vf_Ovf20FieldWrap*>& flist,const char* fname)
     : Vf_Ovf20FieldWrap(flist,fname) {}
 
-  void Set(const vector<String>& new_value) {
+  void Set(const std::vector<std::string>& new_value) {
     value = new_value;
     isset = 1;
   }
 
-  const vector<String>& Value() const { return value; }
+  const std::vector<std::string>& Value() const { return value; }
 
   virtual void SetFromString(const char* cptr) {
     value.clear();
 
-    int argc;
+    Tcl_Size argc;
     const char ** argv;
     if(Tcl_SplitList(NULL,Oc_AutoBuf(cptr),&argc,&argv)!=TCL_OK) {
       char buf[4096];
@@ -839,7 +861,7 @@ public:
     isset = 1;
   }
 
-  virtual void WriteToString(String& str) const {
+  virtual void WriteToString(std::string& str) const {
     str = Nb_MergeList(value);
   }
 
@@ -866,6 +888,11 @@ public:
   virtual void GetCellCenter(OC_INDEX index,
                              OC_REAL8m& x,OC_REAL8m& y, OC_REAL8m& z) const =0;
 
+  virtual std::string GetMeshDescription() const { return std::string(); }
+  /// Optional mesh-specific incidental information added as "# Desc:"
+  /// lines in OVF output files. As an alternative, Vf_Ovf20_MeshNodes
+  /// could have a string buffer, or perhaps a std::vector<std::string>,
+  /// for child classes to append to.
 
   // Routine to dump mesh geometry data into Ovf20FileHeader.
   // For irregular grids this routine should fill
@@ -897,12 +924,12 @@ public:
 
 class Vf_Ovf20FileHeader {
 private:
-  vector<Vf_Ovf20FieldWrap*> field_list;
+  std::vector<Vf_Ovf20FieldWrap*> field_list;
 
   void CollapseHeaderLine(char* line) const;
   // Removes spaces converts to lowercase
 
-  int ParseHeaderLine(char* line,String& field,String& value) const;
+  int ParseHeaderLine(char* line,std::string& field,std::string& value) const;
   // Returns 0 on success, 1 on error.  If the line is a comment or
   // empty line, then field.size() will be 0.  "field" value is
   // converted to lowercase, and all non-alphanumeric characters are
@@ -957,15 +984,18 @@ public:
 
   // I/O routines //////////////////////////////////////////////////////
 
-  OC_BOOL IsValid() const; // Returns 1 if header is valid, 0 otherwise.
-  OC_BOOL IsValid(String& errmsg) const;
+  // File header integrity checks. There return true if valid.
+  // NB: IsValidGeom tests a subset of IsValid.
+  OC_BOOL IsValidGeom(std::string& errmsg) const;
+  OC_BOOL IsValid(std::string& errmsg) const;
 
-  OC_BOOL IsValidGeom() const; // Returns 1 if geometry portion of header
-  /// is valid, 0 otherwise.
+  OC_BOOL IsValid() const { std::string dummy; return IsValid(dummy); }
+  OC_BOOL IsValidGeom() const { std::string dummy; return IsValidGeom(dummy); }
 
+  // Read routines
   void ReadHeader(Tcl_Channel inchan);
   void ReadData(Tcl_Channel inchan,
-                const vector<Vf_Ovf20VecArray>& data_array,
+                const std::vector<Vf_Ovf20VecArray>& data_array,
                 const Vf_Ovf20VecArray* node_locations=0) const;
   // Interleaves data from a channel into a collection of OC_REAL8m
   // arrays, as indicated by the data_array parameter.  The data_array
@@ -981,6 +1011,7 @@ public:
   // In both WriteHeader and WriteData, if version is not specified
   // then the default version is chosen; the intent is for the default
   // version to track the latest available.
+  void WriteHeader(std::string& outstr) const;
   void WriteHeader(Tcl_Channel outchan) const;
 
   void WriteData(Tcl_Channel outchan,
@@ -996,7 +1027,7 @@ public:
                  Vf_OvfDataStyle datastyle,
                  const char* textfmt, // Active iff datastyle==vf_oascii
                  const Vf_Ovf20_MeshNodes* mesh,
-                 const vector<Vf_Ovf20VecArrayConst>& data_array,
+                 const std::vector<Vf_Ovf20VecArrayConst>& data_array,
                  OC_BOOL bare=0) const;
   // Same as preceding WriteData member, except that rather than
   // a single dumping out of a single OC_REAL8m*, a collection of
@@ -1018,7 +1049,7 @@ public:
 
   void WriteNPY(Tcl_Channel outchan,
                 Vf_OvfDataStyle datastyle,
-                const vector<Vf_Ovf20VecArrayConst>& data_array,
+                const std::vector<Vf_Ovf20VecArrayConst>& data_array,
                 const Vf_Ovf20_MeshNodes* mesh=nullptr, // For irreg grids only
                 const int textwidth=24, // Only for datastyle == vf_oascii
                 const char* textfmt="%24.16e" // Only for datastyle == vf_oascii
@@ -1029,12 +1060,12 @@ public:
 
   // Required for all files
   Vf_OvfFileVersion ovfversion;  // Defaults to latest
-  Vf_Ovf20FWT<String> title;
+  Vf_Ovf20FWT<std::string> title;
 
   // Optional for all files
-  Vf_Ovf20FWT<String> desc;
+  Vf_Ovf20FWT<std::string> desc;
 
-  Vf_Ovf20FWT<String> meshunit;
+  Vf_Ovf20FWT<std::string> meshunit;
 
   Vf_Ovf20FWT<Vf_Ovf20_MeshType> meshtype;
 
@@ -1061,14 +1092,14 @@ public:
   Vf_Ovf20FWT<OC_REAL8> ymax;
   Vf_Ovf20FWT<OC_REAL8> zmax;
 
-  Vf_Ovf20FWT<OC_INT4>  valuedim;
-  Vf_Ovf20FWT< vector<String> > valuelabels;
-  Vf_Ovf20FWT< vector<String> > valueunits;
+  Vf_Ovf20FWT<size_t>  valuedim;
+  Vf_Ovf20FWT< std::vector<std::string> > valuelabels;
+  Vf_Ovf20FWT< std::vector<std::string> > valueunits;
 };
 
 ////////////////////////////////////////////////////////////////////////
 //
-// Vf_Ovf20_MeshNodes wrapper for Vf_Mesh.
+// Vf_Ovf20_MeshNodes wrapper for Vf_Mesh<OC_REAL8>.
 //
 // NOTE: The "valueunits" and "valuelabels" fields of the Ovf 2.0 format
 //       aren't completely supported by the Vf_Mesh, and anyway client
@@ -1083,11 +1114,10 @@ private:
   Vf_Ovf20_MeshType type;
 
   // Header data
-  String meshunit;
+  std::string meshunit;
   Nb_BoundingBox<OC_REAL8> meshrange;
 
   OC_INDEX size;
-  Nb_ArrayWrapper<Nb_Vec3<OC_REAL8m> > values;
 
   // For irregular meshes
   Nb_ArrayWrapper<Nb_Vec3<OC_REAL8m> > centers;
@@ -1099,18 +1129,18 @@ private:
   // Used for both irregular and rectangular meshes
   Nb_Vec3<OC_REAL8m> cellsize;
 
-  // Disable the following by declaring but not defining
-  Vf_Mesh_MeshNodes& operator=(const Vf_Mesh_MeshNodes&);
-  Vf_Mesh_MeshNodes(const Vf_Mesh_MeshNodes&);
+  // Disable the following
+  Vf_Mesh_MeshNodes& operator=(const Vf_Mesh_MeshNodes&) = delete;
+  Vf_Mesh_MeshNodes(const Vf_Mesh_MeshNodes&) = delete;
 
 public:
 
-  Vf_Mesh_MeshNodes(const Vf_Mesh* mesh);
+  Vf_Mesh_MeshNodes(const Vf_Mesh<OC_REAL8>* mesh);
   ~Vf_Mesh_MeshNodes() {}
 
   OC_BOOL SupportsOutputType(Vf_Ovf20_MeshType testtype) const {
     if(testtype == type) return 1;
-    if(testtype == vf_ovf20mesh_irregular) return 1;
+    if(testtype == Vf_Ovf20_MeshType::vf_ovf20mesh_irregular) return 1;
     return 0;
   }
 
@@ -1120,7 +1150,7 @@ public:
 
   void GetCellCenter(OC_INDEX index,
                      OC_REAL8m& x,OC_REAL8m& y, OC_REAL8m& z) const {
-    if(type != vf_ovf20mesh_rectangular) {
+    if(type != Vf_Ovf20_MeshType::vf_ovf20mesh_rectangular) {
       x = centers[index].x;
       y = centers[index].y;
       z = centers[index].z;
@@ -1129,9 +1159,9 @@ public:
     OC_INDEX k = index/(dimens.x*dimens.y); index -= k*dimens.x*dimens.y;
     OC_INDEX j = index/dimens.x;            index -= j*dimens.x;
     OC_INDEX i = index;
-    z = basept.z + k * cellsize.z;
-    y = basept.y + j * cellsize.y;
-    x = basept.x + i * cellsize.x;
+    z = basept.z + static_cast<double>(k) * cellsize.z;
+    y = basept.y + static_cast<double>(j) * cellsize.y;
+    x = basept.x + static_cast<double>(i) * cellsize.x;
   }
 
   void DumpGeometry(Vf_Ovf20FileHeader& header,
@@ -1139,10 +1169,48 @@ public:
 
   // Extensions
   OC_INDEX GetSize() const { return size; }
-  const Nb_Vec3<OC_REAL8m>& GetValue(OC_INDEX index) const {
-    return values[index];
-  }
+
 };
+
+////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////
+// OOMMF Integer Field format
+// Ideally, this should be merged in some way with the OVF formats,
+// but use the following as a first exploratory pass.
+class Vf_Oif {
+public:
+  typedef OC_UINT4m DATA_TYPE;
+  // WARNING: Code such as Oxs_FileAtlas handles region id's as type
+  //          OC_INDEX.  Problems may occur if values in
+  //          std::vector<DATA_TYPE> data overflow the OC_INDEX type.
+  struct DataBlock {
+    std::string filename;
+    std::string version;
+    OC_INDEX xnodes,ynodes,znodes;
+    double xbase,ybase,zbase;
+    double xstepsize,ystepsize,zstepsize;
+    bool base_set;
+    bool stepsize_set;
+    std::vector<std::string> labels;
+    std::vector<DATA_TYPE> data;
+    DataBlock()
+      : xnodes(0), ynodes(0), znodes(0),
+        xbase(0.), ybase(0.), zbase(0.),
+        xstepsize(0.), ystepsize(0.), zstepsize(0.),
+        base_set(0), stepsize_set(0) {}
+    // NB: {x,y,z}{base,stepsize} and labels are all optional.
+  };
+  static int ReadFile(const char* filename,DataBlock& data);
+  /// Return value is maximum value in the data vector.
+
+private:
+  static std::string ToLower(std::string str);
+  static bool ProcessHeaderLine(const std::string& line,
+                         std::string& label, std::string& value);
+};
+
+
 
 ////////////////////////////////////////////////////////////////////////
 

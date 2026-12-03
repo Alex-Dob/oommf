@@ -24,7 +24,6 @@ set objects {
     floatvec
     functions
     imgobj
-    messagelocker
     nb
     stopwatch
     tclobjarray
@@ -38,7 +37,7 @@ set valuesafe {
 
 MakeRule Define {
     -targets            all
-    -dependencies       [concat configure [Platform StaticLibrary nb]]
+    -dependencies       [concat configure [Platform PlatformLibrary nb]]
 }
 
 MakeRule Define {
@@ -62,11 +61,11 @@ MakeRule Define {
 }
 
 MakeRule Define {
-    -targets            [Platform StaticLibrary nb]
+    -targets            [Platform PlatformLibrary nb]
     -dependencies	[concat tclIndex \
 	                   [Platform Objects [concat errhandlers $objects]]]
     -script		[format {
-			    eval file delete [Platform StaticLibrary nb]
+			    eval file delete [Platform PlatformLibrary nb]
 			    Platform MakeLibrary -out nb -obj {errhandlers %s}
 			    Platform IndexLibrary nb
 			} $objects]
@@ -139,7 +138,7 @@ MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
     -script             {eval DeleteFiles [concat tclIndex \
-			        [Platform StaticLibrary nb]]}
+			        [Platform PlatformLibrary nb]]}
 }
 
 MakeRule Define {
@@ -151,4 +150,4 @@ MakeRule Define {
     } $objects $objects]
 }
 
-unset objects
+unset -nocomplain o objects valuesafe

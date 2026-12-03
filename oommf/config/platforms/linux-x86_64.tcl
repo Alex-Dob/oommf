@@ -43,6 +43,25 @@ if {[info exists env(OOMMF_C++)]} {
    $config SetValue program_compiler_c++_override $env(OOMMF_CPP)
 }
 
+if {![catch {$config GetValue program_compiler_c++_override} \
+         compiler_override_check]} {
+   # For known compilers check that the "-c" compile-only
+   # flag is specified.
+   switch -exact [lindex $compiler_override_check 0] {
+      g++ -
+      pgc++ -
+      icpc -
+      icpx {
+         if {[lsearch -exact $compiler_override_check -c]<0} {
+            lappend compiler_override_check -c
+            $config SetValue program_compiler_c++_override \
+               $compiler_override_check
+         }
+      }
+   }
+}
+unset compiler_override_check
+
 # Support for the automated buildtest scripts
 if {[info exists env(OOMMF_BUILDTEST)] && $env(OOMMF_BUILDTEST)} {
    source [file join [file dirname [info script]] buildtest.tcl]
@@ -103,9 +122,9 @@ $config SetValue program_compiler_c++ {g++ -c}
 # <URL:http://www.pgroup.com/>
 # $config SetValue program_compiler_c++ {pgc++ -c}
 #
-# The Intel C++ compiler 'icpc'
+# The Intel C++ compiler 'icpx'
 # <URL:http://www.intel.com>
-#$config SetValue program_compiler_c++ {icpc -c}
+#$config SetValue program_compiler_c++ {icpx -c}
 #
 
 ########################################################################
@@ -184,7 +203,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 #
 ## Override default C++ compiler.  Note the "_override" suffix
 ## on the value name.
-# $config SetValue program_compiler_c++_override {icpc -c}
+# $config SetValue program_compiler_c++_override {icpx -c}
 #
 ## Max asynchronous exception (A.E.) handling level: one of none, POSIX,
 ## or SEH. This setting works in conjuction with the Oc_Option
@@ -241,7 +260,9 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## development testing.
 # $config SetValue program_compiler_c++_oc_index_checks 1
 #
-## Flags to remove from compiler "opts" string (regexp match):
+## Flags to remove from compiler "opts" string.  These are matched as
+## regexps, so be careful with regexp special characters such as '.',
+## '*', and '+':
 # $config SetValue program_compiler_c++_remove_flags \
 #                          {-fomit-frame-pointer -fprefetch-loop-arrays}
 #
@@ -258,10 +279,10 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 ## For debugging builds try
 # $config SetValue program_compiler_c++_remove_flags {.*}
 # $config SetValue program_compiler_c++_add_flags \
-#                    {--std=c++11 -pthread -O0 -Wno-non-template-friend}
+#                    {--std=c++14 -pthread -O0 -Wno-non-template-friend}
 # $config SetValue program_compiler_c++_remove_valuesafeflags {.*}
 # $config SetValue program_compiler_c++_add_valuesafeflags \
-#                                             {--std=c++11 -pthread -O0}
+#                                             {--std=c++14 -pthread -O0}
 # $config SetValue fma_type 0
 ##  (for fma_type other than 0 include appropriate -m flags in
 ##   *add_flags; run 'tclsh oommf.tcl +platform +v' to see active flags.)
@@ -336,13 +357,7 @@ source [file join [file dirname [Oc_DirectPathname [info script]]]  \
 if {[catch {$config GetValue oommf_threads}]} {
    # Value not set in platforms/local/linux-x86_64.tcl,
    # so use Tcl setting.
-   global tcl_platform
-   if {[info exists tcl_platform(threaded)] \
-          && $tcl_platform(threaded)} {
-      $config SetValue oommf_threads 1  ;# Yes threads
-   } else {
-      $config SetValue oommf_threads 0  ;# No threads
-   }
+   $config SetValue oommf_threads [tcl::pkgconfig get threaded]
 }
 $config SetValue thread_count_auto_max 4 ;# Arbitrarily limit
 ## maximum number of "auto" threads to 4.
@@ -408,7 +423,9 @@ if {[catch {$config GetValue program_compiler_c++_cpu_arch} cpu_arch]} {
 }
 
 # Compiler name regularization
-set ccbasename [file tail [lindex [$config GetValue program_compiler_c++] 0]]
+set compilercmd \
+   [lindex [$config GetValue program_compiler_c++] 0]
+set ccbasename [file tail $compilercmd]
 if {[string match -nocase *g++* $ccbasename]} {
     set ccbasename g++
 } elseif {[string match -nocase pgc* $ccbasename]} {
@@ -416,24 +433,29 @@ if {[string match -nocase *g++* $ccbasename]} {
     set ccbasename pgc++
 } elseif {[string match -nocase icpc* $ccbasename]} {
     set ccbasename icpc
+} elseif {[string match -nocase icpx* $ccbasename]} {
+    set ccbasename icpx
 }
 
 # Compiler option processing...
 if {[string match g++ $ccbasename]} {
-   # ...for GNU g++ C++ compiler
-   set gccexec [lindex [$config GetValue program_compiler_c++] 0]
+   #### ...for GNU g++ C++ compiler ####################################
+   set gccexec $compilercmd
 
    if {![info exists gcc_version]} {
       set gcc_version [GuessGccVersion $gccexec]
    }
    if {[lindex $gcc_version 0]<4 ||
-       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<7)} {
-      puts stderr "WARNING: This version of OOMMF requires g++ 4.7\
-                   or later (C++11 support)"
+       ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
+      puts stderr "WARNING: This version of OOMMF requires g++ 4.9\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
-      [list GetGccBannerVersion  \
-          [lindex [$config GetValue program_compiler_c++] 0]]
+      [list GetGccBannerVersion $compilercmd]
+   $config SetValue program_compiler_c++_includedirs_cmd \
+      [list GetGccIncludeDirs $compilercmd]
+   $config SetValue program_compiler_c++_libdirs_cmd \
+      [list GetGccLibDirs $compilercmd]
 
    # Optimization options
    set cpuopts {}
@@ -547,6 +569,12 @@ if {[string match g++ $ccbasename]} {
       set optlevel 2 ;# Default
    }
 
+   # Colorized diagnostic message request (requires g++ 4.8 or later)
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend opts "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
+
    # Aggressive optimization flags, some of which are specific to
    # particular gcc versions, but are all processor agnostic.
    set valuesafeopts [concat $opts \
@@ -626,19 +654,23 @@ if {[string match g++ $ccbasename]} {
    $config SetValue \
       program_compiler_c++_property_optimization_breaks_varargs 0
 
+   # The program to run on this platform to create a single library file out
+   # of many object files.
+   $config SetValue program_libmaker {ar cr}
+   $config SetValue program_libmaker_option_obj {format \"%s\"}
+   $config SetValue program_libmaker_option_out {format \"%s\"}
+
 } elseif {[string match pgc++ $ccbasename]} {
-   # ...for Portland Group C++ compiler
+   #### ...for Portland Group C++ compiler #############################
    if {![info exists pgcc_version]} {
-      set pgcc_version [GuessPgccVersion \
-           [lindex [$config GetValue program_compiler_c++] 0]]
+      set pgcc_version [GuessPgccVersion $compilercmd]
    }
-   if {[lindex $pgcc_version 0]<17} {
-      puts stderr "WARNING: This version of OOMMF requires pgc++ 17\
-                   or later (C++11 support)"
+   if {[lindex $pgcc_version 0]<18} {
+      puts stderr "WARNING: This version of OOMMF requires pgc++ 18\
+                   or later (C++14 support)"
    }
    $config SetValue program_compiler_c++_banner_cmd \
-      [list GetPgccBannerVersion  \
-          [lindex [$config GetValue program_compiler_c++] 0]]
+      [list GetPgccBannerVersion $compilercmd]
 
    # CPU model architecture specific options.  To override, set value
    # program_compiler_c++_cpu_arch in
@@ -648,7 +680,7 @@ if {[string match g++ $ccbasename]} {
    }
 
    # Optimization options
-   set opts [list --c++11]
+   set opts [list --c++14]
    if {[string match host [string tolower $cpu_arch]]} {
       # Arch specific build.
       lappend opts -fastsse -Mipa=fast,inline
@@ -766,16 +798,21 @@ if {[string match g++ $ccbasename]} {
    # value.  Request workaround:
    $config SetValue program_compiler_c++_missing_cvtsd_f64 1
 
+   # The program to run on this platform to create a single library file out
+   # of many object files.
+   $config SetValue program_libmaker {ar cr}
+   $config SetValue program_libmaker_option_obj {format \"%s\"}
+   $config SetValue program_libmaker_option_out {format \"%s\"}
+
 } elseif {[string match icpc $ccbasename]} {
-   # ...for Intel's icpc C++ compiler
+   #### ...for Intel's deprecated icpc C++ compiler. ###################
+   # Recommend migration to icpx.
 
    if {![info exists icpc_version]} {
-      set icpc_version [GuessIcpcVersion \
-           [lindex [$config GetValue program_compiler_c++] 0]]
+      set icpc_version [GuessIcpcVersion $compilercmd]
    }
    $config SetValue program_compiler_c++_banner_cmd \
-      [list GetIcpcBannerVersion  \
-          [lindex [$config GetValue program_compiler_c++] 0]]
+      [list GetIcpcBannerVersion $compilercmd]
 
    # Intel compiler on Linux relies on parts of gcc install.
    # Assume here that g++ or gcc is on PATH:
@@ -788,14 +825,14 @@ if {[string match g++ $ccbasename]} {
    set gcc_bad 0
    if {[llength $gcc_version]>0} {
       if {[lindex $gcc_version 0]<4 ||
-          ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<8)} {
+          ([lindex $gcc_version 0]==4 && [lindex $gcc_version 1]<9)} {
          set gcc_bad 1
       }
    }
-   if {[lindex $icpc_version]<14 || $gcc_bad} {
+   if {[lindex $icpc_version]<2024 || $gcc_bad} {
       puts stderr "WARNING: This version of OOMMF requires\
-                   Intel icpc version 14 or later and g++ 4.8\
-                   or later (C++ 11 support)"
+                   Intel oneAPI C++ 2024 or later and g++ 4.9\
+                   or later (C++ 14 support)"
    }
 
    # NOTES on program_compiler_c++_option_opt:
@@ -833,13 +870,6 @@ if {[string match g++ $ccbasename]} {
       # matches the format and known types as returned from GuessCpu.
       if {[string match host $cpu_arch]} {
          set cpuopts [list -xHost]
-         set cpu_arch [GuessCpu]
-         if {[catch {$config GetValue sse_level}]} {
-            $config SetValue sse_level [Find_SSE_Level]
-         }
-         if {[catch {$config GetValue fma_type}]} {
-            $config SetValue fma_type [Find_FMA_Type]
-         }
       } else {
          set cpuopts [GetIcpcCpuOptFlags $icpc_version $cpu_arch]
       }
@@ -921,7 +951,184 @@ if {[string match g++ $ccbasename]} {
       $config SetValue program_compiler_c++_typedef_real8m "double"
    }
 
+   # The program to run on this platform to create a single library file out
+   # of many object files.
+   $config SetValue program_libmaker {xiar csr}
+   $config SetValue program_libmaker_option_obj {format \"%s\"}
+   $config SetValue program_libmaker_option_out {format \"%s\"}
+
+} elseif {[string match icpx $ccbasename]} {
+   #### ...for Intel's icpx C++ compiler ###############################
+
+   if {![info exists icpx_version]} {
+      set icpx_version [GuessIcpxVersion $compilercmd]
+   }
+   $config SetValue program_compiler_c++_banner_cmd \
+      [list GetIcpxBannerVersion $compilercmd]
+   $config SetValue program_compiler_c++_includedirs_cmd \
+      [list GetIcpxIncludeDirs $compilercmd]
+   $config SetValue program_compiler_c++_libdirs_cmd \
+      [list GetIcpxLibDirs $compilercmd]
+
+   # CPU model architecture specific options.  To override, set value
+   # program_compiler_c++_cpu_arch in
+   # oommf/config/platform/local/linux-x86_64.tcl.
+   if {[catch {$config GetValue program_compiler_c++_cpu_arch} cpu_arch]} {
+      set cpu_arch generic
+   }
+   set cpuopts {}
+   if {![string match generic [string tolower $cpu_arch]]} {
+      # Arch specific build.  If cpu_arch is "host", then use compiler
+      # host flag.  Otherwise, assume user knows what he is doing and
+      # has inserted an appropriate cpu_arch string, i.e., one that
+      # matches the format and known types as returned from GuessCpu.
+      if {[string match host $cpu_arch]} {
+         set cpuopts [list -xHost]
+      } else {
+         set cpuopts [GetIcpxCpuOptFlags $icpx_version $cpu_arch]
+      }
+   }
+   unset cpu_arch
+   # You can override the above results by directly setting or
+   # unsetting the cpuopts variable.
+   set opts {}
+
+   # Colorized diagnostic message request
+   if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+      lappend opts "-fdiagnostics-color=$_colorflag"
+   }
+   unset _colorflag
+
+   if {[info exists cpuopts] && [llength $cpuopts]>0} {
+      set valuesafeopts [set opts [concat $opts $cpuopts]]
+   }
+
+   # Disable some default warnings in the opts switch, as opposed
+   # to the warnings switch below, so that these warnings are always
+   # muted, even if '-warn' option in file options.tcl is disabled.
+   ##   set nowarn [list -Wno-deprecated -Wno-cast-qual]
+   ##   if {[info exists nowarn] && [llength $nowarn]>0} {
+   ##      set opts [concat $opts $nowarn]
+   ##   }
+   ##   catch {unset nowarn}
+
+   # User-requested optimization level
+   if {[catch {Oc_Option GetValue Platform optlevel} optlevel]} {
+      set optlevel 2 ;# Default
+   }
+
+   # Processor agnostic Aggressive optimization flags
+   lappend opts {*}[GetIcpxGeneralOptFlags $icpx_version $optlevel]
+   lappend valuesafeopts {*}[GetIcpxValueSafeOptFlags $icpx_version $optlevel]
+
+   # Make user requested tweaks to compile line options
+   set opts [LocalTweakOptFlags $config $opts]
+   set valuesafeopts [LocalTweakValueSafeOptFlags $config $valuesafeopts]
+   if {[lsearch -exact $opts -fast]>=0 || [lsearch -glob $opts -ipo*]>=0} {
+      set compile_ipo 1
+   } else {
+      set compile_ipo 0
+   }
+
+   # NOTE: If you want good performance, be sure to edit ../options.tcl
+   #  or ../local/options.tcl to include the line
+   #    Oc_Option Add * Platform cflags {-def NDEBUG}
+   #  so that the NDEBUG symbol is defined during compile.
+   $config SetValue program_compiler_c++_option_opt "format \"$opts\""
+   $config SetValue program_compiler_c++_option_valuesafeopt \
+      "format \"$valuesafeopts\""
+   $config SetValue program_compiler_c++_option_out {format "-o \"%s\""}
+   $config SetValue program_compiler_c++_option_src {format \"%s\"}
+   $config SetValue program_compiler_c++_option_inc {format "\"-I%s\""}
+   $config SetValue program_compiler_c++_option_def {format "\"-D%s\""}
+   $config SetValue program_compiler_c++_option_debug {format "-g"}
+
+   # Warning enabled by '-warn 1' setting to cflags in Oc_Option
+   #   Platform setting.
+   $config SetValue program_compiler_c++_option_warn \
+      { format "-Wall -Werror" }
+   # -Werror treans all warnings as errors.
+   # Use -Wno-... to disable individual warnings
+   # -Wno-unknown-pragmas : icpx docs state that fp_contract is
+   #  a known pragma, but icpx version 2024.0.0 says otherwise.
+   #  Instead, though,
+   #    pragma clang fp contract (off)
+   #  seems OK?!
+
+   # Wide floating point type.  Defaults to "long double" which provides
+   # extra precision.  Change to "double" for somewhat faster runs with
+   # reduced precision.
+   if {[catch {$config GetValue program_compiler_c++_typedef_realwide}]} {
+      # Not set
+      $config SetValue program_compiler_c++_typedef_realwide "long double"
+   }
+
+   # Experimental: The OC_REAL8m type is intended to be at least
+   # 8 bytes wide.  Generally OC_REAL8m is typedef'ed to double,
+   # but you can try setting this to "long double" for extra
+   # precision (and extra slowness).  If this is set to "long double",
+   # then so should realwide in the preceding stanza.
+   if {[catch {$config GetValue program_compiler_c++_typedef_real8m}]} {
+      # Not set
+      $config SetValue program_compiler_c++_typedef_real8m "double"
+   }
+
+   # The program to run on this platform to create a single library file out
+   # of many object files.
+   if {!$compile_ipo} {
+      $config SetValue program_libmaker {ar cr}
+   } else {
+      # For object files built with the icpx -fast or -ipo switch, it
+      # seems that one has to build libraries using the llvm-ar
+      # tool. This tool is not on the default Intel compiler path (at
+      # least 2024.0.0 release, Build 20231017), but instead in the
+      # "compiler" subdirectory of the icpx directory. The compiler docs
+      # suggest using the --print-prog-name=llvm-ar switch to 'icpx
+      # -fsycl' or 'dpcpp' to find llvm-ar, so try those first, but in
+      # case those don't work (dpcpp is already deprecated) fall back to
+      # checking in the parent directory to icpx and its subdirectories.
+      # NB: Unfortunately, AFAICT the icpx and dpcpp --print-prog-name
+      # calls don't return an error on look-up failure. So we need to
+      # explicitly check each return.
+      set icpxlib_found 0
+      if {![catch {exec icpx -fsycl --print-prog-name=llvm-ar 2>/dev/null} icpxlib] \
+             && [file executable $icpxlib]} {
+         set icpxlib_found 1
+      }
+      if {!$icpxlib_found && \
+             ![catch {exec dpcpp --print-prog-name=llvm-ar 2>/dev/null} icpxlib] \
+             && [file executable $icpxlib]} {
+         set icpxlib_found 1
+      }
+      if {!$icpxlib_found} {
+         set icpxdir [file dirname [Oc_FindExecutable icpx]]
+         set matchlist [Oc_FindFiles [file dirname $icpxdir] llvm-ar]
+         unset icpxdir
+         if {[llength $matchlist]==1} {
+            set icpxlib [lindex $matchlist 0]
+            if {[file executable $icpxlib]} {
+               set icpxlib_found 1
+            }
+         }
+         unset matchlist
+      }
+      if {$icpxlib_found} {
+         $config SetValue program_libmaker [list $icpxlib crs]
+      } else {
+         error "Unable to locate llvm-ar library maker"
+      }
+      unset icpxlib_found icpxlib
+      $config UnsetValue TCL_RANLIB ;# The standard library
+      ## indexer, ranlib, doesn't grok llvm-ar libraries with ipo
+      ## information. But the "s" option to llvm-ar produces an index,
+      ## so we don't need a separate ranlib pass anyway. Unsetting
+      ## TCL_RANLIB makes the pimake Platform IndexLibrary proc a nop.
+   }
+   $config SetValue program_libmaker_option_obj {format \"%s\"}
+   $config SetValue program_libmaker_option_out {format \"%s\"}
+
 } else {
+   #### ...UNSUPPORTED COMPILERS #######################################
    puts stderr "Warning: Requested compiler \"$ccbasename\" is not supported."
    exit 1
 }
@@ -938,6 +1145,11 @@ unset compileonly
 if {[string match g++ $ccbasename]} {
     # ...for GNU g++ as linker
     lappend linkername -pthread  ;# Apparently needed by some gcc installs
+    # Colorized diagnostic message request (requires g++ 4.8 or later)
+    if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+       lappend linkername "-fdiagnostics-color=$_colorflag"
+    }
+    unset _colorflag
     $config SetValue program_linker $linkername
     $config SetValue program_linker_option_obj {format \"%s\"}
     $config SetValue program_linker_option_out {format "-o \"%s\""}
@@ -988,25 +1200,42 @@ if {[string match g++ $ccbasename]} {
     $config SetValue program_linker_option_lib {format \"%s\"}
     $config SetValue program_linker_rpath {format "-Qoption,ld,-rpath=%s"}
     $config SetValue program_linker_uses_-L-l {1}
+ } elseif {[string match icpx $ccbasename]} {
+    # ...for Intel's icpx as linker
+    set linkcmdline $linkername
+    # Colorized diagnostic message request
+    if {![catch {Oc_Option GetValue Platform buildcolor} _colorflag]} {
+       lappend linkcmdline "-fdiagnostics-color=$_colorflag"
+    }
+    unset _colorflag
+    lappend linkcmdline -pthreads
+    # If -fast or other flags that enable interprocedural optimizations
+    # (IPO) appear in the program_compiler_c++_option_opt value above,
+    # then append those flags into program_linker too.
+    if {[info exists compile_ipo] && $compile_ipo} {
+       lappend linkcmdline -flto -fuse-ld=lld
+       # Note: Without -flto (or equivalently, -ipo), the linker
+       # doesn't grok the object files. Without -fuse-ld=lld the
+       # standard linker 'ld' is used, which mostly works except for a
+       # handful of failed links (app/oxs/demagtensor, dvl/testbed)
+       # due to unresolved symbols. These can be fixed by explicitly
+       # accessing those symbols in the source, so it seems that ld
+       # just doesn't search hard enough. Using -fuse-ld=lld along
+       # (w/o -flto) builds fine; I don't know if -flto adds anything
+       # extra or not, but it doesn't seem to hurt to include it.
+       #
+       # Just BTW, the docs say that on Windows the /Qipo option
+       # automatically sets -fuse-ld=lld.
+    }
+    $config SetValue program_linker $linkcmdline
+    unset linkcmdline
+    $config SetValue program_linker_option_obj {format \"%s\"}
+    $config SetValue program_linker_option_out {format "-o \"%s\""}
+    $config SetValue program_linker_option_lib {format \"%s\"}
+    $config SetValue program_linker_rpath {format "-Qoption,ld,-rpath=%s"}
+    $config SetValue program_linker_uses_-L-l {1}
 }
-unset linkername
-
-# The program to run on this platform to create a single library file out
-# of many object files.
-if {[string match icpc $ccbasename]} {
-    $config SetValue program_libmaker {xiar csr}
-    $config SetValue program_libmaker_option_obj {format \"%s\"}
-    $config SetValue program_libmaker_option_out {format \"%s\"}
-} elseif {[string match pgc++ $ccbasename]} {
-    $config SetValue program_libmaker {ar cr}
-    $config SetValue program_libmaker_option_obj {format \"%s\"}
-    $config SetValue program_libmaker_option_out {format \"%s\"}
-} else {
-    $config SetValue program_libmaker {ar cr}
-    $config SetValue program_libmaker_option_obj {format \"%s\"}
-    $config SetValue program_libmaker_option_out {format \"%s\"}
-}
-unset ccbasename
+unset -nocomplain linkername ccbasename compile_ipo
 
 # A partial Tcl command (or script) which when completed by lappending
 # a file name stem and evaluated returns the corresponding file name for
@@ -1018,10 +1247,74 @@ $config SetValue script_filename_executable {format %s}
 # an object file on this platform
 $config SetValue script_filename_object {format %s.o}
 
-# A partial Tcl command (or script) which when completed by lappending
-# a file name stem and evaluated returns the corresponding file name for
-# a static library on this platform
-$config SetValue script_filename_static_library {format lib%s.a}
+# Library identification support routines: At program link time, g++ is
+# called with a list of compiled object modules (*.o) and library stems
+# identified with the "-l" flag. These are passed to the "ld" linker.
+# The linker searches for libraries matching the stem names, where, on
+# the Linux platform, for say stem "foo", the static library
+# would be libfoo.a, and shared (dynamic) libraries would have the form
+# libfoo.so, libfoo.so.2, or libfoo.so.2.3.1, where "2" and
+# "2.3.1" specify particular library versions.
+#
+# The following script_filename_* features are Tcl scripts that provide
+# link operation introspection capability to the OOMMF build process.
+# Each of these takes a library stem, e.g., fubar, and returns the
+# corresponding library filename or glob pattern. For example:
+#
+#   Feature                                     Import     Export
+#   script_filename_static_library              fu         libfu.a
+#   script_filename_shared_library              fu         libfu.so
+#            ""                                 fu 2       libfu.so.2
+#            ""                                 fu 2 3 1   libfu.so.2.3.1
+#   script_filename_shared_library_glob         fu         libfu.so*
+#   script_filename_shared_library_version_stem fu 4 3 7   :libfu.so.4.3.7
+#
+# Note 1: The script_filename_shared_library_version_stem script returns
+#    a value suitable for attaching to a "-l" linker option.
+#
+# Note 1.5: On Linux, the linker interprets library stems with a leading
+#    colon as being pre-decorated; e.g., "-l:libfubar.so" links the same
+#    as "-lfubar".
+#
+# Note 2: The script_filename_*library* scripts are implemented using
+#    anonymous functions via the Tcl "apply" command. This allows the
+#    script to treat the appended values as proc arguments, without
+#    defining a proc that can be difficult to access from makerules.tcl
+#    and extension.rules files.
+#
+$config SetValue script_filename_static_library \
+   [list apply { stem {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib $stem .a] {}
+      }
+   }}]
+$config SetValue script_filename_shared_library \
+   [list apply { {stem args} {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib${stem} so {*}$args] .
+      }
+   }}]
+$config SetValue script_filename_shared_library_glob \
+   [list apply { stem {
+      if {[string match :* $stem]} {
+         string range $stem 1 end
+      } else {
+         join [list lib $stem .so *] {}
+      }
+   }}]
+$config SetValue script_filename_shared_library_version_stem \
+   [list apply { {stem version} {
+      if {[string match :* $stem]} {
+         set $stem
+      } else {
+         join [list :lib${stem} so {*}$version] .
+      }
+   }}]
+
 
 ########################################################################
 # If we're linking to the Tcl and Tk shared libraries, we don't need to

@@ -73,11 +73,11 @@ private:
   bool skip_rkf_stage_energy_density = false;
   bool cuda_rkf_stages = false;
   std::shared_ptr<Oxs_CudaRkfWorkspace> cuda_rkf_workspace;
-  OC_UINT4m cuda_rkf_mesh_id = 0;
-  OC_UINT4m cuda_rkf_input_id = 0;
-  OC_UINT4m cuda_rkf_endpoint_id = 0;
-  OC_UINT4m cuda_rkf_accepted_energy_id = 0;
-  OC_UINT4m cuda_rkf_candidate_energy_id = 0;
+  Oxs_Lock::ID_TYPE cuda_rkf_mesh_id = 0;
+  Oxs_SimState::ID_TYPE cuda_rkf_input_id = 0;
+  Oxs_SimState::ID_TYPE cuda_rkf_endpoint_id = 0;
+  Oxs_SimState::ID_TYPE cuda_rkf_accepted_energy_id = 0;
+  Oxs_SimState::ID_TYPE cuda_rkf_candidate_energy_id = 0;
   double cuda_rkf_energy_change[3] = {};
   ThreeVector* cuda_rkf_pending_spin = nullptr;
   double cuda_rkf_spin_delta = 0.0;
@@ -135,7 +135,7 @@ private:
   public:
     OC_INT4m pass_count;
     size_t bytes;
-    String name;
+    std::string name;
     TimerCounts() : pass_count(0), bytes(0) {}
     void Reset() { pass_count = 0; bytes = 0; }
   };
@@ -161,8 +161,8 @@ private:
   inline void RKTIME_STOP(int,const char*,OC_INDEX) {}
 #endif
 
-  mutable OC_UINT4m mesh_id;     // Used by gamma and alpha meshvalues to
-  void UpdateMeshArrays(const Oxs_Mesh*);   /// track changes in mesh.
+  mutable Oxs_SimState::ID_TYPE mesh_id;  // Used by gamma and alpha meshvalues
+  void UpdateMeshArrays(const Oxs_Mesh*); /// to track changes in mesh.
 
   // Base step size control parameters
   OC_REAL8m min_timestep;           // Seconds
@@ -257,12 +257,12 @@ private:
   StageInitStepControl stage_init_step_control;
 
   // Data cached from last state
-  OC_UINT4m energy_state_id;
+  Oxs_SimState::ID_TYPE energy_state_id;
   Oxs_MeshValue<OC_REAL8m> energy;
   OC_REAL8m next_timestep;
 
   // Outputs
-  bool HasCudaDerivative(OC_UINT4m state_id) const;
+  bool HasCudaDerivative(Oxs_SimState::ID_TYPE state_id) const;
   void UpdateDerivativeOutput(const Oxs_SimState& state);
   void UpdateTorqueOutput(const Oxs_SimState& state);
   void UpdateDerivedOutputs(const Oxs_SimState& state,
@@ -407,7 +407,7 @@ private:
    Oxs_MeshValue<ThreeVector>&,OC_REAL8m&,OC_REAL8m&,OC_REAL8m&);
 
   // Initialize rkstep_ptr and calculate_dm_dt_ptr
-  template <typename DMDT> void AssignFuncPtrs(String rk_method);
+  template <typename DMDT> void AssignFuncPtrs(std::string rk_method);
 
   // Declare but leave undefined copy constructor and assignment operator
   Oxs_RungeKuttaEvolve(const Oxs_RungeKuttaEvolve&);

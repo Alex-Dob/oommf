@@ -1,0 +1,89 @@
+diff -ru 2dpbc-Oct-2013-C/pbc_demag.cc 2dpbc-Oct-2013-D/pbc_demag.cc
+--- 2dpbc-Oct-2013-C/pbc_demag.cc	2026-09-22 18:22:14.821760000 -0400
++++ 2dpbc-Oct-2013-D/pbc_demag.cc	2026-09-22 16:51:02.717123000 -0400
+@@ -30,6 +30,19 @@
+ #include "rectangularmesh.h"
+ #include "demagcoef.h"
+ 
++#ifndef _PBC_DEMAG_2D_PARALLEL
++# if OOMMF_THREADS
++#  define _PBC_DEMAG_2D_PARALLEL 1
++# else
++#  define _PBC_DEMAG_2D_PARALLEL 0
++# endif
++#endif
++
++#if _PBC_DEMAG_2D_PARALLEL
++# include <algorithm>
++# include <future>
++#endif 
++
+ using std::vector;
+ 
+ // Oxs_Ext registration support
+@@ -494,8 +507,9 @@
+         // gzz = FindG(zz, dx * dy*dz, xdim*dx, ydim * dy);
+ 
+ 
++#if !_PBC_DEMAG_2D_PARALLEL
++        // Serial tensor element computation
+         OC_INDEX index, i, j, k;
+-
+         for (k = 0; k < zdim; k++) {
+             z = k*dz;
+             for (j = 0; j < ydim; j++) {
+@@ -513,6 +527,53 @@
+                 }
+             }
+         }
++#else // _PBC_DEMAG_2D_PARALLEL // Serial tensor elements computation
++        // Parallel tensor element computation
++        auto Nchunk = [this,dx,dy,dz,gxx,gyy]
++          (OC_INDEX offset_start,OC_INDEX offset_end) {
++          // Note: "this" is effectively a reference capture, i.e.,
++          //       changes to x/y/zdim and Npbc_diag/offdiag[] affect
++          //       the underlying variable. (Cf. C++11/14 vs C++17)
++          ThreeVector diag, offdiag;
++          for(OC_INDEX offset=offset_start; offset<offset_end; ++offset) {
++            const OC_INDEX k = offset/(xdim*ydim);
++            OC_REALWIDE z = k*dz;
++            const OC_INDEX j = (offset - k*xdim*ydim)/xdim;
++            OC_REALWIDE y = j*dy;
++            const OC_INDEX i = offset - k*xdim*ydim - j*xdim;
++            OC_REALWIDE x = i*dx;
++            diag.x = CalculateSingleTensor(xx, gxx, x, y, z, dx, dy, dz);
++            diag.y = CalculateSingleTensor(yy, gyy, x, y, z, dx, dy, dz);
++            //  diag.z = CalculateSingleTensor(zz,gzz,x,y,z,dx,dy,dz);
++            diag.z = -(diag.x + diag.y);
++            offdiag.x = CalculateSingleTensor(xy, gxx, x, y, z, dx, dy, dz);
++            offdiag.y = CalculateSingleTensor(xz, gxx, x, y, z, dx, dy, dz);
++            offdiag.z = CalculateSingleTensor(yz, gxx, x, y, z, dx, dy, dz);
++            Npbc_diag[offset] = diag;
++            Npbc_offdiag[offset] = offdiag;
++          }
++        };
++        {
++          constexpr OC_INDEX tasks_per_processor = 16; // Arbitrary?!
++          const OC_INDEX task_size = xdim*ydim*zdim;
++          const OC_INDEX chunk_size =
++            std::max(OC_INDEX(4),task_size/(tasks_per_processor*Oc_GetMaxThreadCount()));
++          std::vector< std::future<void> > bits;
++          OC_INDEX offset=0;
++          while(offset+chunk_size<=task_size) {
++            bits.push_back(std::async(std::launch::async,Nchunk,
++                                      offset,offset+chunk_size));
++            offset += chunk_size;
++          }
++          if(offset<task_size) {
++            bits.push_back(std::async(std::launch::async,Nchunk,
++                                      offset,task_size));
++          }
++          for(auto& onebit : bits) {
++            onebit.get(); // Sync
++          }
++        }
++#endif // _PBC_DEMAG_2D_PARALLEL
+ 
+         Npbc_diag[OC_INDEX(0)].z += 1.0;
+ 
+Only in 2dpbc-Oct-2013-C: pbc_demag.cc.~1~

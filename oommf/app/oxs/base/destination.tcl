@@ -2,6 +2,7 @@
 # Class representing an output destination thread.  Maintains global
 # lists for each protocol.
 ##########################################################################
+package require Oc
 Oc_Class Oxs_Destination {
    # Array directory maps "alias<oid:#>" to Oxs_Destination objects.
    array common directory
@@ -16,12 +17,8 @@ Oc_Class Oxs_Destination {
    array common destmap
 
    const public variable protocol
-   const public variable name       ;# alias<oid:#>
-   public variable basename   ;# If Oxs_Destination is linked to a
-   ## Destination command in the MIF file, then basename is set to the
-   ## MIF Option "basename" setting at that point in the MIF file.
-   ## Otherwise basename is set to the value of MIF Option "basename"
-   ## at the end of the MIF file.
+   const public variable name       ;# alias<oid:#> Not to be confused
+   ## with the "basename" output_option.
 
    # If you have an already existing Net_Thread object, then that
    # alone suffices to create an Oxs_Destination instance. OTOH, if
@@ -39,6 +36,35 @@ Oc_Class Oxs_Destination {
    # For internal use only
    const private variable sid       ;# Service ID, called "pid" in some
                                      # contexts. has form "oid:#".
+   private variable output_options  ;# Output options associated
+   ## with the destination, stored as a dictionary. Options include
+   ## output basename, data formats, etc.
+   ##
+   ## Note: Output options are maintained by Oxs_Destination objects,
+   ## Oxs_Output objects, as well as default settings, with priorities
+   ## Oxs_Destination > Oxs_Output > defaults. The Oxs_Destination
+   ## output_options dict is maintained such that incoming key+values
+   ## with values == {} (empty string) result in the key be removed from
+   ## output_options. This way the effective value of an option
+   ## reflecting the priority ordering can be obtained using dict
+   ## replace/merge operations, starting with the default setting and
+   ## working upwards.
+   ##
+   ## Destinations not associated with Destination commands in the MIF
+   ## file are assigned values MIF option settings current at the end of
+   ## the MIF file. These may include pre-existing destination objects
+   ## (e.g., mmArchive instances, mmDisp, ...) and applications launched
+   ## by the user later.
+   ##
+   ## Destinations associated with Destination commands in the MIF file
+   ## get default settings from the MIF options settings current at the
+   ## either point the Destination command (MIF 2.2+) or at the end of
+   ## the MIF file (MIF 2.1-). In either case the default setting can be
+   ## overridden by MIF Destination command trailing options.
+   ##
+   ## The "basename" option is applicable to all destinations, but
+   ## others, e.g. scalar_field_output_format, may not be.
+
    Constructor { args } {
       if {[llength $args]==1} {
          # Pre-created thread passed in. Query thread to fill instance
@@ -89,35 +115,20 @@ Oc_Class Oxs_Destination {
       }
       set destmap($oid,$protocol) $name
 
-      # Get basename from Oxs_Mif
+
+      # Get output options from Oxs_Mif. If MIF processing in ongoing,
+      # then the values obtained here may be overwritten later in the
+      # Oxs_Mif FinalizeAssign method.
       set miflist [Oxs_Mif Instances]
       if {[llength $miflist]>1} {
          return -code error \
             "Error Oxs_Destination: Multiple Oxs_Mif Objects?!"
       }
-      if {[llength $miflist]==0} {
-         set basename {} ;# MIF file not yet loaded
+      if {[llength $miflist]==1} {
+         set output_options [dict create \
+            {*}[[lindex $miflist 0] GetOptionsByOid $oid $protocol]]
       } else {
-         set mifobj [lindex $miflist 0]
-         if {![catch {$mifobj GetDestExtra $oid} destextra] \
-                && [dict exists $destextra -basename]} {
-            set basename [dict get $destextra -basename]
-         } elseif {[catch {$mifobj GetOption basename} basename]} {
-            return -code error \
-               "Error Oxs_Destination: basename not set"
-         }
-         # Convert basename to absolute pathname if not already in that form.
-         if {[string match relative [file pathtype $basename]]} {
-            # The relative check may not be strictly necessary, but may
-            # be helpful in case basename is volume relative...in which
-            # case we punt and don't change it.
-            global output_directory workdir  ;# Set in oxsii.tcl/boxsi.tcl
-            if {[string match {} $output_directory]} {
-               set basename [file join $workdir $basename]
-            } else {
-               set basename [file join $output_directory $basename]
-            }
-         }
+         set output_options [dict create]  ;# MIF file not loaded
       }
 
       upvar #0 ${protocol}List list
@@ -127,7 +138,7 @@ Oc_Class Oxs_Destination {
 
       foreach o [Oxs_Output Instances] {
          if {[string compare $protocol [$o Protocol]] == 0} {
-            Oxs_Schedule New _ -output [$o Cget -name] \
+            Oxs_Schedule New _ -output [$o Cget -fullname] \
                -destination $name
          }
       }
@@ -189,15 +200,39 @@ Oc_Class Oxs_Destination {
        }
        return [llength $matches]
     }
-    private variable store = {}
-    method Store {value} {
-	set store $value
+
+    method ClearOutputOptions {} {
+      set output_options [dict create]
     }
-    method Retrieve {} {
-	return $store
+    method MergeOutputOptions { new_options } {
+       # Import new_options is a dictionaryValue of options; these add to
+       # or overwrite key+values in output_options. Moreover, empty values
+       # are interpreted as a request to remove the corresponding key
+       # from output_options.
+       dict for {key value} $new_options {
+          if {[string match {} $value]} {
+             dict unset output_options $key
+          } else {
+             dict set output_options $key $value
+          }
+       }
+    }
+    method SetOutputOptions { opts } {
+       set output_options [dict create {*}$opts]
+    }
+
+    method GetAllOutputOptions {} {
+       return $output_options
+    }
+    method OutputOptionExists { key } {
+       return [dict exists $output_options $key]
+    }
+    method RetrieveOutputOption { key } {
+       # NOTE: An error is generated if $key is not in $output_options
+       return [dict get $output_options $key]
     }
     method DeadThread {} {
-       # Thread has died. In particular, there is not need (or, way)
+       # Thread has died. In particular, there is no need (or, way)
        # to 'Send bye' through the thread, so remove it from the
        # threadmap list before calling the destructor.
        Oc_EventHandler DeleteGroup $this-DeadThread

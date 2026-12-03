@@ -42,7 +42,7 @@ private:
   Oxs_OwnedPointer<Oxs_ScalarField> K1_init;
   Oxs_OwnedPointer<Oxs_ScalarField> K2_init;
   Oxs_OwnedPointer<Oxs_VectorField> axis_init;
-  mutable OC_UINT4m mesh_id;
+  mutable Oxs_SimState::ID_TYPE mesh_id;
   mutable Oxs_MeshValue<OC_REAL8m> K1;
   mutable Oxs_MeshValue<OC_REAL8m> K2;  // K2: correction term: forth order in fourier series
   mutable Oxs_MeshValue<ThreeVector> axis;

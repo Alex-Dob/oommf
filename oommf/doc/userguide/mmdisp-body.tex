@@ -172,7 +172,7 @@ edited before saving.  Enabling the \btn{Browse} button allows for
 saving multiple files without closing the ``Save File'' dialog box.
 
 The \btn{File\pipe Print\ldots}\index{data!print} dialog is used to
-produce a \postscript\ file of the current display.  On Unix systems, the
+produce a \postscript\ file of the current display.  On \Unix\ systems, the
 output may be sent directly to a
 printer\index{platform!Unix!PostScript~to~printer} by filling the
 \btn{Print to:} entry with the appropriate pipe command, e.g.,
@@ -189,10 +189,11 @@ can also be used as input to the \hyperrefhtml{avf2ppm}{\app{avf2ppm}
 (Sec.~}{)}{sec:avf2ppm}\index{application!avf2ppm} and
 \hyperrefhtml{avf2ps}{\app{avf2ps}
 (Sec.~}{)}{sec:avf2ps}\index{application!avf2ps} command line utilities
-that convert files from the \OVF\ format into bitmap images and
-\postscript\ printer files, respectively.  (mmDisp does not provide
-internal support for writing bitmap files.)  Details of the configuration
-file are \htmlonlyref{discussed below}{sec:mmdispconfig}.
+that convert files from the \OVF\ format into bitmap images,
+\postscript, or \svg.  (mmDisp does not provide
+internal support for direct writing of bitmap or .svg files.)  Details
+of the configuration file are \htmlonlyref{discussed
+  below}{sec:mmdispconfig}.
 
 \starsechead{Controls}\label{sec:mmdispcontrols}
 
@@ -226,7 +227,7 @@ The menu selection \btn{Options\pipe Configure\ldots}\ brings up a
 dialog box through which the user may control many features of the
 vector field display.  Vectors in the vector field may be displayed as
 arrows, pixels, or both.  The \btn{Arrow} and \btn{Pixel} buttons in the
-\btn{Plot type} column on the left of the dialog box enable each type of
+\btn{Plot Type} column on the left of the dialog box enable each type of
 display.
 
 Columns 2--4 in the Configure dialog box control the use of color.  Both
@@ -235,8 +236,8 @@ quantity\index{color!quantity}.  The \btn{Color Quantity} column
 controls which scalar quantity the color of the arrow or pixel
 represents.  Available color quantities include vector $x$, $y$, and $z$
 components, total vector magnitude, slice depth, and angles as measured
-in-plane from a fixed axis.  On regularly gridded data the vector field
-divergence is also available for display.
+in-plane about a fixed axis.  On regularly gridded data the vector field
+divergence and curl are also available for display.
 
 The assignment of a color to a quantity value is determined by the
 \btn{Colormap}\index{color!map} selected.  Colormaps are labeled by a
@@ -245,21 +246,40 @@ quantity.  For example, if the ``Red-Black-Blue'' colormap is applied to
 the {\btn{Color Quantity}} ``z'', then vectors pointing into the
 $xy$-plane ($z<0$) are colored red, those lying in the plane ($z=0$) are
 colored black, and those pointing out of the plane ($z>0$) are colored
-blue.  Values between the extremes are colored with intermediate colors,
+blue.  Values between the extremes are displayed with intermediate colors,
 selected using a discretization determined by the \btn{\lb\ of Colors}
 value.  This value governs the use of potentially limited color
-resources, and can be used to achieve some special coloring effects.
-(Note: The in-plane angle quantities are generally best viewed with a
-colormap that begins and ends with the same color, e.g.,
-``Red-Green-Blue-Red.'')  The ordering of the colormap can be reversed
-by selecting the \btn{Reverse} checkbox.  For example, this would change
-the ``Red-Black-Blue'' colormap to effectively ``Blue-Black-Red.''
+resources, and can be used to achieve special coloring effects.  (Note:
+The in-plane angle quantities are generally best viewed with a colormap
+that begins and ends with the same color, e.g., ``Red-Green-Blue-Red.'')
+The \btn{Offset} field and \btn{Reverse} checkbox translate and reverse
+the colormap, as described in the
+\arbtargetlink{\cd{arrow,coloroffset} and
+  \cd{arrow,colorreverse}}{\cd{arrow,coloroffset} and
+  \cd{arrow,colorreverse} items of the \textbf{Configuration Files} section
+  below (page~}{).}{ATcoloroffset}
+%begin{latexonly}
+\iflatexml % LaTeXML version
+items of the \textbf{Configuration Files} section below.
+\fi
+%end{latexonly}
+\html{items in the \textbf{Configuration Files} section below.}
 
-Below the \btn{Reverse} checkbutton in the pixel plot type row is a
-\btn{Opaque} checkbutton.  If this is selected then arrows below the top
-row in the pixel slice range (see slice discussion below) will be hidden
-by the pixel object.  If disabled, then the pixel object is translucent,
-so objects further below are partially visible.
+Below the \btn{Reverse} checkbutton in the pixel plot type row is an
+\btn{Opaque} checkbutton. If this is selected then arrows underneath the
+pixel slice (see
+\arbtargetlink{slice discussion}{slice discussion,
+  page~}{)}{PTslicecontrol}
+%begin{latexonly}
+\iflatexml % LaTeXML version
+below)
+\fi
+%end{latexonly}
+\html{below)}
+will be fully hidden by the pixel element. When the opaque
+checkbutton is disabled the pixel element is drawn in a translucent
+manner, so if the arrow display span contains multiple slices then
+arrows below the pixel element will be partially visible.
 
 When there are many vectors in a vector field, a display of all of them
 may be more confusing than helpful.  The \btn{Subsample} column
@@ -271,7 +291,7 @@ displayed is an actual vector in the vector field---the selection of
 vectors for display is a sampling process, not an averaging or
 interpolation process.  The subsample rates for arrows and pixels may be
 set independently.  A subsample rate of 0 is interpreted specially to
-display all data.  (This is typically much quicker than subsampling at a
+display all data.  (This is typically quicker than subsampling at a
 small rate, e.g., 0.1.)
 
 The length of an arrow represents the magnitude of the vector field.
@@ -327,8 +347,8 @@ data scale value may be thought of as being truncated to the data scale
 value.  The initial (default) data scale value is usually the maximum
 vector magnitude in the field, so at this setting no arrows are
 truncated.  Entering \key{0} into the data scale box will cause the data
-scale to be reset to the default value.  (For \hyperrefhtml{\OVF\
-files}{\OVF\ files (Sec.~}{)}{sec:ovfformat}\index{file!vector~field},
+scale to be reset to the default value.  (For \hyperrefhtml{\OVF~1.0
+files}{\OVF~1.0 files (Sec.~}{)}{sec:ovfformat}\index{file!vector~field},
 the default data scale value is set from the \cd{ValueRangeMaxMag}
 header line.  This is typically set to the maximum vector magnitude, but
 this is not guaranteed.)  The data scale control is intended primarily
@@ -344,20 +364,20 @@ by the subsampling rate.)
 The \btn{Margin} entry specifies the margin size, in pixels, to be
 maintained around the vector field.
 
-The next row of entry boxes control slice\index{data!slice~selection}
-display.  Slice selection allows display of that subset of the data
-that is within a specified distance of a plane running perpendicular
-to the view axis.  The location of that plane with respect to the view
-axis is specified in the \btn{X-slice center}, \btn{Y-slice center} or
-\btn{Z-slice center} entry, depending on the current view axis.
-The thickness of the slice may be varied separately for arrow and
-pixel displays, as specified in the next two entry boxes.  The slice
-span boxes interpret specially the following values: 0 resets the
-slice thickness to the default value, which is usually the thickness
-of a single cell.  Any negative value sets the slice thickness to be
-the full thickness of the mesh.  Values for all of the slice control
-entries are specified in the fundamental mesh spatial unit, for
-example, meters.  (Refer to the vector field
+The next row of entry boxes control
+\arbtarget{slice}{PTslicecontrol}\index{data!slice~selection} display.
+Slice selection allows display of that subset of the data that is within
+a specified distance of a plane running perpendicular to the view axis.
+The location of that plane with respect to the view axis is specified in
+the \btn{X-slice center}, \btn{Y-slice center} or \btn{Z-slice center}
+entry, depending on the current view axis.  The thickness of the slice
+may be varied separately for arrow and pixel displays, as specified in
+the next two entry boxes.  The slice span boxes interpret specially the
+following values: 0 resets the slice thickness to the default value,
+which is usually the thickness of a single cell.  Any negative value
+sets the slice thickness to be the full thickness of the mesh.  Values
+for all of the slice control entries are specified in the fundamental
+mesh spatial unit, for example, meters.  (Refer to the vector field
 \hyperrefhtml{file format}{file format (Ch.~}{)}{sec:vfformats}
 documentation for more on mesh spatial units.)
 
@@ -505,8 +525,8 @@ key combinations are active:
 When the active subwindow is the control bar's coordinate axes display,
 the following key combinations are active:
 \begin{itemize}
-\item \key{Left} -- same as menu selection \btn{View\pipe Rotate ccw}
-\item \key{Right} -- same as menu selection \btn{View\pipe Rotate cw}
+\item \key{Left arrow} -- same as menu selection \btn{View\pipe Rotate ccw}
+\item \key{Right arrow} -- same as menu selection \btn{View\pipe Rotate cw}
 \end{itemize}
 
 When the active subwindow is any of the control bar's value entry
@@ -521,8 +541,10 @@ When the active subwindow is in any of the control bar's sliders---arrow
 subsample, data scale or slice---the following key combinations are
 active:
 \begin{itemize}
-\item \key{Left} -- slide left (decrease value)
-\item \key{Right} -- slide right (increase value)
+\item \key{Left arrow} -- slide left (decrease value)
+\item \key{Right arrow} -- slide right (increase value)
+\item \key{Left mouse button} -- small step towards cursor
+\item \key{Shift + Left mouse button} -- large step towards cursor
 \item \key{Esc} -- undo uncommitted value (displayed in red)
 \item \key{Return} -- commit current value
 \end{itemize}
@@ -534,8 +556,8 @@ transfer keyboard focus back to the root \app{mmDisp} window.
 
 \starsechead{Configuration Files}\label{sec:mmdispconfig}
 The various initial display parameters (e.g., window size, orientation,
-colormap) are set by configuration files.  The default configuration
-file
+colormap) are set by configuration files.  The default
+\pttarget[configuration]{PTmmdispconfig} file
 \begin{quote}
 \fn{oommf/app/mmdisp/scripts/mmdisp.config}
 \end{quote}
@@ -547,9 +569,9 @@ if it exists.  Lastly, any files passed as \cd{-config} options on the
 command line are input.  The files must be valid \Tcl\ scripts, the main
 purpose of which is to set elements of the \cd{plot\_config} and
 \cd{print\_config} arrays, as illustrated in the \hyperrefhtml{default
-configuration file}{default configuration file
-(Fig.~}{,}{fig:mmdisp.config}\latex{ page~\pageref{fig:mmdisp.config})}.
-(See the \Tcl\ documentation for details of the \cd{array set} command.)
+configuration file}{default configuration file (Fig.~}{,
+page~\pageref{fig:mmdispconfig})}{fig:mmdispconfig}.  (See the
+\Tcl\ documentation for details of the \cd{array set} command.)
 
 There are several places in the configuration file where colors are
 specified.  Colors may be represented using the symbolic names in
@@ -587,23 +609,32 @@ the \cd{plot\_config} array:
  \cd{xz-angle}, \cd{yz-angle}, and \cd{slice}.  The
  \btn{Options\pipe Configure\ldots} dialog presents the complete list of
  allowed quantities, which may be image dependent.
+\item[\optkey{arrow,coloroffset}]\pttarget{PTcoloroffset}
+  \arbtarget{This}{ATcoloroffset} and the analogous
+  \cd{pixel,coloroffset} options provide a translation in the selected
+  \cd{colormap}.  For the \cd{xy-angle}, \cd{xz-angle} and \cd{yz-angle}
+  color quantities, this displays as a rotation of the colormap, e.g.,
+  setting coloroffset to 0.333 effectively changes the
+  \cd{Red-Green-Blue-Red} colormap into \cd{Green-Blue-Red-Green}.  For
+  the other color quantities it shifts the display band, saturating at
+  one end.  For example, setting coloroffset to 0.5 changes the
+  \cd{Blue-White-Red} colormap into \cd{White-Red-Red}. For non-angle
+  color quantities coloroffset works jointly with \cd{misc,datascale} to
+  determine color assignment.  If \cd{coloroffset} is zero then the
+  colormap extremes correspond to $\pm\,\cd{misc,datascale}$.  To shift
+  the colors to a specific range, say to have the pixel color display
+  range from $a$ to $b$ with $b>a$, then use
+\begin{eqnarray*}
+  \cd{misc,datascale} & = & (b-a)/2 \\
+  \cd{pixel,coloroffset} & = & -(b+a)/\left[(b-a)/2\right]
+\end{eqnarray*}
 \item[\optkey{arrow,colorreverse}]
  The \cd{colorreverse} value should be 1 or 0, signifying to reverse or
  not reverse, respectively.  If reverse is selected, then the colormap
  ordering is inverted, changing for example \cd{Blue-White-Red} into
  \cd{Red-White-Blue}.  This corresponds to the \cd{Reverse} control in
- the \btn{Options\pipe Configure\ldots}.
-\item[\optkey{arrow,colorphase}]
- The phase is a real number between -1 and 1 that provides a translation
- in the selected \cd{colormap}.  For the \cd{xy-angle}, \cd{xz-angle}
- and \cd{yz-angle} color quantities, this displays as a rotation of the
- colormap, e.g., setting colorphase to 0.333 would effectively
- change the \cd{Red-Green-Blue-Red} colormap into
- \cd{Green-Blue-Red-Green}.  For the other color quantities, it simply
- shifts the display band, saturating at one end.  For example, setting
- colorphase to 0.5 changes the \cd{Blue-White-Red} colormap into
- \cd{White-Red-Red}.  If both inversion and phase adjustment are
- requested, then inversion is applied first.
+ \btn{Options\pipe Configure\ldots}.  If both color reverse and
+ offset adjustment are requested, then color reverse is applied first.
 \item[\optkey{arrow,size}]
  Size of the arrows relative to the default size (represented as 1.0).
 \item[\optkey{arrow,viewscale}]
@@ -615,11 +646,15 @@ the \cd{plot\_config} array:
  exception is the \cd{pixel,opaque} element, which is discussed next.
  Note too that the auto subsampling rate for pixels is considerably
  denser than for arrows.
-\item[\optkey{pixel,opaque}]
- If the opaque value is 1, then the pixel is drawn in a solid manner,
- concealing any arrows which are drawn under it.  If opaque is 0, then
- the pixel is drawn only partially filled-in, so objects beneath it can
- still be discerned.
+\item[\optkey{pixel,opaque}]\index{opaque pixel}
+ This setting should be a real number between 0 and 1. If opaque is 1,
+ then the pixel is drawn in a solid manner, concealing any arrows which
+ are drawn under it. Otherwise, the pixel is drawn in a translucent
+ manner so objects beneath it can still be discerned, with smaller
+ values increasing the transparency. In the \app{mmDisp} Configure
+ dialog box, selecting or deselecting the \btn{Opaque} option toggles
+ the \cd{pixel,opaque} configuration value between 1 and 0.25,
+ respectively.
 \item[\optkey{misc,background}]
  Specify the background color.
 \item[\optkey{misc,drawboundary}]
@@ -719,8 +754,8 @@ the \btn{File\pipe Print\ldots}\index{data!print} dialog box:
 If any of the above elements are set in multiple configuration files,
 then the last value read takes precedence.
 
-\begin{codelisting}{f}{fig:mmdisp.config}{Contents of default configuration
-  file \fn{mmdisp.config}.}{sec:mmdispconfig}{ref}
+\begin{codelisting}{f}{fig:mmdispconfig}{Contents of default configuration
+  file \fn{mmdisp.config}.}{PTmmdispconfig}{hyperlink}
 \begin{verbatim}
 array set plot_config {
   arrow,status       1                misc,background           white
@@ -730,7 +765,7 @@ array set plot_config {
   arrow,colorcount   256              misc,margin               10
   arrow,quantity     z                misc,defaultwindowwidth   640
   arrow,colorreverse 0                misc,defaultwindowheight  480
-  arrow,colorphase   0                misc,width                0
+  arrow,coloroffset  0                misc,width                0
   arrow,size         1                misc,height               0
   arrow,viewscale    1                misc,rotation             0
                                       misc,zoom                 0
@@ -741,7 +776,7 @@ array set plot_config {
   pixel,colorcount   256              viewaxis,xarrowspan       {}
   pixel,quantity     x                viewaxis,xpixelspan       {}
   pixel,colorreverse 0                viewaxis,yarrowspan       {}
-  pixel,colorphase   0                viewaxis,ypixelspan       {}
+  pixel,coloroffset  0                viewaxis,ypixelspan       {}
   pixel,size         1                viewaxis,zarrowspan       {}
   pixel,opaque       1                viewaxis,zpixelspan       {}
 }
@@ -806,14 +841,14 @@ change the appearance of the displayed vector field.
 %field, the values of {\em tclsh}, {\em oommfroot}, and {\em arg} vary
 %with your platform configuration.  The value of {\em tclsh} is the full
 %path to the \app{tclsh} application on your platform (see
-%\hyperrefhtml{Command Line Launching}{Ch.~}{}{sec:cll}).  On Unix
+%\hyperrefhtml{Command Line Launching}{Ch.~}{}{sec:cll}).  On \Unix\
 %systems, {\em tclsh} may be omitted, assuming that the
 %\fn{oommf.tcl} script is executable.  If {\em tclsh} is not omitted
-%on Unix systems, Netscape may issue a security warning each time it
+%on \Unix\ systems, Netscape may issue a security warning each time it
 %opens an \OOMMF\ Vector Field file.  The value of {\em oommfroot} should
 %be the full path to the root directory of your \OOMMF\ installation.
 %The value of {\em arg} should be ``\%1'' on \Windows\ and ``\%s'' on
-%Unix.  The MIME type ``application/x-oommf-vf'' must be configured on
+%\Unix.  The MIME type ``application/x-oommf-vf'' must be configured on
 %any HTTP server which provides \OOMMF\ Vector Field files as well.
 %
 %For Microsoft Internet
@@ -869,8 +904,8 @@ change the appearance of the displayed vector field.
 %\pdfonly{\htmladdnormallink{https://math.nist.gov/\~{}MDonahue/cubevortex.ovf}{https://math.nist.gov/\%7EMDonahue/cubevortex.ovf}}
 %\end{center}
 
-\starsechead{Known Bugs}
-The slice selection feature does not work properly with irregular
-meshes.
+%\starsechead{Known Bugs}
+%The slice selection feature does not work properly with irregular
+%meshes.
 %
 %

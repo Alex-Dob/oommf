@@ -11,11 +11,14 @@
 #ifndef _NB_CRC
 #define _NB_CRC
 
+#include <string>
+
 #include "oc.h"
 
 /* End includes */     /* Optional directive to pimake */
 
 OC_UINT4m Nb_ComputeCRC(OC_UINDEX size,const unsigned char* bytebuf);
+std::string Nb_ComputeCrcStr(const std::string& str); // Hex string
 
 #if OC_HAS_INT8 && OC_INDEX_WIDTH<8
 // Big file support.  On 32-bit machines, OC_UINDEX will only span 4

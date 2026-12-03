@@ -12,6 +12,8 @@
 #ifndef _NB_FLOATVEC
 #define _NB_FLOATVEC
 
+#include <array>
+
 #include "evoc.h"
 #include "functions.h"
 
@@ -21,31 +23,71 @@
 // NOTE: "T" should a be floating point type
 
 template<typename T> class Nb_Vec3 {
+private:
+  std::array<T,3> arr;
 public:
-  T x,y,z;  // Components
+  T& x;  // Components
+  T& y;
+  T& z;
   void Set(T nx,T ny,T nz) { x=nx; y=ny; z=nz; }
   int Set(const char* tripletstr); // Sets from string of the form
   /// "# # #" where each "#" is an ascii floating point string, e.g.,
   /// "2.7 -3 1.2e8".
-  Nb_Vec3(void) { x=y=z=(T)0.0; } // Default constructor
-  Nb_Vec3(T nx,T ny,T nz) { Set(nx,ny,nz); }
+
+  // Constructors
+  Nb_Vec3()
+    : arr{0.,0.,0.}, x{arr[0]}, y{arr[1]}, z{arr[2]} {}
+
+  Nb_Vec3(T nx,T ny,T nz)
+    : arr{nx,ny,nz}, x{arr[0]}, y{arr[1]}, z{arr[2]} {}
 
   // Copy constructors
+  Nb_Vec3(const Nb_Vec3 &v) : Nb_Vec3(v.x,v.y,v.z) {}
+  Nb_Vec3(const std::array<T,3>& v) : Nb_Vec3(v[0],v[1],v[2]) {}
+
   template <class T2>
   Nb_Vec3(const Nb_Vec3<T2> &v)
-    : x(static_cast<T>(v.x)),
-      y(static_cast<T>(v.y)),
-      z(static_cast<T>(v.z)) {}
+    : Nb_Vec3(static_cast<T>(v.x),
+              static_cast<T>(v.y),
+              static_cast<T>(v.z)) {}
+  template <class T2>
+  Nb_Vec3(const std::array<T2,3>& v) : Nb_Vec3(v[0],v[1],v[2]) {}
 
   // Assignment operators
-  template <class T2>
-  Nb_Vec3<T>& operator=(const Nb_Vec3<T2> &v) {
-    x=static_cast<T>(v.x);
-    y=static_cast<T>(v.y);
-    z=static_cast<T>(v.z);
+  // Note 1: Self-assignment shouldn't cause any problems here because
+  //         nothing is being deleted. But adding
+  //            if(this == &other) { return *this }
+  //         shouldn't hurt either.
+  //
+  // Note 2: g++ 11.4 complains if separate definitions for operator=
+  //         with T and with T2 aren't provided.
+  Nb_Vec3& operator=(const Nb_Vec3 &v) {
+    arr[0]=v.x;  arr[1]=v.y;  arr[2]=v.z;
+    return *this;
+  }
+  Nb_Vec3& operator=(const std::array<T,3> &v) {
+    arr[0]=v[0];  arr[1]=v[1];  arr[2]=v[2];
     return *this;
   }
 
+  template <class T2>
+  Nb_Vec3& operator=(const Nb_Vec3<T2> &v) {
+    arr[0]=static_cast<T>(v.x);
+    arr[1]=static_cast<T>(v.y);
+    arr[2]=static_cast<T>(v.z);
+    return *this;
+  }
+  template <class T2>
+  Nb_Vec3<T>& operator=(const std::array<T2,3> &v) {
+    arr[0]=static_cast<T>(v[0]);
+    arr[1]=static_cast<T>(v[1]);
+    arr[2]=static_cast<T>(v[2]);
+    return *this;
+  }
+
+  inline std::array<T,3> CopyArray() const {
+    return arr;
+  }
 
   OC_BOOL Equals(const Nb_Vec3<T> &v) const {
     return (x==v.x  && y==v.y && z==v.z);
@@ -96,6 +138,10 @@ public:
     Nb_Vec3<T> temp;
     temp.x=a*v.x;  temp.y=a*v.y;  temp.z=a*v.z;
     return temp;
+  }
+  friend T operator*(const Nb_Vec3<T>& v,const Nb_Vec3<T>& w) {
+    // Dot product
+    return (v.x*w.x + v.y*w.y + v.z*w.z);
   }
 };
 
@@ -159,8 +205,24 @@ public:
     location.Set((T)0.,(T)0.,(T)0.);
     value.Set((T)0.,(T)0.,(T)0.);
   }
-  Nb_LocatedVector(const Nb_Vec3<T> &newloc,const Nb_Vec3<T> &newval) {
+  Nb_LocatedVector(const Nb_Vec3<T>& newloc,const Nb_Vec3<T> &newval) {
     location=newloc; value=newval;
+  }
+  Nb_LocatedVector(const std::vector<T>& v) {
+    assert(v.size()>=3);
+    location.Set(v[0],v[1],v[2]);
+    value.x = (v.size()>3 ? v[3] : 0.0); // Copy up to
+    value.y = (v.size()>4 ? v[4] : 0.0); // three value
+    value.z = (v.size()>5 ? v[5] : 0.0); // components.
+  }
+  void Export(std::vector<T>& v) const {
+    v.clear();
+    v.push_back(location.x);
+    v.push_back(location.y);
+    v.push_back(location.z);
+    v.push_back(value.x);
+    v.push_back(value.y);
+    v.push_back(value.z);
   }
 };
 
@@ -172,6 +234,10 @@ private:
   Nb_Vec3<T> bbmin;
   Nb_Vec3<T> bbmax;
 public:
+  // Important: An empty box is one containing NO POINTS, and is
+  // identified by bbmax strictly less than bbmin for at least one
+  // component.  In particular, a box with bbmin.x == bbmax.x (for
+  // example) will have zero volume but is nonetheless non-empty.
   OC_BOOL IsEmpty() const { 
     return (bbmin.x>bbmax.x || bbmin.y>bbmax.y || bbmin.z>bbmax.z);
   }

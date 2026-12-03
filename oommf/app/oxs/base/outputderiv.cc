@@ -70,8 +70,8 @@ int Oxs_BaseChunkScalarOutput::Output
 // templates.
 template<>
 void Oxs_FieldOutput<OC_REAL8m>::FillValueLabelsAndUnits
-(vector<String>& valuelabels,
- vector<String>& valueunits) const {
+(std::vector<std::string>& valuelabels,
+ std::vector<std::string>& valueunits) const {
   valuelabels.push_back(OutputName());
   valueunits.push_back(OutputUnits());
 }
@@ -82,7 +82,9 @@ void Oxs_FieldOutput<OC_REAL8m>::Register
 {
   Oxs_Output::Register(director_,priority_);
   if(GetDirector()!=NULL) {
-    String value;
+    std::string value;
+    // Default output settings. These may be overridden at output
+    // time by settings stored in the Oxs_Destination object.
     if(GetMifOption("scalar_field_output_format",value)) {
       SetOutputFormat(value);
     }
@@ -90,18 +92,18 @@ void Oxs_FieldOutput<OC_REAL8m>::Register
       SetOutputMeshtype(value);
     }
     if(GetMifOption("scalar_field_output_writeheaders",value)) {
-      SetOutputWriteheaders(atoi(value.c_str()));
+      SetOutputWriteheaders(value);
     }
   }
 }
 
 template<>
 void Oxs_FieldOutput<ThreeVector>::FillValueLabelsAndUnits
-(vector<String>& valuelabels,
- vector<String>& valueunits) const {
-  valuelabels.push_back(OutputName()+String("_x"));
-  valuelabels.push_back(OutputName()+String("_y"));
-  valuelabels.push_back(OutputName()+String("_z"));
+(std::vector<std::string>& valuelabels,
+ std::vector<std::string>& valueunits) const {
+  valuelabels.push_back(OutputName()+std::string("_x"));
+  valuelabels.push_back(OutputName()+std::string("_y"));
+  valuelabels.push_back(OutputName()+std::string("_z"));
   valueunits.push_back(OutputUnits());
   valueunits.push_back(OutputUnits());
   valueunits.push_back(OutputUnits());
@@ -113,7 +115,7 @@ void Oxs_FieldOutput<ThreeVector>::Register
 {
   Oxs_Output::Register(director_,priority_);
   if(GetDirector()!=NULL) {
-    String value;
+    std::string value;
     if(GetMifOption("vector_field_output_format",value)) {
       SetOutputFormat(value);
     }
@@ -121,7 +123,7 @@ void Oxs_FieldOutput<ThreeVector>::Register
       SetOutputMeshtype(value);
     }
     if(GetMifOption("vector_field_output_writeheaders",value)) {
-      SetOutputWriteheaders(atoi(value.c_str()));
+      SetOutputWriteheaders(value);
     }
   }
 }
@@ -145,7 +147,7 @@ void Oxs_FieldOutput<T>::Register(Oxs_Director*,OC_INT4m)
 }
 template <class T>
 void Oxs_FieldOutput<T>::FillValueLabelsAndUnits
-(vector<String>&,vector<String>&) const
+(std::vector<std::string>&,std::vector<std::string>&) const
 {
   static_assert(sizeof(T)==0,"Oxs_FieldOutput<T>::FillValueLabelsAndUnits"
                 " requires explicit specialization.");

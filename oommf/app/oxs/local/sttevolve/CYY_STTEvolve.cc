@@ -5,13 +5,13 @@
  * Antoine Vanhaverbeke
  * 22/06/2007
  */
- 
-  /* It is for the STT in nanopillar geometry, based on spintevolve2.cc file of 
+
+  /* It is for the STT in nanopillar geometry, based on spintevolve2.cc file of
  http://www.zurich.ibm.com/st/magnetism/spintevolve.html
  2011 Dec. 13 by Chun-Yeol You (cyyou@inha.ac.kr)
   */
 
-/* 
+/*
 22 July 2013, Important correction: The direction of the STT for the polarizer layer is corrected.
 If you download previous version, please replace it with this file, and recompile
 */
@@ -33,8 +33,6 @@ If you download previous version, please replace it with this file, and recompil
 #include "simstate.h"
 
 
-OC_USE_STRING;
-
 // Oxs_Ext registration support
 OXS_EXT_REGISTER(CYY_STTEvolve);
 
@@ -55,14 +53,14 @@ CYY_STTEvolve::CYY_STTEvolve(
     rkstep_ptr(NULL)
 {
 
-// CYYOU
+  // CYYOU
 
   hbar = 1.054e-34;
   el = 1.6e-19;
   mu0 = 4.0*PI*1.0e-7;
 
   init_Jcurr = GetRealInitValue("Jcurr",0.);
-  init_bJ0 = GetRealInitValue("bJ0",0.);			// STT = bJ0 + bJ1*Jcurr + bJ2*Jcurr^2 
+  init_bJ0 = GetRealInitValue("bJ0",0.);			// STT = bJ0 + bJ1*Jcurr + bJ2*Jcurr^2
   init_bJ1 = GetRealInitValue("bJ1",0.);			// The unit of bJ0 is A/m bJ1 is m, bJ2 is m3/A
   init_bJ2 = GetRealInitValue("bJ2",0.);
   eta0 = GetRealInitValue("eta0",0.7);
@@ -105,7 +103,7 @@ if(HasInitValue("Jcurr")) {
   if(surface1[0].compare("atlas")       != 0  ||
      surface1[2].compare("region")      != 0  ||
      surface1[4].compare("scalarfield") != 0  ||
-     surface1[6].compare("scalarvalue") != 0  || 
+     surface1[6].compare("scalarvalue") != 0  ||
      surface1[8].compare("scalarside")  != 0    ) {
     badinput1 = 1;
   } else {
@@ -136,7 +134,7 @@ if(HasInitValue("Jcurr")) {
   if(surface2[0].compare("atlas")       != 0  ||
      surface2[2].compare("region")      != 0  ||
      surface2[4].compare("scalarfield") != 0  ||
-     surface2[6].compare("scalarvalue") != 0  || 
+     surface2[6].compare("scalarvalue") != 0  ||
      surface2[8].compare("scalarside")  != 0    ) {
     badinput2 = 1;
   } else {
@@ -299,19 +297,19 @@ if(HasInitValue("Jcurr")) {
   }
 
   // Setup outputs
-  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",0,
+  max_dm_dt_output.Setup(this,InstanceName(),"Max dm/dt","deg/ns",
      &CYY_STTEvolve::UpdateDerivedOutputs);
-  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",0,
+  dE_dt_output.Setup(this,InstanceName(),"dE/dt","J/s",
      &CYY_STTEvolve::UpdateDerivedOutputs);
-  delta_E_output.Setup(this,InstanceName(),"Delta E","J",0,
+  delta_E_output.Setup(this,InstanceName(),"Delta E","J",
      &CYY_STTEvolve::UpdateDerivedOutputs);
-  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",1,
+  dm_dt_output.Setup(this,InstanceName(),"dm/dt","rad/s",
      &CYY_STTEvolve::UpdateDerivedOutputs);
-  mxH_output.Setup(this,InstanceName(),"mxH","A/m",1,
+  mxH_output.Setup(this,InstanceName(),"mxH","A/m",
      &CYY_STTEvolve::UpdateDerivedOutputs);
-  spin_torque_output.Setup(this,InstanceName(),"Spin torque","A/m",0,
+  spin_torque_output.Setup(this,InstanceName(),"Spin torque","A/m",
      &CYY_STTEvolve::UpdateSpinTorqueOutputs);
-  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","A/m",0,
+  field_like_torque_output.Setup(this,InstanceName(),"Field Like torque","A/m",
      &CYY_STTEvolve::UpdateSpinTorqueOutputs);
 
 
@@ -387,7 +385,7 @@ void CYY_STTEvolve::UpdateMeshArrays(const Oxs_RectangularMesh* mesh)
 	n_y = rmesh->DimY();
   Zstep = rmesh->EdgeLengthZ();	
 	n_z = rmesh->DimZ();			// CYYOU
-  
+
 	Jcurr_init->FillMeshValue(mesh,J_curr);
 
   // Zero spin torque on fixed spins
@@ -493,10 +491,9 @@ void CYY_STTEvolve::Calculate_dm_dt
   dm_dt_ = mxH_;
 
   // Zero torque data on fixed spins
-  OC_INDEX i,j;
   UpdateFixedSpinList(mesh);
   const OC_INDEX fixed_count = GetFixedSpinCount();
-  for(j=0;j<fixed_count;j++) {
+  for(OC_INDEX j=0;j<fixed_count;j++) {
     dm_dt_[GetFixedSpin(j)].Set(0.,0.,0.);
   }
 
@@ -520,12 +517,12 @@ void CYY_STTEvolve::Calculate_dm_dt
                           state_.stage_start_time+state_.stage_elapsed_time);
 
 
-  for(i=0;i<size;i++) {
+  for(OC_INDEX i=0;i<size;i++) {
 		//vtmp[i].Set(0.0,0.0,0.0);
-    
+
 	  if(Ms_[i]==0) {
-		dm_dt_[i].Set(0.0,0.0,0.0); 
-	  } 
+		dm_dt_[i].Set(0.0,0.0,0.0);
+	  }
 	  else {
 			
 //			OC_INDEX x=0;		// CYYOU
@@ -557,7 +554,7 @@ void CYY_STTEvolve::Calculate_dm_dt
 
 
   // CYYOU
-   vector<Oxs_STT_NP_LinkParams>::const_iterator it
+   vector<CYY_STTLinkParams>::const_iterator it
     = links.begin();
   for(it=links.begin();it!=links.end();++it) {
     OC_INDEX i = it->index1;
@@ -567,23 +564,23 @@ void CYY_STTEvolve::Calculate_dm_dt
 	OC_REAL8m bJ1 = init_bJ1;
 	OC_REAL8m bJ2 = init_bJ2;
 	OC_REAL8m aJ_s, aJ_p;
-    
-	aJ_s = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[i]*mesh->EdgeLengthZ());  
-//	aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[i]*mesh->EdgeLengthZ());  
-	aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[j]*mesh->EdgeLengthZ());  
+
+	aJ_s = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[i]*mesh->EdgeLengthZ());
+//	aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[i]*mesh->EdgeLengthZ());
+	aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms_[j]*mesh->EdgeLengthZ());
 
 	ThreeVector STT_paralle_s = spin_[i];
 	STT_paralle_s ^= spin_[j];			// M_switch x M_pol
 	STT_paralle_s ^= spin_[i];			// -M_switch x (M_switch x M_pol)
-	STT_paralle_s *= -init_Jcurr;				// aJ*M_switch x (M_switch x M_pol), aJ is field unit, A/m 
+	STT_paralle_s *= -init_Jcurr;				// aJ*M_switch x (M_switch x M_pol), aJ is field unit, A/m
 	STT_paralle_s *= aJ_s;
 
 	scratch3 = -gamma[i]*STT_paralle_s;
 
 	ThreeVector STT_paralle_p = spin_[j];
-	STT_paralle_p ^= spin_[i];			// M_pol x M_switch 
+	STT_paralle_p ^= spin_[i];			// M_pol x M_switch
 	STT_paralle_p ^= spin_[j];			// -M_pol x (M_pol x M_switch)
-	STT_paralle_p *= -init_Jcurr;				// aJ*M_pol x (M_pol x M_switch), aJ is field unit, A/m 
+	STT_paralle_p *= -init_Jcurr;				// aJ*M_pol x (M_pol x M_switch), aJ is field unit, A/m
 	STT_paralle_p *= -aJ_p;				// July 22, 2013 change the sign
 
 	scratch3p = -gamma[j]*STT_paralle_p;	// STT for polarizer layer
@@ -604,10 +601,10 @@ void CYY_STTEvolve::Calculate_dm_dt
 	dm_dt_[j] += (scratch3p + scratch4p);	 		// STT acts to the polarizer layer with opposite sign, is it correct?
 
   }
-    
+
 // CYYOU
 
-	for(i=0;i<size;i++) {
+	for(OC_INDEX i=0;i<size;i++) {
        OC_REAL8m dm_dt_sq = dm_dt_[i].MagSq();
        const OC_REAL8m cell_alpha = alpha[i];
        const OC_REAL8m cell_mgamma = -1*gamma[i]; // -1 * Landau-Lifshitz gamma gamma_LL=gamma_G/(1+alpha^2)
@@ -2162,6 +2159,13 @@ void CYY_STTEvolve::UpdateSpinTorqueOutputs(const Oxs_SimState& state)
 
   const Oxs_RectangularMesh* mesh
     = dynamic_cast<const Oxs_RectangularMesh*>(state.mesh);		// CYYOU
+  if(mesh==NULL) {
+    String msg=String("Object ")
+      + String(state.mesh->InstanceName())
+      + String(" is not a rectangular mesh.");
+    throw Oxs_ExtError(this,msg);
+  }
+
   // const OC_INDEX size = mesh->Size();
   // OC_INDEX i,j;
 	ThreeVector scratch;
@@ -2201,7 +2205,7 @@ if((spin_torque_output.GetCacheRequestCount()>0)||(field_like_torque_output.GetC
 //	ThreeVector scratch3p;
 //	ThreeVector scratch4p;
 
-  vector<Oxs_STT_NP_LinkParams>::const_iterator it
+  vector<CYY_STTLinkParams>::const_iterator it
     = links.begin();
   for(it=links.begin();it!=links.end();++it) {
     OC_INDEX i = it->index1;
@@ -2211,9 +2215,9 @@ if((spin_torque_output.GetCacheRequestCount()>0)||(field_like_torque_output.GetC
 	OC_REAL8m bJ1 = init_bJ1;
 	OC_REAL8m bJ2 = init_bJ2;
 	OC_REAL8m aJ_s /*, aJ_p */;
-    
-	aJ_s = Jmult*hbar/(2*el*mu0)*eta0/(Ms[i]*mesh->EdgeLengthZ());  
-	// aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms[i]*mesh->EdgeLengthZ());  
+
+	aJ_s = Jmult*hbar/(2*el*mu0)*eta0/(Ms[i]*mesh->EdgeLengthZ());
+	// aJ_p = Jmult*hbar/(2*el*mu0)*eta0/(Ms[i]*mesh->EdgeLengthZ());
 
 //	ThreeVector mdiff = spin[i]-spin[j];
 //  OC_REAL8m temp = 0.5*mdiff.MagSq();
@@ -2221,15 +2225,15 @@ if((spin_torque_output.GetCacheRequestCount()>0)||(field_like_torque_output.GetC
 	ThreeVector STT_paralle_s = spin_[i];
 	STT_paralle_s ^= spin_[j];			// M_switch x M_pol
 	STT_paralle_s ^= spin_[i];			// -M_switch x (M_switch x M_pol)
-	STT_paralle_s *= -init_Jcurr;				// aJ*M_switch x (M_switch x M_pol), aJ is field unit, A/m 
+	STT_paralle_s *= -init_Jcurr;				// aJ*M_switch x (M_switch x M_pol), aJ is field unit, A/m
 	STT_paralle_s *= aJ_s;
 
 	scratch3 = STT_paralle_s;
 
 /*	ThreeVector STT_paralle_p = spin_[j];
-	STT_paralle_p ^= spin_[i];			// M_pol x M_switch 
+	STT_paralle_p ^= spin_[i];			// M_pol x M_switch
 	STT_paralle_p ^= spin_[j];			// M_pol x (M_pol x M_switch)
-	STT_paralle_p *= -init_Jcurr;				// aJ*M_switchx(M_switch x M_pol), aJ is field unit, A/m 
+	STT_paralle_p *= -init_Jcurr;				// aJ*M_switchx(M_switch x M_pol), aJ is field unit, A/m
 	STT_paralle_p *= aJ_p;
 
 	scratch3p = -gamma[j]*STT_paralle_p;	// STT for polarizer layer
@@ -2272,17 +2276,17 @@ void CYY_STTEvolve::FillLinkList
   // the "first" surface.  Consider these pictures:
   //
   //          22222222222222 <-- Surface 2
-  //              ||||||           
+  //              ||||||
   //              ||||||  <-- Links
-  //              ||||||         
+  //              ||||||
   //              111111  <-- Surface 1
   //
   //  as compared to
   //
   //          11111111111111 <-- Surface 1
-  //           \\\||||||///        
+  //           \\\||||||///
   //            \\||||||// <-- Links
-  //             \||||||/        
+  //             \||||||/
   //              222222  <-- Surface 2
   //
   // In the second picture, all the outer cells in the top
@@ -2306,6 +2310,14 @@ void CYY_STTEvolve::FillLinkList
   // For each cell in bdry1_cells, find closest cell in bdry2_cells,
   // and store this pair in "links".
   links.clear();  // Throw away previous links, if any.
+
+  // There appears to be a bug in the g++ version 11 optimizer that
+  // corrupts memory at the links.push_back() call below. Reserving
+  // sufficient space ahead of time appears to work around this
+  // problem. The next line may overestimate what's needed, but that
+  // shouldn't be critical.
+  links.reserve(bdry1_cells.size());
+
   vector<OC_INDEX>::iterator it1 = bdry1_cells.begin();
   while(it1!=bdry1_cells.end()) {
     ThreeVector cell1;
@@ -2335,7 +2347,6 @@ void CYY_STTEvolve::FillLinkList
       // computational cell size is reduced, the surface
       // energy is squeezed into an ever thinner layer of
       // cells along the surface.)
-      ThreeVector vtemp;
       mesh->Center(min_index,vtemp);
       vtemp -= cell1;
       OC_REAL8m cellwgt = fabs(vtemp.x*mesh->EdgeLengthX())
@@ -2348,7 +2359,7 @@ void CYY_STTEvolve::FillLinkList
 	// < vtemp/|vtemp| , celldims >^{-1}
       }
 
-      Oxs_STT_NP_LinkParams ltemp;
+      CYY_STTLinkParams ltemp;
       ltemp.index1 = *it1;    ltemp.index2 = min_index;
 //      ltemp.exch_coef1 = (init_sigma + 2*init_sigma2) * cellwgt;
 //    ltemp.exch_coef2 = -init_sigma2 * cellwgt;

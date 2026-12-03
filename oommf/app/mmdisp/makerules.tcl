@@ -53,13 +53,13 @@ MakeRule Define {
                         puts $f [format {
 Oc_Application Define {
     -name               mmDispSh
-    -version            2.1a0
+    -version            2.1a4
     -machine            %s
     -file               "%s"
 }
 Oc_Application Define {
     -name               conDispSh
-    -version            2.1a0
+    -version            2.1a4
     -machine            %s
     -file               "%s"
 }
@@ -74,7 +74,7 @@ Oc_Application Define {
 MakeRule Define {
     -targets            [Platform Executables mmdispsh]
     -dependencies       [concat [Platform Objects $allObjects] \
-			        [Platform StaticLibraries {vf nb xp oc}] \
+			        [Platform FindLibraries {vf nb xp oc}] \
 			        [list [file join .. .. pkg ow tclIndex] \
 			        [file join .. .. pkg net tclIndex] \
 			        tclIndex]]
@@ -87,7 +87,7 @@ MakeRule Define {
 MakeRule Define {
     -targets            [Platform Executables condispsh]
     -dependencies       [concat [Platform Objects $allObjects] \
-			        [Platform StaticLibraries {vf nb xp oc}] \
+			        [Platform FindLibraries {vf nb xp oc}] \
 			        [list [file join .. .. pkg oc tclIndex] \
 			        [file join .. .. pkg ow tclIndex] \
 			        [file join .. .. pkg net tclIndex] \
@@ -99,7 +99,7 @@ MakeRule Define {
 			} $allObjects]
 }
 
-foreach o $allObjects { 
+foreach o $allObjects {
     MakeRule Define {
         -targets	[Platform Objects $o]
         -dependencies	[concat [list [Platform Name]] \
@@ -128,12 +128,12 @@ MakeRule Define {
     -dependencies       clean
     -script             {DeleteFiles [Platform Name]}
 }
- 
+
 MakeRule Define {
     -targets            clean
     -dependencies       mostlyclean
 }
- 
+
 MakeRule Define {
     -targets            mostlyclean
     -dependencies       objclean
@@ -142,7 +142,7 @@ MakeRule Define {
 				[Platform Executables condispsh] \
 				[Platform Executables mmdispsh] ]}
 }
- 
+
 MakeRule Define {
     -targets            objclean
     -dependencies       {}
@@ -152,4 +152,4 @@ MakeRule Define {
     } $allObjects $allObjects]
 }
 
-unset allObjects
+unset -nocomplain allObjects o

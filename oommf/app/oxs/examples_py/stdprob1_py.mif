@@ -1,0 +1,59 @@
+# MIF/Python 1.0
+# MIF Example File: stdprob1.mif
+# Description: Sample problem description for muMAG Standard Problem #1
+
+from math import pi
+mu0 = 4*pi*1e-7
+
+Parameter('cellsize', 10)   # Cell size in nm
+cellsize *= 1e-9            # Convert to meters
+
+Parameter('RandomAnisotropy', 0.0) # Scaling for random
+## anisotropy term.  If set to 0, then uniform 0.5 kJ/m
+## anisotropy as specified in muMAG Standard Problem #1 is
+## applied.
+
+Specify({'class' : 'Oxs_BoxAtlas', 'instance' : 'atlas',
+   'xrange' : [0, 2e-6],
+   'yrange' : [0, 1e-6],
+   'zrange' : [0, 20e-9]
+})
+
+Specify({'class' : 'Oxs_RectangularMesh', 'instance' : 'mesh',
+   'cellsize' : [cellsize, cellsize, cellsize],
+   'atlas' : ':atlas'
+})
+
+Specify({'class' : 'Oxs_UniformExchange',
+   'A' : 13e-12
+})
+
+Specify({'class' : 'Oxs_UniaxialAnisotropy',
+   'K1' : 0.5e3,
+   'axis' : [1, 0, 0]
+})
+
+Specify({'class' : 'Oxs_Demag'})
+
+Specify({'class' : 'Oxs_UZeeman',
+   'multiplier' : 0.001/mu0,
+   'Hrange' : [[50,  0.87275325,  0,  -50, -0.87275325, 0,   100]]
+})
+
+Specify({'class' : 'Oxs_CGEvolve', 'instance' : 'evolve'})
+
+SetOptions({'basename' : 'stdprob1'})
+
+Specify({'class' : 'Oxs_MinDriver',
+   'evolver' : ':evolve',
+   'stopping_mxHxm' : 0.01,
+   'mesh' : ':mesh',
+   'Ms' : 8.6e5,
+   'm0' : [10, 1, 0]
+})
+
+Destination('table', 'mmDataTable')
+Schedule('DataTable', 'table', 'Step', 5)
+
+Destination('archive', 'mmArchive')
+Schedule('DataTable', 'archive', 'Stage', 1)

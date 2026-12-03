@@ -4,9 +4,9 @@
  *
  * Classes and support routines declared in this file:
  *
- *   void Oxs_ToUpper(String& str);
- *   void Oxs_ToLower(String& str);
- *   String Oxs_QuoteListElement(const char* import);
+ *   void Oxs_ToUpper(std::string& str);
+ *   void Oxs_ToLower(std::string& str);
+ *   std::string Oxs_QuoteListElement(const char* import);
  *   class Oxs_TclInterpState;
  *   struct Oxs_FilePointer;
  *   class Oxs_Box;
@@ -36,20 +36,17 @@
 #include "oxswarn.h"
 #include "oxsexcept.h"
 
-OC_USE_STD_NAMESPACE;  // Specify std namespace, if supported
-OC_USE_STRING;
-
 /* End includes */
 
 ////////////////////////////////////////////////////////////////////////
 // Couple of routines to change case of characters inside an STL string.
 // Useful for case insensitive comparisons.
-void Oxs_ToUpper(String& str);
-void Oxs_ToLower(String& str);
+void Oxs_ToUpper(std::string& str);
+void Oxs_ToLower(std::string& str);
 
 ////////////////////////////////////////////////////////////////////////
 // Wrapper for Tcl_ConvertElement().
-String Oxs_QuoteListElement(const char* import);
+std::string Oxs_QuoteListElement(const char* import);
 
 ////////////////////////////////////////////////////////////////////////
 // Wrapper around assert(); allows a breakpoint to be set when
@@ -102,6 +99,7 @@ public:
 // Simple box class.  Used for defining axes parallel rectangular
 // parallelepipeds.
 class Oxs_Box {
+private:
   OC_REAL8m x0,x1,y0,y1,z0,z1;  // Box corner coordinates.
 public:
   Oxs_Box() : x0(0.),x1(-1.),y0(0.),y1(-1.),z0(0.),z1(-1.) {}
@@ -110,9 +108,9 @@ public:
 	   OC_REAL8m z0p,OC_REAL8m z1p);
   /// This Set function insures that x0<=x1, y0<=y1, z0<=z1.
 
-  void Set(const String& sx0,const String& sx1,
-	   const String& sy0,const String& sy1,
-	   const String& sz0,const String& sz1);
+  void Set(const std::string& sx0,const std::string& sx1,
+	   const std::string& sy0,const std::string& sy1,
+	   const std::string& sz0,const std::string& sz1);
   /// This Set function insures that x0<=x1, y0<=y1, z0<=z1.
 
   OC_BOOL CheckOrderSet(OC_REAL8m xmin,OC_REAL8m xmax,
@@ -256,13 +254,12 @@ private:
   OC_BOOL owner;
   T* ptr;
 
-  // Disable all copy operators by declaring them but not providing
-  // a definition.  This makes OwnedPointers more awkward to use,
-  // but less likely to be abused.
-  Oxs_OwnedPointer(const Oxs_OwnedPointer<T>&);
-  Oxs_OwnedPointer<T>& operator=(const Oxs_OwnedPointer<T>&);
+  // Disable all copy operators.  This makes OwnedPointers more awkward
+  // to use, but less likely to be abused.
+  Oxs_OwnedPointer(const Oxs_OwnedPointer<T>&) = delete;
+  Oxs_OwnedPointer<T>& operator=(const Oxs_OwnedPointer<T>&) = delete;
 public:
-  Oxs_OwnedPointer() : owner(0), ptr(0) {}
+  Oxs_OwnedPointer() : owner(0), ptr(nullptr) {}
   ~Oxs_OwnedPointer() { if(owner) delete ptr; }
 
   // Initialization
@@ -276,7 +273,7 @@ public:
     owner=0;
     ptr=nptr;
   }
-  void Free() { SetAsNonOwner(NULL); }
+  void Free() { SetAsNonOwner(nullptr); }
 
   // Dereferencing ops
   T* GetPtr() const { return ptr; }
@@ -292,7 +289,7 @@ public:
   /// stop pointing to it.
 
   void ClaimOwnership() {
-    if(ptr==NULL) {
+    if(ptr==nullptr) {
       OXS_THROW(Oxs_BadPointer,
 		"Oxs_OwnedPointer<T>::ClaimOwnership():"
 		" Can't take ownership of a NULL pointer.");
@@ -391,10 +388,10 @@ void Oxs_Pool<T>::EmptyPool()
     if(sptr.use_count() > 1) ++in_use_count;
   }
   if(in_use_count>0) {
-    String msg = String("Oxs_Pool<")
-      + typeid(T).name() + String("> holding ")
-      + to_string(in_use_count)
-      + String(" externally held objects at clean-up."
+    std::string msg = std::string("Oxs_Pool<")
+      + typeid(T).name() + std::string("> holding ")
+      + std::to_string(in_use_count)
+      + std::string(" externally held objects at clean-up."
                "  This is a potential memory leak.");
     OXS_THROW(Oxs_BadResourceDealloc,msg);
   }
@@ -484,7 +481,7 @@ public:
   }
   void Fill(OC_INT8& other) {
     if(var_type != TYPE_INTEGER) {
-      String msg = "Type mismatch in Oxs_MultiType::Fill(OC_INT8);"
+      std::string msg = "Type mismatch in Oxs_MultiType::Fill(OC_INT8);"
         " Oxs_MultiType value is type ";
       switch(var_type) {
       case TYPE_INTEGER:  msg += " TYPE_INTEGER";  break;
@@ -505,7 +502,7 @@ public:
   }
   void Fill(OC_UINT8& other) {
     if(var_type != TYPE_UNSIGNED) {
-      String msg = "Type mismatch in Oxs_MultiType::Fill(OC_UINT8);"
+      std::string msg = "Type mismatch in Oxs_MultiType::Fill(OC_UINT8);"
         " Oxs_MultiType value is type ";
       switch(var_type) {
       case TYPE_INTEGER:  msg += " TYPE_INTEGER";  break;
@@ -534,7 +531,7 @@ public:
 #endif
   void Fill(OC_REALWIDE& other) {
     if(var_type != TYPE_REAL) {
-      String msg = "Type mismatch in Oxs_MultiType::Fill(OC_REALWIDE);"
+      std::string msg = "Type mismatch in Oxs_MultiType::Fill(OC_REALWIDE);"
         " Oxs_MultiType value is type ";
       switch(var_type) {
       case TYPE_INTEGER:  msg += " TYPE_INTEGER";  break;
@@ -553,7 +550,7 @@ public:
   //     idea.  (Although clearly floating point is a poor stepchild.)
   //     Regardless and even so, we want to write with full precision,
   //     so use Nb_FloatToString().
-  void Fill(String& other) {
+  void Fill(std::string& other) {
     switch(var_type) {
     case TYPE_INTEGER:   other = std::to_string(value.integer); break;
     case TYPE_UNSIGNED:  other = std::to_string(value.unsigned_integer); break;

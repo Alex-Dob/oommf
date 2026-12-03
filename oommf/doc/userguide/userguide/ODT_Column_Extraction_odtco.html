@@ -1,7 +1,7 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<!DOCTYPE HTML>
 
-<!--Converted with LaTeX2HTML 2018.2 (Released May 16, 2018) -->
-<HTML>
+<!--Converted with LaTeX2HTML 2021.2 (Released July 1, 2021) -->
+<HTML lang="en">
 <HEAD>
 <TITLE>ODT Column Extraction: odtcols</TITLE>
 <META NAME="description" CONTENT="ODT Column Extraction: odtcols">
@@ -9,60 +9,62 @@
 <META NAME="resource-type" CONTENT="document">
 <META NAME="distribution" CONTENT="global">
 
-<META NAME="Generator" CONTENT="LaTeX2HTML v2018.2">
-<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+<META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2021.2">
 
 <LINK REL="STYLESHEET" HREF="userguide.css">
 
 <LINK REL="next" HREF="Oxs_Package_Management_oxsp.html">
 <LINK REL="previous" HREF="ODT_Table_Concatenation_odt.html">
-<LINK REL="up" HREF="Command_Line_Utilities.html">
 <LINK REL="next" HREF="Oxs_Package_Management_oxsp.html">
 </HEAD>
 
 <BODY BGCOLOR="#FFFFFF",text="#000000",LINK="#0000FF",
-            VLINK="#4498F0",ALINK="00FFFF">
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1026"
-  HREF="Oxs_Package_Management_oxsp.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1022"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1016"
-  HREF="ODT_Table_Concatenation_odt.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1024"
+             VLINK="#4498F0",ALINK="00FFFF",
+             STYLE="width:98.5%; max-width:none; margin:8px;">
+
+<DIV CLASS="navigation"><!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Oxs_Package_Management_oxsp.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="ODT_Table_Concatenation_odt.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html403"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>   
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>   
 <BR>
-<B> Next:</B> <A NAME="tex2html1027"
-  HREF="Oxs_Package_Management_oxsp.html">Oxs Package Management: oxspkg</A>
-<B> Up:</B> <A NAME="tex2html1023"
-  HREF="Command_Line_Utilities.html">Command Line Utilities</A>
-<B> Previous:</B> <A NAME="tex2html1017"
-  HREF="ODT_Table_Concatenation_odt.html">ODT Table Concatenation: odtcat</A>
+<B> Next:</B> <A
+ HREF="Oxs_Package_Management_oxsp.html">Oxs Package Management: oxspkg</A>
+<B> Up:</B> <A
+ HREF="Command_Line_Utilities.html">Command Line Utilities</A>
+<B> Previous:</B> <A
+ HREF="ODT_Table_Concatenation_odt.html">ODT Table Concatenation: odtcat</A>
 <BR>
-<BR>
+<BR></DIV>
 <!--End of Navigation Panel-->
 
-<H1><A NAME="SECTION0017180000000000000000"></A><A NAME="sec:odtcols"></A>
+<H1><A ID="SECTION1017200000000000000000"></A><A ID="sec:odtcols"></A>
 <BR>
 ODT Column Extraction: odtcols
-</H1><A NAME="19534"></A>
+</H1><A ID="20370"></A>
 
 <P>
-The <B>odtcols</B><A NAME="19536"></A> utility extracts column
+The <SPAN  CLASS="textbf">odtcols</SPAN><A ID="20372"></A> utility extracts column
 subsets from <A HREF="Data_Table_File_Format_ODT.html#sec:odtformat">ODT</A> data
 table files.
 
 <P>
 
 <P>
-<FONT SIZE="+1"><B>Launching</B></FONT>
+<SPAN CLASS="LARGE"><B>Launching</B></SPAN>
 <BR>
-The <B>odtcols</B> launch command is:
+The <SPAN  CLASS="textbf">odtcols</SPAN> launch command is:
 <PRE>
 tclsh oommf.tcl odtcols [standard options] [-f format] \
    [-m missing] [-q] [-s] [-S] [-t output_type] \
@@ -71,66 +73,66 @@ tclsh oommf.tcl odtcols [standard options] [-f format] \
 </PRE>
 where
 <DL>
-<DT><STRONG><TT><B>-f format</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-f format</SPAN></SPAN></STRONG></DT>
 <DD>C printf-style format string for each output item.  Optional.  The
-  default format string is <code>"%$15s"</code>. Multiple <TT>-f</TT>
+  default format string is <code>"%$15s"</code>. Multiple <SPAN  CLASS="texttt">-f</SPAN>
   options may be interspersed with column selections, in which case each
   format applies to subsequently selected columns.
 </DD>
-<DT><STRONG><TT><B>-m missing</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-m missing</SPAN></SPAN></STRONG></DT>
 <DD>String used on output to designate a missing value.  Default
   is the two character open-close curly brace pair, {}, as
   specified by the <A HREF="Data_Table_File_Format_ODT.html#sec:odtformat">ODT file format</A>.
 </DD>
-<DT><STRONG><TT><B>-q</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-q</SPAN></SPAN></STRONG></DT>
 <DD>Silences some meaningless error messages, such as "broken pipe" when
   using the Unix head or tail utilities.
 </DD>
-<DT><STRONG><TT><B>-s</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-s</SPAN></SPAN></STRONG></DT>
 <DD>Produces a file summary instead of column extraction.  Output includes
   table titles, column and row counts, and the header for each specified
   column.  If no columns are specified, then the headers for all the
   columns are listed.
 </DD>
-<DT><STRONG><TT><B>-S</B></TT></STRONG></DT>
-<DD>Same as  <TT>-s</TT> option, except the column list is ignored;
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-S</SPAN></SPAN></STRONG></DT>
+<DD>Same as  <SPAN  CLASS="texttt">-s</SPAN> option, except the column list is ignored;
   headers for all columns are reported.
 </DD>
-<DT><STRONG><TT><B>-t output_type</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-t output_type</SPAN></SPAN></STRONG></DT>
 <DD>Specify the output format.  Here output_type should be one of the
-  strings <TT>odt</TT>, <TT>csv</TT>, or <TT>bare</TT>.  The default is <TT>odt</TT>,
-  the <A HREF="Data_Table_File_Format_ODT.html#sec:odtformat">ODT file format</A>.  Selecting <TT>csv</TT> will yield a
-  ``Comma-Separated Values'' (CSV) file, which can be read by many
-  spreadsheet programs.  The <TT>bare</TT> selection produces space separated
+  strings <SPAN  CLASS="texttt">odt</SPAN>, <SPAN  CLASS="texttt">csv</SPAN>, or <SPAN  CLASS="texttt">bare</SPAN>.  The default is <SPAN  CLASS="texttt">odt</SPAN>,
+  the <A HREF="Data_Table_File_Format_ODT.html#sec:odtformat">ODT file format</A>.  Selecting <SPAN  CLASS="texttt">csv</SPAN> will yield a
+  &ldquo;Comma-Separated Values&rdquo; (CSV) file, which can be read by many
+  spreadsheet programs.  The <SPAN  CLASS="texttt">bare</SPAN> selection produces space separated
   numeric output, with no ODT header, trailer, or comment lines.  The
   latter two options are intended as aids for transferring data to third
   party programs; in particular, such output is not in ODT format, and
   there is no support in OOMMF for translating back from CSV or bare
   format to ODT format.
 </DD>
-<DT><STRONG><TT><B>-table select</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-table select</SPAN></SPAN></STRONG></DT>
 <DD>Select tables to include in output.  Tables are selected by index
   number; the first table in the file has index 0.  The select string
   consists of one or more selections separated by commas, where each
   selection is either an individual index number or a range with
   inclusive endpoints separated by a colon.  Example select string:
-  <TT>0:3,7,9:12</TT>.  Default is all tables.
+  <SPAN  CLASS="texttt">0:3,7,9:12</SPAN>.  Default is all tables.
 </DD>
-<DT><STRONG><TT><B>-no-table deselect</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-no-table deselect</SPAN></SPAN></STRONG></DT>
 <DD>Specify tables to exclude from output.  The deselect string has the
-  same format at the <TT>-table select</TT> string.  Default is to print all
+  same format at the <SPAN  CLASS="texttt">-table select</SPAN> string.  Default is to print all
   tables, so the effective default deselect string is the empty set.
 </DD>
-<DT><STRONG><TT><B>-w colwidth</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-w colwidth</SPAN></SPAN></STRONG></DT>
 <DD>Minimum horizontal spacing to provide for each column on output.
-  Optional.  Default value is 15. Negative <TT>colwidth</TT> values will
+  Optional.  Default value is 15. Negative <SPAN  CLASS="texttt">colwidth</SPAN> values will
   fill from the left, positive from the right. (This positions the
   post-formatted data string, retaining any space in the field width
-  portion of the <TT>-f format</TT> specification.) Multiple <TT>-w</TT>
+  portion of the <SPAN  CLASS="texttt">-f format</SPAN> specification.) Multiple <SPAN  CLASS="texttt">-w</SPAN>
   options may be interspersed with column selections, in which case each
   width applies to subsequently selected columns.
 </DD>
-<DT><STRONG><TT><B>col ...</B></TT></STRONG></DT>
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">col ...</SPAN></SPAN></STRONG></DT>
 <DD>Output column selections.  These may either be integers representing
   the position of the column in the input data (with the first column
   numbered as 0), or else arbitrary strings used for case-insensitive
@@ -139,38 +141,39 @@ where
   from left to right.  If no columns are specified then by default all
   columns are selected.
 </DD>
-<DT><STRONG><TT><B><TT><B>&lt;</B></TT>infile</B></TT></STRONG></DT>
-<DD><B>odtcols</B> reads its input from stdin.  Use the redirection operator
-  ``<TT><B>&lt;</B></TT>'' to read input from a file.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>infile</SPAN></SPAN></STRONG></DT>
+<DD><SPAN  CLASS="textbf">odtcols</SPAN> reads its input from stdin.  Use the redirection operator
+  &ldquo;<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&lt;</SPAN></SPAN>&rdquo; to read input from a file.
 </DD>
-<DT><STRONG><TT><B><TT><B>&gt;</B></TT>outfile</B></TT></STRONG></DT>
-<DD><B>odtcols</B> writes its output to stdout.  Use the redirection operator
-  ``<TT><B>&gt;</B></TT>'' to send output to a file.
+<DT><STRONG><SPAN  CLASS="texttt"><SPAN  CLASS="textbf"><SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN>outfile</SPAN></SPAN></STRONG></DT>
+<DD><SPAN  CLASS="textbf">odtcols</SPAN> writes its output to stdout.  Use the redirection operator
+  &ldquo;<SPAN  CLASS="texttt"><SPAN  CLASS="textbf">&gt;</SPAN></SPAN>&rdquo; to send output to a file.
 </DD>
 </DL>
-Commonly the <TT><B>-s</B></TT> switch is used in a first pass, to
+Commonly the <SPAN  CLASS="texttt"><SPAN  CLASS="textbf">-s</SPAN></SPAN> switch is used in a first pass, to
 reveal the column headers; specific column selections may then be made
 in a second, separate invocation.  If no options or columns are
 specified, then the help message is displayed.
 
 <P>
-<HR>
-<!--Navigation Panel--><A NAME="tex2html1"
-  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="oommficon.gif"></A> 
-<A NAME="tex2html1026"
-  HREF="Oxs_Package_Management_oxsp.html">
-<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.gif"></A> 
-<A NAME="tex2html1022"
-  HREF="Command_Line_Utilities.html">
-<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.gif"></A> 
-<A NAME="tex2html1016"
-  HREF="ODT_Table_Concatenation_odt.html">
-<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.gif"></A>  
-<A NAME="tex2html1024"
+
+<DIV CLASS="navigation"><HR>
+<!--Navigation Panel--><A ID="tex2html3"
+  HREF="https://math.nist.gov/oommf"><IMG ALT="OOMMF Home" BORDER="2" SRC="images/oommficon.png"></A> 
+<A
+ HREF="Oxs_Package_Management_oxsp.html">
+<IMG WIDTH="37" HEIGHT="24" ALT="next" SRC="next.png"></A> 
+<A
+ HREF="Command_Line_Utilities.html">
+<IMG WIDTH="26" HEIGHT="24" ALT="up" SRC="up.png"></A> 
+<A
+ HREF="ODT_Table_Concatenation_odt.html">
+<IMG WIDTH="63" HEIGHT="24" ALT="previous" SRC="prev.png"></A>  
+<A ID="tex2html403"
   HREF="docindex.html">
-<IMG WIDTH="43" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="index" SRC="index.gif"></A>
-<BR>
+<IMG WIDTH="43" HEIGHT="24" ALT="index" SRC="index.png"></A>
+<BR></DIV>
 <!--End of Navigation Panel-->
-<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>September 27, 2023</I>
+<BR><I><A HREF="Credits.html#sec:Credits">OOMMF Documentation Team</A><BR>November 12, 2026</I>
 </BODY>
 </HTML>
