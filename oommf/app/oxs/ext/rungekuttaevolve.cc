@@ -6,6 +6,9 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <limits>
 #include <string>
 
 #include "nb.h"
@@ -349,6 +352,16 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
 #endif
   }
   skip_rkf_stage_energy_density = GetIntInitValue("skip_rkf_stage_energy_density",0) != 0;
+  trace_rkf_steps = GetIntInitValue("trace_rkf_steps",0) != 0;
+  trace_rkf_start = GetRealInitValue("trace_rkf_start",0.0);
+  trace_rkf_stop = GetRealInitValue("trace_rkf_stop",0.0);
+  trace_rkf_cell = GetIntInitValue("trace_rkf_cell",-1);
+  if(!std::isfinite(trace_rkf_start) || !std::isfinite(trace_rkf_stop)
+     || trace_rkf_start<0.0 || trace_rkf_stop<0.0
+     || (trace_rkf_stop>0.0 && trace_rkf_stop<trace_rkf_start)
+     || trace_rkf_cell < -1) {
+    throw Oxs_ExtError(this,"Invalid RKF trace time window or cell index.");
+  }
   vector_threads = GetIntInitValue("vector_threads",0);
   if(vector_threads < 0) {
     throw Oxs_ExtError(this,"vector_threads must be nonnegative.");
@@ -2341,13 +2354,14 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     bool precess;
     bool computed;
     bool energy_computed;
+    bool trace;
   } endpoint = {};
   std::vector<Oxs_Energy*> cuda_terms;
   Oxs_CudaTorqueConsumer hook = {&endpoint,
     [](void* context,const double* torque,const double* density) {
       auto& work = *static_cast<EndpointContext*>(context);
       if(!Oxs_CudaRkfFinish(work.workspace,torque,density,work.precess,work.volume,MU0,
-                            work.field,work.weights,work.endpoint_weight)) {
+                            work.field,work.weights,work.endpoint_weight,work.trace)) {
         throw Oxs_ExtError("CUDA RKF54 endpoint calculation failed.");
       }
       work.computed = true;
@@ -2412,6 +2426,13 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     auto source = Oxs_CudaRkfInput::Host;
     if(cuda_rkf_input_id == cstate->Id()) source = Oxs_CudaRkfInput::Retry;
     else if(cuda_rkf_endpoint_id == cstate->Id()) source = Oxs_CudaRkfInput::Endpoint;
+    if(trace_rkf_active) {
+      switch(source) {
+      case Oxs_CudaRkfInput::Host:     trace_rkf_input = "upload"; break;
+      case Oxs_CudaRkfInput::Retry:    trace_rkf_input = "retry"; break;
+      case Oxs_CudaRkfInput::Endpoint: trace_rkf_input = "endpoint"; break;
+      }
+    }
     if(!Oxs_CudaRkfStart(workspace,source,cstate->spin.GetPtr(),current_dm_dt.GetPtr())) fail();
     cuda_rkf_input_id = cstate->Id();
     cuda_rkf_endpoint_id = 0;
@@ -2449,7 +2470,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       norm_error = std::max(sqrt(norm_span[1])-1.0,1.0-sqrt(norm_span[0]));
     }
     endpoint = {workspace,static_field,{{dc1,0,dc3,dc4,dc5,dc6}},dc7,
-                cstate->mesh->Volume(0),bool(do_precess),false,false};
+                cstate->mesh->Volume(0),bool(do_precess),false,false,trace_rkf_active};
     hook.merged_terms = cuda_terms.size();
     endpoint_consumer = &hook;
     UpdateTimeFields(*cstate,newstate,stepsize);
@@ -2663,6 +2684,21 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       cuda_rkf_energy_change[1] = summary.energy_variance*(vol*vol);
       cuda_rkf_energy_change[2] = summary.initial_energy*vol;
     }
+    if(trace_rkf_active) {
+      std::fprintf(stderr,
+          "OXS_RKF_CUDA stage=%u iteration=%u candidate=%llu input=%s deferred_spin=%d"
+          " nonfinite_cells=%llu max_error_sq=%.17g max_derivative_sq=%.17g"
+          " min_norm_sq=%.17g max_norm_sq=%.17g max_spin_delta_sq=%.17g"
+          " energy_density_available=%d\n",
+          static_cast<unsigned>(endstate.stage_number),
+          static_cast<unsigned>(endstate.iteration_count),
+          static_cast<unsigned long long>(endstate.Id()),trace_rkf_input,
+          cuda_rkf_pending_spin!=nullptr,
+          static_cast<unsigned long long>(summary.nonfinite_cells),
+          summary.max_error_sq,summary.max_derivative_sq,
+          summary.min_norm_sq,summary.max_norm_sq,summary.max_spin_delta_sq,
+          endpoint.energy_computed);
+    }
     max_dD_sq = summary.max_error_sq;
     max_dm_dt_sq = summary.max_derivative_sq;
     pE_pM_sum = -MU0*summary.dissipation;
@@ -2778,6 +2814,27 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     ave_dM_dt.y = thread_dM_dt_sum[0].y/endstate.Ms->Size();
     ave_dM_dt.z = thread_dM_dt_sum[0].z/endstate.Ms->Size();
 #endif // DO_MdM_SUM
+  }
+  if(trace_rkf_active
+#ifdef OOMMF_OXS_CUDA
+     && !endpoint.computed
+#endif
+     ) {
+    const auto& derivative = static_cast<const Oxs_MeshValue<ThreeVector>&>(vtmpA);
+    const auto& error = static_cast<const Oxs_MeshValue<ThreeVector>&>(vtmpB);
+    OC_INDEX nonfinite_cells = 0;
+    for(OC_INDEX i=0;i<endstate.mesh->Size();++i) {
+      if(!std::isfinite(derivative[i].MagSq()) || !std::isfinite(error[i].MagSq())) {
+        ++nonfinite_cells;
+      }
+    }
+    std::fprintf(stderr,
+      "OXS_RKF_HOST stage=%u iteration=%u candidate=%llu"
+      " nonfinite_cells=%lld max_error_sq=%.17g max_derivative_sq=%.17g\n",
+      static_cast<unsigned>(endstate.stage_number),
+      static_cast<unsigned>(endstate.iteration_count),
+      static_cast<unsigned long long>(endstate.Id()),
+      static_cast<long long>(nonfinite_cells),double(max_dD_sq),double(max_dm_dt_sq));
   }
   mxH_output.cache.state_id = omitted_endpoint_torque ? 0 : endstate.Id();
   RKTIME_STOP(9,"RKF54 step 12",
@@ -3162,10 +3219,19 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
   NegotiateTimeStep(driver,cstate,*work_state,next_timestep,
                     start_cond_active,force_step,driver_set_step);
   OC_REAL8m stepsize = work_state->last_timestep;
+  const double trace_time = cstate.stage_start_time+cstate.stage_elapsed_time;
+  const double trace_candidate_time =
+    work_state->stage_start_time+work_state->stage_elapsed_time;
+  trace_rkf_active = trace_rkf_steps && trace_candidate_time>=trace_rkf_start
+    && (trace_rkf_stop==0.0 || trace_time<=trace_rkf_stop);
+  trace_rkf_input = "host";
+  if(trace_rkf_active && trace_rkf_cell>=cstate.mesh->Size()) {
+    throw Oxs_ExtError(this,"trace_rkf_cell is outside the mesh.");
+  }
   work_state=nullptr; // Safety: disable pointer
 
   // Step
-  OC_REAL8m error_estimate,norm_error;
+  OC_REAL8m error_estimate,norm_error = std::numeric_limits<OC_REAL8m>::quiet_NaN();
   OC_REAL8m global_error_order;
   OC_BOOL new_energy_and_dmdt_computed;
   OC_BOOL reject_step=0;
@@ -3185,6 +3251,62 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
                               max_dm_dt,next_timestep);
   OC_REAL8m timestep_grit = PositiveTimestepBound(max_dm_dt);
 
+  const double unavailable = std::numeric_limits<double>::quiet_NaN();
+  double trace_delta_e = unavailable, trace_limit_e = unavailable;
+  double trace_base_e = unavailable, trace_var_e = unavailable;
+  double trace_start_delta = unavailable;
+  double trace_pE_pt = unavailable, trace_new_pE_pt = unavailable;
+  const char* trace_energy = "skipped";
+  bool energy_rejected = false, start_rejected = false;
+  const auto trace_attempt = [&](bool accepted,const char* result) {
+    if(!trace_rkf_active) return;
+    OC_REAL8m candidate_max_rate = unavailable;
+    OC_REAL8m candidate_energy = unavailable;
+    nstate.GetDerivedData(DataName("Max dm/dt"),candidate_max_rate);
+    nstate.GetDerivedData(DataName("Total E"),candidate_energy);
+    std::fprintf(stderr,
+      "OXS_RKF_STEP stage=%u iteration=%u attempt=%u current=%llu candidate=%llu"
+      " cuda_rkf=%d input=%s t_s=%.17g candidate_t_s=%.17g dt_s=%.17g"
+      " reference_dt_s=%.17g next_dt_s=%.17g driver_dt=%d forced=%d"
+      " accepted=%d result=%s rk_reject=%d start_reject=%d energy_reject=%d"
+      " error=%.17g error_order=%.17g norm_error=%.17g start_delta=%.17g"
+      " max_rate=%.17g candidate_max_rate=%.17g headroom=%.17g"
+      " allowed_abs_error=%.17g allowed_rel_error=%.17g allowed_error_rate=%.17g"
+      " expected_energy_precision=%.17g"
+      " energy_source=%s initial_e_j=%.17g candidate_e_j=%.17g"
+      " delta_e_j=%.17g variance_e_j2=%.17g energy_limit_j=%.17g"
+      " initial_pe_pt=%.17g candidate_pe_pt=%.17g\n",
+      static_cast<unsigned>(nstate.stage_number),
+      static_cast<unsigned>(nstate.iteration_count),
+      static_cast<unsigned>(step_info.GetCurrentAttemptCount()),
+      static_cast<unsigned long long>(cstate.Id()),
+      static_cast<unsigned long long>(nstate.Id()),
+      cuda_rkf_stages,trace_rkf_input,trace_time,
+      double(nstate.stage_start_time+nstate.stage_elapsed_time),
+      double(stepsize),double(reference_stepsize),double(next_timestep),
+      int(driver_set_step),int(force_step),accepted,result,!good_step,
+      start_rejected,energy_rejected,double(error_estimate),
+      double(global_error_order),double(norm_error),trace_start_delta,
+      double(max_dm_dt),double(candidate_max_rate),double(step_headroom),
+      double(allowed_absolute_step_error),double(allowed_relative_step_error),
+      double(allowed_error_rate),double(expected_energy_precision),
+      trace_energy,trace_base_e,double(candidate_energy),trace_delta_e,
+      trace_var_e,trace_limit_e,trace_pE_pt,trace_new_pE_pt);
+    if(accepted && trace_rkf_cell>=0) {
+      const auto& from = cstate.spin[trace_rkf_cell];
+      const auto& to = nstate.spin[trace_rkf_cell];
+      std::fprintf(stderr,
+        "OXS_RKF_CELL iteration=%u candidate=%llu cell=%lld t_s=%.17g"
+        " mx0=%.17g my0=%.17g mz0=%.17g mx=%.17g my=%.17g mz=%.17g\n",
+        static_cast<unsigned>(nstate.iteration_count),
+        static_cast<unsigned long long>(nstate.Id()),
+        static_cast<long long>(trace_rkf_cell),
+        double(nstate.stage_start_time+nstate.stage_elapsed_time),
+        double(from.x),double(from.y),double(from.z),
+        double(to.x),double(to.y),double(to.z));
+    }
+  };
+
   /// Note: Might want to use average or larger of max_dm_dt
   /// and new_max_dm_dt (computed below.)
 
@@ -3195,6 +3317,7 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
     // next_timestep is larger than cut applied by energy
     // rejection code (i.e., bad_energy_cut_ratio).
     if(next_timestep<=stepsize*bad_energy_cut_ratio) {
+      trace_attempt(false,"rk_error");
       AdjustStepHeadroom(1);
 #if REPORT_TIME
       steponlytime.Stop();
@@ -3210,9 +3333,12 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
       // Check that no spin has moved by more than start_dm
       const OC_REAL8m diff = cuda_rkf_pending_spin
         ? cuda_rkf_spin_delta : MaxDiff(cstate.spin,nstate.spin);
+      trace_start_delta = diff;
       if(diff>start_dm) {
+        start_rejected = true;
         next_timestep = step_headroom * stepsize * (start_dm/diff);
         if(next_timestep<=stepsize*bad_energy_cut_ratio) {
+          trace_attempt(false,"start_delta");
           AdjustStepHeadroom(1);
 #if REPORT_TIME
           steponlytime.Stop();
@@ -3264,6 +3390,7 @@ timer[0].Start();
 #ifdef OOMMF_OXS_CUDA
   const bool device_energy = cuda_rkf_candidate_energy_id == nstate.Id();
   if(device_energy) {
+    trace_energy = "device";
     dE = cuda_rkf_energy_change[0];
     var_dE = cuda_rkf_energy_change[1];
     total_E = cuda_rkf_energy_change[2];
@@ -3276,8 +3403,14 @@ timer[0].Start();
       throw Oxs_ExtError(this,"CUDA RKF54 accepted energy download failed.");
     }
 #endif
+    trace_energy = "host";
     ComputeEnergyChange(nstate.mesh,energy,temp_energy,dE,var_dE,total_E);
   }
+  trace_delta_e = dE;
+  trace_base_e = total_E;
+  trace_var_e = var_dE;
+  trace_pE_pt = pE_pt;
+  trace_new_pE_pt = new_pE_pt;
   if(!nstate.AddDerivedData(DataName("Delta E"),dE)) {
     throw Oxs_ExtError(this,
          "Oxs_RungeKuttaEvolve::Step:"
@@ -3303,7 +3436,9 @@ timer[0].Stop();
     /// change this from a constant to a linear function in timestep.
 
     OC_REAL8m reject_dE = 2*E_numerror + pE_pt_max * stepsize;
+    trace_limit_e = reject_dE;
     if(dE>reject_dE) {
+      energy_rejected = true;
       OC_REAL8m teststep = bad_energy_cut_ratio*stepsize;
       if(teststep<next_timestep) {
         next_timestep=teststep;
@@ -3321,6 +3456,7 @@ timer[0].Stop();
   if(next_timestep<timestep_grit) next_timestep = timestep_grit;
 
   if(!force_step && reject_step) {
+    trace_attempt(false,"rejected");
     AdjustStepHeadroom(1);
 #if REPORT_TIME
     steponlytime.Stop();
@@ -3337,6 +3473,7 @@ timer[0].Stop();
     cuda_rkf_pending_spin = nullptr;
   }
 #endif
+  trace_attempt(true,force_step ? "forced" : "accepted");
   driver->FillStateDerivedData(cstate,nstate);
 
   // Calculate dm_dt at new point, and fill in cache.

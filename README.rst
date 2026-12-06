@@ -817,3 +817,57 @@ Github workflows
    :target: https://hub.docker.com/r/oommf/oommf
 .. |ubermag-oommf-docker-image-status| image:: https://github.com/fangohr/oommf/actions/workflows/ubermag-container.yml/badge.svg
    :target: https://github.com/fangohr/oommf/actions/workflows/ubermag-container.yml
+
+Trace RKF step decisions (oxs_cuda_debug)
+---------------------------------------
+
+In a copy of the input MIF, add the following options inside the
+existing ``Specify Oxs_RungeKuttaEvolve:evolve`` block::
+
+   trace_rkf_steps 1
+   trace_rkf_start 1.49e-7
+   trace_rkf_stop 1.5e-7
+   trace_rkf_cell 0
+
+The example traces attempts overlapping 149--150 ns. Times are in
+seconds. Omit the start or stop to leave that side of the window open.
+The optional cell is a zero-based linear mesh index; omit it to skip
+per-cell magnetization output. Choose a magnetic cell for this sample.
+
+Build with ``make cuda-demag CUDA_HOME=/usr/local/cuda-12.4``. Run CPU,
+CUDA host RKF and CUDA resident RKF separately so a failed final field
+comparison does not prevent subsequent runs. For example, from the
+repository root::
+
+   benchmark=oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py
+   model=/path/to/flexo_trace.mif
+   for resident in off on; do
+     python3 "$benchmark" "$model" --threads 32 \
+       --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+       --sum-outputs on --merge-partials on \
+       --cuda-rkf-stages "$resident" --time-ns 150 --timeout 1000000
+   done
+
+Leave ``cuda_rkf_stages`` out of the input MIF when using this benchmark.
+It inserts the option itself for the resident run. The trace is written
+to stderr and is saved in each run directory's ``console.log``::
+
+   grep '^OXS_RKF_' /path/to/benchmark-run/*/console.log
+
+``OXS_RKF_STEP`` reports each accepted or rejected attempt, with proposed
+and next timesteps, error estimates and tolerances, energy delta and
+acceptance limit, and rejection flags. Iteration is the candidate's
+iteration number; rejected attempts keep the same iteration number.
+Skipped or unavailable measurements print as ``nan``.
+Rates are in radians per second. ``OXS_RKF_HOST`` and ``OXS_RKF_CUDA``
+report the endpoint derivative/error reduction and count cells with
+nonfinite diagnostics. A ``nan`` placeholder in a step record is distinct
+from a nonzero ``nonfinite_cells`` count. ``OXS_RKF_CELL`` shows the
+sampled spin before and after each accepted step. CUDA source values
+``upload``, ``retry`` and ``endpoint`` describe which initial spin and
+derivative buffers were used.
+
+Match the accepted states by physical time. Use iteration and attempt
+numbers to follow retries within each run; adaptive runs can choose
+different timesteps. The trace observes step decisions without modifying
+the integrator or the Flexo field formulas. Use untraced runs for timing.

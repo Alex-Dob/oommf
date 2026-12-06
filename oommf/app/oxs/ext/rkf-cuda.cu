@@ -158,6 +158,7 @@ __device__ void Merge(Oxs_CudaRkfDiagnostics& a, const Oxs_CudaRkfDiagnostics& b
   a.min_norm_sq = fmin(a.min_norm_sq,b.min_norm_sq);
   a.max_norm_sq = fmax(a.max_norm_sq,b.max_norm_sq);
   a.max_spin_delta_sq = fmax(a.max_spin_delta_sq,b.max_spin_delta_sq);
+  a.nonfinite_cells += b.nonfinite_cells;
   for(unsigned k=0;k<3;++k) {
     a.magnetization[k] += b.magnetization[k];
     a.magnetization_rate[k] += b.magnetization_rate[k];
@@ -183,7 +184,7 @@ __global__ void EvaluateEndpoint(size_t n, const double3* spin, const double* ma
                                   double3* derivative, Oxs_CudaRkfDiagnostics* blocks,
                                   const double* density, const double* accepted_energy,
                                   double* candidate_energy, double mu0,
-                                  const double* norms, const double3* initial)
+                                  const double* norms, const double3* initial, bool trace)
 {
   const size_t i = static_cast<size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
   Oxs_CudaRkfDiagnostics value = {};
@@ -233,6 +234,13 @@ __global__ void EvaluateEndpoint(size_t n, const double3* spin, const double* ma
     value.magnetization_rate[0] = ms*d.x;
     value.magnetization_rate[1] = ms*d.y;
     value.magnetization_rate[2] = ms*d.z;
+    if(trace) {
+      value.nonfinite_cells = !isfinite(value.max_error_sq)
+        || !isfinite(value.max_derivative_sq) || !isfinite(MagSq(d))
+        || !isfinite(value.dissipation) || !isfinite(value.energy_delta)
+        || !isfinite(value.energy_variance) || !isfinite(value.max_spin_delta_sq)
+        || !isfinite(value.min_norm_sq);
+    }
   }
   ReduceDiagnostics(value,blocks+blockIdx.x);
 }
@@ -370,12 +378,12 @@ bool Oxs_CudaRkfDownloadAcceptedSpin(Oxs_CudaRkfWorkspace* w, void* spin)
 
 bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace* w, const double* torque, const double* density,
                        bool precess, double volume, double mu0, Oxs_CudaRkfStaticField extra,
-                       Oxs_CudaRkfCoefficients weights, double endpoint_weight)
+                       Oxs_CudaRkfCoefficients weights, double endpoint_weight, bool trace)
 {
   EvaluateEndpoint<<<w->blocks,block_size>>>(w->n,w->Spins(),w->material,torque,
       precess,volume,extra,w->vectors+w->n,weights,endpoint_weight,
       w->DerivativeBuffer(),w->diagnostic_blocks,density,w->accepted_energy,w->candidate_energy,
-      mu0,w->norms,w->vectors);
+      mu0,w->norms,w->vectors,trace);
   if(cudaGetLastError()!=cudaSuccess) return false;
   FinishDiagnostics<<<1,block_size>>>(w->blocks,w->diagnostic_blocks,w->Diagnostics());
   return cudaGetLastError()==cudaSuccess;

@@ -72,6 +72,12 @@ private:
   bool profile = false;
   bool skip_rkf_stage_energy_density = false;
   bool cuda_rkf_stages = false;
+  bool trace_rkf_steps = false;
+  double trace_rkf_start = 0.0;
+  double trace_rkf_stop = 0.0;
+  OC_INDEX trace_rkf_cell = -1;
+  bool trace_rkf_active = false;
+  const char* trace_rkf_input = "host";
   std::shared_ptr<Oxs_CudaRkfWorkspace> cuda_rkf_workspace;
   Oxs_Lock::ID_TYPE cuda_rkf_mesh_id = 0;
   Oxs_SimState::ID_TYPE cuda_rkf_input_id = 0;
