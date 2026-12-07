@@ -871,3 +871,51 @@ Match the accepted states by physical time. Use iteration and attempt
 numbers to follow retries within each run; adaptive runs can choose
 different timesteps. The trace observes step decisions without modifying
 the integrator or the Flexo field formulas. Use untraced runs for timing.
+
+Compare CUDA changes one at a time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Run the ordered comparison with the diagnostic MIF from the preceding
+section (or the original MIF if step traces are unnecessary)::
+
+   python3 oommf/app/oxs/regression_tests/cuda/benchmark-flexo.py \
+     flexo_test_800x800_4nm_E_2e7_trace.mif \
+     --diagnose --time-ns 150 --threads 32 --timeout 1000000
+
+The CPU reference runs once. Every variant starts from the same input
+and is checked at the requested physical time against the CPU and its
+parent configuration. Do not pass backend or optimization flags along
+with ``--diagnose``; the sequence sets them automatically. Each run
+keeps its generated MIF, fields, observations and ``console.log``.
+The ``diagnostic.tsv`` file records each verdict as soon as the comparison
+finishes. A failed comparison or CUDA run does not stop the sequence.
+The command exits nonzero if any run or comparison fails.
+
+Steps 01--09 introduce GPU demag FFT, GPU packing, GPU demag
+postprocessing, GPU exchange, GPU Flexo, sharing demag spins with
+Flexo, sharing them with exchange, summed outputs, and merged partials.
+
+Steps 10--14 add resident RKF cumulatively, via the MIF option
+``cuda_rkf_debug_level`` used with ``cuda_rkf_stages 1``:
+
+1. Intermediate spin updates and torques on GPU, with the endpoint
+   torque, derivative, error reduction and acceptance energy on the host
+   (energy terms still use their selected backends).
+2. Resident endpoint spins for the endpoint energy terms, plus GPU
+   derivative and error reduction.
+3. GPU cellwise energy comparison for step acceptance.
+4. Defer the candidate spin download until acceptance and omit the
+   endpoint cell outputs when the device calculation supplies them.
+5. Reuse GPU input buffers on retries and carry spins and derivatives
+   across steps. This is the default resident RKF behavior.
+
+Steps 15--18 start from step 09 and add omission of intermediate
+energy arrays, direct upload, registered upload, and packing the combined
+output. This group keeps the host RKF integrator so the transfer
+optimizations can be measured. For a shorter run use
+``--diagnose-through 09`` (energy terms only) or
+``--diagnose-through 14`` (through full resident RKF).
+Do a short check at ``--time-ns 1`` before the long comparison.
+A failed transition shows which change affects the trajectory with the
+chosen input and tolerances. It can also reflect accumulation of small
+roundoff differences in a sensitive trajectory.

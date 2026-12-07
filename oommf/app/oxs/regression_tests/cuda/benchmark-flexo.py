@@ -2,6 +2,7 @@
 """Time and compare CPU/CUDA runs of the supplied FlexoMEEnergy model."""
 
 import argparse
+import csv
 from itertools import product
 import math
 from pathlib import Path
@@ -29,10 +30,15 @@ def replace_one(source, pattern, replacement):
 
 def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=None, flexo="cpu",
                   share_spins=False, share_exchange=False, sum_outputs=False,
-                  direct_spin_upload=False, registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False, merge_partials=False, cuda_rkf_stages=False):
+                  direct_spin_upload=False, registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False, merge_partials=False,
+                  cuda_rkf_stages=False, cuda_rkf_debug_level=None, demag_mode="post"):
     demag_options = []
     if demag == "cuda":
-        demag_options.append("backend cuda cuda_pinned 1 cuda_pack_on_gpu 1 cuda_post_on_gpu 1")
+        demag_options.append("backend cuda cuda_pinned 1")
+        if demag_mode in ("pack", "post"):
+            demag_options.append("cuda_pack_on_gpu 1")
+        if demag_mode == "post":
+            demag_options.append("cuda_post_on_gpu 1")
     if share_spins:
         demag_options.append("cuda_share_spins 1")
     if sum_outputs:
@@ -64,6 +70,8 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
         evolver_options.append("  skip_rkf_stage_energy_density 1")
     if cuda_rkf_stages:
         evolver_options.append("  cuda_rkf_stages 1")
+    if cuda_rkf_debug_level is not None:
+        evolver_options.append(f"  cuda_rkf_debug_level {cuda_rkf_debug_level}")
     if evolver_options:
         source = replace_one(source, r"^[ \t]*Specify Oxs_RungeKuttaEvolve:evolve \{",
                              "Specify Oxs_RungeKuttaEvolve:evolve {\n" + "\n".join(evolver_options))
@@ -97,14 +105,19 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
 
 def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=False,
         share_exchange=False, sum_outputs=False, direct_spin_upload=False,
-        registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False, merge_partials=False, cuda_rkf_stages=False):
+        registered_spin_mib=0, pack_sum_outputs=False, skip_stage_energy=False, merge_partials=False,
+        cuda_rkf_stages=False, cuda_rkf_debug_level=None, demag_mode="post"):
     directory.mkdir()
     model = directory / args.model.name
-    model.write_text(benchmark_mif(source, demag, exchange, args.iterations,
-                                   args.profile, args.stop_time, flexo, share_spins,
-                                   share_exchange, sum_outputs, direct_spin_upload,
-                                   registered_spin_mib, pack_sum_outputs, skip_stage_energy,
-                                   merge_partials, cuda_rkf_stages))
+    model.write_text(benchmark_mif(
+        source, demag, exchange, args.iterations, profile=args.profile,
+        stop_time=args.stop_time, flexo=flexo, share_spins=share_spins,
+        share_exchange=share_exchange, sum_outputs=sum_outputs,
+        direct_spin_upload=direct_spin_upload, registered_spin_mib=registered_spin_mib,
+        pack_sum_outputs=pack_sum_outputs, skip_stage_energy=skip_stage_energy,
+        merge_partials=merge_partials, cuda_rkf_stages=cuda_rkf_stages,
+        cuda_rkf_debug_level=cuda_rkf_debug_level, demag_mode=demag_mode,
+    ))
     console = directory / "console.log"
     label = f"Demag {demag.upper()}, exchange {exchange.upper()}, flexo {flexo.upper()}"
     if share_spins:
@@ -213,6 +226,87 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
     return elapsed, data, spin, magnetization
 
 
+def diagnostic_sequence(registered_spin_mib):
+    changes = [
+        ("demag-fft", {"demag_mode": "fft"}),
+        ("demag-pack", {"demag_mode": "pack"}),
+        ("demag-post", {"demag_mode": "post"}),
+        ("exchange", {"exchange": "cuda"}),
+        ("flexo", {"flexo": "cuda"}),
+        ("share-flexo-spins", {"share_spins": True}),
+        ("share-exchange-spins", {"share_exchange": True}),
+        ("sum-outputs", {"sum_outputs": True}),
+        ("merge-partials", {"merge_partials": True}),
+        ("rkf-intermediate", {"cuda_rkf_stages": True, "cuda_rkf_debug_level": 1}),
+        ("rkf-endpoint", {"cuda_rkf_debug_level": 2}),
+        ("rkf-energy", {"cuda_rkf_debug_level": 3}),
+        ("rkf-defer-spin", {"cuda_rkf_debug_level": 4}),
+        ("rkf-reuse", {"cuda_rkf_debug_level": 5}),
+    ]
+    # Measure transfer optimizations with RKF on the host, where all stages
+    # still cross the host/device boundary. Start this group from step 09.
+    config = {"exchange": "cpu"}
+    for index, (name, change) in enumerate(changes, 1):
+        config.update(change)
+        yield f"{index:02d}-{name}", config.copy(), index - 1
+    config.update(cuda_rkf_stages=False, cuda_rkf_debug_level=None)
+    transfer_changes = [
+        ("skip-stage-energy", {"skip_stage_energy": True}),
+        ("direct-upload", {"direct_spin_upload": True}),
+        ("registered-upload", {"registered_spin_mib": registered_spin_mib}),
+        ("pack-sum-outputs", {"pack_sum_outputs": True}),
+    ]
+    for index, (name, change) in enumerate(transfer_changes, 15):
+        config.update(change)
+        yield f"{index:02d}-{name}", config.copy(), 9 if index == 15 else index - 1
+
+
+def diagnostic_comparison(reference, candidate, instrumented):
+    passed = compare(reference[:3], candidate[:3], driver=DRIVER, evolver=EVOLVER,
+                     exchange=EXCHANGE, magnetization=(reference[3], candidate[3]),
+                     profile=instrumented, fail_on_mismatch=False,
+                     extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
+    return "PASS" if passed else "FAIL"
+
+
+def run_diagnostic(output, source, args, cpu, instrumented):
+    completed = {0: ("cpu", cpu)}
+    unsuccessful = False
+    summary = output / "diagnostic.tsv"
+    with summary.open("w", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t")
+        writer.writerow(("variant", "seconds", "steps", "time_s", "vs_cpu",
+                         "parent", "vs_parent", "error"))
+        for index, (name, config, parent) in enumerate(
+                diagnostic_sequence(args.registered_spin_mib), 1):
+            if index > args.diagnose_through:
+                break
+            print(f"\n=== {name} ===", flush=True)
+            parent_name, reference = completed.get(parent, (f"{parent:02d}", None))
+            try:
+                candidate = run(output / name, source, "cuda", args=args, **config)
+                print("Compared with CPU:")
+                vs_cpu = diagnostic_comparison(cpu, candidate, instrumented)
+                vs_parent = vs_cpu if not parent else "UNAVAILABLE"
+                if parent and reference is not None:
+                    print(f"Compared with {parent_name}:")
+                    vs_parent = diagnostic_comparison(reference, candidate, True)
+                completed[index] = (name, candidate)
+                data = candidate[1]
+                writer.writerow((name, f"{candidate[0]:.6f}", int(data[DRIVER + "Iteration"]),
+                                 f"{data[DRIVER + 'Simulation time']:.17g}", vs_cpu,
+                                 parent_name, vs_parent, ""))
+                unsuccessful |= vs_cpu != "PASS" or vs_parent != "PASS"
+            except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                print(f"ERROR {name}: {error}", flush=True)
+                writer.writerow((name, "", "", "", "ERROR", parent_name, "UNAVAILABLE",
+                                 " ".join(str(error).splitlines())))
+                unsuccessful = True
+            stream.flush()
+    print(f"Diagnostic summary: {summary}", flush=True)
+    return int(unsuccessful)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path, help="path to flexo_test_4nm_E_5e6.mif")
@@ -246,12 +340,27 @@ def main():
                         help="cap on registered spin pages in MiB (default: 64)")
     parser.add_argument("--skip-rkf-stage-energy", choices=("off", "on", "both"), default="off",
                         help="skip unneeded cell energy arrays at five intermediate RKF54 stages")
+    parser.add_argument("--diagnose", action="store_true",
+                        help="run the ordered CPU/CUDA diagnostic sequence at --time-ns")
+    parser.add_argument("--diagnose-through", type=int, default=18, choices=range(1, 19),
+                        metavar="STEP", help="stop the diagnostic sequence after step 1--18")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--profile", action="store_true",
                         help="show FFT dimensions and instrumented phase timings")
     parser.add_argument("--nsys", action="store_true",
                         help="record an Nsight Systems report for each CUDA run")
     args = parser.parse_args()
+    if args.diagnose and (args.time_ns is None or args.cpu_only):
+        parser.error("--diagnose requires --time-ns and a CUDA run")
+    if args.diagnose and (
+            args.exchange != "both" or args.flexo != "cpu"
+            or any(getattr(args, name) != "off" for name in (
+                "share_spins", "share_exchange", "sum_outputs", "cuda_rkf_stages",
+                "merge_partials", "pack_sum_outputs", "direct_spin_upload", "skip_rkf_stage_energy"))):
+        parser.error("--diagnose selects backend and optimization options automatically")
+    if args.diagnose and not 0 < args.registered_spin_mib <= 2**31 - 1:
+        parser.error("--registered-spin-mib must be a positive integer that fits in int")
+
     if args.nsys:
         if args.cpu_only:
             parser.error("--nsys requires a CUDA run")
@@ -301,6 +410,8 @@ def main():
     cpu = run(output / "cpu", source, "cpu", "cpu", args)
     if args.cpu_only:
         return
+    if args.diagnose:
+        return run_diagnostic(output, source, args, cpu, instrumented)
     exchanges = ("cpu", "cuda") if args.exchange == "both" else (args.exchange,)
     flexo_modes = ("cpu", "cuda") if args.flexo == "both" else (args.flexo,)
     shared_modes = (False, True) if args.share_spins == "both" else (args.share_spins == "on",)
@@ -397,6 +508,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        raise SystemExit(main())
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error))

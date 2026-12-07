@@ -72,6 +72,7 @@ private:
   bool profile = false;
   bool skip_rkf_stage_energy_density = false;
   bool cuda_rkf_stages = false;
+  int cuda_rkf_debug_level = 5;
   bool trace_rkf_steps = false;
   double trace_rkf_start = 0.0;
   double trace_rkf_stop = 0.0;

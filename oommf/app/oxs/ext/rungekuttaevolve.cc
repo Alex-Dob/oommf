@@ -339,6 +339,11 @@ Oxs_RungeKuttaEvolve::Oxs_RungeKuttaEvolve(
 
   profile = GetIntInitValue("profile",0) != 0;
   cuda_rkf_stages = GetIntInitValue("cuda_rkf_stages",0) != 0;
+  cuda_rkf_debug_level = GetIntInitValue("cuda_rkf_debug_level",5);
+  if(cuda_rkf_debug_level<1 || cuda_rkf_debug_level>5
+     || (cuda_rkf_debug_level!=5 && !cuda_rkf_stages)) {
+    throw Oxs_ExtError(this,"cuda_rkf_debug_level must be 1--5 and requires cuda_rkf_stages.");
+  }
   if(cuda_rkf_stages) {
 #ifndef OOMMF_OXS_CUDA
     throw Oxs_ExtError(this,"cuda_rkf_stages requires a CUDA build.");
@@ -2355,11 +2360,13 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     bool computed;
     bool energy_computed;
     bool trace;
+    bool device_energy;
   } endpoint = {};
   std::vector<Oxs_Energy*> cuda_terms;
   Oxs_CudaTorqueConsumer hook = {&endpoint,
     [](void* context,const double* torque,const double* density) {
       auto& work = *static_cast<EndpointContext*>(context);
+      if(!work.device_energy) density = nullptr;
       if(!Oxs_CudaRkfFinish(work.workspace,torque,density,work.precess,work.volume,MU0,
                             work.field,work.weights,work.endpoint_weight,work.trace)) {
         throw Oxs_ExtError("CUDA RKF54 endpoint calculation failed.");
@@ -2368,7 +2375,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       return work.energy_computed = density != nullptr;
     },0,&omitted_endpoint_torque,false};
   if(cuda_rkf_stages) {
-    bool defer_spin = !HasTotalCellOutputRequests();
+    bool defer_spin = cuda_rkf_debug_level>=4 && !HasTotalCellOutputRequests();
     ThreeVector field, axis;
     OC_REAL8m anisotropy = 0.0;
     for(auto* term : director->GetEnergyObjects()) {
@@ -2412,7 +2419,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     const auto fail = [&]() { throw Oxs_ExtError(this,"CUDA RKF54 stage operation failed."); };
     if(!workspace) fail();
     cuda_rkf_candidate_energy_id = 0;
-    if(cuda_rkf_accepted_energy_id != cstate->Id()) {
+    if(cuda_rkf_debug_level>=3 && cuda_rkf_accepted_energy_id != cstate->Id()) {
       if(!Oxs_CudaRkfSetEnergy(workspace,
           static_cast<const Oxs_MeshValue<OC_REAL8m>&>(energy).GetPtr())) fail();
       cuda_rkf_accepted_energy_id = cstate->Id();
@@ -2424,8 +2431,10 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       cuda_rkf_ms = cstate->Ms;
     }
     auto source = Oxs_CudaRkfInput::Host;
-    if(cuda_rkf_input_id == cstate->Id()) source = Oxs_CudaRkfInput::Retry;
-    else if(cuda_rkf_endpoint_id == cstate->Id()) source = Oxs_CudaRkfInput::Endpoint;
+    if(cuda_rkf_debug_level>=5) {
+      if(cuda_rkf_input_id == cstate->Id()) source = Oxs_CudaRkfInput::Retry;
+      else if(cuda_rkf_endpoint_id == cstate->Id()) source = Oxs_CudaRkfInput::Endpoint;
+    }
     if(trace_rkf_active) {
       switch(source) {
       case Oxs_CudaRkfInput::Host:     trace_rkf_input = "upload"; break;
@@ -2453,7 +2462,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       if(!input.cuda_stage_spins) fail();
       if(stage<5) GetEnergies(input,output);
     }
-    resident_endpoint_spins = input.cuda_stage_spins;
+    if(cuda_rkf_debug_level>=2) resident_endpoint_spins = input.cuda_stage_spins;
     Oxs_SimState& newstate = next_state_key.GetWriteReference();
     newstate.ClearDerivedData();
     newstate.spin.AdjustSize(cstate->mesh);
@@ -2470,9 +2479,10 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
       norm_error = std::max(sqrt(norm_span[1])-1.0,1.0-sqrt(norm_span[0]));
     }
     endpoint = {workspace,static_field,{{dc1,0,dc3,dc4,dc5,dc6}},dc7,
-                cstate->mesh->Volume(0),bool(do_precess),false,false,trace_rkf_active};
+                cstate->mesh->Volume(0),bool(do_precess),false,false,trace_rkf_active,cuda_rkf_debug_level>=3};
     hook.merged_terms = cuda_terms.size();
-    endpoint_consumer = &hook;
+    if(cuda_rkf_debug_level<4) hook.omitted_torque = nullptr;
+    if(cuda_rkf_debug_level>=2) endpoint_consumer = &hook;
     UpdateTimeFields(*cstate,newstate,stepsize);
   } else
 #endif
@@ -2669,7 +2679,11 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     if(!Oxs_CudaRkfDownloadDiagnostics(endpoint.workspace,summary)) {
       throw Oxs_ExtError(this,"CUDA RKF54 endpoint download failed.");
     }
-    cuda_rkf_endpoint_id = endstate.Id();
+    if(cuda_rkf_debug_level>=5) {
+      cuda_rkf_endpoint_id = endstate.Id();
+    } else if(!Oxs_CudaRkfDownloadDerivative(endpoint.workspace,true,vtmpA.GetPtr())) {
+      throw Oxs_ExtError(this,"CUDA RKF54 debug derivative download failed.");
+    }
     if(cuda_rkf_pending_spin) {
       if(summary.min_norm_sq<=0.0) throw Oxs_ExtError(this,"CUDA RKF54 generated a degenerate spin.");
       norm_error = std::max(sqrt(summary.max_norm_sq)-1.0,1.0-sqrt(summary.min_norm_sq));
@@ -3266,7 +3280,7 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
     nstate.GetDerivedData(DataName("Total E"),candidate_energy);
     std::fprintf(stderr,
       "OXS_RKF_STEP stage=%u iteration=%u attempt=%u current=%llu candidate=%llu"
-      " cuda_rkf=%d input=%s t_s=%.17g candidate_t_s=%.17g dt_s=%.17g"
+      " cuda_rkf=%d cuda_rkf_level=%d input=%s t_s=%.17g candidate_t_s=%.17g dt_s=%.17g"
       " reference_dt_s=%.17g next_dt_s=%.17g driver_dt=%d forced=%d"
       " accepted=%d result=%s rk_reject=%d start_reject=%d energy_reject=%d"
       " error=%.17g error_order=%.17g norm_error=%.17g start_delta=%.17g"
@@ -3281,7 +3295,7 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
       static_cast<unsigned>(step_info.GetCurrentAttemptCount()),
       static_cast<unsigned long long>(cstate.Id()),
       static_cast<unsigned long long>(nstate.Id()),
-      cuda_rkf_stages,trace_rkf_input,trace_time,
+      cuda_rkf_stages,cuda_rkf_debug_level,trace_rkf_input,trace_time,
       double(nstate.stage_start_time+nstate.stage_elapsed_time),
       double(stepsize),double(reference_stepsize),double(next_timestep),
       int(driver_set_step),int(force_step),accepted,result,!good_step,

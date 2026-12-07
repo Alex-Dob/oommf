@@ -56,7 +56,8 @@ def field_difference(reference, candidate, *, expected_units=None):
 
 
 def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
-            extra_energies=(), profile=False, speedup_label="CPU/CUDA", magnetization=None):
+            extra_energies=(), profile=False, speedup_label="CPU/CUDA", magnetization=None,
+            fail_on_mismatch=True):
     cpu_time, cpu_data, cpu_spin = cpu
     cuda_time, cuda_data, cuda_spin = cuda
     peak, rms, _, _ = field_difference(cpu_spin, cuda_spin)
@@ -94,8 +95,10 @@ def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
     for label, value, limit in checks:
         status = "PASS" if 0 <= value <= limit else "FAIL"
         print(f"  {status} {label}: {value:.6g} (limit {limit:g})")
-    if not all(0 <= value <= limit for _, value, limit in checks):
+    passed = all(0 <= value <= limit for _, value, limit in checks)
+    if fail_on_mismatch and not passed:
         raise RuntimeError("Results exceed the comparison tolerances")
+    return passed
 
 
 def profile_values(console, marker, count):
