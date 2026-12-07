@@ -3568,7 +3568,9 @@ void Oxs_RungeKuttaEvolve::UpdateDerivativeOutput(const Oxs_SimState& state)
 
 void Oxs_RungeKuttaEvolve::UpdateTorqueOutput(const Oxs_SimState& state)
 {
-  if(HasCudaDerivative(state.Id())) {
+  if(HasCudaDerivative(state.Id())
+     || (cuda_rkf_stages && dm_dt_output.cache.state_id == state.Id())) {
+    // The torque can be rebuilt independently of the accepted RKF derivative.
     OC_REAL8m pE_pt,total_E;
     GetEnergyDensity(state,nullptr,&mxH_output.cache.value,nullptr,pE_pt,total_E);
     mxH_output.cache.state_id = state.Id();
@@ -3604,7 +3606,10 @@ Oxs_RungeKuttaEvolve::UpdateDerivedOutputs(const Oxs_SimState& state,
                            dummy_value) ||
      (!HasCudaDerivative(state.Id())
       && ((dm_dt_output.GetCacheRequestCount()>0 && dm_dt_output.cache.state_id != state.Id())
-          || (mxH_output.GetCacheRequestCount()>0 && mxH_output.cache.state_id != state.Id())))) {
+          // Resident RKF may deliberately omit the host torque even when
+          // its accepted derivative has already been downloaded.
+          || (!cuda_rkf_stages && mxH_output.GetCacheRequestCount()>0
+              && mxH_output.cache.state_id != state.Id())))) {
 
     // Missing at least some data, so calculate from scratch
 
