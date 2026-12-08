@@ -1,0 +1,31 @@
+# MIF 2.2
+Parameter spin cpu-spin.omf
+Parameter backend cpu
+Parameter gpu_post 0
+
+SetOptions {
+  basename demag_snapshot
+  vector_field_output_format {text %.17g}
+  scalar_field_output_format {text %.17g}
+}
+
+Specify Oxs_BoxAtlas:atlas {
+  xrange {0 800e-9}
+  yrange {0 800e-9}
+  zrange {0 20e-9}
+}
+Specify Oxs_RectangularMesh:mesh {
+  atlas :atlas
+  cellsize {4e-9 4e-9 4e-9}
+}
+Specify Oxs_Demag [list backend $backend cuda_pack_on_gpu 1 cuda_post_on_gpu $gpu_post]
+Specify Oxs_CGEvolve:evolve {}
+Specify Oxs_MinDriver [list evolver :evolve mesh :mesh Ms 2e5 \
+  m0 [list Oxs_FileVectorField [list file $spin atlas :atlas]] \
+  stopping_mxHxm 1e20 checkpoint_interval -1]
+
+Destination archive mmArchive
+Schedule Oxs_Demag::Field archive Done
+Schedule "Oxs_Demag::Energy density" archive Done
+Schedule Oxs_MinDriver::Spin archive Done
+Schedule DataTable archive Done
