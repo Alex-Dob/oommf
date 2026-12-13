@@ -6,6 +6,8 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <atomic>
+#include <vector>
 
 namespace {
 constexpr unsigned block_size = 256;
@@ -248,12 +250,24 @@ __global__ void FinishDiagnostics(size_t count, const Oxs_CudaRkfDiagnostics* bl
 
 }
 
+// Shared with published states, which may outlive the evolver. Only the
+// integrator mutates the pool. Readers release their reference after D2H.
+struct Oxs_CudaRkfSpin {
+  double* values = nullptr;
+  size_t bytes = 0;
+  int device = 0;
+  mutable std::atomic<unsigned long long> downloads{0};
+  ~Oxs_CudaRkfSpin() { if(values) cudaFree(values); }
+};
+
 struct Oxs_CudaRkfWorkspace {
   size_t n = 0;
   size_t blocks = 0;
   double3* vectors = nullptr;  // Initial spin, then six derivatives.
-  // Candidate spins, norm bounds, endpoint derivative, diagnostics.
-  double* endpoint = nullptr;
+  std::vector<std::shared_ptr<Oxs_CudaRkfSpin>> spins;
+  size_t active = 0;
+  unsigned long long retained = 0;
+  double3* derivative = nullptr;
   Oxs_CudaRkfDiagnostics* diagnostic_blocks = nullptr;
   double* norms = nullptr;
   double* accepted_energy = nullptr;
@@ -265,10 +279,24 @@ struct Oxs_CudaRkfWorkspace {
 
   size_t SpinBytes() const { return n*sizeof(double3)+2*sizeof(double); }
   size_t DerivativeBytes() const { return n*sizeof(double3)+sizeof(Oxs_CudaRkfDiagnostics); }
-  size_t EndpointBytes() const { return SpinBytes()+DerivativeBytes(); }
-  double3* Spins() const { return reinterpret_cast<double3*>(endpoint); }
-  double* NormSpan() const { return endpoint+3*n; }
-  double3* DerivativeBuffer() const { return reinterpret_cast<double3*>(endpoint+3*n+2); }
+  bool SelectWritableSpin() {
+    for(size_t i=0;i<spins.size();++i) {
+      if(spins[i].use_count()==1) {
+        active = i;
+        return true;
+      }
+    }
+    auto slot = std::make_shared<Oxs_CudaRkfSpin>();
+    slot->bytes = n*sizeof(double3);
+    if(cudaGetDevice(&slot->device)!=cudaSuccess
+       || cudaMalloc(&slot->values,SpinBytes())!=cudaSuccess) return false;
+    spins.push_back(slot);
+    active = spins.size()-1;
+    return true;
+  }
+  double3* Spins() const { return reinterpret_cast<double3*>(spins[active]->values); }
+  double* NormSpan() const { return spins[active]->values+3*n; }
+  double3* DerivativeBuffer() const { return derivative; }
   Oxs_CudaRkfDiagnostics* Diagnostics() const {
     return reinterpret_cast<Oxs_CudaRkfDiagnostics*>(DerivativeBuffer()+n);
   }
@@ -276,7 +304,7 @@ struct Oxs_CudaRkfWorkspace {
 
   ~Oxs_CudaRkfWorkspace() {
     if(vectors) cudaFree(vectors);
-    if(endpoint) cudaFree(endpoint);
+    if(derivative) cudaFree(derivative);
     if(material) cudaFree(material);
     if(norms) cudaFree(norms);
     if(accepted_energy) cudaFree(accepted_energy);
@@ -294,7 +322,8 @@ Oxs_CudaRkfWorkspace* Oxs_CudaRkfCreate(size_t n)
   work->n = n;
   work->blocks = (n+block_size-1)/block_size;
   if(cudaMalloc(&work->vectors,7*n*sizeof(double3))!=cudaSuccess
-     || cudaMalloc(&work->endpoint,work->EndpointBytes())!=cudaSuccess
+     || !work->SelectWritableSpin()
+     || cudaMalloc(&work->derivative,work->DerivativeBytes())!=cudaSuccess
      || cudaMalloc(&work->material,3*n*sizeof(double))!=cudaSuccess
      || cudaMalloc(&work->norms,n*sizeof(double))!=cudaSuccess
      || cudaMalloc(&work->accepted_energy,n*sizeof(double))!=cudaSuccess
@@ -326,13 +355,16 @@ bool Oxs_CudaRkfStart(Oxs_CudaRkfWorkspace* w, Oxs_CudaRkfInput source,
 {
   const size_t n = w->n;
   if(cudaMemset(w->norms,0,n*sizeof(double))!=cudaSuccess) return false;
-  if(source==Oxs_CudaRkfInput::Retry) return true;
+  if(source==Oxs_CudaRkfInput::Retry) return w->SelectWritableSpin();
   const size_t bytes = n*sizeof(double3);
   if(source==Oxs_CudaRkfInput::Endpoint) {
+    // Queue the old endpoint as input before selecting new stage storage.
     return cudaMemcpyAsync(w->vectors,w->Spins(),bytes,cudaMemcpyDeviceToDevice)==cudaSuccess
-      && cudaMemcpyAsync(w->vectors+n,w->DerivativeBuffer(),bytes,cudaMemcpyDeviceToDevice)==cudaSuccess;
+      && cudaMemcpyAsync(w->vectors+n,w->DerivativeBuffer(),bytes,cudaMemcpyDeviceToDevice)==cudaSuccess
+      && w->SelectWritableSpin();
   }
-  return cudaMemcpy(w->vectors,spin,bytes,cudaMemcpyHostToDevice)==cudaSuccess
+  return w->SelectWritableSpin()
+    && cudaMemcpy(w->vectors,spin,bytes,cudaMemcpyHostToDevice)==cudaSuccess
     && cudaMemcpy(w->vectors+n,derivative,bytes,cudaMemcpyHostToDevice)==cudaSuccess;
 }
 
@@ -360,12 +392,32 @@ bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace* w, void* spin, double* norm_s
   return true;
 }
 
-bool Oxs_CudaRkfDownloadAcceptedSpin(Oxs_CudaRkfWorkspace* w, void* spin)
+std::shared_ptr<const Oxs_CudaRkfSpin> Oxs_CudaRkfRetainSpin(Oxs_CudaRkfWorkspace* w)
 {
-  const size_t bytes = w->n*sizeof(double3);
-  if(cudaMemcpy(w->Host(),w->Spins(),bytes,cudaMemcpyDeviceToHost)!=cudaSuccess) return false;
-  std::memcpy(spin,w->Host(),bytes);
+  // DownloadDiagnostics has already synchronized the endpoint kernels.
+  ++w->retained;
+  return w->spins[w->active];
+}
+
+bool Oxs_CudaRkfDownloadAcceptedSpin(const Oxs_CudaRkfSpin& slot, void* spin)
+{
+  // A background checkpoint may run on a different host thread.
+  int previous;
+  if(cudaGetDevice(&previous)!=cudaSuccess) return false;
+  if(previous!=slot.device && cudaSetDevice(slot.device)!=cudaSuccess) return false;
+  const auto status = cudaMemcpy(spin,slot.values,slot.bytes,cudaMemcpyDeviceToHost);
+  if(previous!=slot.device && cudaSetDevice(previous)!=cudaSuccess) return false;
+  if(status!=cudaSuccess) return false;
+  ++slot.downloads;
   return true;
+}
+
+void Oxs_CudaRkfSpinCounts(const Oxs_CudaRkfWorkspace* w,unsigned long long& retained,
+                           unsigned long long& downloaded)
+{
+  retained = w->retained;
+  downloaded = 0;
+  for(const auto& slot : w->spins) downloaded += slot->downloads.load();
 }
 
 bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace* w, const double* torque, const double* density,

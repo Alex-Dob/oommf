@@ -427,6 +427,13 @@ Oxs_RungeKuttaEvolve::~Oxs_RungeKuttaEvolve()
     fprintf(stderr,"OXS_RK_PROFILE %llu %.17g %llu %.17g %.17g\n",
             profile_steps,profile_step_seconds,profile_energy_calls,
             profile_energy_seconds,profile_step_energy_seconds);
+#ifdef OOMMF_OXS_CUDA
+    if(cuda_rkf_workspace) {
+      unsigned long long retained, downloaded;
+      Oxs_CudaRkfSpinCounts(cuda_rkf_workspace.get(),retained,downloaded);
+      fprintf(stderr,"OXS_CUDA_RKF_SPINS %llu %llu\n",retained,downloaded);
+    }
+#endif
     const auto& phases = profile_energy_phases;
     fprintf(stderr,"OXS_ENERGY_PHASES %.17g %.17g %.17g %.17g %.17g\n",
             phases.setup,phases.nonchunk,phases.chunk_setup,
@@ -2412,7 +2419,9 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     auto source = Oxs_CudaRkfInput::Host;
     if(cuda_rkf_input_id == cstate->Id()) source = Oxs_CudaRkfInput::Retry;
     else if(cuda_rkf_endpoint_id == cstate->Id()) source = Oxs_CudaRkfInput::Endpoint;
-    if(!Oxs_CudaRkfStart(workspace,source,cstate->spin.GetPtr(),current_dm_dt.GetPtr())) fail();
+    const bool upload = source==Oxs_CudaRkfInput::Host;
+    if(!Oxs_CudaRkfStart(workspace,source,upload ? cstate->spin.GetPtr() : nullptr,
+                         upload ? current_dm_dt.GetPtr() : nullptr)) fail();
     cuda_rkf_input_id = cstate->Id();
     cuda_rkf_endpoint_id = 0;
     const Oxs_CudaRkfCoefficients weights[] = {
@@ -2439,7 +2448,7 @@ void Oxs_RungeKuttaEvolve::RungeKuttaFehlbergBase54
     if(defer_spin) {
       // The candidate is private to StepInternal until the driver accepts it.
       // Keep the address of its reserved spin storage while only metadata is read.
-      cuda_rkf_pending_spin = newstate.spin.GetPtr();
+      cuda_rkf_pending_spin = &newstate.spin;
       selected_energies = &cuda_terms;
       hook.require_device_only = true;
     } else {
@@ -3114,7 +3123,7 @@ Oxs_RungeKuttaEvolve::StepInternal(const Oxs_TimeDriver* driver,
 #endif // REPORT_TIME
   // Never leave an unpublished candidate's host storage reachable after Step.
   struct PendingSpinReset {
-    ThreeVector*& pointer;
+    Oxs_MeshValue<ThreeVector>*& pointer;
     ~PendingSpinReset() { pointer = nullptr; }
   } pending_reset{cuda_rkf_pending_spin};
 
@@ -3331,9 +3340,12 @@ timer[0].Stop();
   // Otherwise, we are accepting the new step.
 #ifdef OOMMF_OXS_CUDA
   if(cuda_rkf_pending_spin) {
-    if(!Oxs_CudaRkfDownloadAcceptedSpin(cuda_rkf_workspace.get(),cuda_rkf_pending_spin)) {
-      throw Oxs_ExtError(this,"CUDA RKF54 accepted spin download failed.");
-    }
+    auto slot = Oxs_CudaRkfRetainSpin(cuda_rkf_workspace.get());
+    cuda_rkf_pending_spin->DeferData([slot](ThreeVector* destination) {
+      if(!Oxs_CudaRkfDownloadAcceptedSpin(*slot,destination)) {
+        throw Oxs_ExtError("CUDA RKF54 accepted spin download failed.");
+      }
+    });
     cuda_rkf_pending_spin = nullptr;
   }
 #endif

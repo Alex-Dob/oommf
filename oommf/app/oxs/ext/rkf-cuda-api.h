@@ -2,6 +2,7 @@
 #define OXS_RKF_CUDA_API_H
 
 #include <stddef.h>
+#include <memory>
 
 struct Oxs_CudaRkfWorkspace;
 struct Oxs_CudaRkfCoefficients {
@@ -40,7 +41,11 @@ struct Oxs_CudaRkfDiagnostics {
 };
 
 bool Oxs_CudaRkfDownloadSpin(Oxs_CudaRkfWorkspace*, void* spin, double* norm_span);
-bool Oxs_CudaRkfDownloadAcceptedSpin(Oxs_CudaRkfWorkspace*,void* spin);
+struct Oxs_CudaRkfSpin;
+std::shared_ptr<const Oxs_CudaRkfSpin> Oxs_CudaRkfRetainSpin(Oxs_CudaRkfWorkspace*);
+bool Oxs_CudaRkfDownloadAcceptedSpin(const Oxs_CudaRkfSpin&,void* spin);
+void Oxs_CudaRkfSpinCounts(const Oxs_CudaRkfWorkspace*,unsigned long long& retained,
+                           unsigned long long& downloaded);
 bool Oxs_CudaRkfFinish(Oxs_CudaRkfWorkspace*, const double* torque, const double* density,
                        bool precess, double volume, double mu0, Oxs_CudaRkfStaticField,
                        Oxs_CudaRkfCoefficients, double endpoint_weight);

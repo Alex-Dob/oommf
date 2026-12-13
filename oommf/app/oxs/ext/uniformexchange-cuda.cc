@@ -82,7 +82,9 @@ void Oxs_UniformExchange::PrepareCuda(const Oxs_SimState& state,
   const auto partials = sum_output
     ? Oxs_CudaSpinScope::ReservePartials(state,partial_count) : Oxs_CudaSpinScope::Partials{};
   bool reused = false;
-  cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),state.spin.GetPtr(),
+  // RK stages have no valid host spin array. Only use the published view.
+  const auto* host_spin = Oxs_CudaSpinScope::StageSpins(state) ? nullptr : state.spin.GetPtr();
+  cuda.output = Oxs_CudaExchangeApply(cuda.plan.get(),host_spin,
                                     view.spins,view.device,reused,sum_output,partials.device,cuda.deferred,grid,
                                     -2.0/MU0,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,std::string("CUDA exchange calculation failed: ") + error);

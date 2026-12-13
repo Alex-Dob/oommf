@@ -42,11 +42,9 @@ const Vf_Ovf20_MeshNodes* Oxs_SimState::GetMeshNodesPtr() const
 }
 
 void Oxs_SimState::Reset()
-// Called by Oxs_Director (and others) to reuse state structure.  The
-// (potentially large) Oxs_MeshValue array "spin" is not touched, for
-// reasons of efficiency.  However, for debugging checks one might want
-// to wipe "spin" too.
+// Discard any unread device snapshot when recycling the state.
 {
+  spin.Reset();
   ClearDerivedData();
   ClearAuxData();
 

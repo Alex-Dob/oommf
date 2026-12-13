@@ -125,6 +125,13 @@ def report_profile(backend, elapsed, logfile):
           f"{int(calls)} calls)")
     print(f"  Other wall time (including setup and warm-up): {elapsed - demag:.3f} s")
     steps, rk, energy_calls, energy, step_energy = profile_values(console, "OXS_RK_PROFILE", 5)
+    if "OXS_CUDA_RKF_SPINS " in console:
+        retained, downloaded = profile_values(console, "OXS_CUDA_RKF_SPINS", 2)
+        if not (retained.is_integer() and downloaded.is_integer()
+                and downloaded <= retained <= steps):
+            raise RuntimeError(f"Invalid CUDA RKF spin counts in {logfile}")
+        print(f"  CUDA RKF accepted spin downloads: {int(downloaded)} "
+              f"of {int(retained)} deferred states")
     exchange_calls, exchange = profile_values(console, "OXS_EXCHANGE_PROFILE", 2)
     phases = profile_values(console, "OXS_ENERGY_PHASES", 5)
     setup, nonchunk, chunk_setup, chunk_workers, chunk_finalize = phases

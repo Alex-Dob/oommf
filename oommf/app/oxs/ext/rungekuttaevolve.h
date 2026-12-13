@@ -79,7 +79,7 @@ private:
   Oxs_SimState::ID_TYPE cuda_rkf_accepted_energy_id = 0;
   Oxs_SimState::ID_TYPE cuda_rkf_candidate_energy_id = 0;
   double cuda_rkf_energy_change[3] = {};
-  ThreeVector* cuda_rkf_pending_spin = nullptr;
+  Oxs_MeshValue<ThreeVector>* cuda_rkf_pending_spin = nullptr;
   double cuda_rkf_spin_delta = 0.0;
   std::shared_ptr<const Oxs_MeshValue<OC_REAL8m>> cuda_rkf_ms;
   int vector_threads = 0;

@@ -26,6 +26,9 @@
 #define _OXS_MESHVALUE
 
 #include <cstring>  // memcpy
+#include <atomic>
+#include <functional>
+#include <mutex>
 #include <memory>   // std::shared_ptr
 #include <vector>
 
@@ -206,6 +209,28 @@ private:
   static Oxs_Pool< Oxs_StripedArray<T> > arrblock_pool;
   OXS_POOL_PTR< Oxs_StripedArray<T> > arrblock;
 
+  // Immutable while published. Checkpoint and output threads can be
+  // the first readers concurrently. A failed load is retried on access.
+  struct DeferredData {
+    std::atomic<bool> ready{false};
+    std::once_flag once;
+    std::function<void(T*)> load;
+    explicit DeferredData(std::function<void(T*)> f) : load(std::move(f)) {}
+    void Read(T* destination) {
+      std::call_once(once,[this,destination]() {
+        load(destination);
+        ready.store(true,std::memory_order_release);
+        load = nullptr;  // Release the backing store after a successful read.
+      });
+    }
+  };
+  std::unique_ptr<DeferredData> deferred;
+  void EnsureData() const {
+    if(deferred && !deferred->ready.load(std::memory_order_acquire)) {
+      deferred->Read(arr);
+    }
+  }
+
   friend Oxs_Director; // Allow Oxs_Director to call
   /// arrblock_pool.EmptyPool() on simulation exits.
 
@@ -236,6 +261,7 @@ private:
   ///       but this read_only_lock stays set.
 
   void Free() { // Releases arrblock memory
+    deferred.reset();
     arrblock=nullptr;
     arr = nullptr;
     size = 0;
@@ -307,6 +333,17 @@ public:
 
   void Swap(Oxs_MeshValue<T>& other);
 
+  // Install only on private, exclusively owned storage before publication.
+  // Size and mesh checks do not need the actual cell values.
+  void DeferData(std::function<void(T*)> load) {
+    OxsMeshValueReadOnlyCheck;
+    // The pool and this mesh value each own one reference.
+    if(!arr || !load || read_only_lock || arrblock.use_count()!=2) {
+      OXS_THROW(Oxs_ProgramLogicError,"Invalid deferred mesh storage");
+    }
+    deferred.reset(new DeferredData(std::move(load)));
+  }
+
   void Reset() { // Similar to Release() in that the data
     // in arrblock is invalidated, but differs in that the arrblock
     // memory is nominally retained---what actually happens is that
@@ -314,6 +351,7 @@ public:
     // memory. If the current block is not in use elsewhere then it will
     // be immediately returned.
     read_only_lock=0;
+    deferred.reset();
     arrblock_pool.Recycle(arrblock);
     if(arrblock) arr = arrblock->GetArrBase();
     else         arr = nullptr;
@@ -325,6 +363,7 @@ public:
     // Makes a copy with a shared arrblock, and sets read_only_lock
     // to protect against changes.
     Oxs_MeshValue<T> copy;
+    EnsureData();
     copy.arr = arr;
     copy.size = size;
     copy.arrblock = arrblock; // Increments use_count
@@ -340,6 +379,7 @@ public:
                 " const Oxs_MeshValue and read_only_lock not set.");
     }
     Oxs_MeshValue<T> copy;
+    EnsureData();
     copy.arr = arr;
     copy.size = size;
     copy.arrblock = arrblock; // Increments use_count
@@ -373,14 +413,16 @@ public:
 
   // Avoid using the GetPtr() functions, since these expose
   // implementation details.
-  const T* GetPtr() const { return arr; }
+  const T* GetPtr() const { EnsureData(); return arr; }
   T* GetPtr() {
     OxsMeshValueReadOnlyCheck;
+    EnsureData();
     return arr;
   }
 
   inline const Oxs_StripedArray<T>* GetArrayBlock() const {
     // Provides memory node striping information. Use sparingly!
+    EnsureData();
     return arrblock.get();
   }
 
@@ -389,6 +431,7 @@ public:
   // the return value is the index of the first element that is
   // different from arr[0].
   OC_INDEX FirstDifferent() const {
+    EnsureData();
     for(OC_INDEX i=1;i<size;i++) {
       if(arr[i] != arr[0]) return i;
     }
@@ -397,6 +440,7 @@ public:
 
   // For debugging: GetCRC() returns a 32-bit crc of the array contents.
   OC_UINT4m GetCRC() const {
+    EnsureData();
     return Nb_ComputeCRC(static_cast<OC_UINDEX>(size)*sizeof(T),
                          reinterpret_cast<const unsigned char*>(arr));
   }
@@ -471,6 +515,7 @@ template<class T>
 const T& Oxs_MeshValue<T>::operator[](OC_INDEX index) const
 {
   assert(0<=index && index<size);
+  EnsureData();
   return arr[index];
 }
 
@@ -492,6 +537,7 @@ T& Oxs_MeshValue<T>::operator[](OC_INDEX index)
     OXS_THROW(Oxs_BadIndex,buf);
   }
 #endif
+  EnsureData();
   return arr[index];
 }
 
@@ -503,6 +549,7 @@ void Oxs_MeshValue<T>::AdjustSize(OC_INDEX newsize)
 {
   OxsMeshValueReadOnlyCheck;
   if(newsize != size) {
+    deferred.reset();
     arrblock = arrblock_pool.GetFreePtr(newsize);
     if(arrblock) arr = arrblock->GetArrBase();
     else         arr = nullptr;
@@ -540,6 +587,8 @@ Oxs_MeshValue<T>::operator=(const Oxs_MeshValue<T>& other)
 {
   OxsMeshValueReadOnlyCheck;
   if(this == &other) return *this;  // Nothing to do.
+  other.EnsureData();
+  deferred.reset();
   AdjustSize(other);
   if(size < 1) return *this; // Nothing to copy
   if(size<MIN_THREADING_SIZE) {
@@ -569,6 +618,7 @@ Oxs_MeshValue<T>::operator=(Oxs_MeshValue<T>&& other)
 {
   OxsMeshValueReadOnlyCheck;
   if(this == &other) return *this;  // Nothing to do.
+  deferred = std::move(other.deferred);
   arrblock = std::move(other.arrblock);
   arr = other.arr;                       other.arr = nullptr;
   size = other.size;                     other.size = 0;
@@ -581,6 +631,7 @@ template<class T>
 Oxs_MeshValue<T>::Oxs_MeshValue(Oxs_MeshValue<T>&& other)
   : arr(other.arr), size(other.size),
     arrblock(std::move(other.arrblock)),
+    deferred(std::move(other.deferred)),
     read_only_lock(other.read_only_lock)
 {
   other.arr = nullptr;
@@ -595,6 +646,7 @@ void Oxs_MeshValue<T>::Swap(Oxs_MeshValue<T>& other)
   std::swap(size,other.size);
   std::swap(arr,other.arr);
   std::swap(arrblock,other.arrblock);
+  std::swap(deferred,other.deferred);
   std::swap(read_only_lock,other.read_only_lock);
 }
 
@@ -605,6 +657,8 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator+=(const Oxs_MeshValue<T>& other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::operator+=");
@@ -627,6 +681,8 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator-=(const Oxs_MeshValue<T>& other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::operator-=");
@@ -649,6 +705,8 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator*=(const Oxs_MeshValue<T>& other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::operator*=");
@@ -671,6 +729,8 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator/=(const Oxs_MeshValue<T>& other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::operator/=");
@@ -693,6 +753,7 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator+=(const T& value)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
   if(size<MIN_THREADING_SIZE) {
     for(OC_INDEX i=0;i<size;i++) arr[i]+=value;
   } else {
@@ -711,6 +772,7 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator*=(OC_REAL8m mult)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
   if(size<MIN_THREADING_SIZE) {
     for(OC_INDEX i=0;i<size;i++) arr[i]*=mult;
   } else {
@@ -730,6 +792,7 @@ template<class T> Oxs_MeshValue<T>&
 Oxs_MeshValue<T>::operator=(const T &value)
 {
   OxsMeshValueReadOnlyCheck;
+  deferred.reset();
   if(size<MIN_THREADING_SIZE) {
     for(OC_INDEX i=0;i<size;i++) arr[i]=value;
   } else {
@@ -750,6 +813,8 @@ Oxs_MeshValue<T>::Accumulate
  const Oxs_MeshValue<T> &other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::Accumulate");
@@ -774,6 +839,8 @@ Oxs_MeshValue<T>::HornerStep
  const Oxs_MeshValue<T> &other)
 {
   OxsMeshValueReadOnlyCheck;
+  EnsureData();
+  other.EnsureData();
   if(size!=other.size) {
     OXS_THROW(Oxs_BadIndex,
              "Size mismatch in Oxs_MeshValue<T>::HornerStep");

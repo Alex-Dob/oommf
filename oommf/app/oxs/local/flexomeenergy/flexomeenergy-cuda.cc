@@ -69,7 +69,9 @@ void FlexoMEEnergy::PrepareCuda(const Oxs_SimState& state,
   const auto partials = sum_output
     ? Oxs_CudaSpinScope::ReservePartials(state,partial_count) : Oxs_CudaSpinScope::Partials{};
   bool reused = false;
-  cuda.output = FlexoMECudaApply(cuda.plan.get(),state.spin.GetPtr(),view.spins,view.device,
+  // RK stages have no valid host spin array. Only use the published view.
+  const auto* host_spin = Oxs_CudaSpinScope::StageSpins(state) ? nullptr : state.spin.GetPtr();
+  cuda.output = FlexoMECudaApply(cuda.plan.get(),host_spin,view.spins,view.device,
                                 reused,sum_output,partials.device,cuda.deferred,grid,cuda.layout,error,sizeof(error));
   if(!cuda.output) throw Oxs_ExtError(this,std::string("CUDA FlexoMEEnergy failed: ") + error);
   if(partials.device && !cuda.deferred) Oxs_CudaSpinScope::CancelPartials(state,partial_count);

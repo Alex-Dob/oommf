@@ -55,7 +55,7 @@ void Oxs_MeshValueOutputField
   }
 
   // Write data
-  Vf_Ovf20VecArrayConst data_info(1,val->Size(),val->arr);
+  Vf_Ovf20VecArrayConst data_info(1,val->Size(),val->GetPtr());
   fileheader.WriteData(channel,datastyle,textfmt,mesh,
                        data_info,!do_headers);
 }
@@ -104,15 +104,15 @@ void Oxs_MeshValueOutputField
   std::vector<OC_REAL8m> rbuf;
   if(sizeof(ThreeVector) == 3*sizeof(OC_REAL8m)) {
     // Use MeshValue array directly
-    arrptr = reinterpret_cast<const OC_REAL8m*>(val->arr);
+    arrptr = reinterpret_cast<const OC_REAL8m*>(val->GetPtr());
   } else {
     // Need intermediate buffer space
     const OC_INDEX valsize = val->Size();
     rbuf.reserve(3*valsize);
     for(OC_INDEX i=0;i<valsize;++i) {
-      rbuf.push_back(val->arr[i].x);
-      rbuf.push_back(val->arr[i].y);
-      rbuf.push_back(val->arr[i].z);
+      rbuf.push_back(val->GetPtr()[i].x);
+      rbuf.push_back(val->GetPtr()[i].y);
+      rbuf.push_back(val->GetPtr()[i].z);
     }
     arrptr = rbuf.data();
   }
