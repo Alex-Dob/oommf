@@ -16,7 +16,11 @@ qsub -v OOMMF_DIR="$PWD",MODE=terms,THREADS=32 "$job"
 ```
 
 OOMMF_DIR defaults to `$HOME/OOMMF_USATU/oommf` and also accepts the repository
-root. Default MODE=resident and TIME_NS=0.1 compare CPU and CUDA at 100 ps.
+root. By default PBS runs the CPU reference and resident CUDA independently
+until Max dm/dt <= 0.1 deg/ns. Both must converge. The final state is checked
+at each backend's own stopping point. Differences in relaxation time are
+reported separately and do not fail this test. Omit TIME_NS for relaxation.
+Only set TIME_NS explicitly to compare at a fixed physical time.
 Set MODE=cpu for CPU only. PBS joins stdout and stderr. Look for the Results
 line in the PBS output. TIMEOUT_S defaults to 18000 seconds per Boxsi run.
 

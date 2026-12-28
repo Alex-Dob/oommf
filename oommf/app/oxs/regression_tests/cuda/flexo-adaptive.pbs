@@ -35,7 +35,7 @@ fi
 
 mode=${MODE:-resident}
 threads=${THREADS:-1}
-time_ns=${TIME_NS:-0.1}
+time_ns=${TIME_NS:-}
 case "$mode" in
     resident)
         flags=(--exchange cuda --flexo cuda --share-spins on --share-exchange on
@@ -47,7 +47,13 @@ case "$mode" in
 esac
 
 echo "Host $(hostname), directory $PWD, mode $mode, threads $threads"
-echo "Time $time_ns ns, min_timestep 0, error_rate 0.1 deg/ns"
+echo "min_timestep 0, error_rate 0.1 deg/ns"
+if [[ -n "$time_ns" ]]; then
+    flags+=(--time-ns "$time_ns")
+    echo "Compare at $time_ns ns"
+else
+    echo "Relax each backend until Max dm/dt <= 0.1 deg/ns"
+fi
 git rev-parse --verify HEAD 2>/dev/null || echo 'Git revision unavailable'
 if [[ "$mode" != cpu ]]; then
     nvidia-smi --query-gpu=name,driver_version --format=csv
@@ -58,4 +64,4 @@ if [[ "${BUILD:-0}" == 1 ]]; then
 fi
 
 python3 -u "$tests/benchmark-flexo.py" "$tests/flexo-adaptive.mif" \
-    --threads "$threads" --time-ns "$time_ns" --timeout "${TIMEOUT_S:-18000}" "${flags[@]}"
+    --threads "$threads" --timeout "${TIMEOUT_S:-18000}" "${flags[@]}"

@@ -55,7 +55,7 @@ def field_difference(reference, candidate, *, expected_units=None):
     return float(peak), float(rms), reference_peak, units
 
 
-def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
+def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3, compare_time=True,
             extra_energies=(), profile=False, speedup_label="CPU/CUDA", magnetization=None,
             fail_on_mismatch=True):
     cpu_time, cpu_data, cpu_spin = cpu
@@ -78,12 +78,19 @@ def compare(cpu, cuda, *, driver, evolver, exchange, tol=1e-3,
         ("Demag energy relative error", "Oxs_Demag::Energy"),
         ("Exchange energy relative error", exchange + "Energy"),
         ("Maximum spin angle relative error", exchange + "Max Spin Ang"),
-        ("Simulated time relative error", driver + "Simulation time"),
         *extra_energies,
     ):
         reference = cpu_data[key]
         error = abs(cuda_data[key] - reference) / max(abs(reference), 1e-30)
         checks.append((label, error, tol))
+    t_cpu = cpu_data[driver + "Simulation time"]
+    t_cuda = cuda_data[driver + "Simulation time"]
+    if compare_time:
+        checks.append(("Simulated time relative error",
+                       abs(t_cuda-t_cpu) / max(abs(t_cpu), 1e-30), tol))
+    else:
+        print(f"Relaxation times: CPU {t_cpu*1e9:.12g} ns, CUDA {t_cuda*1e9:.12g} ns, "
+              f"difference {abs(t_cuda-t_cpu)*1e9:.6g} ns (informational)")
     for axis in "xyz":
         key = driver + "m" + axis
         checks.append((f"Mean m{axis} absolute error",
