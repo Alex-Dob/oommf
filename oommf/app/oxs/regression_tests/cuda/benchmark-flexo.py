@@ -83,6 +83,10 @@ def benchmark_mif(source, demag, exchange, iterations, profile=False, stop_time=
     if iterations:
         driver_options += f"\n   total_iteration_limit {iterations}"
     if stop_time is not None:
+        # Oxs_TimeDriver ends a stage when either stopping criterion is met.
+        # Only fixed-time comparisons must continue past relaxation.
+        source = re.sub(r"(?m)^([ \t]*stopping_dm_dt[ \t]+)(?:\{[^{}]*\}|[^\s;{}]+)(?=[ \t]*(?:;|$))",
+                        r"\g<1>0", source)
         driver_options += f"\n   stopping_time {stop_time:.17g}"
     source = replace_one(source, r"^[ \t]*Specify Oxs_TimeDriver:td \{", driver_options)
 
@@ -176,7 +180,8 @@ def run(directory, source, demag, exchange, args, *, flexo="cpu", share_spins=Fa
         if not math.isclose(simulated_time, args.stop_time, rel_tol=1e-12):
             raise RuntimeError(
                 f"{label} stopped at {simulated_time * 1e9:.12g} ns "
-                f"instead of {args.stop_time * 1e9:.12g} ns. See {console}"
+                f"instead of {args.stop_time * 1e9:.12g} ns "
+                f"(Max dm/dt = {rate:.12g} deg/ns). See {console}"
             )
     elif not args.iterations and not 0 <= rate <= 0.1:
         raise RuntimeError(f"{label} did not reach 0.1 deg/ns: {rate:g} deg/ns")

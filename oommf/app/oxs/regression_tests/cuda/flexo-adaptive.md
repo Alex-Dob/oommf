@@ -54,7 +54,10 @@ by default. Increase both this limit and Slurm wall time for longer runs.
 
 The MIF uses seed 42, 200 × 200 × 5 cells, 4 nm spacing, Ez = 2e7 V/m,
 RKF54s, min_timestep 0 and error_rate 0.1 deg/ns. Compare equal physical times,
-even if iteration counts differ. The benchmark reports maximum and RMS spin
+even if iteration counts differ. With --time-ns the benchmark sets
+stopping_dm_dt to zero in generated models so a relaxed state does not end
+the comparison early. Running benchmark-flexo.py without --time-ns preserves
+the input model's relaxation criterion. The benchmark reports maximum and RMS spin
 and magnetization differences, energy differences, mean magnetization, maximum
 spin angle, final rates and wall times. It exits nonzero on errors, premature
 termination or failed comparisons. The spin tolerance is 1e-3. Rates and wall
