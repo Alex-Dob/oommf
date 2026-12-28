@@ -1,5 +1,27 @@
 # Adaptive Flexo CPU/CUDA comparison
 
+## PBS on n6219
+
+Submit from the directory containing `oommf.tcl`. The PBS script configures
+GCC 8.2, CUDA 12.4 and Tcl/Tk 8.6.18. It requests 32 CPU slots but passes one
+thread to both Boxsi runs by default. Python 3 and an NVIDIA GPU are required
+for the comparison. The first command builds the CUDA executable before running.
+Do not rebuild concurrently in the same checkout.
+
+```bash
+job=app/oxs/regression_tests/cuda/flexo-adaptive.pbs
+qsub -v OOMMF_DIR="$PWD",BUILD=1 "$job"
+# After the build, optionally run other configurations.
+qsub -v OOMMF_DIR="$PWD",MODE=terms,THREADS=32 "$job"
+```
+
+OOMMF_DIR defaults to `$HOME/OOMMF_USATU/oommf` and also accepts the repository
+root. Default MODE=resident and TIME_NS=0.1 compare CPU and CUDA at 100 ps.
+Set MODE=cpu for CPU only. PBS joins stdout and stderr. Look for the Results
+line in the PBS output. TIMEOUT_S defaults to 18000 seconds per Boxsi run.
+
+## Slurm
+
 Run from the repository root on a Linux cluster. Use a separate checkout for
 each branch. Load the site's CUDA, C++ compiler, Tcl/Tk and Python 3 modules.
 Rebuild after switching branches or changing the shared Flexo header. Set
