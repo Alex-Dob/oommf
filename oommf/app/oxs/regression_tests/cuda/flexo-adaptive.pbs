@@ -1,0 +1,61 @@
+#!/bin/bash
+#PBS -N OOMMF
+#PBS -l nodes=n6219:ppn=32
+#PBS -l walltime=36000:00
+#PBS -j oe
+
+set -e
+cd "${OOMMF_DIR:-$HOME/OOMMF_USATU/oommf}"
+source /gpfs/soft/gcc/8.2.0-c7/bashrc
+export PATH=/gpfs/soft/binutils2.39/bin:$PATH
+export PATH=/usr/local/cuda-12.4/bin:$PATH
+export PATH=/gss/iki/soft/tcl8.6.18/bin:$PATH
+export OOMMF_TCL_INCLUDE_DIR=/gss/iki/soft/tcl8.6.18/include/
+export OOMMF_TK_INCLUDE_DIR=/gss/iki/soft/tk8.6.18/include/
+export OOMMF_TCL_CONFIG=/gss/iki/soft/tcl8.6.18/lib/tclConfig.sh
+export OOMMF_TK_CONFIG=/gss/iki/soft/tk8.6.18/lib/tkConfig.sh
+export CUDA_HOME=/usr/local/cuda-12.4
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH=/gss/iki/soft/tk8.6.18/lib:/gss/iki/soft/tcl8.6.18/lib:$LD_LIBRARY_PATH
+
+set -euo pipefail
+export PYTHONUTF8=1
+date
+trap 'date' EXIT
+
+# Accept either the checkout root or the directory containing oommf.tcl.
+if [[ ! -f oommf.tcl && -f oommf/oommf.tcl ]]; then
+    cd oommf
+fi
+tests="$PWD/app/oxs/regression_tests/cuda"
+if [[ ! -f oommf.tcl || ! -f "$tests/flexo-adaptive.mif" ]]; then
+    echo "Missing OOMMF or Flexo test in $PWD. Check OOMMF_DIR." >&2
+    exit 1
+fi
+
+mode=${MODE:-resident}
+threads=${THREADS:-1}
+time_ns=${TIME_NS:-0.1}
+case "$mode" in
+    resident)
+        flags=(--exchange cuda --flexo cuda --share-spins on --share-exchange on
+               --sum-outputs on --merge-partials on --cuda-rkf-stages on)
+        ;;
+    terms) flags=(--exchange cuda --flexo cuda) ;;
+    cpu)   flags=(--cpu-only) ;;
+    *) echo "Expected MODE=resident, terms or cpu" >&2; exit 2 ;;
+esac
+
+echo "Host $(hostname), directory $PWD, mode $mode, threads $threads"
+echo "Time $time_ns ns, min_timestep 0, error_rate 0.1 deg/ns"
+git rev-parse --verify HEAD 2>/dev/null || echo 'Git revision unavailable'
+if [[ "$mode" != cpu ]]; then
+    nvidia-smi --query-gpu=name,driver_version --format=csv
+fi
+if [[ "${BUILD:-0}" == 1 ]]; then
+    OOMMF_CUDA_HOME="$CUDA_HOME" OOMMF_CUDA_LIBDIR="$CUDA_HOME/lib64" \
+    OOMMF_CUDA_ARCH="${CUDA_ARCH:-all-major}" tclsh ./oommf.tcl pimake
+fi
+
+python3 -u "$tests/benchmark-flexo.py" "$tests/flexo-adaptive.mif" \
+    --threads "$threads" --time-ns "$time_ns" --timeout "${TIMEOUT_S:-18000}" "${flags[@]}"
