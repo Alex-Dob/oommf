@@ -3,6 +3,9 @@
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
+
+import benchmark_common
 
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +31,20 @@ class FlexoStoppingTest(unittest.TestCase):
             result = benchmark_mif(MODEL, "cpu", "cpu", iterations)
             self.assertIn("stopping_dm_dt 0.1", result)
             self.assertNotIn("stopping_time", result)
+
+    @patch("benchmark_common.field_difference", return_value=(0., 0., 1., ""))
+    def test_independent_relaxation_times(self, field_difference):
+        cpu = {"Total energy": 1., "Oxs_Demag::Energy": 1., "Energy": 1.,
+               "Max Spin Ang": 1., "Simulation time": 21e-9, "mx": 1., "my": 0., "mz": 0.}
+        gpu = {**cpu, "Simulation time": 22e-9}
+        pair = ((2., cpu, "cpu"), (1., gpu, "cuda"))
+        with patch("builtins.print"):
+            benchmark_common.compare(*pair, driver="", evolver="", exchange="", compare_time=False)
+            with self.assertRaises(RuntimeError):
+                benchmark_common.compare(*pair, driver="", evolver="", exchange="")
+            gpu["mx"] = 0.5
+            with self.assertRaises(RuntimeError):
+                benchmark_common.compare(*pair, driver="", evolver="", exchange="", compare_time=False)
 
 
 if __name__ == "__main__":

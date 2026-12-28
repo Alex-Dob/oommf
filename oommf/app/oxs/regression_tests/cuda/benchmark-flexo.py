@@ -356,6 +356,7 @@ def main():
                           f"{abs(cpu_time - cuda_time) * 1e12:.6g} ps. "
                           "Use --time-ns for a comparison at the same physical time.", flush=True)
             compare(cpu[:3], cuda[:3], driver=DRIVER, evolver=EVOLVER, exchange=EXCHANGE,
+                    compare_time=args.stop_time is not None or args.iterations > 0,
                     magnetization=(cpu[3], cuda[3]),
                     profile=instrumented,
                     extra_energies=(("Flexomagnetoelectric energy relative error", FLEXO),))
