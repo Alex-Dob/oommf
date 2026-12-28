@@ -158,7 +158,6 @@ void FlexoMEEnergy::ComputeEnergyChunk(
   OC_INDEX xdim = mesh->DimX();
   OC_INDEX ydim = mesh->DimY();
   OC_INDEX zdim = mesh->DimZ();
-  OC_INDEX xydim = xdim * ydim;
 
   // Шаги сетки
   OC_REAL8m dx = mesh->EdgeLengthX();
@@ -166,9 +165,6 @@ void FlexoMEEnergy::ComputeEnergyChunk(
   OC_REAL8m dz = mesh->EdgeLengthZ();
 
   // Коэффициенты для конечных разностей
-  OC_REAL8m idx  = 1.0 / (2.0 * dx);   // центральная
-  OC_REAL8m idy  = 1.0 / (2.0 * dy);
-  OC_REAL8m idz  = 1.0 / (2.0 * dz);
   OC_REAL8m idx1 = 1.0 / dx;           // односторонняя
   OC_REAL8m idy1 = 1.0 / dy;
   OC_REAL8m idz1 = 1.0 / dz;
@@ -204,100 +200,16 @@ void FlexoMEEnergy::ComputeEnergyChunk(
       OC_REAL8m Msii = Ms_inverse[i];
       const OC_REAL8m hmult = hcoef * Msii;
 
-      ThreeVector m = spin[i];
-
-      // Получаем электрическое поле в этой точке
-      ThreeVector E = E_cached[i];
-
-// ===== ВЫЧИСЛЕНИЕ ГРАДИЕНТОВ ЭЛЕКТРИЧЕСКОГО ПОЛЯ =====
-ThreeVector dE_dx(0.,0.,0.), dE_dy(0.,0.,0.), dE_dz(0.,0.,0.);
-
-// dE/dx
-if (xdim == 1 || (((x == xdim - 1) || (Ms[i+1] == 0)) && ((x == 0) || (Ms[i-1] == 0)))) {
-  dE_dx.Set(0.,0.,0.);
-} else if (x == 0 || Ms[i-1] == 0) {
-  dE_dx = (E_cached[i+1] - E) * idx1;
-} else if (x == xdim-1 || Ms[i+1] == 0) {
-  dE_dx = (E - E_cached[i-1]) * idx1;
-} else {
-  dE_dx = (E_cached[i+1] - E_cached[i-1]) * idx;
-}
-
-// dE/dy
-if (ydim == 1 || (((y == ydim - 1) || (Ms[i+xdim] == 0)) && ((y == 0) || (Ms[i-xdim] == 0)))) {
-  dE_dy.Set(0.,0.,0.);
-} else if (y == 0 || Ms[i-xdim] == 0) {
-  dE_dy = (E_cached[i+xdim] - E) * idy1;
-} else if (y == ydim-1 || Ms[i+xdim] == 0) {
-  dE_dy = (E - E_cached[i-xdim]) * idy1;
-} else {
-  dE_dy = (E_cached[i+xdim] - E_cached[i-xdim]) * idy;
-}
-
-// dE/dz
-if (zdim == 1 || (((z == zdim - 1) || (Ms[i+xydim] == 0)) && ((z == 0) || (Ms[i-xydim] == 0)))) {
-  dE_dz.Set(0.,0.,0.);
-} else if (z == 0 || Ms[i-xydim] == 0) {
-   dE_dz = (E_cached[i+xydim] - E) * idz1;
-} else if (z == zdim-1 || Ms[i+xydim] == 0) {
-  dE_dz = (E - E_cached[i-xydim]) * idz1;
-} else {
-   dE_dz = (E_cached[i+xydim] - E_cached[i-xydim]) * idz;
-}
-// ===== КОНЕЦ ГРАДИЕНТОВ ЭЛЕКТРИЧЕСКОГО ПОЛЯ =====
-
-
-      // ===== ВЫЧИСЛЕНИЕ ГРАДИЕНТОВ =====
-      // dm/dx
-      ThreeVector dm_dx(0.,0.,0.);
-      if (xdim == 1 || (((x == xdim - 1) || (Ms[i+1] == 0)) && ((x == 0) || (Ms[i-1] == 0)))) {
-        dm_dx.Set(0.,0.,0.);
-      } else if (x == 0 || Ms[i-1] == 0) {
-        dm_dx = (spin[i+1] - spin[i]) * idx1;
-      } else if (x == xdim-1 || Ms[i+1] == 0) {
-        dm_dx = (spin[i] - spin[i-1]) * idx1;
-      } else {
-        dm_dx = (spin[i+1] - spin[i-1]) * idx;
-      }
-
-      // dm/dy
-      ThreeVector dm_dy(0.,0.,0.);
-      if (ydim == 1 || (((y == ydim - 1) || (Ms[i+xdim] == 0)) && ((y == 0) || (Ms[i-xdim] == 0)))) {
-        dm_dy.Set(0.,0.,0.);
-      } else if (y == 0 || Ms[i-xdim] == 0) {
-        dm_dy = (spin[i+xdim] - spin[i]) * idy1;
-      } else if (y == ydim-1 || Ms[i+xdim] == 0) {
-        dm_dy = (spin[i] - spin[i-xdim]) * idy1;
-      } else {
-        dm_dy = (spin[i+xdim] - spin[i-xdim]) * idy;
-      }
-
-      // dm/dz
-      ThreeVector dm_dz(0.,0.,0.);
-      if (zdim == 1 || (((z == zdim - 1) || (Ms[i+xydim] == 0)) && ((z == 0) || (Ms[i-xydim] == 0)))) {
-        dm_dz.Set(0.,0.,0.);
-      } else if (z == 0 || Ms[i-xydim] == 0) {
-        dm_dz = (spin[i+xydim] - spin[i]) * idz1;
-      } else if (z == zdim-1 || Ms[i+xydim] == 0) {
-        dm_dz = (spin[i] - spin[i-xydim]) * idz1;
-      } else {
-        dm_dz = (spin[i+xydim] - spin[i-xydim]) * idz;
-      }
-
-      const ThreeVector P = FlexoMEPolarization(m,dm_dx,dm_dy,dm_dz,b1,b2);
+      const ThreeVector& m = spin[i];
+      ThreeVector H_eff;
+      OC_REAL8m ei;
+      const ThreeVector P = FlexoMECell(
+          spin,E_cached,Ms,i,x,y,z,xdim,ydim,zdim,
+          idx1,idy1,idz1,b1,b2,H_eff,ei);
       polarization[i] = P;
       polarization_x[i] = P.x;
       polarization_y[i] = P.y;
       polarization_z[i] = P.z;
-
-      const ThreeVector normal(
-          ((x == xdim-1 || Ms[i+1] == 0) ? 1. : 0.) - ((x == 0 || Ms[i-1] == 0) ? 1. : 0.),
-          ((y == ydim-1 || Ms[i+xdim] == 0) ? 1. : 0.) - ((y == 0 || Ms[i-xdim] == 0) ? 1. : 0.),
-          ((z == zdim-1 || Ms[i+xydim] == 0) ? 1. : 0.) - ((z == 0 || Ms[i-xydim] == 0) ? 1. : 0.));
-      ThreeVector H_eff;
-      OC_REAL8m ei;
-      FlexoMECell(m,E,dm_dx,dm_dy,dm_dz,dE_dx,dE_dy,dE_dz,normal,
-                   idx1,idy1,idz1,b1,b2,H_eff,ei);
 
       energy_sum += ei;
       if (ocedt.energy) (*ocedt.energy)[i] = ei;

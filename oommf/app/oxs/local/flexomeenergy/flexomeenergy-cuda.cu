@@ -47,19 +47,9 @@ __device__ void ComputeCell(size_t i, CellView spins, CellView electric,
   const size_t nx = grid.dims.x, ny = grid.dims.y, nz = grid.dims.z;
   const size_t xy = nx*ny;
   const size_t x = i%nx, y = (i/nx)%ny, z = i/xy;
-  const bool xm = x>0 && ms[i-1]!=0, xp = x+1<nx && ms[i+1]!=0;
-  const bool ym = y>0 && ms[i-nx]!=0, yp = y+1<ny && ms[i+nx]!=0;
-  const bool zm = z>0 && ms[i-xy]!=0, zp = z+1<nz && ms[i+xy]!=0;
   const CellVector m = spins[i];
-  const CellVector normal(int(xm)-int(xp),int(ym)-int(yp),int(zm)-int(zp));
-  FlexoMECell(m,electric[i],
-              FlexoMEDifference<CellVector>(spins,i,size_t(1),xm,xp,grid.inv_dx),
-              FlexoMEDifference<CellVector>(spins,i,nx,ym,yp,grid.inv_dy),
-              FlexoMEDifference<CellVector>(spins,i,xy,zm,zp,grid.inv_dz),
-              FlexoMEDifference<CellVector>(electric,i,size_t(1),xm,xp,grid.inv_dx),
-              FlexoMEDifference<CellVector>(electric,i,nx,ym,yp,grid.inv_dy),
-              FlexoMEDifference<CellVector>(electric,i,xy,zm,zp,grid.inv_dz),
-              normal,grid.inv_dx,grid.inv_dy,grid.inv_dz,grid.b1,grid.b2,h,energy);
+  FlexoMECell(spins,electric,ms,i,x,y,z,nx,ny,nz,
+              grid.inv_dx,grid.inv_dy,grid.inv_dz,grid.b1,grid.b2,h,energy);
   h = h*(grid.field_factor*inverse[i]);
   torque = CellVector(m.y*h.z-m.z*h.y,m.z*h.x-m.x*h.z,m.x*h.y-m.y*h.x);
 }

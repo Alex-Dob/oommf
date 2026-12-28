@@ -1,0 +1,53 @@
+# MIF 2.1
+# Gd3Fe5O12, open boundaries, 200 x 200 x 5 cells. Use benchmark-flexo.py.
+RandomSeed 42
+
+Specify Oxs_BoxAtlas:atlas {
+  xrange {0 800e-9}
+  yrange {0 800e-9}
+  zrange {0 20e-9}
+}
+Specify Oxs_RectangularMesh:mesh {
+  atlas :atlas
+  cellsize {4e-9 4e-9 4e-9}
+}
+Specify Oxs_UniformVectorField:UEfield { vector {0 0 2e7} }
+Specify Oxs_Demag {}
+Specify Oxs_UniformExchange:exch {
+  A 2e-12
+}
+Specify Oxs_UniaxialAnisotropy:anis {
+  K1 3.1e4
+  axis {0 0 1}
+}
+Specify FlexoMEEnergy:flexo {
+  E_field :UEfield
+  b1 1e-10
+  b2 1e-10
+}
+Specify Oxs_FixedZeeman:Bfield {
+  field {0 0 0}
+}
+Specify Oxs_RungeKuttaEvolve:evolve {
+  alpha 0.9
+  method rkf54s
+  min_timestep 0
+  max_timestep 1e-11
+  error_rate 0.1
+}
+Specify Oxs_TimeDriver:td {
+  basename flexo_adaptive
+  evolver :evolve
+  mesh :mesh
+  Ms 2e5
+  stopping_dm_dt 0.1
+  stage_count 1
+  m0 {Oxs_RandomVectorField {
+    min_norm 0.9
+    max_norm 1.0
+  }}
+}
+Destination archive mmArchive
+Schedule DataTable archive Done
+Schedule Oxs_TimeDriver:td:Spin archive Done
+Schedule Oxs_TimeDriver:td:Magnetization archive Done
