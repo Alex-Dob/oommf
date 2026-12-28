@@ -19,20 +19,16 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 TESTS = Path("app/oxs/regression_tests/cuda")
-FLEXO = Path("app/oxs/local/flexomeenergy")
 BENCH = runpy.run_path(str(HERE / "benchmark-flexo.py"))
 TEMPLATE = (HERE / "flexo-adaptive.mif").read_text(encoding="utf-8")
-# Parents of the boundary fix in oxs_cuda and oxs_cuda_debug respectively.
-ORIGINAL = ("0fc57f004a629b78769ae0835acf0ab69bd410e6",
-            "3f365a29f761c00b65fa46695773b313253a9591")
 
 
 def matrix(fine_cpu=False):
     runs = {}
 
-    def add(name, backend="cpu", version="fixed", floor="0", rate="0.1",
+    def add(name, backend="cpu", floor="0", rate="0.1",
             seed=42, field="2e7", nm=4, reference="", kind=""):
-        runs[name] = dict(name=name, backend=backend, version=version, floor=floor,
+        runs[name] = dict(name=name, backend=backend, version="fixed", floor=floor,
                           rate=rate, seed=seed, field=field, nm=nm,
                           reference=reference, kind=kind)
 
@@ -41,17 +37,10 @@ def matrix(fine_cpu=False):
         add(name+"-gpu", "resident", reference=name+"-cpu", kind="backend", **options)
 
     pair("base")
-    # Full 2 x 2 x 2 factorial. base-cpu is already in the matrix.
-    for version in ("fixed", "legacy"):
-        for floor in ("0", "1e-12"):
-            for rate in ("0.1", "1"):
-                key = ("free" if floor == "0" else "1ps") + ("-r01" if rate == "0.1" else "-r1")
-                if version == "fixed" and key == "free-r01":
-                    continue
-                ref = "base-cpu" if version == "fixed" or key == "free-r01" else "fixed-"+key
-                add(version+"-"+key, version=version, floor=floor, rate=rate,
-                    reference=ref, kind="model")
-    add("legacy-gpu", "resident", version="legacy", reference="legacy-free-r01", kind="backend")
+    # base-cpu already covers min_timestep 0 and error_rate 0.1.
+    add("fixed-free-r1", rate="1", reference="base-cpu", kind="model")
+    add("fixed-1ps-r01", floor="1e-12", reference="base-cpu", kind="model")
+    add("fixed-1ps-r1", floor="1e-12", rate="1", reference="base-cpu", kind="model")
     for mode in ("demag", "exchange", "terms", "flexo"):
         add(mode, mode, reference="base-cpu", kind="backend")
     pair("tight", rate="0.01")
@@ -108,11 +97,6 @@ def git(*args):
 
 def snapshot(out):
     rev = git("rev-parse", "HEAD").decode().strip()
-    old = next((sha for sha in ORIGINAL if subprocess.call(
-        ["git","merge-base","--is-ancestor",sha,rev],cwd=ROOT.parent,
-        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)==0), None)
-    if not old:
-        raise RuntimeError("Pre-fix sources unavailable. Fetch the branch history first.")
     # Do not touch the live checkout or reuse stale binaries.
     fixed = out/"fixed"/"oommf"
     fixed.mkdir(parents=True)
@@ -122,11 +106,7 @@ def snapshot(out):
         subprocess.run(["tar","-xf","-"],stdin=archive.stdout,cwd=fixed,check=True)
         if archive.wait():
             raise RuntimeError("git archive failed")
-    legacy = out/"legacy"/"oommf"
-    shutil.copytree(fixed,legacy)
-    for filename in ("flexomeenergy.cc","flexomeenergy-cell.h","flexomeenergy-cuda.cu"):
-        (legacy/FLEXO/filename).write_bytes(git("show",old+":oommf/"+(FLEXO/filename).as_posix()))
-    (out/"revision.txt").write_text("current "+rev+"\nlegacy Flexo "+old+"\n")
+    (out/"revision.txt").write_text("current "+rev+"\n")
     return "trace_rkf_steps" in (fixed/"app/oxs/ext/rungekuttaevolve.cc").read_text(encoding="utf-8")
 
 
@@ -145,10 +125,11 @@ def prepare(out, fine_cpu):
 
 
 def submit(out):
+    runs = cases(out)
+    if (out/"legacy").exists() or any(c.get("version") != "fixed" for c in runs.values()):
+        raise RuntimeError("This run includes pre-fix Flexo. Submit to a new directory.")
     # A serial afterany chain avoids two jobs competing for the default GPU.
-    jobs = ["build","base-cpu","base-gpu"]
-    jobs.extend(n for n in cases(out) if n not in jobs)
-    jobs.append("report")
+    jobs = ["build", *runs, "report"]
     records = out/"jobs.tsv"
     done = records.read_text().splitlines() if records.exists() else []
     if [line.split()[0] for line in done] != jobs[:len(done)]:
@@ -178,11 +159,10 @@ def build(out):
     subprocess.run([str(out/"gradient")],check=True)
     for test in ("test_flexo_stop.py", "test_flexo_suite.py"):
         subprocess.run([sys.executable,str(src/test)],check=True)
-    for version in ("fixed","legacy"):
-        root = out/version/"oommf"
-        print("Building",root,flush=True)
-        subprocess.run(["tclsh","oommf.tcl","pimake","-parallel","6"],cwd=root,check=True)
-        (out/version/"ready").touch()
+    root = out/"fixed"/"oommf"
+    print("Building",root,flush=True)
+    subprocess.run(["tclsh","oommf.tcl","pimake","-parallel","6"],cwd=root,check=True)
+    (out/"fixed"/"ready").touch()
 
 
 def read_odt(folder):
@@ -288,7 +268,9 @@ def mesh_difference(coarse, fine, factor):
 def run_case(out, name):
     case = cases(out)[name]
     d = out/name
-    root = out/case["version"]
+    if case["version"] != "fixed":
+        raise RuntimeError("Only fixed Flexo cases are supported")
+    root = out/"fixed"
     if not (root/"ready").exists():
         raise RuntimeError("Missing build of "+case["version"])
     if (d/"console.log").exists():

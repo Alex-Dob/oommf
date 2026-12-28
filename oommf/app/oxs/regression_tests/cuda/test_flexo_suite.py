@@ -24,10 +24,12 @@ class SuiteTest(unittest.TestCase):
         (self.out/"cases.json").write_text(json.dumps(self.cases))
 
     def test_matrix(self):
-        self.assertEqual(len(self.cases), 36)
-        factors = {(c["version"], c["floor"], c["rate"]) for c in self.cases.values()
+        self.assertEqual(len(self.cases), 31)
+        self.assertEqual(len(SUITE["matrix"]()), 29)
+        self.assertEqual({c["version"] for c in self.cases.values()}, {"fixed"})
+        factors = {(c["floor"], c["rate"]) for c in self.cases.values()
                    if c["backend"] == "cpu" and c["rate"] != "0.01"}
-        self.assertEqual(factors, set(product(("fixed", "legacy"), ("0", "1e-12"), ("0.1", "1"))))
+        self.assertEqual(factors, set(product(("0", "1e-12"), ("0.1", "1"))))
         for c in self.cases.values():
             with self.subTest(case=c["name"]):
                 mif = SUITE["model"](c)
@@ -50,11 +52,11 @@ class SuiteTest(unittest.TestCase):
                         self.assertEqual(ref[key], c[key])
 
     def test_queue(self):
-        ids = ["%d.host" % i for i in range(38)]
+        ids = ["%d.host" % i for i in range(33)]
         with patch("subprocess.check_output", side_effect=ids) as qsub, redirect_stdout(io.StringIO()):
             SUITE["submit"](self.out)
             SUITE["submit"](self.out)
-        self.assertEqual(qsub.call_count, 38)
+        self.assertEqual(qsub.call_count, 33)
         for i, call in enumerate(qsub.call_args_list):
             cmd = call[0][0]
             self.assertEqual(cmd[0], "qsub")
@@ -63,6 +65,24 @@ class SuiteTest(unittest.TestCase):
             else:
                 self.assertIn("CASE=build", cmd)
         self.assertIn("CASE=report", cmd)
+
+    def test_old_run_not_submitted(self):
+        self.cases["legacy-gpu"] = {"version": "legacy"}
+        (self.out/"cases.json").write_text(json.dumps(self.cases))
+        with patch("subprocess.check_output") as qsub:
+            with self.assertRaisesRegex(RuntimeError, "new directory"):
+                SUITE["submit"](self.out)
+            qsub.assert_not_called()
+
+    @patch("builtins.print")
+    def test_single_build(self, _):
+        root = self.out/"fixed"/"oommf"
+        root.mkdir(parents=True)
+        with patch("subprocess.run") as run:
+            SUITE["build"](self.out)
+        builds = [call[1]["cwd"] for call in run.call_args_list if "pimake" in call[0][0]]
+        self.assertEqual(builds, [root])
+        self.assertTrue((self.out/"fixed"/"ready").is_file())
 
     @patch("builtins.print")
     def test_unfinished(self, _):
