@@ -1,0 +1,35 @@
+#!/bin/bash
+#PBS -N OOMMF
+#PBS -l nodes=n6219:ppn=32
+#PBS -l walltime=36000:00
+#PBS -j oe
+
+set -e
+cd "$PBS_O_WORKDIR"
+source /gpfs/soft/gcc/8.2.0-c7/bashrc
+export PATH=/gpfs/soft/binutils2.39/bin:$PATH
+export PATH=/usr/local/cuda-12.4/bin:$PATH
+export PATH=/gss/iki/soft/tcl8.6.18/bin:$PATH
+export OOMMF_TCL_INCLUDE_DIR=/gss/iki/soft/tcl8.6.18/include/
+export OOMMF_TK_INCLUDE_DIR=/gss/iki/soft/tk8.6.18/include/
+export OOMMF_TCL_CONFIG=/gss/iki/soft/tcl8.6.18/lib/tclConfig.sh
+export OOMMF_TK_CONFIG=/gss/iki/soft/tk8.6.18/lib/tkConfig.sh
+export CUDA_HOME=/usr/local/cuda-12.4
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH=/gss/iki/soft/tk8.6.18/lib:/gss/iki/soft/tcl8.6.18/lib:$LD_LIBRARY_PATH
+
+set -euo pipefail
+export PYTHONUTF8=1
+date
+trap 'date' EXIT
+
+export OOMMF_CUDA_HOME="$CUDA_HOME"
+export OOMMF_CUDA_LIBDIR="$CUDA_HOME/lib64"
+export OOMMF_CUDA_ARCH="${CUDA_ARCH:-all-major}"
+export THREADS=${THREADS:-32}
+# Use a private OOMMF server port on this node for each job.
+export OOMMF_HOSTPORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+echo "PBS $PBS_JOBID, case $CASE, host $(hostname), threads $THREADS"
+cat revision.txt
+nvidia-smi --query-gpu=name,driver_version --format=csv || echo "No GPU information"
+python3 -u fixed/oommf/app/oxs/regression_tests/cuda/flexo-suite.py job "$PWD"
