@@ -1,5 +1,23 @@
 # Adaptive Flexo CPU/CUDA comparison
 
+## Live relaxation on n6219
+
+From the directory containing `oommf.tcl`, run
+
+```bash
+id=$(qsub -v OOMMF_DIR="$PWD",EVERY=100 app/oxs/regression_tests/cuda/flexo-relax.pbs)
+echo "$id"
+# Once the job starts
+tail -f runs/"$id".relax.*/job.log
+```
+
+This job builds a private copy of the selected Git commit (REV defaults to
+HEAD). It uses 32 threads, sm_80 and the default energy check. CPU and
+resident CUDA each run until Max dm/dt ≤ 0.1 deg/ns. TIMEOUT_S defaults
+to 18000 seconds per backend. The scalar observer in the job copy writes
+the initial, first, periodic and final records to progress.log and job.log.
+The benchmark still receives a single final row in each ODT.
+
 ## PBS on n6219
 
 Submit from the directory containing `oommf.tcl`. The PBS script configures

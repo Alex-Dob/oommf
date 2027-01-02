@@ -9,6 +9,7 @@ struct FlexoMECudaGrid {
   Oxs_CudaDemagGrid dims;
   double inv_dx, inv_dy, inv_dz;
   double b1, b2, field_factor;
+  int edmi_boundary;
 };
 
 FlexoMECudaPlan* FlexoMECudaCreate(size_t cells, const void* electric,

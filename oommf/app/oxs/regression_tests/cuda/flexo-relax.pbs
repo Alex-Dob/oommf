@@ -1,0 +1,104 @@
+#!/bin/bash
+#PBS -N OOMMF
+#PBS -l nodes=n6219:ppn=32
+#PBS -l walltime=36000:00
+#PBS -j oe
+
+set -e
+cd "$PBS_O_WORKDIR"
+source /gpfs/soft/gcc/8.2.0-c7/bashrc
+export PATH=/gpfs/soft/binutils2.39/bin:$PATH
+export PATH=/usr/local/cuda-12.4/bin:$PATH
+export PATH=/gss/iki/soft/tcl8.6.18/bin:$PATH
+export OOMMF_TCL_INCLUDE_DIR=/gss/iki/soft/tcl8.6.18/include/
+export OOMMF_TK_INCLUDE_DIR=/gss/iki/soft/tk8.6.18/include/
+export OOMMF_TCL_CONFIG=/gss/iki/soft/tcl8.6.18/lib/tclConfig.sh
+export OOMMF_TK_CONFIG=/gss/iki/soft/tk8.6.18/lib/tkConfig.sh
+export CUDA_HOME=/usr/local/cuda-12.4
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH=/gss/iki/soft/tk8.6.18/lib:/gss/iki/soft/tcl8.6.18/lib:$LD_LIBRARY_PATH
+
+set -euo pipefail
+export PYTHONUTF8=1
+export PYTHONDONTWRITEBYTECODE=1
+export OOMMF_CUDA_HOME="$CUDA_HOME"
+export OOMMF_CUDA_LIBDIR="$CUDA_HOME/lib64"
+export OOMMF_CUDA_ARCH="${CUDA_ARCH:-sm_80}"
+OOMMF_HOSTPORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+export OOMMF_HOSTPORT
+threads=${THREADS:-32}
+export FLEXO_PROGRESS_EVERY=${EVERY:-100}
+if [[ ! $FLEXO_PROGRESS_EVERY =~ ^[1-9][0-9]*$ ]]; then
+    echo 'EVERY must be a positive number of steps' >&2
+    exit 2
+fi
+# Resolve the revision once. Always build in a private, source-only tree.
+repo=$(git -C "${OOMMF_DIR:-$HOME/OOMMF_USATU/oommf}" rev-parse --show-toplevel)
+rev=$(git -C "$repo" rev-parse --verify "${REV:-HEAD}^{commit}")
+mkdir -p "$PBS_O_WORKDIR/runs"
+run=$(mktemp -d "$PBS_O_WORKDIR/runs/${PBS_JOBID:-local}.relax.XXXXXX")
+echo "Results: $run"
+export FLEXO_PROGRESS_FILE="$run/progress.log"
+: > "$FLEXO_PROGRESS_FILE"
+exec > >(tee -a "$run/job.log") 2>&1
+trap 'rc=$?; echo "Exit $rc | Results: $run"; date' EXIT
+date
+echo "Host $(hostname) | Git $rev | threads $threads | progress every $FLEXO_PROGRESS_EVERY steps"
+echo "Live output: $FLEXO_PROGRESS_FILE"
+echo "$rev" > "$run/revision.txt"
+mkdir -p "$run/src/oommf"
+git -C "$repo" archive "$rev:oommf" app pkg config oommf.tcl makerules.tcl |
+    tar -xf - -C "$run/src/oommf"
+
+# Optional offline patch for older cluster checkouts. Never patch the live tree.
+if [[ -n "${FLEXO_PATCH:-}" ]]; then
+    cp "$FLEXO_PATCH" "$run/changes.patch"
+    git init -q "$run/src"
+    if git -C "$run/src" apply --check "$run/changes.patch" 2>"$run/patch-check.log"; then
+        git -C "$run/src" apply "$run/changes.patch"
+        sha256sum "$run/changes.patch" >> "$run/revision.txt"
+    elif git -C "$run/src" apply --reverse --check "$run/changes.patch"; then
+        echo 'Patch already present'
+    else
+        cat "$run/patch-check.log" >&2
+        exit 1
+    fi
+fi
+cd "$run"
+root="$run/src/oommf"
+tests="$root/app/oxs/regression_tests/cuda"
+# Extra DataTable rows would break the one-row comparison. Only install
+# the step observer in this job's private Boxsi, leaving mmArchive unchanged.
+python3 - "$root/app/oxs/boxsi.tcl" "$tests/flexo-progress.tcl" <<'PY'
+from pathlib import Path
+import sys
+boxsi, observer = map(Path, sys.argv[1:])
+if not observer.is_file():
+    sys.exit("This revision lacks flexo-progress.tcl. Select the updated branch or supply FLEXO_PATCH.")
+source = boxsi.read_text(encoding="utf-8")
+marker = "Oc_EventHandler New _ Oxs Step [list set step %step]"
+if source.count(marker) != 1:
+    sys.exit("Unexpected Boxsi version. Step observer was not installed.")
+boxsi.write_text(source.replace(marker, marker + "\n" + observer.read_text(encoding="utf-8")), encoding="utf-8")
+PY
+g++ -std=c++11 -O2 "$tests/flexo-gradient.cpp" -o "$run/field-test"
+"$run/field-test"
+nvidia-smi --query-gpu=name,driver_version --format=csv
+echo "Building CPU + CUDA $OOMMF_CUDA_ARCH, see $run/build.log"
+(cd "$root" && tclsh ./oommf.tcl pimake -parallel 6) >build.log 2>&1 || {
+    tail -n 40 build.log
+    exit 1
+}
+echo "200 x 200 x 5 cells | min_timestep 0 | error_rate 0.1 | default energy check"
+echo "Relax CPU and resident CUDA independently until Max dm/dt <= 0.1 deg/ns"
+python3 -u "$tests/benchmark-flexo.py" "$tests/flexo-adaptive.mif" \
+    --threads "$threads" --timeout "${TIMEOUT_S:-18000}" \
+    --exchange cuda --flexo cuda --share-spins on --share-exchange on \
+    --sum-outputs on --merge-partials on --cuda-rkf-stages on
+for backend in CPU CUDA; do
+    if ! grep -Fq "| $backend | done |" "$FLEXO_PROGRESS_FILE"; then
+        echo "Missing final progress record for $backend" >&2
+        exit 1
+    fi
+done
+echo 'PASS CPU/CUDA relaxation'

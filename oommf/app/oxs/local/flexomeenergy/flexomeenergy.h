@@ -24,6 +24,7 @@ private:
   OC_REAL8m b2;  // константа b2
 
   mutable Oxs_Lock::ID_TYPE mesh_id;
+  bool edmi_boundary = true; // Include (22) unless isolating the bulk field.
   bool use_cuda = false;
   bool profile = false;
   bool share_spins = false;

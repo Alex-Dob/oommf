@@ -23,6 +23,25 @@ class SuiteTest(unittest.TestCase):
         self.cases = SUITE["matrix"](True)
         (self.out/"cases.json").write_text(json.dumps(self.cases))
 
+    def test_flexo_snapshot(self):
+        live, fixed = self.out/"live", self.out/"snapshot"
+        module = Path("app/oxs/local/flexomeenergy")
+        for root in (live, fixed):
+            (root/module).mkdir(parents=True)
+            (root/SUITE["TESTS"]).mkdir(parents=True)
+            (root/module/"flexomeenergy-cell.h").write_bytes(b"old")
+            (root/SUITE["TESTS"]/"flexo-gradient.cpp").write_bytes(b"test")
+        (live/module/"flexomeenergy-cell.h").write_bytes(b"updated")
+        (live/module/"flexomeenergy.obj").write_bytes(b"object")
+        include = SUITE["include_flexo_sources"]
+        with patch.dict(include.__globals__, ROOT=live):
+            changes = include(fixed)
+            self.assertEqual(len(changes), 1)
+            self.assertIn("flexomeenergy-cell.h", changes[0])
+            self.assertEqual((fixed/module/"flexomeenergy-cell.h").read_bytes(), b"updated")
+            self.assertFalse((fixed/module/"flexomeenergy.obj").exists())
+            self.assertEqual(include(fixed), [])
+
     def test_matrix(self):
         self.assertEqual(len(self.cases), 31)
         self.assertEqual(len(SUITE["matrix"]()), 29)

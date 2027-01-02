@@ -27,10 +27,19 @@ class FlexoStoppingTest(unittest.TestCase):
                 self.assertIn("error_rate 0.1", result)
 
     def test_relaxation(self):
-        for iterations in (0, 10):
-            result = benchmark_mif(MODEL, "cpu", "cpu", iterations)
-            self.assertIn("stopping_dm_dt 0.1", result)
-            self.assertNotIn("stopping_time", result)
+        for backend in ("cpu", "cuda"):
+            for iterations in (0, 10):
+                result = benchmark_mif(MODEL, backend, backend, iterations, flexo=backend)
+                self.assertIn("stopping_dm_dt 0.1", result)
+                self.assertIn("edmi_boundary 1", result)
+                self.assertIn("min_timestep 0", result)
+                self.assertIn("error_rate 0.1", result)
+                self.assertNotIn("energy_precision -1", result)
+                self.assertNotIn("stopping_time", result)
+                if not iterations:
+                    self.assertNotIn("total_iteration_limit", result)
+                self.assertEqual(result.count("Schedule DataTable archive Done"), 1)
+                self.assertNotIn("Schedule DataTable archive Step", result)
 
     @patch("benchmark_common.field_difference", return_value=(0., 0., 1., ""))
     def test_independent_relaxation_times(self, field_difference):

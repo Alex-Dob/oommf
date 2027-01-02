@@ -56,7 +56,8 @@ void FlexoMEEnergy::PrepareCuda(const Oxs_SimState& state,
   }
   const FlexoMECudaGrid grid = {
     {static_cast<int>(mesh->DimX()),static_cast<int>(mesh->DimY()),static_cast<int>(mesh->DimZ())},
-    1./mesh->EdgeLengthX(),1./mesh->EdgeLengthY(),1./mesh->EdgeLengthZ(),b1,b2,-1./MU0
+    1./mesh->EdgeLengthX(),1./mesh->EdgeLengthY(),1./mesh->EdgeLengthZ(),b1,b2,-1./MU0,
+    edmi_boundary
   };
   cuda.layout = Oxs_CudaDemagOutput(cells,data.H || data.H_accum,
                                     data.energy || data.energy_accum,data.mxH || data.mxH_accum);
