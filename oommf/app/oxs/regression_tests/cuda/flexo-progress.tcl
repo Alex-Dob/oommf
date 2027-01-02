@@ -1,9 +1,12 @@
-# Loaded only into the private Boxsi copy built by flexo-relax.pbs.
-# Read cached scalar outputs on accepted steps. DataTable still runs only at Done.
+# In a private Boxsi copy, read cached scalar outputs on accepted steps.
+# This observer does not change the DataTable schedule.
 proc FlexoProgressRecord {step done} {
     global env
     if {!$done && $step!=1 && $step%$env(FLEXO_PROGRESS_EVERY)!=0} {return}
     set backend [expr {[string match cuda-* [file tail [pwd]]] ? "CUDA" : "CPU"}]
+    if {[info exists env(FLEXO_PROGRESS_LABEL)]} {
+        set backend $env(FLEXO_PROGRESS_LABEL)
+    }
     set event [expr {$done ? "done" : "running"}]
     set time [Oxs_OutputGet [[Oxs_Output Lookup "Oxs_TimeDriver:td:Simulation time"] Cget -handle]]
     set rate [Oxs_OutputGet [[Oxs_Output Lookup "Oxs_RungeKuttaEvolve:evolve:Max dm/dt"] Cget -handle]]

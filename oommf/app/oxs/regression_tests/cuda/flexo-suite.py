@@ -83,7 +83,7 @@ Specify Oxs_Demag""")
     source = BENCH["benchmark_mif"](
         source, "cuda" if mode in ("demag", "terms", "resident") else "cpu",
         "cuda" if mode in ("exchange", "terms", "resident") else "cpu",
-        120000 if case["nm"] == 4 else 500000,
+        case.get("iterations", 120000 if case["nm"] == 4 else 500000),
         flexo="cuda" if mode in ("flexo", "terms", "resident") else "cpu",
         share_spins=resident, share_exchange=resident, sum_outputs=resident,
         merge_partials=resident, cuda_rkf_stages=resident)
@@ -208,6 +208,8 @@ def metrics(folder):
                   flexo_J=last[BENCH["FLEXO"]], exchange_J=last[ex+"Energy"],
                   demag_J=last["Oxs_Demag::Energy"], angle_deg=last[ex+"Max Spin Ang"],
                   last_dt_s=last[dr+"Last time step"], **{"m"+a:last[dr+"m"+a] for a in "xyz"})
+    if "Oxs_UniaxialAnisotropy:anis:Energy" in last:
+        result["anis_J"] = last["Oxs_UniaxialAnisotropy:anis:Energy"]
     if rows[0][dr+"Iteration"] != 0:
         raise ValueError("Missing initial ODT sample")
     result.update({"initial_m"+a:rows[0][dr+"m"+a] for a in "xyz"})
@@ -254,32 +256,45 @@ def spin_header(handle):
     return size, bounds
 
 
-def mesh_difference(coarse, fine, factor):
-    """Compare spins with volume averages, preserving local cancellation."""
+def averaged_plane(handle, nx, ny, factor):
+    """Read factor xy slices, returning one plane of vector volume averages."""
+    n = nx*ny*3
+    if factor == 1:
+        return doubles(handle, n)
+    avg = [0.]*n
+    for dz in range(factor):
+        for y in range(ny*factor):
+            row = doubles(handle, nx*factor*3)
+            offset = (y//factor)*nx*3
+            for x in range(nx*factor):
+                i = offset+(x//factor)*3
+                avg[i] += row[x*3]
+                avg[i+1] += row[x*3+1]
+                avg[i+2] += row[x*3+2]
+    scale = 1./factor**3
+    return [v*scale for v in avg]
+
+
+def mesh_difference(coarse, fine, factor, coarse_block=1):
+    """Compare both fields on common volumes without normalizing the averages."""
     with coarse.open("rb") as left, fine.open("rb") as right:
-        (nx,ny,nz), box = spin_header(left)
+        shape, box = spin_header(left)
         size, bounds = spin_header(right)
-        if size != (nx*factor,ny*factor,nz*factor) or not all(
-                math.isclose(x,y,abs_tol=1e-20) for x,y in zip(box,bounds)):
+        if (factor < 1 or coarse_block < 1 or any(n <= 0 or n % coarse_block for n in shape)
+                or size != tuple(n*factor for n in shape)
+                or not all(math.isclose(x,y,abs_tol=1e-20) for x,y in zip(box,bounds))):
             raise ValueError("Incompatible mesh dimensions or bounds")
+        nx, ny, nz = (n//coarse_block for n in shape)
         peak = total = 0.
-        n = nx*ny*3
         for z in range(nz):
-            ref = doubles(left,n)
-            avg = [0.]*n
-            for dz in range(factor):
-                for y in range(ny*factor):
-                    row = doubles(right,nx*factor*3)
-                    offset = (y//factor)*nx*3
-                    for x in range(nx*factor):
-                        i = offset+(x//factor)*3
-                        avg[i] += row[x*3]
-                        avg[i+1] += row[x*3+1]
-                        avg[i+2] += row[x*3+2]
-            for i in range(0,n,3):
-                sq = sum((ref[j]-avg[j]/factor**3)**2 for j in range(i,i+3))
+            ref = averaged_plane(left, nx, ny, coarse_block)
+            avg = averaged_plane(right, nx, ny, coarse_block*factor)
+            for i in range(0,nx*ny*3,3):
+                sq = sum((ref[j]-avg[j])**2 for j in range(i,i+3))
                 peak = max(peak,sq)
                 total += sq
+        if not math.isfinite(total):
+            raise ValueError("Non-finite spin differences")
         return math.sqrt(peak), math.sqrt(total/(nx*ny*nz))
 
 
@@ -303,7 +318,7 @@ def run_case(out, name):
     start = time.monotonic()
     try:
         with (d/"console.log").open("w") as log:
-            proc = subprocess.run(cmd,cwd=d,stdout=log,stderr=subprocess.STDOUT,timeout=limit)
+            proc = subprocess.run(cmd,cwd=d,stdout=log,stderr=subprocess.STDOUT,timeout=limit or None)
         if proc.returncode:
             raise RuntimeError("Boxsi exit "+str(proc.returncode))
         stats.update(metrics(d))
