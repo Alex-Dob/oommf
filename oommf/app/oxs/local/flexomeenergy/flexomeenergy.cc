@@ -25,6 +25,11 @@ FlexoMEEnergy::FlexoMEEnergy(
 {
   b1 = GetRealInitValue("b1");
   b2 = GetRealInitValue("b2");
+  const auto boundary = GetIntInitValue("edmi_boundary",1);
+  if(boundary!=0 && boundary!=1) {
+    throw Oxs_ExtError(this,"FlexoMEEnergy edmi_boundary must be 0 or 1.");
+  }
+  edmi_boundary = (boundary!=0);
 
   // Получаем указатель на электрическое поле
   OXS_GET_INIT_EXT_OBJECT("E_field", Oxs_VectorField, E_field);
@@ -205,7 +210,7 @@ void FlexoMEEnergy::ComputeEnergyChunk(
       OC_REAL8m ei;
       const ThreeVector P = FlexoMECell(
           spin,E_cached,Ms,i,x,y,z,xdim,ydim,zdim,
-          idx1,idy1,idz1,b1,b2,H_eff,ei);
+          idx1,idy1,idz1,b1,b2,H_eff,ei,edmi_boundary);
       polarization[i] = P;
       polarization_x[i] = P.x;
       polarization_y[i] = P.y;

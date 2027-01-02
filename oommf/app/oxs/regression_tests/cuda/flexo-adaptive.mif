@@ -22,6 +22,7 @@ Specify Oxs_UniaxialAnisotropy:anis {
 }
 Specify FlexoMEEnergy:flexo {
   E_field :UEfield
+  edmi_boundary 1
   b1 1e-10
   b2 1e-10
 }

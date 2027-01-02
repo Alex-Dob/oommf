@@ -4,6 +4,7 @@
 import argparse
 from array import array
 import csv
+import hashlib
 import json
 import math
 import os
@@ -95,6 +96,22 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT.parent)
 
 
+def include_flexo_sources(fixed):
+    # git archive omits an applied but uncommitted EDMI patch. Only copy
+    # tracked Flexo sources and their matching regression test, never binaries.
+    module = Path("app/oxs/local/flexomeenergy")
+    files = [p.relative_to(fixed) for p in (fixed/module).glob("flexomeenergy*")
+             if p.suffix in (".h", ".cc", ".cu")]
+    files.append(TESTS/"flexo-gradient.cpp")
+    changes = []
+    for path in sorted(files):
+        data = (ROOT/path).read_bytes()
+        if data.replace(b"\r\n", b"\n") != (fixed/path).read_bytes().replace(b"\r\n", b"\n"):
+            (fixed/path).write_bytes(data)
+            changes.append("local sha256 " + hashlib.sha256(data).hexdigest() + " " + path.as_posix())
+    return changes
+
+
 def snapshot(out):
     rev = git("rev-parse", "HEAD").decode().strip()
     # Do not touch the live checkout or reuse stale binaries.
@@ -106,7 +123,8 @@ def snapshot(out):
         subprocess.run(["tar","-xf","-"],stdin=archive.stdout,cwd=fixed,check=True)
         if archive.wait():
             raise RuntimeError("git archive failed")
-    (out/"revision.txt").write_text("current "+rev+"\n")
+    sources = ["current "+rev] + include_flexo_sources(fixed)
+    (out/"revision.txt").write_text("\n".join(sources)+"\n")
     return "trace_rkf_steps" in (fixed/"app/oxs/ext/rungekuttaevolve.cc").read_text(encoding="utf-8")
 
 

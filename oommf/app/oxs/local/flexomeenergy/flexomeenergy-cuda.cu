@@ -49,7 +49,8 @@ __device__ void ComputeCell(size_t i, CellView spins, CellView electric,
   const size_t x = i%nx, y = (i/nx)%ny, z = i/xy;
   const CellVector m = spins[i];
   FlexoMECell(spins,electric,ms,i,x,y,z,nx,ny,nz,
-              grid.inv_dx,grid.inv_dy,grid.inv_dz,grid.b1,grid.b2,h,energy);
+              grid.inv_dx,grid.inv_dy,grid.inv_dz,grid.b1,grid.b2,h,energy,
+              grid.edmi_boundary!=0);
   h = h*(grid.field_factor*inverse[i]);
   torque = CellVector(m.y*h.z-m.z*h.y,m.z*h.x-m.x*h.z,m.x*h.y-m.y*h.x);
 }
